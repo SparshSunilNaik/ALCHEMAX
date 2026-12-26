@@ -28,7 +28,6 @@ CREATE TABLE notes(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES proj
 INSERT INTO notes VALUES('nt_536961e0f5634653aa42','prj_fa552c61e3a74232b5bf','lesson','L','B','owner','2026-12-26T10:20:04.082Z');
 CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE user_parts(id TEXT PRIMARY KEY, doc TEXT NOT NULL, created TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS sqlite_sequence(name,seq);
 DELETE FROM sqlite_sequence;
 INSERT INTO sqlite_sequence VALUES('events',10);
 CREATE TRIGGER events_fixed BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT, 'events cannot be changed'); END;
