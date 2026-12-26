@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,6 +37,8 @@ export const ROOT = join(HERE, '..', '..');
 export const VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
 const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version;
 
+/** The workflow a job belongs to. Cancelling the workflow cancels its jobs, and the workflow learns which jobs it caused. */
+export interface Scope { signal: AbortSignal; job: (id: string) => void }
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
@@ -64,6 +67,7 @@ export function parseDiagnostics(text: string): Diagnostic[] {
 export class Engine {
   store: Store; tools: Toolbox;
   private running = 0; private waiting: (() => void)[] = []; private aborts = new Map<string, AbortController>(); private poll: NodeJS.Timeout | null = null;
+  private scope = new AsyncLocalStorage<Scope>();
   readonly dataDir: string;
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
     this.dataDir = dataDir;
@@ -73,6 +77,8 @@ export class Engine {
   close() { for (const a of this.aborts.values()) a.abort(); if (this.poll) clearInterval(this.poll); this.store.close(); }
 
   // ---- Tasks -------------------------------------------------------------
+  /** Everything started inside belongs to one workflow, however deep it is. */
+  within<T>(scope: Scope, work: () => Promise<T>): Promise<T> { return this.scope.run(scope, work); }
   /** Runs work as a recorded task. Success is written only after the work has returned. */
   async task(kind: TaskKind, o: { projectId?: string | null; title: string; actor?: Actor }, work: (ctx: TaskCtx) => Promise<TaskOutcome>): Promise<TaskRow> {
     const s = this.store; const { engineer, room } = TASK_KINDS[kind];
@@ -80,7 +86,7 @@ export class Engine {
     const id = newId('task'); const actor = o.actor ?? 'owner'; const projectId = o.projectId ?? null;
     const base = { taskId: id, kind, engineer, room, title: o.title.slice(0, 300) } as EventPayload<'task.queued'>; const at = { projectId, actor };
     s.db.tx(() => { s.db.run('INSERT INTO tasks(id,project_id,kind,engineer,room,title,status,actor,pid,created) VALUES(?,?,?,?,?,?,?,?,?,?)', id, projectId, kind, engineer, room, base.title, 'queued', actor, process.pid, new Date().toISOString()); s.emit('task.queued', base, at); });
-    const ac = new AbortController(); this.aborts.set(id, ac); this.watchCancels();
+    const ac = new AbortController(); this.aborts.set(id, ac); this.watchCancels(); const scope = this.scope.getStore(); const stop = () => ac.abort(); scope?.job(id); if (scope?.signal.aborted) stop(); else scope?.signal.addEventListener('abort', stop, { once: true });
     const finish = (status: 'succeeded' | 'failed' | 'cancelled', r: { summary: string; evidenceId?: string | undefined; result?: unknown }) => {
       const summary = r.summary.slice(0, 600);
       s.db.tx(() => { s.db.run('UPDATE tasks SET status=?, summary=?, result=?, evidence_id=?, finished=? WHERE id=?', status, summary, r.result === undefined ? null : JSON.stringify(r.result), r.evidenceId ?? null, new Date().toISOString(), id); s.emit(`task.${status}`, { ...base, summary }, at); });
@@ -101,7 +107,7 @@ export class Engine {
         if (!(e instanceof UserError || e instanceof UnitError || e instanceof z.ZodError)) console.error(e);
         return finish('failed', { summary: msg });
       } finally { this.running--; this.waiting.shift()?.(); }
-    } finally { this.aborts.delete(id); if (!this.aborts.size && this.poll) { clearInterval(this.poll); this.poll = null; } }
+    } finally { scope?.signal.removeEventListener('abort', stop); this.aborts.delete(id); if (!this.aborts.size && this.poll) { clearInterval(this.poll); this.poll = null; } }
   }
   /** Works across processes: the process that owns the task notices the flag. */
   cancel(taskId: string) { const t = this.store.task(taskId); if (!['queued', 'running'].includes(t.status)) return t; this.store.db.run('UPDATE tasks SET cancel_requested=1 WHERE id=?', taskId); this.aborts.get(taskId)?.abort(); return this.store.task(taskId); }

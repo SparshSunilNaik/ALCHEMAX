@@ -67,6 +67,22 @@ CREATE TABLE net_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, hos
     name: 'edits know their proposal',
     sql: 'ALTER TABLE edits ADD COLUMN proposal TEXT;',
   },
+  {
+    // Conversations, the plans that ran for them, and what the owner wants remembered about a project. All of it can be deleted, so none of it is copied into the event log.
+    name: 'conversations and workflows',
+    sql: `
+CREATE TABLE threads(id TEXT PRIMARY KEY, project_id TEXT REFERENCES projects(id) ON DELETE CASCADE, title TEXT NOT NULL, state TEXT NOT NULL DEFAULT '{}', created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX threads_project ON threads(project_id, updated);
+CREATE TABLE messages(id TEXT PRIMARY KEY, thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE, role TEXT NOT NULL, text TEXT NOT NULL, blocks TEXT NOT NULL DEFAULT '[]', run_id TEXT, doc_version INTEGER, created TEXT NOT NULL);
+CREATE INDEX messages_thread ON messages(thread_id, created);
+CREATE TABLE runs(id TEXT PRIMARY KEY, thread_id TEXT REFERENCES threads(id) ON DELETE CASCADE, project_id TEXT REFERENCES projects(id) ON DELETE CASCADE, goal TEXT NOT NULL, status TEXT NOT NULL, says TEXT NOT NULL DEFAULT '', steps TEXT NOT NULL, doc_version INTEGER, pid INTEGER NOT NULL, created TEXT NOT NULL, finished TEXT);
+CREATE INDEX runs_thread ON runs(thread_id, created);
+CREATE TABLE drafts(id TEXT PRIMARY KEY, thread_id TEXT REFERENCES threads(id) ON DELETE CASCADE, name TEXT NOT NULL, doc TEXT NOT NULL, project_id TEXT REFERENCES projects(id) ON DELETE SET NULL, created TEXT NOT NULL);
+CREATE TABLE memory(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, kind TEXT NOT NULL, text TEXT NOT NULL, origin TEXT NOT NULL, about TEXT, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX memory_project ON memory(project_id, kind, created);
+ALTER TABLE proposals ADD COLUMN basis TEXT;
+`,
+  },
 ];
 
 export class Db {
