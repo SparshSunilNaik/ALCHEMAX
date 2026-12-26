@@ -19,7 +19,10 @@ export class Ollama {
     try { r = await fetch(this.base + path, { method: body ? 'POST' : 'GET', signal: s, redirect: 'error', ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) }); }
     catch (e) { if (signal?.aborted) throw new UserError('Cancelled'); if ((e as Error).name === 'TimeoutError') throw new UserError('The local model took too long to answer.'); throw new UserError('Ollama is not running. Start it, then try again.'); }
     if (!r.ok) throw new UserError(r.status === 404 ? 'Ollama does not have that model.' : `Ollama refused the request (${r.status}).`);
-    const t = await r.text(); if (t.length > 4_000_000) throw new UserError('The local model answered with far too much text.');
+    // An answer can break off in the middle, and it must not be able to fill the memory.
+    let t = ''; let size = 0; const text = new TextDecoder();
+    try { for await (const part of r.body ?? []) { size += part.byteLength; if (size > 4_000_000) throw new UserError('The local model answered with far too much text.'); t += text.decode(part, { stream: true }); } }
+    catch (e) { if (e instanceof UserError) throw e; if (signal?.aborted) throw new UserError('Cancelled'); if ((e as Error).name === 'TimeoutError') throw new UserError('The local model took too long to answer.'); throw new UserError('The connection to the local model broke off in the middle of its answer.'); }
     try { return JSON.parse(t); } catch { throw new UserError('Ollama sent an answer that could not be read.'); }
   }
   async models(): Promise<{ running: boolean; models: LocalModel[] }> {

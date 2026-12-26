@@ -5,6 +5,8 @@ import { DECK, expect, test } from './kit.ts';
 const line = (p: Page) => p.getByRole('textbox', { name: /^(Ask about|Describe what)/ }); const panel = (p: Page) => p.getByRole('region', { name: 'Conversation', exact: true }); const answer = (p: Page) => panel(p).locator('.answer').last();
 /** Types a message with the keyboard and waits until the answer is complete. */
 const say = async (p: Page, t: string) => { if (await panel(p).count()) await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); const n = await p.locator('.mine').count(); await line(p).fill(t); await line(p).press('Enter'); await expect(p.locator('.mine')).toHaveCount(n + 1); await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); return answer(p); };
+/** Waits for the table and opens the conversation if it is closed. */
+const opened = async (p: Page) => { const b = p.getByRole('button', { name: 'Conversation', exact: true }); await expect(panel(p).or(b).first()).toBeVisible(); if (!(await panel(p).count())) await b.click(); };
 const P = '/projects/cyberdeck-prototype-zero'; const doc = async (lab: { get: (p: string) => Promise<any> }) => (await lab.get(P)).project;
 
 test('a question opens the conversation, says what ran and keeps the table in sight', async ({ page }) => {
@@ -54,6 +56,18 @@ test('everyday words: several wishes become one decision, and ideas become a dra
   a = await say(page, 'remoev the dispaly'); await expect(panel(page)).toContainText('I read "remoev" as "remove" and "dispaly" as "display"');
   a = await say(page, 'give me ideas what to build with an esp32'); await expect(a.getByText('First try').first()).toBeVisible(); expect((await new AxeBuilder({ page }).include('.answer:last-of-type').analyze()).violations).toEqual([]); const fits = await a.locator('.ideas .card').first().evaluate((x) => x.scrollWidth <= x.clientWidth + 1); expect(fits).toBe(true);
 });
+test('where a value comes from is readable, and limits are answered one by one', async ({ page }) => {
+  let a = await say(page, 'How do you know what the Pi 5 draws?'); await expect(a).toContainText('Where the values come from');
+  // Every row stands under the one before, inside the card, and every value has room.
+  const rows = await a.locator('.facts > div').evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(); const d = x.querySelector('dd')!.getBoundingClientRect(); const c = x.closest('.card')!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, wide: d.width, inside: d.right <= c.right + 1 }; }));
+  expect(rows.length).toBeGreaterThan(2); rows.forEach((r, i) => { expect(r.wide).toBeGreaterThan(120); expect(r.inside).toBe(true); if (i) expect(r.top).toBeGreaterThanOrEqual(rows[i - 1]!.bottom - 1); });
+  expect((await new AxeBuilder({ page }).include('.answer:last-of-type').analyze()).violations).toEqual([]);
+  a = await say(page, 'does it fit into 15 x 10 x 5 cm?'); await expect(a).toContainText('Your limits'); await expect(a).toContainText('Not met');
+});
+test('the last message can be changed with the keyboard', async ({ page }) => {
+  await say(page, 'How much does the big screen draw?'); await panel(page).getByRole('button', { name: 'Change it' }).focus(); await page.keyboard.press('Enter');
+  const box = panel(page).getByRole('textbox'); await expect(box).toBeFocused(); await expect(box).toHaveValue('How much does the big screen draw?');
+});
 test('what the conversation has in mind can be opened with the keyboard and let go', async ({ page }) => {
   await say(page, 'find something smaller than the big screen'); const line1 = panel(page).locator('.mind > summary'); await expect(line1).toContainText('"it" is DS1'); await expect(line1).toContainText('a list of'); await line1.focus(); await page.keyboard.press('Enter'); await expect(panel(page).locator('.mind')).toContainText('Shown to choose from instead of DS1');
   expect((await new AxeBuilder({ page }).include('.mind').analyze()).violations).toEqual([]); await panel(page).getByRole('button', { name: 'Let go of this' }).click(); await expect(panel(page).locator('.mind')).toHaveCount(0); await expect(page.locator('.mine')).toHaveCount(1); const a = await say(page, 'Use the second one'); await expect(a).not.toContainText('Replace DS1');
@@ -68,7 +82,18 @@ test.describe('with a model that never answers', () => {
   test.use({ model: { reply: () => null } });
   test('a request can be stopped, and the next one works', async ({ page }) => { await line(page).fill('Tell me why the sky is so blue today'); await line(page).press('Enter'); await panel(page).getByRole('button', { name: 'Stop' }).click(); await expect(answer(page)).toContainText('Cancelled'); const a = await say(page, 'Check the design'); await expect(a).toContainText('What was found'); });
 });
-test('the conversation of one project does not show in another', async ({ page, lab }) => { await say(page, 'Explain the rotary encoder'); const p = await lab.post('/projects', { name: 'Second' }); await page.evaluate((id) => localStorage.setItem('alchemax.project', id), p.id); await page.goto(lab.url); await page.getByRole('button', { name: 'Conversation', exact: true }).click(); await expect(page.locator('.mine')).toHaveCount(0); await page.goto(`${lab.url}${DECK}`); });
+test.describe('with a slow model', () => {
+  test.use({ model: { reply: (t: string) => (/verify/.test(t) ? { answer: 'Because short waves are scattered more.', verify: [] } : { wishes: [{ start: '', kind: 'chat', parts: [], new_part: '' }] }), wait: 1500 } });
+  test('a refresh and a look at another project do not lose what is being worked on', async ({ page, lab }) => {
+    await lab.post('/projects', { name: 'Second' }); const before = await doc(lab); await line(page).fill('Tell me why the sky is so blue today'); await line(page).press('Enter'); await expect(panel(page).getByRole('button', { name: 'Stop' })).toBeVisible(); await page.reload();
+    // The work goes on after the refresh and can still be stopped or waited for.
+    await expect(page.locator('.mine')).toHaveCount(1); await expect(panel(page).getByRole('button', { name: 'Stop' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Current project' }).selectOption({ label: 'Second' }); await opened(page); await expect(page.locator('.mine')).toHaveCount(0); await expect(panel(page).getByRole('button', { name: 'Stop' })).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Current project' }).selectOption({ label: before.name }); await opened(page);
+    await expect(page.locator('.mine')).toHaveCount(1); await expect(answer(page)).toContainText('short waves are scattered', { timeout: 20_000 }); expect((await doc(lab)).version).toBe(before.version);
+  });
+});
+test('the conversation of one project does not show in another', async ({ page, lab }) => { await say(page, 'Explain the rotary encoder'); await lab.post('/projects', { name: 'Second' }); await page.getByRole('combobox', { name: 'Current project' }).selectOption({ label: 'Second' }); await expect(page.getByRole('heading', { level: 1 })).toContainText('Second'); await opened(page); await expect(page.locator('.mine')).toHaveCount(0); });
 test('an idea becomes a draft, and a project on the table once the button is pressed', async ({ page, lab }) => {
   const id = (await lab.get('/state')).projects[0].id; const deck = await doc(lab); await lab.post(`/projects/${id}/archive`, { archived: true }); await page.reload(); const a = await say(page, "I want a small desktop device that shows the time, weather and my computer's status. I have an ESP32."); const card = a.getByRole('region', { name: 'Draft for your decision' }); await expect(card).toContainText('No project exists yet'); await expect(card).toContainText('Espressif ESP32-DevKitC V4'); await expect(card).toContainText('Whether the weather is fetched from a service or measured'); expect((await lab.get('/state')).projects).toHaveLength(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 200)}`)).toEqual([]); await card.getByLabel('Name of the project').fill('Desk friend'); await card.getByRole('button', { name: 'Create this project' }).click();

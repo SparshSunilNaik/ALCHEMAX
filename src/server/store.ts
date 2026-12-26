@@ -253,10 +253,13 @@ export class Store {
   addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
     const v = ProposalInput.safeParse(raw); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`The proposal is not valid: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
     return this.db.tx(() => {
-      const p = this.project(id); if (this.db.get<{ n: number }>("SELECT COUNT(*) n FROM proposals WHERE project_id=? AND status='open'", p.id)!.n >= 20) throw new UserError('Twenty proposals are already waiting. Decide about some of them first.', 429);
+      const p = this.project(id); const basis = JSON.stringify(basisOf(p.doc, v.data.items, this.lookup));
+      // The same request sent twice is one proposal. A twin would go stale as soon as the other one is accepted.
+      const twin = this.db.get<{ id: string }>("SELECT id FROM proposals WHERE project_id=? AND status='open' AND decisions='{}' AND title=? AND source=? AND author=? AND items=? AND basis=? ORDER BY rowid DESC", p.id, v.data.title, o.source, o.author.slice(0, 120), JSON.stringify(v.data.items), basis); if (twin) return this.proposal(p.id, twin.id);
+      if (this.db.get<{ n: number }>("SELECT COUNT(*) n FROM proposals WHERE project_id=? AND status='open'", p.id)!.n >= 20) throw new UserError('Twenty proposals are already waiting. Decide about some of them first.', 429);
       // A proposal in which nothing fits is noise. Say why instead of storing it.
       const res = applyItems(p.doc, v.data.items, this.lookup, 'ai', now()).results; if (res.every((r) => !r.ok)) throw new UserError(`Nothing in this proposal fits the project. First problem: ${res[0]!.error}`);
-      const pid = newId('pp'); this.db.run('INSERT INTO proposals(id,project_id,title,reason,source,author,actor,items,base_version,created,basis) VALUES(?,?,?,?,?,?,?,?,?,?,?)', pid, p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items), p.version, now(), JSON.stringify(basisOf(p.doc, v.data.items, this.lookup)));
+      const pid = newId('pp'); this.db.run('INSERT INTO proposals(id,project_id,title,reason,source,author,actor,items,base_version,created,basis) VALUES(?,?,?,?,?,?,?,?,?,?,?)', pid, p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items), p.version, now(), basis);
       this.emit('proposal.created', { proposalId: pid, title: v.data.title, items: v.data.items.length, source: o.source }, { projectId: p.id, actor: o.actor }); return this.proposal(p.id, pid);
     });
   }

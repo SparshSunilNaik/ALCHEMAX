@@ -12,6 +12,8 @@ const NEEDS = ['/electronics', '/firmware', '/fabrication'];
 
 export function App() {
   const s = useBox(appState); const path = useRoute(); const live = useBox(online); const cur = useBox(current); const [err, setErr] = useState<string | null>(null); const [guide, setGuide] = useState<string | null>(null); const openGuide = useCallback((t: string) => setGuide(t), []); const [palette, setPalette] = useState(false);
+  // The project on the table stays there. Without this, a project made by an AI client would take its place.
+  useEffect(() => { const p = s?.projects.find((x) => x.id === cur || x.slug === cur) ?? s?.projects[0]; if (p && p.id !== cur) setCurrent(p.id); }, [s, cur]);
   useEffect(() => { let off = () => {}; Promise.all([loadState(), loadCatalog()]).then(() => { off = connect(); }).catch((e: Error) => setErr(e.message)); return () => off(); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((x) => !x); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   useEffect(() => keepFocus(document.getElementById('root') ?? document.body), []);
