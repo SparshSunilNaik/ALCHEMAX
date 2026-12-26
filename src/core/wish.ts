@@ -13,10 +13,10 @@ export type Do =
 export interface Wish { id: string; label: string; hint: string; do: Do }
 export interface World { doc: ProjectDoc | null; parts: CatalogPart[]; /** How the table names the parts. */ labels?: { ref: string; label: string }[] }
 
-const tidy = (s: string) => s.replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').replace(/^(?:(?:an?|the|my|our|your|one|this|that|existing|old|new|another|some)\s+)+/i, '').replace(/\s+(?:here|now|please|then|too|as well|in (?:my|the|this) (?:project|design|cyberdeck|deck)|for (?:my|the|this) (?:project|design|cyberdeck|deck)|on (?:my|the) (?:desk|shelf)|at home)$/i, '').replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').slice(0, 120);
+export const tidy = (s: string) => s.replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').replace(/^(?:(?:an?|the|my|our|your|one|this|that|existing|old|new|another|some)\s+)+/i, '').replace(/\s+(?:here|now|please|then|too|as well|in (?:my|the|this) (?:project|design|cyberdeck|deck)|for (?:my|the|this) (?:project|design|cyberdeck|deck)|on (?:my|the) (?:desk|shelf)|at home)$/i, '').replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').slice(0, 120);
 /** "Pi 5" is how people say it. The library writes "Raspberry Pi 5". */
 export const spelled = (s: string) => s.replace(/^\s*(?:rpi|pi)(?=[\s\d])\s*/i, 'Raspberry Pi ').replace(/\brpi\b/i, 'Raspberry Pi').replace(/^raspberry\s*pi\b/i, 'Raspberry Pi').trim();
-const SMALL = new Set(['the', 'a', 'an', 'my', 'of', 'for', 'in', 'on', 'main', 'part', 'board', 'component', 'with', 'by', 'and', 'to', 'it', 'this', 'that', 'some', 'i', 'is']);
+export const SMALL = new Set(['the', 'a', 'an', 'my', 'of', 'for', 'in', 'on', 'main', 'part', 'board', 'component', 'with', 'by', 'and', 'to', 'it', 'this', 'that', 'some', 'i', 'is']);
 
 /** Which parts of the design a phrase means. Several, when it fits several. */
 export function mentioned(phrase: string, w: World): string[] {
@@ -32,6 +32,11 @@ const SWAPS: [RegExp, 0 | 1][] = [ // The number says whether the old part comes
   [/\breplace\s+(.+?)\s+(?:with|by)\s+(.+)$/i, 1], [/\b(?:swap|switch|change|exchange|upgrade|downgrade)\s+(?:from\s+)?(.+?)\s+(?:for|to|with|against)\s+(.+)$/i, 1],
   [/\buse\s+(.+?)\s+(?:instead of|in place of|rather than|to replace|as (?:a )?replacement for)\s+(.+)$/i, 0], [/\bcan\s+(.+?)\s+(?:replace|stand in for|do the job of)\s+(.+)$/i, 0], [/(?:^|\b(?:if|with|put|try)\s+)(.+?)\s+(?:instead of|in place of)\s+(.+)$/i, 0],
 ];
+/** Which part goes and which one comes, as the sentence names them. */
+export function readSwap(s: string): { older: string; newer: string } | null {
+  const t = s.replace(/^\s*(?:what (?:if|happens (?:if|when))|how about|what about|suppose)\s+(?:(?:i|we)\s+)?(?:(?:put|take|try|had|took|tried)\s+)?/i, '').replace(/[.?!]+$/, '');
+  for (const [re, first] of SWAPS) { const m = re.exec(t); if (m) return first ? { older: m[1]!, newer: m[2]! } : { older: m[2]!, newer: m[1]! }; } return null;
+}
 const SHELF = /^(?:something|anything|parts?|one|what|things?|components?)\b.*\b(?:have|own|got|shelf|home)\b|^what i (?:have|own)/i;
 
 export function wishes(text: string, w: World): Wish[] {
@@ -41,7 +46,7 @@ export function wishes(text: string, w: World): Wish[] {
   const mine = OWN.exec(t); const owned = mine ? spelled(tidy(mine[1]!)) : ''; const nounOf = (s: string) => { const c = tidy(s); return PRONOUN.test(c) || PRONOUN.test(s.trim()) ? owned : spelled(c); };
 
   for (const s of said) {
-    const hit = SWAPS.map(([re, first]) => ({ m: re.exec(s.replace(/^\s*(?:what (?:if|happens (?:if|when))|how about|what about|suppose)\s+(?:(?:i|we)\s+)?(?:(?:put|take|try|had|took|tried)\s+)?/i, '').replace(/[.?!]+$/, '')), first })).find((x) => x.m); if (!hit?.m) continue; const [older, newer] = hit.first ? [hit.m[1]!, hit.m[2]!] : [hit.m[2]!, hit.m[1]!];
+    const pair = readSwap(s); if (!pair) continue; const { older, newer } = pair;
     if (SHELF.test(tidy(newer))) { put('shelf', 'See which parts you own could take a place in this design', 'Your list against the design', { kind: 'place', at: { to: '/components/owned/project' } }); continue; }
     const refs = mentioned(older, w); const want = nounOf(newer); if (!want || !w.doc) continue; const id = identify(want, w.parts); const step = id.kind === 'exact' ? 'Shows every consequence' : id.kind === 'which' ? 'First: which model exactly' : exactVariant(want) ? 'First: read its documents' : 'First: find its documents'; const own = !!mine || /\b(?:my|mine)\b/i.test(newer) || /\bi (?:have|own)\b/i.test(newer);
     for (const ref of refs.slice(0, 3)) put(`replace:${ref}`, `See what changes with ${want} instead of ${name(ref)}`, step, { kind: 'replace', ref, want, componentId: id.kind === 'exact' ? id.part.id : null, own });

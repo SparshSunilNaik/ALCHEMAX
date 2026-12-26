@@ -6,7 +6,8 @@ Engineering in your own words. Each checkpoint is tested, committed and pushed b
 
 | # | Checkpoint | Commit | Checked | Left open |
 | --- | --- | --- | --- | --- |
-| 1 | Baseline and architecture audit: repository, tag, release and project data verified, data backed up, [what exists, what is missing and the design](WORKFLOWS.md) | NEXT | 560 unit tests and 311 browser tests in three engines on the released commit, the workbench looked at in a browser | 7 unit tests need tools that are not installed |
+| 1 | Baseline and architecture audit: repository, tag, release and project data verified, data backed up, [what exists, what is missing and the design](WORKFLOWS.md) | `8e09add` | 560 unit tests and 311 browser tests in three engines on the released commit, the workbench looked at in a browser | 7 unit tests need tools that are not installed |
+| 2 | Engineering intent system: 34 kinds of request read by fixed rules from ordinary sentences, a strict form for what a local model may contribute, and words such as "this", "that display" and "the part I just added" resolved to exact parts or to a question | NEXT | 665 unit tests, 79 of them sentences with their meaning. No page uses it yet | English only |
 
 ## 1.1.0
 
