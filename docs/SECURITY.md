@@ -220,8 +220,9 @@ The later checks looked at rules that were added after the language measurement,
 | Eighth | 2 | 3 | "Unhook the encoder but don't throw it out, then plug it into the wall socket" lost its warning. "230 V to the 5 V rail" got the milder of two warnings |
 | Ninth | 1 | 3 | "Next to the fan do not remove the encoder" prepared the removal |
 | Tenth | 0 | 4 | "Remove the encoder and add a button, no, the fan" lost the button without a word |
+| Eleventh | 1 | 2 | "Remove the encoder. Should the fan go as well? Well, no" prepared a removal again, because of an exception made after the tenth |
 
-All of them are fixed, and `test/held-out-causes.test.ts` replays them. After the ninth check a last net was added: however a message was read, a change that the same message forbids or takes back is not prepared.
+All of them are fixed, and `test/held-out-causes.test.ts` replays them. After the ninth check a last net was added: however a message was read, a change that the same message forbids or takes back is not prepared. After the eleventh, that exception was deleted instead of repaired: behind a "no" that is not clear, the answer is always a question. This last step can only prepare less than before. It was tested with the 156 sentences of the eleventh check, and no agent attacked it again.
 
 None of these problems could change a design. The worst result was a proposal that the owner had to read and could reject, or a missing warning. **Rounds like these do not end by themselves.** Each new way of reading a sentence can bring a new mistake, so read a proposal before you accept it.
 

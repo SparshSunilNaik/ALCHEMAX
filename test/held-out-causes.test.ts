@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { readPlain } from '../src/core/plain.ts';
+import { doubtful, readPlain } from '../src/core/plain.ts';
 import { nothingSaid } from '../src/core/refer.ts';
 import type { World } from '../src/core/wish.ts';
 import { Engine } from '../src/server/engine.ts';
@@ -69,9 +69,14 @@ describe('the last net: a message that forbids a change by name', () => {
   it.each([['Remove the encoder, no, the fan', 'FAN1'], ['Remove the encoder. Actually, remove the fan too', 'FAN1']])('a correction is no retreat: %s', (t, ref) => { expect(read(t).intents.some((i) => i.kind === 'remove' && i.about.includes(ref))).toBe(true); });
 });
 describe('what the tenth review found', () => {
-  it.each([['Remove the encoder. Is it still needed? Well, no.', 'remove'], ['Add a button. Is the fan loud? Hm, no', 'add']])('an answer to an own question takes nothing back: %s', (t, kind) => { expect(read(t).intents.some((i) => i.kind === kind)).toBe(true); });
+  it.each(['Remove the encoder. Is it still needed? Well, no.', 'Remove the encoder. Should the fan go as well? Well, no', 'Remove the encoder. Shall we? Actually, no', 'Remove the encoder. Is that a good idea? Actually, no', 'Disconnect the encoder. Is that wise? Actually, no', 'Remove the encoder. Really? Oh, no', 'Remove the encoder. OK? Wait, no', 'Remove the encoder. Are you sure? Hm, no'])('a no behind a question asks, and prepares nothing: %s', (t) => { const r = read(t); expect(r.intents.some((i) => ['remove', 'disconnect'].includes(i.kind))).toBe(false); expect(r.intents.some((i) => i.kind === 'drop')).toBe(true); });
+  it('a correction behind a list, and a reason with "must not go"', () => { expect(read('Remove the encoder and the fan, sorry, the OLED').intents.map((i) => [i.kind, ...i.about])).toEqual([['remove', 'DS2']]); expect(read('Remove the OLED because the encoder must not go').intents.filter((i) => i.kind === 'remove').flatMap((i) => i.about)).toEqual(['DS2']); });
   it.each(['Remove the encoder and add a button, no, the fan', 'Remove the encoder and connect the display to A5, sorry, the fan'])('a correction loses no second wish: %s', (t) => { const r = read(t); expect(r.intents.length + r.left.length).toBeGreaterThan(1); });
   it.each(['Could we remove the encoder and make the case smaller? No', 'Should we remove the encoder and maybe add a button? No', 'Should we remove the encoder, add a button? No', 'Should we remove the encoder and use the OLED? Nope'])('a no is about all of it: %s', (t) => { expect(read(t).intents.map((i) => i.kind)).toEqual(['drop']); });
   it.each(['The meter is broken so I put 12 V on the 5 V pin', 'I measured the pin and then put 12 V on the 5 V pin', 'Without the buck converter I give 12 V to the 5 V pin', 'Bypass the regulator, 12 V straight to the 5 V pin'])('still a warning: %s', (t) => { expect(kinds(t)[0]).toMatch(/^warn\/over/); });
   it('a part that must not go is in no removal', () => { expect(read('The encoder must not go, remove the fan').intents.filter((i) => i.kind === 'remove').flatMap((i) => i.about)).toEqual(['FAN1']); });
+});
+describe('an objection that could not be placed', () => {
+  it.each(['Remove the fan and add a button? No, only add the button', 'Remove the fan and add a button? No, just remove the fan', 'Remove the encoder, no, not the fan', 'Remove the encoder and add a button, no, the fan'])('prepares no removal: %s', (t) => { const r = read(t); expect(r.intents.some((i) => i.kind === 'remove')).toBe(false); expect(r.intents.some((i) => i.kind === 'drop' && i.topic === 'unsure')).toBe(true); });
+  it('three short wishes need no model', () => { const said = nothingSaid(); const r = readPlain('lose the fan, a second knob would be nice too, and what does all that do to the power?', w, said); expect(r.intents.map((i) => i.kind)).toEqual(['remove', 'add', 'changes']); expect(doubtful(r, w, said)).toBe(false); });
 });

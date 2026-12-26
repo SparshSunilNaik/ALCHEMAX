@@ -29,7 +29,7 @@ This is a candidate. The program is complete for this step and tested as softwar
 | The Cyberdeck can be edited and has a plan | Met | Browser tests |
 | Backup, restore, project files | Met | Full cycle test with every kind of record |
 | MCP server and client configurations | Met | Real server process with 48 tools. Codex and OpenCode found all 48. Claude Code was not tried here. [How to try it](AI_INTEGRATIONS.md#try-claude-code-yourself) |
-| No critical or high security finding is open | Met | Ten rounds by separate AI agents. The last one found no high problem. [What they found](SECURITY.md#review-before-120-rc2). No person has audited the program |
+| No critical or high security finding is open | Met | Eleven rounds by separate AI agents. The one high problem of the last round is fixed. [What they found](SECURITY.md#review-before-120-rc2). No person has audited the program |
 | Hardware cannot be changed | Met | No such code exists |
 | A fresh clone installs and starts | Met | Tried from the public repository |
 | No private data in the repository | Met | Scan of all commits |
