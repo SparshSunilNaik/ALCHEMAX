@@ -1,0 +1,90 @@
+// Structured proposals. An AI client, a local model or a rule describes a change as data; nothing happens until the owner accepts single items.
+import { z } from 'zod';
+import type { Lookup } from './wiring.ts';
+import { pinsOf } from './wiring.ts';
+import { runChecks, type Finding } from './checks.ts';
+import { diffDocs, diffFindings, type Change } from './diff.ts';
+import { Annotation, CheckItem, Connection, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
+
+const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const T = (n: number) => z.string().min(1).max(n);
+const Mm = z.number().finite().min(0).max(2000);
+export const Op = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('requirement.add'), text: T(2000), kind: Requirement.shape.kind.default('functional'), priority: Requirement.shape.priority.default('should'), note: z.string().max(2000).optional() }).strict(),
+  z.object({ op: z.literal('requirement.edit'), id: Id, text: T(2000) }).strict(),
+  z.object({ op: z.literal('part.add'), ref: Ref, componentId: z.string().max(64), role: z.string().max(200).default(''), qty: z.number().int().min(1).max(999).default(1), railId: Id.optional() }).strict(),
+  z.object({ op: z.literal('part.set'), ref: Ref, componentId: z.string().max(64).optional(), railId: Id.nullable().optional(), qty: z.number().int().min(1).max(999).optional() }).strict(),
+  z.object({ op: z.literal('part.reject'), ref: Ref }).strict(),
+  z.object({ op: z.literal('connection.add'), from: PinPoint, to: PinPoint, signal: z.enum(SIGNALS), net: z.string().max(40).optional(), note: z.string().max(500).optional() }).strict(),
+  z.object({ op: z.literal('connection.remove'), id: Id }).strict(),
+  z.object({ op: z.literal('rail.add'), id: Id, name: T(200), volts: z.number().finite().min(-60).max(60), maxMa: z.number().finite().min(0).max(1e5).optional(), source: Rail.shape.source.default('external'), inputRailId: Id.optional(), partRef: Ref.optional(), conversion: z.enum(['none', 'linear', 'switching']).default('none') }).strict(),
+  z.object({ op: z.literal('check.add'), text: T(2000), method: CheckItem.shape.method, expected: z.string().max(500).optional() }).strict(),
+  z.object({ op: z.literal('step.add'), step: Step.omit({ done: true, basis: true }) }).strict(),
+  z.object({ op: z.literal('risk.add'), title: T(200), area: Risk.shape.area, likelihood: z.number().int().min(1).max(5), impact: z.number().int().min(1).max(5), mitigation: z.string().max(2000).default('') }).strict(),
+  z.object({ op: z.literal('question.add'), text: T(2000), note: z.string().max(2000).optional() }).strict(),
+  z.object({ op: z.literal('assumption.add'), area: z.enum(['electrical', 'software', 'mechanical']), text: T(2000), note: z.string().max(2000).optional() }).strict(),
+  z.object({ op: z.literal('reference.add'), title: T(200), url: z.string().max(600).regex(/^https?:\/\/[^\s]+$/, 'Give a web address') }).strict(),
+  z.object({ op: z.literal('note.add'), kind: Annotation.shape.kind.default('note'), text: T(2000), ref: Ref.optional() }).strict(),
+  z.object({ op: z.literal('enclosure.set'), l: Mm.optional(), w: Mm.optional(), h: Mm.optional(), wall: z.number().min(0.8).max(20).optional(), floor: z.number().min(0.8).max(20).optional(), lid: z.number().min(0.8).max(20).optional(), fitGap: z.number().min(0).max(3).optional() }).strict(),
+  z.object({ op: z.literal('firmware.file'), path: T(240), text: z.string().max(100_000), /** Checksum of the file this replaces. Null means it must not exist yet. */ replaces: z.string().length(64).nullable().default(null) }).strict(),
+]);
+export type Op = z.infer<typeof Op>;
+export const ProposalItem = z.object({ id: Id, op: Op, why: z.string().max(1000).default('') }).strict();
+export type ProposalItem = z.infer<typeof ProposalItem>;
+export const ProposalInput = z.object({ title: T(200), reason: z.string().max(4000).default(''), items: z.array(ProposalItem).min(1).max(60) }).strict().superRefine((p, c) => { const seen = new Set<string>(); p.items.forEach((x, i) => { if (seen.has(x.id)) c.addIssue({ code: 'custom', message: `"${x.id}" is used twice`, path: ['items', i, 'id'] }); seen.add(x.id); }); });
+export type ProposalInput = z.infer<typeof ProposalInput>;
+export type ProposalSource = 'rules' | 'model' | 'client' | 'owner';
+export type ItemState = 'open' | 'accepted' | 'rejected';
+
+export const OP_NAMES: Record<Op['op'], string> = { 'requirement.add': 'New requirement', 'requirement.edit': 'Changed requirement', 'part.add': 'New part', 'part.set': 'Changed part', 'part.reject': 'Part to leave out', 'connection.add': 'New connection', 'connection.remove': 'Connection to remove', 'rail.add': 'New supply rail', 'check.add': 'New check', 'step.add': 'New assembly step', 'risk.add': 'New risk', 'question.add': 'Open question', 'assumption.add': 'Assumption', 'reference.add': 'Reference', 'note.add': 'Note', 'enclosure.set': 'Enclosure dimensions', 'firmware.file': 'Firmware file' };
+export function opTitle(o: Op): string {
+  switch (o.op) {
+    case 'part.add': return `${o.ref}: ${o.componentId}${o.qty > 1 ? ` × ${o.qty}` : ''}`; case 'part.set': return `${o.ref}: ${[o.componentId, o.railId === null ? 'no rail' : o.railId ? `rail ${o.railId}` : '', o.qty ? `quantity ${o.qty}` : ''].filter(Boolean).join(', ')}`; case 'part.reject': return o.ref;
+    case 'connection.add': return `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}, ${o.signal}`; case 'connection.remove': return `Connection ${o.id}`; case 'rail.add': return `${o.name}, ${o.volts} V`; case 'step.add': return o.step.title; case 'risk.add': case 'reference.add': return o.title; case 'firmware.file': return o.path;
+    case 'enclosure.set': return Object.entries(o).filter(([k, v]) => k !== 'op' && v !== undefined).map(([k, v]) => `${k} ${String(v)} mm`).join(', '); default: return o.text;
+  }
+}
+export class ProposalError extends Error {}
+const no = (m: string): never => { throw new ProposalError(m); };
+
+/** Applies one operation to a copy. Whatever a proposal claims, its content arrives marked as a suggestion. */
+function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' | 'calculated', at: string): void {
+  const part = (ref: string) => d.parts.find((p) => p.ref === ref) ?? no(`${ref} is not in the project. Accept the item that adds it as well.`); const spec = (c: string) => lookup(c) ?? no(`The catalogue has no part "${c}"`);
+  const free = (list: { id: string }[]) => { let x = id; for (let i = 2; list.some((q) => q.id === x); i++) x = `${id.slice(0, 44)}-${i}`; return x; };
+  switch (o.op) {
+    case 'requirement.add': if (d.requirements.some((r) => r.text.toLowerCase() === o.text.toLowerCase())) no('This requirement is already there'); d.requirements.push({ id: free(d.requirements), text: o.text, kind: o.kind, priority: o.priority, basis, status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;
+    case 'requirement.edit': { const r = d.requirements.find((x) => x.id === o.id) ?? no('That requirement no longer exists'); Object.assign(r, { text: o.text, basis, status: 'accepted' }); delete (r as { source?: string }).source; break; }
+    case 'part.add': { if (d.parts.some((p) => p.ref === o.ref)) no(`${o.ref} is already used`); const s = spec(o.componentId); if (o.railId && !d.rails.some((r) => r.id === o.railId)) no(`There is no rail "${o.railId}"`); d.parts.push({ ref: o.ref, name: s.name, role: o.role, componentId: s.id, qty: o.qty, currentBasis: 'unknown', costBasis: 'unknown', basis, status: 'accepted', x: 0, y: 40 + d.parts.length * 60, ...(o.railId ? { railId: o.railId } : {}) }); break; }
+    case 'part.set': { const p = part(o.ref); if (o.componentId) { const s = spec(o.componentId); p.componentId = s.id; p.name = s.name; delete p.pins; delete p.typMa; delete p.peakMa; p.currentBasis = 'unknown'; } if (o.railId === null) delete p.railId; else if (o.railId) { if (!d.rails.some((r) => r.id === o.railId)) no(`There is no rail "${o.railId}"`); p.railId = o.railId; } if (o.qty) p.qty = o.qty; p.basis = basis; break; }
+    case 'part.reject': part(o.ref).status = 'rejected'; break;
+    case 'connection.add': {
+      for (const e of [o.from, o.to]) { const p = part(e.ref); const { pins, documented } = pinsOf(p, lookup); if (documented && !pins.some((x) => x.name === e.pin)) no(`${e.ref} has no pin "${e.pin}"`); }
+      const k = (a: PinPoint, b: PinPoint) => [`${a.ref}.${a.pin}`, `${b.ref}.${b.pin}`].sort().join('~'); if (d.connections.some((c) => k(c.from, c.to) === k(o.from, o.to))) no('These two pins are already connected');
+      d.connections.push(Connection.parse({ id: free(d.connections), from: o.from, to: o.to, signal: o.signal, status: 'provisional', basis, ...(o.net ? { net: o.net } : {}), ...(o.note ? { note: o.note } : {}) })); break;
+    }
+    case 'connection.remove': if (!d.connections.some((c) => c.id === o.id)) no('That connection no longer exists'); d.connections = d.connections.filter((c) => c.id !== o.id); for (const s of d.steps) if (s.connections) s.connections = s.connections.filter((x) => x !== o.id); break;
+    case 'rail.add': { if (d.rails.some((r) => r.id === o.id)) no(`A rail "${o.id}" already exists`); const { op: _op, ...r } = o; d.rails.push(Rail.parse({ ...r, basis })); break; }
+    case 'check.add': d.checks.push({ id: free(d.checks), text: o.text, method: o.method, status: 'pending', ...(o.expected ? { expected: o.expected } : {}) }); break;
+    case 'step.add': { if (d.steps.some((s) => s.id === o.step.id)) no('A step with this id already exists'); for (const c of o.step.connections ?? []) if (!d.connections.some((x) => x.id === c)) no(`The step names connection ${c}, which does not exist`); for (const r of o.step.parts ?? []) part(r); d.steps.push({ ...o.step, done: false, basis }); break; }
+    case 'risk.add': d.risks.push({ id: free(d.risks), title: o.title, area: o.area, likelihood: o.likelihood, impact: o.impact, mitigation: o.mitigation, status: 'open', basis }); break;
+    case 'question.add': d.unknowns.push({ id: free(d.unknowns), text: o.text, basis, status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;
+    case 'assumption.add': d.architecture[o.area].push({ id: free(d.architecture[o.area]), text: o.text, basis: basis === 'ai' ? 'ai' : 'assumption', status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;
+    case 'reference.add': if (d.references.some((r) => r.url === o.url)) no('This reference is already there'); d.references.push({ id: free(d.references), title: o.title, url: o.url, note: 'Added from a proposal. Nobody has opened or checked it yet.' }); break;
+    case 'note.add': if (o.ref) part(o.ref); d.annotations.push({ id: free(d.annotations), kind: o.kind, text: o.text, on: o.ref ? 'part' : 'project', ...(o.ref ? { target: o.ref } : {}), status: 'open', created: at, basis }); break;
+    case 'enclosure.set': { const e = d.enclosure ?? no('This project has no enclosure yet'); const { op: _op, l, w, h, ...rest } = o; Object.assign(e.inner, Object.fromEntries(Object.entries({ l, w, h }).filter(([, v]) => v !== undefined))); Object.assign(e, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined))); e.basis = basis; if (o.fitGap !== undefined) e.fitGapBasis = basis; break; }
+    case 'firmware.file': break; // files are checked and written by the engine
+  }
+}
+export interface ItemResult { id: string; ok: boolean; error: string | null }
+/** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
+export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: 'ai' | 'calculated', at: string): { doc: ProjectDoc; results: ItemResult[] } {
+  let cur = structuredClone(doc); const results: ItemResult[] = [];
+  for (const it of items) {
+    const next = structuredClone(cur);
+    try { applyOne(next, Op.parse(it.op), it.id, lookup, basis, at); const v = ProjectDoc.safeParse(next); if (!v.success) no(v.error.issues[0]!.message); cur = v.data!; results.push({ id: it.id, ok: true, error: null }); }
+    catch (e) { results.push({ id: it.id, ok: false, error: e instanceof ProposalError ? e.message : e instanceof z.ZodError ? e.issues[0]!.message : 'This item cannot be applied' }); }
+  }
+  return { doc: cur, results };
+}
+export interface Preview { results: ItemResult[]; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; kept: number } }
+/** What would happen. Nothing is stored. */
+export function previewItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: 'ai' | 'calculated', at: string): Preview { const r = applyItems(doc, items, lookup, basis, at); return { results: r.results, changes: diffDocs(doc, r.doc), findings: diffFindings(runChecks(doc, lookup).findings, runChecks(r.doc, lookup).findings) }; }

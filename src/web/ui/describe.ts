@@ -31,10 +31,18 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'simulation.completed': return `${e.payload.model} simulated${on}`;
     case 'artifact.generated': return `File stored${on}: ${e.payload.path.replace('artifacts/', '')}`;
     case 'diagnostic.recorded': return `Notebook${on}: ${e.payload.title}`;
-    case 'measurement.recorded': return `Measured ${e.payload.name}${on}: ${e.payload.verdict === 'pass' ? 'as expected' : e.payload.verdict === 'fail' ? 'out of range' : 'recorded'}${by}`;
+    case 'measurement.recorded': return `Measured ${e.payload.name}${on}: ${e.payload.verdict === 'pass' ? 'as expected' : e.payload.verdict === 'fail' ? 'out of range' : e.payload.verdict === 'unclear' ? 'too close to tell' : 'recorded'}${by}`;
     case 'validation.warning': return `Electrical check${on}: ${e.payload.errors} errors, ${e.payload.warnings} warnings, ${e.payload.unknowns} unknown`;
     case 'revision.created': return `Revision ${e.payload.number} sealed${on}: ${e.payload.label}`;
     case 'revision.restored': return `Went back to revision ${e.payload.number}${on}`;
+    case 'measurement.withdrawn': return `Reading struck out${on}: ${e.payload.name}. ${e.payload.reason}`;
+    case 'design.undone': return `${e.payload.redo ? 'Did again' : 'Undid'}${on}: ${e.payload.label}`;
+    case 'proposal.created': return `Proposal${on}: ${e.payload.title}, ${e.payload.items} item${e.payload.items === 1 ? '' : 's'}${by}`;
+    case 'proposal.decided': return `Decided${on}: ${e.payload.title}. ${e.payload.accepted.length} accepted, ${e.payload.rejected.length} rejected`;
+    case 'assembly.step': return `Assembly${on}: ${e.payload.title}, ${({ started: 'started', done: 'done', reopened: 'opened again', failed: 'went wrong', observation: 'observation', paused: 'paused', resumed: 'continued' })[e.payload.action]}`;
+    case 'serial.opened': return `Listening on ${e.payload.port} at ${e.payload.baud} baud`;
+    case 'serial.closed': return `Closed ${e.payload.port} after ${e.payload.lines} lines. ${e.payload.reason}`;
+    case 'project.verified': return `Checked ${e.payload.files} stored files${on}: ${e.payload.damaged ? `${e.payload.damaged} damaged` : 'all intact'}`;
     case 'mcp.call': return `${e.payload.client} used ${e.payload.tool}${e.payload.ok ? '' : `, refused: ${e.payload.detail ?? ''}`}`;
     case 'settings.changed': return `Setting ${e.payload.key} is now ${e.payload.value}`;
   }

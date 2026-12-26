@@ -1,5 +1,5 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
-import { isController, type Basis, type RatingKey } from './catalog.ts';
+import { isController, type Basis, type Rating, type RatingKey } from './catalog.ts';
 import { partCurrent, railBudgets, DERATE_PCT, efficiency } from './budget.ts';
 import type { ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
@@ -56,10 +56,14 @@ export const NOT_COVERED = [
 ];
 const LIMITS = 'These rules compare stored design data. They do not replace KiCad ERC, measurement or a review by someone qualified, and they cannot see mistakes in the physical wiring.';
 
-const val = (lookup: Lookup, p: NetPin, k: RatingKey, field: 'min' | 'typ' | 'max') => {
+const rated = (lookup: Lookup, p: NetPin, k: RatingKey, field: 'min' | 'typ' | 'max') => {
   const r = lookup(p.part.componentId)?.ratings[k];
+  // A pin can have a tighter limit than the part as a whole.
+  if (k === 'ioMaxV' && field === 'max' && p.info?.role === 'signal' && p.info.maxV !== undefined) return { v: p.info.maxV, basis: r?.basis && r.basis !== 'unknown' ? r.basis : p.spec?.pinsBasis ?? 'unknown' };
   return r && r.basis !== 'unknown' && r[field] !== undefined ? { v: r[field]!, basis: r.basis } : undefined;
 };
+/** Supply range of one supply pin. */
+const supplyRange = (p: NetPin): Rating | undefined => { const r = p.spec?.ratings.supplyV; const i = p.info; return !i || (i.minV === undefined && i.maxV === undefined) ? r : { basis: r?.basis && r.basis !== 'unknown' ? r.basis : p.spec?.pinsBasis ?? 'unknown', ...(i.minV !== undefined ? { min: i.minV } : {}), ...(i.maxV !== undefined ? { max: i.maxV } : {}), ...(r?.src ? { src: r.src } : {}) }; };
 const v2 = (n: number) => showV(volts(n));
 
 export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
@@ -88,6 +92,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   const refsOf = (n: Net) => [...new Set(n.pins.map((p) => p.ref))];
 
   // ---- Helpers that answer one electrical question each ----
+  const val: typeof rated = (l, p, k, field) => { if (k === 'ioMaxV' && field === 'max' && p.info?.toSupply) { const v = supplyOf(p.ref); return v === undefined ? undefined : { v, basis: 'calculated' }; } return rated(l, p, k, field); };
   /** What a supply pin puts out. An adjustable one has a range. */
   const sourceOf = (p: NetPin): { min: number; max: number } | undefined => {
     if (p.info?.role !== 'power-out') return undefined;
@@ -170,6 +175,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
         assumptions: ['The rail sits exactly at its nominal voltage. Real supplies vary by a few percent.'],
         action: high ? 'Move the part to a lower rail or add a regulator.' : 'Move the part to a higher rail or choose a part rated for this one.',
       });
+    else if (r.limit === 'absolute' && r.max !== undefined && rail.volts > r.max * 0.9) push({ rule: 'supply.range', severity: 'warning', refs: [p.ref], title: `${p.ref} would run close to its absolute maximum`, explain: `${v2(r.max)} is where damage starts, not a voltage to work at. The ${rail.name} rail is ${v2(rail.volts)}.`, inputs: [{ label: 'Absolute maximum', value: v2(r.max), basis: r.basis }], assumptions: ['Less than 10 % distance is treated as too close.'], action: 'Use a lower input voltage.' });
     else if (r.min === undefined || r.max === undefined) push({ rule: 'supply.range', severity: 'unknown', refs: [p.ref], title: `${p.ref} has only half a supply range`, explain: `The ${r.min === undefined ? 'lowest' : 'highest'} supply voltage of ${spec.name} is not documented here, so the rail cannot be cleared.`, inputs: [{ label: 'Rail', value: `${rail.name}, ${v2(rail.volts)}`, basis: rail.basis }], action: 'Read both ends of the range in the datasheet.' });
   }
 
@@ -228,14 +234,14 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
       if (seenV !== undefined) for (const p of eaters) { const rail = railOf(p.ref); if (rail && p.info?.volts === undefined && p.spec?.family !== 'level-shifter' && p.ref !== rail.partRef && !near(rail.volts, seenV)) push({ rule: 'power.sources', severity: 'warning', refs: [p.ref], connections: cids(net), title: `${p.ref} is wired to ${v2(seenV)}, but assigned to ${rail.name}`, explain: `The wire and the rail disagree. The power budget counts ${p.ref} on ${rail.name} at ${v2(rail.volts)}.`, action: 'Assign the part to the rail it is wired to, or move the wire.' }); }
       // Adjustable sources: the worst case decides.
       for (const src of outs) { const v = sourceOf(src); if (!v || (src.info!.volts !== undefined && !src.spec?.ratings.outputV)) continue; const top = src.spec?.ratings.outputV?.basis !== 'unknown' ? src.spec?.ratings.outputV?.max ?? v.max : v.max;
-        for (const p of eaters) { const r = p.spec?.ratings.supplyV; const lim = p.info?.volts ?? (r && r.basis !== 'unknown' ? r.max ?? r.typ : undefined); if (lim === undefined || volts(top) <= volts(lim) * 1.05) continue; const adjustable = src.info!.volts === undefined;
+        for (const p of eaters) { const r = supplyRange(p); const lim = p.info?.volts ?? (r && r.basis !== 'unknown' ? r.max ?? r.typ : undefined); if (lim === undefined || volts(top) <= volts(lim) * 1.05) continue; const adjustable = src.info!.volts === undefined;
           push({ rule: 'supply.range', severity: adjustable ? 'warning' : 'info', refs: [p.ref, src.ref], connections: cids(net), title: adjustable ? `${src.ref} can put out more than ${p.ref} takes` : `${src.ref} may sit slightly above what ${p.ref} is rated for`, explain: `${src.ref} ${src.pin} can deliver up to ${v2(top)}, and ${p.ref} ${p.pin} takes up to ${v2(lim)}.`, calc: `${v2(top)} > ${v2(lim)}`, action: adjustable ? 'Set and measure the output before you connect the part. A fixed supply is safer.' : 'Check the tolerance of both parts.' }); } }
     }
-    for (const p of roles('power-in')) { const r = p.spec?.ratings.supplyV; if (net.pins.some((q) => sourceOf(q)) && (p.info?.volts !== undefined || (r && r.basis !== 'unknown'))) { ranged.add(p.ref); look('supply.range'); weigh('supply.range', p.ref, p.info?.volts === undefined ? r?.basis : undefined); } }
+    for (const p of roles('power-in')) { const r = supplyRange(p); if (net.pins.some((q) => sourceOf(q)) && (p.info?.volts !== undefined || (r && r.basis !== 'unknown'))) { ranged.add(p.ref); look('supply.range'); weigh('supply.range', p.ref, p.info?.volts === undefined ? r?.basis : undefined); } }
     if (net.kind === 'power' && supplies.length) {
       // What each consumer sees on its supply pin
       for (const p of roles('power-in')) {
-        const r = p.spec?.ratings.supplyV;
+        const r = supplyRange(p);
         const nominal = p.info?.volts;
         if (nominal !== undefined) continue;
         const s = supplies[0]!;
@@ -243,6 +249,8 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
         if ((r.max !== undefined && s.volts > r.max) || (r.min !== undefined && s.volts < r.min))
           push({ rule: 'supply.range', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} ${p.pin} is wired to ${v2(s.volts)}`, explain: `${p.part.name} is rated for ${r.min ?? '?'} to ${r.max ?? '?'} V, and ${s.from} supplies ${v2(s.volts)}.`, inputs: [{ label: 'Rated supply', value: `${r.min ?? '?'} to ${r.max ?? '?'} V`, basis: r.basis }], action: 'Connect it to a supply within its range.' });
       }
+      // The low side of a level converter must not be above its high side.
+      for (const p of roles('power-in')) { if (p.spec?.family !== 'level-shifter' || !['LV', 'VCCA'].includes(p.pin)) continue; const hi = fixed(nets.find((n) => n.pins.some((q) => q.ref === p.ref && ['HV', 'VCCB'].includes(q.pin)))); const lo = supplies[0]!.volts; if (hi !== undefined && volts(lo) > volts(hi)) push({ rule: 'supply.range', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} has its two supplies swapped`, explain: `${p.pin} is the low side and gets ${v2(lo)}, while the high side gets ${v2(hi)}.`, calc: `${v2(lo)} > ${v2(hi)}`, action: 'Swap the two supplies, and the signals with them.' }); }
       for (const p of roles('power-in')) {
         const nominal = p.info?.volts;
         if (nominal !== undefined && !supplies.some((s) => near(s.volts, nominal)))
@@ -336,9 +344,9 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     }
     // An analog output can reach the supply of the part it comes from, whatever it normally shows.
     if (isAnalog) for (const r of sig) {
-      if (!isController(r.spec)) continue; const tol = val(lookup, r, 'ioMaxV', 'max') ?? val(lookup, r, 'logicV', 'typ');
+      if (!isController(r.spec) && !r.info!.toSupply) continue; const tol = val(lookup, r, 'ioMaxV', 'max') ?? val(lookup, r, 'logicV', 'typ');
       for (const d of sig) {
-        if (d.ref === r.ref || d.info!.dir === 'in' || isController(d.spec)) continue; const v = val(lookup, d, 'logicV', 'typ')?.v ?? supplyOf(d.ref);
+        if (d.ref === r.ref || d.info!.dir === 'in' || isController(d.spec) || d.info!.toSupply) continue; const v = val(lookup, d, 'logicV', 'typ')?.v ?? supplyOf(d.ref);
         if (v === undefined || !tol) { push({ rule: 'logic.level', severity: 'unknown', refs: [d.ref, r.ref], connections: conns, title: `How high ${d.ref} ${d.pin} can go is unknown`, explain: `${v === undefined ? `The supply voltage of ${d.ref} is not set` : `The input limit of ${r.ref} is not documented here`}, so this analog signal was not cleared.`, action: v === undefined ? `Assign ${d.ref} to a rail or wire its supply.` : 'Look up the input limit in the datasheet.' }); continue; }
         look('logic.level');
         if (volts(v) > volts(tol.v)) push({ rule: 'logic.level', severity: 'warning', refs: [d.ref, r.ref], connections: conns, title: `${d.ref} may put up to ${v2(v)} on ${r.ref} ${r.pin}`, explain: `The analog output runs from ${v2(v)}, and the pin takes ${v2(tol.v)} at most.`, inputs: [{ label: `${r.ref} tolerates up to`, value: v2(tol.v), basis: tol.basis }], calc: `${v2(v)} > ${v2(tol.v)}`, assumptions: ['The output can swing up to its own supply. Some parts stay lower; their datasheet says so.'], action: 'Check the highest output voltage in the datasheet, run the part from 3.3 V, or add a divider.' });
@@ -508,9 +516,9 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     }
     if (gpio.length && !net.pins.some((p) => p.info?.role === 'power-out')) for (const p of net.pins) {
       if (p.info?.role !== 'power-in') continue; const g = gpio[0]!; look('gpio.load');
-      const lim = val(lookup, g, 'gpioMaxMa', 'max') ?? val(lookup, g, 'gpioMaxMa', 'typ'); const c = partCurrent(p.part, lookup);
+      const hardMax = val(lookup, g, 'gpioMaxMa', 'max'); const lim = hardMax ?? val(lookup, g, 'gpioMaxMa', 'typ'); const c = partCurrent(p.part, lookup); if (lim && !hardMax) note(assumed, 'gpio.load', g.ref);
       if (c.peak === null || !lim) push({ rule: 'gpio.load', severity: 'unknown', refs: [g.ref, p.ref], connections: cids(net), title: `Whether ${g.ref} ${g.pin} can power ${p.ref} is unknown`, explain: c.peak === null ? `No current figure is known for ${p.ref}, and a GPIO pin can only supply a few milliamps.` : `The current limit of ${g.ref} ${g.pin} is not documented here.`, action: 'Feed the part from a supply rail instead.' });
-      else if (asMa(c.peak) * p.part.qty > lim.v) push({ rule: 'gpio.load', severity: 'error', refs: [g.ref, p.ref], connections: cids(net), title: `${p.ref} asks ${g.ref} ${g.pin} for too much current`, explain: `The load can take ${showMa(c.peak)} and the pin is rated for ${lim.v} mA.`, inputs: [{ label: 'Pin limit', value: `${lim.v} mA`, basis: lim.basis }, { label: `${p.ref} peak`, value: showMa(c.peak), basis: c.basis }], action: 'Feed it from a supply rail, and switch it with a transistor if it has to be switched.' });
+      else if (asMa(c.peak) * p.part.qty > lim.v) push({ rule: 'gpio.load', severity: hardMax ? 'error' : 'warning', refs: [g.ref, p.ref], connections: cids(net), title: `${p.ref} asks ${g.ref} ${g.pin} for too much current`, explain: `The load can take ${showMa(c.peak)} and the pin ${hardMax ? 'is rated for' : 'typically manages'} ${lim.v} mA.`, inputs: [{ label: 'Pin limit', value: `${lim.v} mA`, basis: lim.basis }, { label: `${p.ref} peak`, value: showMa(c.peak), basis: c.basis }], action: 'Feed it from a supply rail, and switch it with a transistor if it has to be switched.' });
     }
   }
 
@@ -548,7 +556,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     if (vh === undefined || vl === undefined || vf === undefined || !ohm) { push({ rule: 'led.current', severity: 'unknown', refs: [p.ref], connections: conns, title: `The current through ${p.ref} is unknown`, explain: `${vf === undefined ? 'The forward voltage of the LED' : !ohm ? `The value of ${one.r.ref}` : 'The voltage that drives it'} is not known.`, action: 'Fill in the missing value.' }); continue; }
     look('led.current'); const ma = ((vh - vl - vf) / ohm) * 1000; const calc = `(${v2(vh)} − ${v2(vf)}) ÷ ${ohm} Ω = ${ma.toFixed(1)} mA`; const lims = [{ who: p.ref, what: 'the LED', r: spec.ratings.forwardMa }, ...pins.map((g) => ({ who: `${g.ref} ${g.pin}`, what: 'the pin', r: g.spec?.ratings.gpioMaxMa }))];
     if (ma <= 0) push({ rule: 'led.current', severity: 'warning', refs: [p.ref], connections: conns, title: `${p.ref} will not light`, explain: `It needs ${v2(vf)} and only ${v2(vh - vl)} is available.`, action: 'Use a higher supply or an LED with a lower forward voltage.' });
-    else for (const l of lims) { const m = l.r && l.r.basis !== 'unknown' ? l.r.max ?? l.r.typ : undefined; if (m === undefined) push({ rule: 'led.current', severity: 'unknown', refs: [p.ref], connections: conns, title: `What ${l.who} can take is unknown`, explain: `About ${ma.toFixed(1)} mA would flow, and the limit of ${l.what} is not documented here.`, calc, action: 'Look up the limit in the datasheet.' }); else if (ma > m) push({ rule: 'led.current', severity: 'error', refs: [p.ref, one.r.ref], connections: conns, title: `Too much current through ${l.who}`, explain: `About ${ma.toFixed(1)} mA would flow, and ${l.what} is rated for ${m} mA.`, inputs: [{ label: 'Limit', value: `${m} mA`, basis: l.r!.basis }], calc, assumptions: ['The driver reaches its full supply voltage.', 'The LED sits at its typical forward voltage.'], action: `Use at least ${Math.ceil((vh - vl - vf) / (m / 1000) / 10) * 10} Ω for ${one.r.ref}.` }); }
+    else for (const l of lims) { const m = l.r && l.r.basis !== 'unknown' ? l.r.max ?? l.r.typ : undefined; const typical = m !== undefined && l.r!.max === undefined; if (typical) note(assumed, 'led.current', l.who.split(' ')[0]!); if (m === undefined) push({ rule: 'led.current', severity: 'unknown', refs: [p.ref], connections: conns, title: `What ${l.who} can take is unknown`, explain: `About ${ma.toFixed(1)} mA would flow, and the limit of ${l.what} is not documented here.`, calc, action: 'Look up the limit in the datasheet.' }); else if (ma > m) push({ rule: 'led.current', severity: typical ? 'warning' : 'error', refs: [p.ref, one.r.ref], connections: conns, title: `Too much current through ${l.who}`, explain: `About ${ma.toFixed(1)} mA would flow, and ${l.what} ${typical ? 'typically manages' : 'is rated for'} ${m} mA.`, inputs: [{ label: 'Limit', value: `${m} mA`, basis: l.r!.basis }], calc, assumptions: ['The driver reaches its full supply voltage.', 'The LED sits at its typical forward voltage.'], action: `Use at least ${Math.ceil((vh - vl - vf) / (m / 1000) / 10) * 10} Ω for ${one.r.ref}.` }); }
   }
 
   // Resistors: what they put on a pin, and how hot they get

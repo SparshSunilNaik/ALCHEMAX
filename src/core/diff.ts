@@ -1,0 +1,44 @@
+// Compares two stored designs. It compares records, not CAD geometry: a mesh or a KiCad file is outside its view.
+import type { Finding } from './checks.ts';
+import type { ProjectDoc } from './project.ts';
+
+export type Area = 'project' | 'requirements' | 'parts' | 'connections' | 'power' | 'architecture' | 'dimensions' | 'assumptions' | 'verification' | 'assembly' | 'notes' | 'other';
+export const AREAS: Record<Area, string> = { project: 'Project', requirements: 'Requirements', parts: 'Parts', connections: 'Connections', power: 'Supply rails', architecture: 'Architecture', dimensions: 'Dimensions', assumptions: 'Assumptions and open questions', verification: 'Risks and checks', assembly: 'Assembly', notes: 'Notes', other: 'Other' };
+export interface Change { area: Area; kind: 'added' | 'removed' | 'changed'; id: string; title: string; fields: { name: string; from: string; to: string }[] }
+
+const show = (v: unknown): string => { if (v === undefined || v === null || v === '') return 'not set'; if (typeof v !== 'object') return String(v); if (Array.isArray(v)) return v.length ? v.map(show).join(', ').slice(0, 300) : 'none'; const o = v as Record<string, unknown>; if ('ref' in o && 'pin' in o) return `${String(o.ref)} ${String(o.pin)}`; return Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => `${k} ${show(x)}`).join(', ').slice(0, 300); };
+const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', fitGap: 'fit gap', qty: 'quantity' };
+// Where something is drawn is no engineering change.
+const QUIET = new Set(['id', 'x', 'y']);
+export function fieldsOf(a: object, b: object): Change['fields'] {
+  const [p, q] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  return [...new Set([...Object.keys(p), ...Object.keys(q)])].filter((k) => !QUIET.has(k) && JSON.stringify(p[k]) !== JSON.stringify(q[k]) && show(p[k]) !== show(q[k])).map((k) => ({ name: NAMES[k] ?? k, from: show(p[k]), to: show(q[k]) }));
+}
+export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
+  const out: Change[] = [];
+  const list = <T extends object>(area: Area, x: T[], y: T[], id: (t: T) => string, title: (t: T) => string) => {
+    for (const t of y) { const old = x.find((o) => id(o) === id(t)); if (!old) out.push({ area, kind: 'added', id: id(t), title: title(t), fields: [] }); else { const f = fieldsOf(old, t); if (f.length) out.push({ area, kind: 'changed', id: id(t), title: title(t), fields: f }); } }
+    for (const t of x) if (!y.some((n) => id(n) === id(t))) out.push({ area, kind: 'removed', id: id(t), title: title(t), fields: [] });
+  };
+  const byId = (t: { id: string }) => t.id;
+  const top = fieldsOf({ name: a.name, summary: a.summary, 'intended use': a.intendedUse, 'target hardware': a.targetHardware, budget: a.budget }, { name: b.name, summary: b.summary, 'intended use': b.intendedUse, 'target hardware': b.targetHardware, budget: b.budget }); if (top.length) out.push({ area: 'project', kind: 'changed', id: 'project', title: b.name, fields: top });
+  list('requirements', a.requirements, b.requirements, byId, (t) => t.text);
+  list('parts', a.parts, b.parts, (t) => t.ref, (t) => `${t.ref}, ${t.name}`);
+  list('connections', a.connections, b.connections, byId, (t) => `${t.from.ref} ${t.from.pin} to ${t.to.ref} ${t.to.pin}`);
+  list('power', a.rails, b.rails, byId, (t) => t.name);
+  for (const k of ['electrical', 'software', 'mechanical'] as const) list('architecture', a.architecture[k], b.architecture[k], byId, (t) => t.text);
+  list('architecture', a.blocks, b.blocks, byId, (t) => t.label); list('architecture', a.links, b.links, byId, (t) => t.label || `${t.from} to ${t.to}`);
+  list('dimensions', a.envelope, b.envelope, byId, (t) => t.item);
+  if (JSON.stringify(a.enclosure) !== JSON.stringify(b.enclosure)) { const [x, y] = [a.enclosure, b.enclosure]; if (!x || !y) out.push({ area: 'dimensions', kind: y ? 'added' : 'removed', id: 'enclosure', title: 'Enclosure', fields: [] }); else { const flat = (e: NonNullable<ProjectDoc['enclosure']>) => ({ 'inside length': e.inner.l, 'inside width': e.inner.w, 'inside height': e.inner.h, wall: e.wall, floor: e.floor, lid: e.lid, fitGap: e.fitGap, vents: e.vents, basis: e.basis }); const f = fieldsOf(flat(x), flat(y)); if (f.length) out.push({ area: 'dimensions', kind: 'changed', id: 'enclosure', title: 'Enclosure', fields: f }); list('dimensions', x.boards, y.boards, byId, (t) => `Board mount: ${t.name}`); list('dimensions', x.cutouts, y.cutouts, byId, (t) => `Opening: ${t.name}`); } }
+  list('assumptions', a.unknowns, b.unknowns, byId, (t) => t.text); list('assumptions', a.concepts, b.concepts, byId, (t) => t.name);
+  list('verification', a.risks, b.risks, byId, (t) => t.title); list('verification', a.checks, b.checks, byId, (t) => t.text);
+  list('assembly', a.steps, b.steps, byId, (t) => t.title); list('assembly', a.milestones, b.milestones, byId, (t) => t.title);
+  list('notes', a.annotations, b.annotations, byId, (t) => t.text.slice(0, 120)); list('notes', a.references, b.references, byId, (t) => t.title);
+  list('other', a.circuits, b.circuits, byId, (t) => t.name);
+  if (JSON.stringify(a.firmware) !== JSON.stringify(b.firmware)) out.push({ area: 'other', kind: 'changed', id: 'firmware', title: 'Firmware setup', fields: fieldsOf(a.firmware ?? {}, b.firmware ?? {}) });
+  if (JSON.stringify(a.placement) !== JSON.stringify(b.placement)) out.push({ area: 'other', kind: 'changed', id: 'placement', title: 'Drawing positions on the table. No dimension changed.', fields: [] });
+  return out;
+}
+/** Same rule, same parts, same headline: the same finding, whatever its running number. */
+const same = (f: Finding) => `${f.rule}|${f.severity}|${[...f.refs].sort().join()}|${f.title}`;
+export function diffFindings(a: Finding[], b: Finding[]): { added: Finding[]; resolved: Finding[]; kept: number } { const [x, y] = [new Set(a.map(same)), new Set(b.map(same))]; return { added: b.filter((f) => !x.has(same(f))), resolved: a.filter((f) => !y.has(same(f))), kept: b.filter((f) => x.has(same(f))).length }; }

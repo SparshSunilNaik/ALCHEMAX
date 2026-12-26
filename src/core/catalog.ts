@@ -60,6 +60,8 @@ export const Rating = z
     basis: Basis,
     /** URL of the document the number was read from. Required when basis is "verified". */
     src: HttpUrl.optional(),
+    /** What "max" means. An absolute maximum is where damage starts. It is never a value to design for. */
+    limit: z.enum(['absolute', 'recommended']).optional(),
     note: z.string().max(400).optional(),
   })
   .strict()
@@ -96,6 +98,10 @@ export const Pin = z
     reserved: z.boolean().optional(),
     /** Fixed rail voltage for power pins, when documented. */
     volts: z.number().finite().optional(),
+    /** Limits of this one pin, where they differ from the rest of the part: supply range of a supply pin, or highest input of a signal pin. */
+    minV: z.number().finite().optional(), maxV: z.number().finite().optional(),
+    /** This input must not go above the supply of its own part. */
+    toSupply: z.boolean().optional(),
   })
   .strict();
 export type Pin = z.infer<typeof Pin>;

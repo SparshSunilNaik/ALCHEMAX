@@ -14,7 +14,8 @@
         "max": 15,
         "basis": "verified",
         "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
-        "note": "Min: lowest VIN at which the 3.3 V version is specified (load regulation, 0 to 0.8 A). Max: the 15 V ABSOLUTE MAXIMUM input, not a recommended operating point; the datasheet gives no operating-range row."
+        "note": "15 V is the absolute maximum. No highest operating voltage is published, so stay well below it.",
+        "limit": "absolute"
       },
       "outputV": {
         "min": 3.201,
@@ -25,10 +26,10 @@
         "note": "Limits over the full operating temperature range at VIN = 4.8 V, IOUT = 0 mA; 3.251 to 3.349 V at 25 °C."
       },
       "outputMaxMa": {
-        "max": 1000,
+        "max": 800,
         "basis": "verified",
         "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
-        "note": "Headline rating. Regulation and dropout are specified only to 800 mA, and the guaranteed minimum current limit is 900 mA at VIN - VOUT = 1.5 V."
+        "note": "Regulation and dropout are only specified up to 0.8 A. The 1 A headline is above the guaranteed current limit of 0.9 A."
       },
       "dropoutV": {
         "typ": 1.1,
@@ -129,7 +130,8 @@
         "max": 6.0,
         "basis": "verified",
         "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
-        "note": "VIN must also be at least VOUT + 3 % + dropout. Absolute maximum is 6.5 V."
+        "note": "VIN must also be at least VOUT + 3 % + dropout. Absolute maximum is 6.5 V.",
+        "limit": "recommended"
       },
       "outputV": {
         "typ": 3.3,
@@ -167,7 +169,8 @@
         "max": 125,
         "basis": "verified",
         "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
-        "note": "Operating limit. The absolute maximum junction temperature is 150 °C."
+        "note": "Operating limit. The absolute maximum junction temperature is 150 °C.",
+        "limit": "recommended"
       },
       "tempC": {
         "min": -40,
@@ -227,7 +230,8 @@
         "max": 25,
         "basis": "verified",
         "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
-        "note": "7 to 25 V is the widest range the L7805C is characterised over (line regulation, 25 °C). Absolute maximum is 35 V."
+        "note": "7 to 25 V is the widest range the L7805C is characterised over (line regulation, 25 °C). Absolute maximum is 35 V.",
+        "limit": "recommended"
       },
       "outputV": {
         "min": 4.75,
@@ -702,7 +706,8 @@
         "max": 5.5,
         "basis": "verified",
         "src": "https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf",
-        "note": "Recommended maximum for the I2C lines. Absolute maximum on SDA and SCL is 6 V."
+        "note": "Recommended maximum for the I2C lines. Absolute maximum on SDA and SCL is 6 V.",
+        "limit": "recommended"
       }
     },
     "interfaces": [
@@ -803,13 +808,15 @@
         "max": 30,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
-        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 160 mA at 1/10 duty, 0.1 ms."
+        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 160 mA at 1/10 duty, 0.1 ms.",
+        "limit": "absolute"
       },
       "powerW": {
         "max": 0.075,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
-        "note": "Absolute maximum power dissipation at 25 °C."
+        "note": "Absolute maximum power dissipation at 25 °C.",
+        "limit": "absolute"
       },
       "thetaJaCW": {
         "typ": 560,
@@ -821,7 +828,8 @@
         "max": 125,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
-        "note": "Absolute maximum junction temperature."
+        "note": "Absolute maximum junction temperature.",
+        "limit": "absolute"
       },
       "tempC": {
         "min": -40,
@@ -886,13 +894,15 @@
         "max": 30,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
-        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 150 mA at 1/10 duty, 0.1 ms."
+        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 150 mA at 1/10 duty, 0.1 ms.",
+        "limit": "absolute"
       },
       "powerW": {
         "max": 0.12,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
-        "note": "Absolute maximum power dissipation at 25 °C."
+        "note": "Absolute maximum power dissipation at 25 °C.",
+        "limit": "absolute"
       },
       "thetaJaCW": {
         "typ": 610,
@@ -904,7 +914,8 @@
         "max": 115,
         "basis": "verified",
         "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
-        "note": "Absolute maximum junction temperature."
+        "note": "Absolute maximum junction temperature.",
+        "limit": "absolute"
       },
       "tempC": {
         "min": -40,
@@ -1898,5 +1909,716 @@
       "Fits with the Active Cooler in place using the supplied 16 mm stacking header and spacers.",
       "Official statement: in production until at least January 2032."
     ]
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "pololu-d24v22f5",
+    "family": "regulator",
+    "name": "Pololu 5V, 2.5A Step-Down Voltage Regulator D24V22F5",
+    "manufacturer": "Pololu",
+    "mpn": "2858",
+    "variant": "D24V22F5, fixed 5 V",
+    "revision": "PCB reg19a",
+    "summary": "Small buck regulator board, up to 36 V in, 5 V out at typically 2 A or a little more.",
+    "sourceUrl": "https://www.pololu.com/product/2858",
+    "datasheetUrl": "https://www.pololu.com/file/0J1031/d24v22fx-step-down-voltage-regulator-dimension-diagram.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 5.3,
+        "max": 36,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2858/specs",
+        "note": "The 5.3 V minimum is for small loads and rises roughly linearly to around 5.8 V at 2.5 A."
+      },
+      "outputV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2858",
+        "note": "4 % accuracy."
+      },
+      "outputMaxMa": {
+        "max": 2200,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2858/specs",
+        "note": "Typical continuous figure at 24 V in, limited by heat. The product page summary says 2.5 A at 24 V; the lower figure is recorded."
+      },
+      "dropoutV": {
+        "min": 0.3,
+        "max": 0.8,
+        "basis": "calculated",
+        "src": "https://www.pololu.com/product/2858/specs",
+        "note": "Minimum input minus 5 V: 5.3 V at light load, around 5.8 V at 2.5 A."
+      },
+      "efficiencyPct": {
+        "min": 85,
+        "max": 95,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2858",
+        "note": "Typical range, depending on input voltage and load."
+      },
+      "supplyMa": {
+        "typ": 1,
+        "max": 3,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2858/specs",
+        "note": "No-load quiescent current. The maximum is Pololu's \"typical worst case\"."
+      }
+    },
+    "pins": [
+      {
+        "name": "PG",
+        "role": "signal",
+        "dir": "out",
+        "fns": [
+          "data"
+        ],
+        "pos": "1",
+        "caution": "Open-drain power-good output. Needs an external pull-up to your logic voltage; leave open if unused."
+      },
+      {
+        "name": "EN",
+        "role": "signal",
+        "dir": "in",
+        "fns": [
+          "enable"
+        ],
+        "pos": "2",
+        "caution": "Pulled up to VIN through 270 kΩ, so it sits at the input voltage. Drive below 1 V to disable; otherwise leave unconnected."
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "fns": [],
+        "pos": "3"
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": [],
+        "pos": "4"
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "fns": [],
+        "pos": "5",
+        "volts": 5
+      },
+      {
+        "name": "GND (2)",
+        "role": "ground",
+        "fns": [],
+        "caution": "Second ground hole, off the main row."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.pololu.com/product/2858",
+    "dims": {
+      "l": 17.8,
+      "w": 17.8,
+      "h": 8,
+      "basis": "verified",
+      "src": "https://www.pololu.com/product/2858",
+      "note": "Without the optional headers."
+    },
+    "package": "Module, 5 × 0.1 in through-holes plus one extra ground",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Built-in reverse-voltage, short-circuit and over-temperature protection, and soft start.",
+      "Pololu warns that it can get hot enough to burn in normal operation.",
+      "Status on the product page: \"Rationed (Active and Preferred)\", so stock may be limited.",
+      "The second ground is named \"GND (2)\" here only to keep names unique. Order read from Pololu's photo; the silkscreen prints VOUT as OUT."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "pololu-d36v28f5",
+    "family": "regulator",
+    "name": "Pololu 5V, 3.2A Step-Down Voltage Regulator D36V28F5",
+    "manufacturer": "Pololu",
+    "mpn": "3782",
+    "variant": "D36V28F5, fixed 5 V",
+    "revision": "PCB reg24a or reg24g",
+    "summary": "Buck regulator board, up to 50 V in, 5 V out at typically 3.2 A.",
+    "sourceUrl": "https://www.pololu.com/product/3782",
+    "datasheetUrl": "https://www.pololu.com/file/0J1659/d36v28fx-step-down-voltage-regulators-dimensions.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 5.3,
+        "max": 50,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/3782/specs",
+        "note": "The minimum is subject to dropout and rises with load."
+      },
+      "outputV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/3782",
+        "note": "4 % accuracy."
+      },
+      "outputMaxMa": {
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/3782/specs",
+        "note": "Typical, not guaranteed. Typical continuous figure at 36 V in, limited by heat. The product page gives 2.5 to 4 A depending on input voltage.",
+        "typ": 3200
+      },
+      "dropoutV": {
+        "basis": "unknown",
+        "note": "Published only as a graph on the product page. It rises roughly linearly with load."
+      },
+      "efficiencyPct": {
+        "min": 80,
+        "max": 90,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/3782",
+        "note": "Typical range, depending on input voltage and load."
+      },
+      "supplyMa": {
+        "min": 2,
+        "max": 3,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/3782",
+        "note": "Typical no-load quiescent current."
+      }
+    },
+    "pins": [
+      {
+        "name": "PG",
+        "role": "signal",
+        "dir": "out",
+        "fns": [
+          "data"
+        ],
+        "caution": "Open-drain power-good output. Needs an external pull-up to your logic voltage; leave open if unused. Not on the edge row."
+      },
+      {
+        "name": "EN",
+        "role": "signal",
+        "dir": "in",
+        "fns": [
+          "enable"
+        ],
+        "caution": "Pulled up to VIN through 100 kΩ, so it sits at the input voltage. Drive below 1.2 V to disable; otherwise leave unconnected."
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "fns": []
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "GND (2)",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "fns": [],
+        "volts": 5
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.pololu.com/product/3782",
+    "dims": {
+      "l": 20.3,
+      "w": 17.8,
+      "h": 8.8,
+      "basis": "verified",
+      "src": "https://www.pololu.com/product/3782",
+      "note": "Without the optional headers."
+    },
+    "package": "Module, 6 × 0.1 in grid through-holes",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Built-in protection against reverse voltage (up to 40 V), over-current, short circuit and over-temperature, plus soft start.",
+      "Pololu warns that it can get hot enough to burn in normal operation.",
+      "Status on the product page: \"Rationed (Active and Preferred)\", so stock may be limited.",
+      "The second ground is named \"GND (2)\" here only to keep names unique. Pin order is not recorded."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [
+      "usb"
+    ],
+    "id": "adafruit-4090",
+    "family": "connector",
+    "name": "Adafruit USB Type C Breakout Board - Downstream Connection",
+    "manufacturer": "Adafruit",
+    "mpn": "4090",
+    "variant": "Horizontal socket, 5.1 kΩ CC resistors",
+    "revision": "Rev B",
+    "summary": "USB-C socket on a breakout. Two resistors make any USB-C source supply 5 V, for powering or connecting your own device.",
+    "sourceUrl": "https://www.adafruit.com/product/4090",
+    "datasheetUrl": "https://github.com/adafruit/Adafruit-USB-C-Downstream-Breakout",
+    "ratings": {
+      "outputV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://www.adafruit.com/product/4090",
+        "note": "VBUS from the USB source. The board has no regulator, fuse or other protection."
+      },
+      "outputMaxMa": {
+        "max": 1500,
+        "basis": "verified",
+        "src": "https://www.adafruit.com/product/4090",
+        "note": "What the CC resistors ask the source for: up to 1.5 A. Many sources give less. Not a connector rating, which Adafruit does not publish."
+      },
+      "tempC": {
+        "basis": "unknown",
+        "note": "Not published."
+      }
+    },
+    "pins": [
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": [],
+        "pos": "1"
+      },
+      {
+        "name": "VBUS",
+        "role": "power-out",
+        "fns": [],
+        "pos": "2",
+        "volts": 5,
+        "caution": "5 V from the USB source. Do not feed 5 V into it while a source is plugged in."
+      },
+      {
+        "name": "SBU2",
+        "role": "passive",
+        "fns": [],
+        "pos": "3",
+        "caution": "Sideband pin. Leave open for ordinary USB."
+      },
+      {
+        "name": "CC1",
+        "role": "passive",
+        "fns": [],
+        "pos": "4",
+        "caution": "5.1 kΩ to GND on the board. Leave open for ordinary use."
+      },
+      {
+        "name": "D-",
+        "role": "signal",
+        "dir": "io",
+        "fns": [
+          "usb"
+        ],
+        "pos": "5"
+      },
+      {
+        "name": "D+",
+        "role": "signal",
+        "dir": "io",
+        "fns": [
+          "usb"
+        ],
+        "pos": "6"
+      },
+      {
+        "name": "SBU1",
+        "role": "passive",
+        "fns": [],
+        "pos": "7",
+        "caution": "Sideband pin. Leave open for ordinary USB."
+      },
+      {
+        "name": "CC2",
+        "role": "passive",
+        "fns": [],
+        "pos": "8",
+        "caution": "5.1 kΩ to GND on the board. Leave open for ordinary use."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://raw.githubusercontent.com/adafruit/Adafruit-USB-C-Downstream-Breakout/master/Adafruit%20USB%20Type%20C%20Downstream%20Breakout%20rev%20B.brd",
+    "dims": {
+      "l": 20.4,
+      "w": 14.2,
+      "h": 5,
+      "basis": "verified",
+      "src": "https://www.adafruit.com/product/4090"
+    },
+    "package": "Breakout PCB, 1x8 0.1\" header pads",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "USB 2.0 only: the USB 3 data pairs are not brought out.",
+      "This is the device (downstream) end. It cannot act as a USB-C power source.",
+      "It does not negotiate USB Power Delivery, so VBUS stays at 5 V.",
+      "Pin numbers and the CC resistors come from Adafruit's board file; the names are printed on the board, the numbers are not."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "kingbright-wp7113gd",
+    "family": "led",
+    "name": "Kingbright WP7113GD 5 mm green LED",
+    "manufacturer": "Kingbright",
+    "mpn": "WP7113GD",
+    "variant": "Green, green diffused lens, 30° viewing angle",
+    "revision": "Datasheet V.12B",
+    "summary": "5 mm green indicator LED, 2 V typical at 10 mA.",
+    "datasheetUrl": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+    "ratings": {
+      "forwardV": {
+        "typ": 2,
+        "max": 2.4,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "At 10 mA, 25 °C. Measurement tolerance ±0.1 V."
+      },
+      "forwardMa": {
+        "max": 25,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 140 mA at 1/10 duty, 0.1 ms.",
+        "limit": "absolute"
+      },
+      "powerW": {
+        "max": 0.0625,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "Absolute maximum power dissipation at 25 °C.",
+        "limit": "absolute"
+      },
+      "thetaJaCW": {
+        "typ": 600,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "On FR4 with pads of at least 16 mm² each."
+      },
+      "tjMaxC": {
+        "max": 110,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "Absolute maximum junction temperature.",
+        "limit": "absolute"
+      },
+      "tempC": {
+        "min": -40,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+        "note": "Operating temperature, from the absolute maximum table."
+      }
+    },
+    "pins": [
+      {
+        "name": "A",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "K",
+        "role": "passive",
+        "fns": [],
+        "caution": "Cathode: the shorter lead in the datasheet drawing."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+    "dims": {
+      "l": 8.6,
+      "w": 5.9,
+      "h": 5.9,
+      "basis": "verified",
+      "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113GD.pdf",
+      "note": "Body length and flange diameter, ±0.25 mm. Dome is 5 mm; leads add at least 27 mm."
+    },
+    "package": "T-1 3/4 (5 mm) through-hole, 2.54 mm lead spacing",
+    "availability": {
+      "status": "unknown"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Luminous intensity 15 mcd minimum, 30 mcd typical at 10 mA.",
+      "Reverse voltage absolute maximum is 5 V.",
+      "Always needs a series resistor."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "yageo-cfr-25jb-52-220r",
+    "family": "passive",
+    "name": "Yageo CFR-25 220 Ω resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-220R",
+    "variant": "220 Ω, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 220 Ω carbon film through-hole resistor, 1/4 W, ±5 %, for example in series with an LED.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 220,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 7.4 V for this value (calculated as the square root of P × R)."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "yageo-cfr-25jb-52-1k",
+    "family": "passive",
+    "name": "Yageo CFR-25 1 kΩ resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-1K",
+    "variant": "1 kΩ, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 1 kΩ carbon film through-hole resistor, 1/4 W, ±5 %, for example in series with a signal or an LED.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 1000,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 15.8 V for this value (calculated as the square root of P × R)."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "yageo-cfr-25jb-52-2k2",
+    "family": "passive",
+    "name": "Yageo CFR-25 2.2 kΩ resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-2K2",
+    "variant": "2.2 kΩ, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 2.2 kΩ carbon film through-hole resistor, 1/4 W, ±5 %, for example as a stronger I2C pull-up.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 2200,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 23.5 V for this value (calculated as the square root of P × R)."
+    ],
+    "lastVerified": "2026-12-26"
+  },
+  {
+    "i2cAddresses": [],
+    "interfaces": [],
+    "id": "yageo-cfr-25jb-52-100k",
+    "family": "passive",
+    "name": "Yageo CFR-25 100 kΩ resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-100K",
+    "variant": "100 kΩ, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 100 kΩ carbon film through-hole resistor, 1/4 W, ±5 %, for example as a weak pull-down or in a divider.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 100000,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 158 V for this value (calculated as the square root of P × R)."
+    ],
+    "lastVerified": "2026-12-26"
   }
 ]

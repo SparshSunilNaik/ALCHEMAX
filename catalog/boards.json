@@ -33,7 +33,7 @@
     "typ": 28,
     "basis": "verified",
     "src": "https://documentation.espressif.com/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
-    "note": "ESP32-WROOM-32E module figure: typical sink current at VOL 0.495 V, maximum drive strength (typical source is 40 mA at VOH 2.64 V). A typical capability; no per-pin maximum is given."
+    "note": "Typical sink current of a pin. The datasheet gives no maximum, so this is not a limit to rely on. Pins of the flash supply domain source only about 20 mA."
    },
    "supplyMa": {
     "max": 379,
@@ -543,7 +543,7 @@
     "typ": 28,
     "basis": "verified",
     "src": "https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
-    "note": "ESP32-S3-WROOM-1 module figure: typical sink current at VOL 0.495 V, maximum drive strength (typical source is 40 mA at VOH 2.64 V). A typical capability; no per-pin maximum is given."
+    "note": "Typical sink current of a pin. The datasheet gives no maximum, so this is not a limit to rely on."
    },
    "supplyMa": {
     "max": 355,
@@ -1122,7 +1122,7 @@
     "typ": 28,
     "basis": "verified",
     "src": "https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf",
-    "note": "ESP32-C3-MINI-1 module figure: typical sink current at VOL 0.495 V, maximum drive strength (typical source is 40 mA at VOH 2.64 V). A typical capability; no per-pin maximum is given."
+    "note": "Typical sink current of a pin. The datasheet gives no maximum, so this is not a limit to rely on."
    },
    "supplyMa": {
     "max": 350,
@@ -1501,13 +1501,15 @@
     "max": 5.5,
     "basis": "calculated",
     "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf",
-    "note": "ATmega328P chip absolute maximum: VCC + 0.5 V, taken at VCC = 5 V. Lower if the 5 V rail sags."
+    "note": "ATmega328P chip absolute maximum: VCC + 0.5 V, taken at VCC = 5 V. Lower if the 5 V rail sags.",
+    "limit": "absolute"
    },
    "gpioMaxMa": {
     "max": 20,
     "basis": "verified",
     "src": "https://docs.arduino.cc/resources/pinouts/A000066-full-pinout.pdf",
-    "note": "Arduino board limit per I/O pin. The ATmega328P chip absolute maximum is 40 mA per pin and 200 mA for VCC and GND."
+    "note": "Arduino board limit per I/O pin. The ATmega328P chip absolute maximum is 40 mA per pin and 200 mA for VCC and GND.",
+    "limit": "recommended"
    },
    "supplyMa": {
     "basis": "unknown",
@@ -1895,7 +1897,8 @@
     "max": 5,
     "basis": "calculated",
     "src": "https://www.renesas.com/en/document/dst/ra4m1-group-datasheet",
-    "note": "RA4M1 chip absolute maximum for ordinary pins: VCC + 0.3 V, taken at the 4.7 V VCC Arduino states for USB power. 5.3 V when VCC is 5 V."
+    "note": "RA4M1 chip absolute maximum for ordinary pins: VCC + 0.3 V, taken at the 4.7 V VCC Arduino states for USB power. 5.3 V when VCC is 5 V.",
+    "limit": "absolute"
    },
    "gpioMaxMa": {
     "max": 8,
@@ -2779,10 +2782,10 @@
    },
    "supplyMa": {
     "typ": 9.9,
-    "max": 92.8,
+    "max": 95.5,
     "basis": "verified",
     "src": "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
-    "note": "VBUS at 5 V. typ: BOOTSEL mode, USB active, 25 C mean. max: Popcorn video demo peak, 85 C mean, including the VGA board. Indicative, not guaranteed maximums."
+    "note": "Highest mean in the video demo at 85 °C without power saving, including the VGA board. Not a guaranteed maximum."
    },
    "outputMaxMa": {
     "max": 300,
@@ -4324,6 +4327,819 @@
    "Raspberry Pi states production until at least January 2030."
   ],
   "i2cAddresses": [],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [],
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart",
+   "usb",
+   "wifi",
+   "bluetooth",
+   "analog",
+   "pwm"
+  ],
+  "id": "raspberry-pi-pico-w",
+  "family": "rp2-board",
+  "name": "Raspberry Pi Pico W",
+  "manufacturer": "Raspberry Pi Ltd",
+  "mpn": "SC0918",
+  "variant": "RP2040, 2 MB flash, 2.4 GHz Wi-Fi and Bluetooth 5.2, no headers",
+  "revision": "Rev3",
+  "summary": "RP2040 microcontroller board with 2.4 GHz Wi-Fi and Bluetooth, 26 GPIO (3 ADC), micro-USB and a 1.8-5.5 V buck-boost supply.",
+  "sourceUrl": "https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html",
+  "datasheetUrl": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 1.8,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "note": "Recommended range at VSYS. VBUS (USB) is 5 V +/-10%."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "note": "GPIO is fixed at 3.3 V on this board."
+   },
+   "ioMaxV": {
+    "max": 3.6,
+    "basis": "calculated",
+    "src": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "note": "RP2040 recommended limit: input high voltage max = IOVDD + 0.3 V, taken at 3.3 V. Not 5 V tolerant."
+   },
+   "gpioMaxMa": {
+    "max": 12,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "note": "RP2040 chip: highest selectable drive strength, not a hard limit. Total for all GPIO and QSPI pins: 50 mA."
+   },
+   "supplyMa": {
+    "basis": "unknown",
+    "note": "The Pico W datasheet publishes no board current figure, and Wi-Fi activity changes it a lot. Measure it before sizing a supply."
+   },
+   "outputMaxMa": {
+    "max": 300,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "note": "Recommended maximum external load on 3V3(OUT). The real limit depends on RP2040 load and VSYS."
+   },
+   "tempC": {
+    "min": -20,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "note": "Operating temperature including self-heating. Lower maximum than the plain Pico."
+   }
+  },
+  "pins": [
+   {
+    "name": "GP0",
+    "pos": "1",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP1",
+    "pos": "2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.1",
+    "pos": "3",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP2",
+    "pos": "4",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP3",
+    "pos": "5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GP4",
+    "pos": "6",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP5",
+    "pos": "7",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.2",
+    "pos": "8",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP6",
+    "pos": "9",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP7",
+    "pos": "10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GP8",
+    "pos": "11",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP9",
+    "pos": "12",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.3",
+    "pos": "13",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP10",
+    "pos": "14",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP11",
+    "pos": "15",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GP12",
+    "pos": "16",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP13",
+    "pos": "17",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.4",
+    "pos": "18",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP14",
+    "pos": "19",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP15",
+    "pos": "20",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GP16",
+    "pos": "21",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP17",
+    "pos": "22",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.5",
+    "pos": "23",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP18",
+    "pos": "24",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP19",
+    "pos": "25",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GP20",
+    "pos": "26",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "GP21",
+    "pos": "27",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-cs",
+     "uart-rx",
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "GND.6",
+    "pos": "28",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP22",
+    "pos": "29",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "RUN",
+    "pos": "30",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable",
+     "reset"
+    ],
+    "caution": "RP2040 enable, internal pull-up of about 50k. Short low to reset."
+   },
+   {
+    "name": "GP26",
+    "pos": "31",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck",
+     "i2c-sda",
+     "adc"
+    ],
+    "caution": "ADC-capable pin with a diode to 3V3: input must not exceed 3V3 + 0.3 V, and do not drive it while the board is unpowered."
+   },
+   {
+    "name": "GP27",
+    "pos": "32",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi",
+     "i2c-scl",
+     "adc"
+    ],
+    "caution": "ADC-capable pin with a diode to 3V3: input must not exceed 3V3 + 0.3 V, and do not drive it while the board is unpowered."
+   },
+   {
+    "name": "AGND",
+    "pos": "33",
+    "role": "ground",
+    "fns": [],
+    "caution": "Analog ground for GP26-GP28. May be tied to digital ground if ADC accuracy does not matter.",
+    "volts": 0
+   },
+   {
+    "name": "GP28",
+    "pos": "34",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso",
+     "uart-tx",
+     "i2c-sda",
+     "adc"
+    ],
+    "caution": "ADC-capable pin with a diode to 3V3: input must not exceed 3V3 + 0.3 V, and do not drive it while the board is unpowered."
+   },
+   {
+    "name": "ADC_VREF",
+    "pos": "35",
+    "role": "passive",
+    "fns": [],
+    "caution": "ADC supply and reference, filtered from 3V3 through about 200 ohm. Can take an external reference."
+   },
+   {
+    "name": "3V3(OUT)",
+    "pos": "36",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Keep external load under 300 mA.",
+    "volts": 3.3
+   },
+   {
+    "name": "3V3_EN",
+    "pos": "37",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Pulled up to VSYS through 100k. Short low to turn off the 3.3 V supply."
+   },
+   {
+    "name": "GND.7",
+    "pos": "38",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "VSYS",
+    "pos": "39",
+    "role": "power-in",
+    "fns": [],
+    "caution": "Main system input, 1.8 to 5.5 V. Fed from VBUS through a Schottky diode; add a diode or P-FET when combining with USB."
+   },
+   {
+    "name": "VBUS",
+    "pos": "40",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Micro-USB 5 V. 0 V when USB is not connected. Must be supplied with 5 V for USB host mode.",
+    "volts": 5
+   },
+   {
+    "name": "SWCLK",
+    "pos": "DEBUG-1",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "clock"
+    ],
+    "caution": "Serial Wire Debug."
+   },
+   {
+    "name": "GND.8",
+    "pos": "DEBUG-2",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "SWDIO",
+    "pos": "DEBUG-3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Serial Wire Debug."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+  "dims": {
+   "l": 51,
+   "w": 21,
+   "basis": "verified",
+   "src": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+   "note": "PCB is 1 mm thick. The micro-USB port overhangs the top edge."
+  },
+  "package": "Castellated module / 2 x 20 pins, 2.54 mm pitch",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Pin names and numbers come from the datasheet pinout figure. Function tags follow the RP2040 GPIO function table, which lists more functions than the figure prints.",
+   "SPI RX is tagged spi-miso and SPI TX spi-mosi (controller role). Two pins with matching tags may belong to different peripheral instances: check SPI0/SPI1, I2C0/I2C1, UART0/UART1.",
+   "GPIO23, 24, 25 and 29 are used by the wireless chip and are not on the header. The on-board LED hangs on the wireless chip (WL_GPIO0), so plain Pico code for GPIO25 will not blink it.",
+   "VSYS can only be read through the ADC while no wireless SPI transfer is running, because the pin is shared.",
+   "Keep metal away from the antenna end: the datasheet marks a keep-out area.",
+   "The datasheet prints the order code as SCO918 with the letter O. Pico WH, with headers, is listed as SCO919.",
+   "Raspberry Pi says it stays in production until at least January 2036."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [],
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart",
+   "usb",
+   "wifi",
+   "bluetooth",
+   "analog",
+   "pwm"
+  ],
+  "id": "seeed-xiao-esp32c3",
+  "family": "esp32-board",
+  "name": "Seeed Studio XIAO ESP32C3",
+  "manufacturer": "Seeed Studio",
+  "mpn": "XIAO ESP32C3",
+  "variant": "ESP32-C3, 4 MB flash, external antenna on U.FL",
+  "revision": "v1.3 (current schematic)",
+  "summary": "Thumb-sized ESP32-C3 board with Wi-Fi, Bluetooth LE, USB-C, lithium battery charger and 11 GPIO.",
+  "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+  "datasheetUrl": "https://documentation.espressif.com/esp32-c3_datasheet_en.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+    "note": "At the 5V pin or USB-C. Seeed gives only the nominal value. The separate BAT pads are for a 3.7 V cell."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://documentation.espressif.com/esp32-c3_datasheet_en.pdf",
+    "note": "ESP32-C3 supply and I/O domain, 3.3 V nominal."
+   },
+   "ioMaxV": {
+    "max": 3.6,
+    "basis": "calculated",
+    "src": "https://documentation.espressif.com/esp32-c3_datasheet_en.pdf",
+    "note": "ESP32-C3 chip limit: VIH max = VDD + 0.3 V, taken at VDD = 3.3 V. Not 5 V tolerant."
+   },
+   "gpioMaxMa": {
+    "typ": 28,
+    "basis": "verified",
+    "src": "https://documentation.espressif.com/esp32-c3_datasheet_en.pdf",
+    "note": "ESP32-C3 chip: typical sink current at VOL 0.495 V and full drive strength (typical source is 40 mA). A typical capability; no per-pin maximum is given."
+   },
+   "supplyMa": {
+    "typ": 75,
+    "basis": "verified",
+    "src": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+    "note": "Active mode with Wi-Fi enabled, as listed by Seeed. Transmit peaks are higher and no maximum is given. Deep sleep is listed as 44 µA."
+   },
+   "outputMaxMa": {
+    "max": 500,
+    "basis": "verified",
+    "src": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+    "note": "Maximum 3.3 V output current in the specification table (test condition: 3.8 V at BAT). The same page also says 700 mA; the lower figure is recorded."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+    "note": "Working temperature."
+   }
+  },
+  "pins": [
+   {
+    "name": "D0",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "adc"
+    ],
+    "pos": "L1",
+    "caution": "GPIO2. A0 (ADC1). Boot-strapping pin: its level at reset can change the boot mode.",
+    "strap": true
+   },
+   {
+    "name": "D1",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "adc"
+    ],
+    "pos": "L2",
+    "caution": "GPIO3. A1 (ADC1)."
+   },
+   {
+    "name": "D2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "adc"
+    ],
+    "pos": "L3",
+    "caution": "GPIO4. A2 (ADC1). JTAG MTMS."
+   },
+   {
+    "name": "D3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "adc"
+    ],
+    "pos": "L4",
+    "caution": "GPIO5. A3, on ADC2, which Seeed says can stop working. Use A0 to A2 for reliable readings. JTAG MTDI."
+   },
+   {
+    "name": "D4",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "i2c-sda"
+    ],
+    "pos": "L5",
+    "caution": "GPIO6. Default SDA. JTAG MTCK."
+   },
+   {
+    "name": "D5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "i2c-scl"
+    ],
+    "pos": "L6",
+    "caution": "GPIO7. Default SCL. JTAG MTDO."
+   },
+   {
+    "name": "D6",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "uart-tx"
+    ],
+    "pos": "L7",
+    "caution": "GPIO21. U0TXD."
+   },
+   {
+    "name": "D7",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "uart-rx"
+    ],
+    "pos": "R7",
+    "caution": "GPIO20. U0RXD."
+   },
+   {
+    "name": "D8",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-sck"
+    ],
+    "pos": "R6",
+    "caution": "GPIO8. Boot-strapping pin: its level at reset can change the boot mode.",
+    "strap": true
+   },
+   {
+    "name": "D9",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-miso"
+    ],
+    "pos": "R5",
+    "caution": "GPIO9. Boot-strapping pin, shared with the Boot button. Low at reset can keep your program from starting.",
+    "strap": true
+   },
+   {
+    "name": "D10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm",
+     "spi-mosi"
+    ],
+    "pos": "R4",
+    "caution": "GPIO10."
+   },
+   {
+    "name": "3V3",
+    "role": "power-out",
+    "fns": [],
+    "pos": "R3",
+    "volts": 3.3,
+    "caution": "Regulator output."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "R2",
+    "volts": 0
+   },
+   {
+    "name": "5V",
+    "role": "power-in",
+    "fns": [],
+    "pos": "R1",
+    "volts": 5,
+    "caution": "USB 5 V output, or an input. Seeed requires a diode between an external supply and this pin."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+  "dims": {
+   "l": 21,
+   "w": 17.8,
+   "basis": "verified",
+   "src": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+   "note": "Board outline."
+  },
+  "package": "Castellated module / 2 x 7 pins",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Pin names follow Seeed's pin map. Positions count from the USB end: L is the left row and R the right row, seen from above with USB at the top.",
+   "I2C, SPI, UART and PWM can be routed to other GPIOs in software. The tags show Seeed's default pins.",
+   "Fit the supplied antenna to the U.FL connector before using Wi-Fi or Bluetooth.",
+   "The BAT, JTAG and reset pads on the back are not listed as pins. There is no way to read the battery level without adding a divider.",
+   "Seeed lists a charging current of 380 mA (fast). Check that your cell allows it.",
+   "Seeed's shop page could not be opened, so availability is unknown."
+  ],
   "lastVerified": "2026-12-26"
  }
 ]

@@ -634,10 +634,10 @@
    },
    "tempC": {
     "min": -40,
-    "max": 105,
+    "max": 85,
     "basis": "verified",
     "src": "https://web.archive.org/web/20221221221935id_/https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
-    "note": "MPU-6050 chip only, from its absolute maximum table. No range is given for the board."
+    "note": "Specified range of the chip. 105 °C is only its absolute maximum."
    }
   },
   "interfaces": [
@@ -698,7 +698,8 @@
     "fns": [
      "control"
     ],
-    "caution": "Address select. Pull high (3.3 V) for 0x69. Not level shifted."
+    "caution": "Address select. Pull high (3.3 V) for 0x69. Not level shifted. Not level-shifted: at most the 3.3 V supply of the chip plus 0.5 V.",
+    "maxV": 3.8
    },
    {
     "name": "FS",
@@ -707,7 +708,8 @@
     "fns": [
      "control"
     ],
-    "caution": "FSYNC input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+    "caution": "FSYNC input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below. Not level-shifted: at most the 3.3 V supply of the chip plus 0.5 V.",
+    "maxV": 3.8
    },
    {
     "name": "SCE",
@@ -716,7 +718,8 @@
     "fns": [
      "clock"
     ],
-    "caution": "Clock of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+    "caution": "Clock of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below. Not level-shifted: at most the 3.3 V supply of the chip plus 0.5 V.",
+    "maxV": 3.8
    },
    {
     "name": "SDE",
@@ -725,7 +728,8 @@
     "fns": [
      "data"
     ],
-    "caution": "Data of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+    "caution": "Data of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below. Not level-shifted: at most the 3.3 V supply of the chip plus 0.5 V.",
+    "maxV": 3.8
    },
    {
     "name": "CLKIN",
@@ -734,7 +738,8 @@
     "fns": [
      "clock"
     ],
-    "caution": "External clock input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+    "caution": "External clock input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below. Not level-shifted: at most the 3.3 V supply of the chip plus 0.5 V.",
+    "maxV": 3.8
    }
   ],
   "pinsBasis": "verified",
@@ -1294,13 +1299,13 @@
     "max": 10,
     "basis": "verified",
     "src": "https://www.adafruit.com/product/757",
-    "note": "LV works down to 1.8 V and HV up to 10 V. LV must not be higher than HV."
+    "note": "1.8 V is the lowest value for LV, 10 V the highest for HV. The page gives no highest value for LV."
    },
    "ioMaxV": {
     "max": 10,
     "basis": "verified",
     "src": "https://www.adafruit.com/product/757",
-    "note": "HV side only. Signals on the A pins must stay at the LV voltage."
+    "note": "B1 to B4 on the HV side only. A1 to A4 follow LV."
    },
    "busPullupOhm": {
     "typ": 10000,
@@ -1321,7 +1326,8 @@
     "name": "LV",
     "role": "power-in",
     "fns": [],
-    "caution": "Low-side supply, for example 3.3 V. Never above HV."
+    "caution": "Low-side supply, for example 3.3 V. Never above HV.",
+    "minV": 1.8
    },
    {
     "name": "A1",
@@ -1369,7 +1375,8 @@
     "name": "HV",
     "role": "power-in",
     "fns": [],
-    "caution": "High-side supply, for example 5 V. Up to 10 V."
+    "caution": "High-side supply, for example 5 V. Up to 10 V.",
+    "maxV": 10
    },
    {
     "name": "B1",
@@ -1441,13 +1448,13 @@
     "max": 5.5,
     "basis": "verified",
     "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
-    "note": "VCCB only. VCCA is limited to 1.2 to 3.6 V and must not be higher than VCCB."
+    "note": "VCCA 1.2 to 3.6 V, VCCB 1.65 to 5.5 V, and VCCA must not be above VCCB. Each supply pin has its own limit."
    },
    "ioMaxV": {
     "max": 5.5,
     "basis": "verified",
     "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
-    "note": "B port and OE only. The A port is limited to 3.6 V recommended, 4.6 V absolute maximum."
+    "note": "B port and OE. The A port takes 3.6 V."
    },
    "supplyMa": {
     "max": 0.01,
@@ -1480,7 +1487,9 @@
     "pos": "1",
     "role": "power-in",
     "fns": [],
-    "caution": "A-side supply, 1.2 to 3.6 V. Never connect it to 5 V, and keep it at or below VCCB."
+    "caution": "A-side supply, 1.2 to 3.6 V. Never connect it to 5 V, and keep it at or below VCCB.",
+    "minV": 1.2,
+    "maxV": 3.6
    },
    {
     "name": "A1",
@@ -1490,7 +1499,8 @@
     "fns": [
      "data"
     ],
-    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+    "caution": "A port, referenced to VCCA. 3.6 V maximum.",
+    "maxV": 3.6
    },
    {
     "name": "A2",
@@ -1500,7 +1510,8 @@
     "fns": [
      "data"
     ],
-    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+    "caution": "A port, referenced to VCCA. 3.6 V maximum.",
+    "maxV": 3.6
    },
    {
     "name": "A3",
@@ -1510,7 +1521,8 @@
     "fns": [
      "data"
     ],
-    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+    "caution": "A port, referenced to VCCA. 3.6 V maximum.",
+    "maxV": 3.6
    },
    {
     "name": "A4",
@@ -1520,7 +1532,8 @@
     "fns": [
      "data"
     ],
-    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+    "caution": "A port, referenced to VCCA. 3.6 V maximum.",
+    "maxV": 3.6
    },
    {
     "name": "NC",
@@ -1590,7 +1603,9 @@
     "pos": "14",
     "role": "power-in",
     "fns": [],
-    "caution": "B-side supply, 1.65 to 5.5 V."
+    "caution": "B-side supply, 1.65 to 5.5 V.",
+    "minV": 1.65,
+    "maxV": 5.5
    }
   ],
   "pinsBasis": "verified",
@@ -1645,7 +1660,8 @@
     "max": 5.5,
     "basis": "verified",
     "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
-    "note": "Recommended maximum on the inputs. The absolute maximum is 7 V."
+    "note": "Recommended maximum on the inputs. The absolute maximum is 7 V.",
+    "limit": "recommended"
    },
    "supplyMa": {
     "max": 0.02,
@@ -1657,7 +1673,8 @@
     "max": 8,
     "basis": "verified",
     "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
-    "note": "Recommended output current per pin. The absolute maximum is 25 mA."
+    "note": "Recommended output current per pin. The absolute maximum is 25 mA.",
+    "limit": "recommended"
    },
    "thetaJaCW": {
     "typ": 80,
@@ -1859,7 +1876,8 @@
     "max": 5.75,
     "basis": "verified",
     "src": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
-    "note": "DRV8833 chip: recommended maximum on digital inputs. The absolute maximum is 7 V."
+    "note": "DRV8833 chip: recommended maximum on digital inputs. The absolute maximum is 7 V.",
+    "limit": "recommended"
    },
    "supplyMa": {
     "typ": 1.7,
@@ -2053,10 +2071,10 @@
     "note": "At 6 V: typical is running with no load, maximum is stall. At 4.8 V the figures are 100 and 700 mA. Idle is 5 to 6 mA."
    },
    "stallMa": {
-    "max": 800,
+    "typ": 800,
     "basis": "verified",
     "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
-    "note": "At 6 V. 700 mA at 4.8 V. Pololu's own page lists 600 mA at 6 V."
+    "note": "At 6 V, 700 mA at 4.8 V. A single value for model FS90-C, not a guaranteed maximum."
    },
    "tempC": {
     "min": -15,
@@ -2181,6 +2199,1084 @@
    "The + mark is only for identification. Swap polarity to reverse.",
    "Pololu advises running at 25 % of stall current or less, about 90 mA here.",
    "Stalling can damage the motor or gearbox within seconds."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   64,
+   65,
+   68,
+   69
+  ],
+  "interfaces": [
+   "i2c"
+  ],
+  "id": "adafruit-904",
+  "family": "sensor",
+  "name": "Adafruit INA219 High Side DC Current Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "904",
+  "variant": "26 V, ±3.2 A max, I2C, 0.1 Ω shunt",
+  "revision": "STEMMA QT version (January 2021 or later)",
+  "summary": "Measures the voltage and current of a DC supply, up to 26 V and 3.2 A, and reports both over I2C.",
+  "sourceUrl": "https://www.adafruit.com/product/904",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/904",
+    "note": "At VCC, for the sensor itself. The guide says 2.7 to 5.5 V and the INA219 chip is specified for 3 to 5.5 V."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: SDA and SCL are pulled up to the supply pin, so they sit at whatever that is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/904",
+    "note": "Documented operating range for the logic pins, 3 to 5 V. Match it to VCC: the chip's absolute maximum on SCL is its supply + 0.3 V. VIN+ and VIN- are separate and take up to 26 V."
+   },
+   "supplyMa": {
+    "typ": 0.7,
+    "max": 1,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+    "note": "INA219 chip only, quiescent. The board's power LED and other parts add more, which Adafruit does not document."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-ina219-current-sensor-breakout?view=all",
+    "note": "10K on SCL and on SDA."
+   },
+   "tempC": {
+    "min": -25,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+    "note": "INA219 chip only, recommended operating range. The absolute maximum range is -40 to 125 C."
+   }
+  },
+  "pins": [
+   {
+    "name": "VCC",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1",
+    "caution": "Supply for the sensor, not the supply you measure. The guide calls it VIN."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "2",
+    "caution": "Must also join the ground of the circuit you measure."
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ],
+    "pos": "3"
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "VIN-",
+    "role": "passive",
+    "fns": [],
+    "pos": "5",
+    "caution": "Goes to the load. Same net as Vin- on the terminal block. 0 to 26 V to ground, never below -0.3 V."
+   },
+   {
+    "name": "VIN+",
+    "role": "passive",
+    "fns": [],
+    "pos": "6",
+    "caution": "Goes to the supply you measure. Same net as Vin+ on the terminal block. 0 to 26 V to ground, never below -0.3 V."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-ina219-current-sensor-breakout?view=all",
+  "dims": {
+   "l": 25.6,
+   "w": 20.4,
+   "h": 4.7,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/904",
+   "note": "Product page figure. The fitted terminal block stands higher than the listed thickness."
+  },
+  "package": "Breakout PCB, 1x6 0.1\" header pads, terminal block, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x40. Closing jumper A0 adds 1 and A1 adds 4.",
+   "VIN+ and VIN- are joined by a 0.1 Ω, 1 %, 2 W resistor. Wired across a supply instead of in series, they short it.",
+   "The board drops up to 0.32 V at 3.2 A.",
+   "Adafruit warns that switching motors or other inductive loads can cause spikes above 26 V and damage the chip.",
+   "Pin names and order are read from Adafruit's product photo."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "interfaces": [
+   "i2c"
+  ],
+  "id": "adafruit-5027",
+  "family": "sensor",
+  "name": "Adafruit MCP9808 High Accuracy Temperature Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "5027",
+  "variant": "I2C",
+  "summary": "Digital temperature sensor with ±0.25 °C typical accuracy and an alert output. Up to eight on one I2C bus.",
+  "sourceUrl": "https://www.adafruit.com/product/5027",
+  "datasheetUrl": "https://ww1.microchip.com/downloads/en/DeviceDoc/25095A.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 2.7,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/5027",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: SDA and SCL are pulled up to the supply pin, so they sit at whatever that is (2.7 to 5.5 V)."
+   },
+   "ioMaxV": {
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/5027",
+    "note": "Documented operating range for logic, 2.7 to 5.5 V. Match it to VIN: the chip specifies a high level up to its supply. Its absolute maximum is 6 V."
+   },
+   "supplyMa": {
+    "typ": 0.2,
+    "max": 0.4,
+    "basis": "verified",
+    "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/25095A.pdf",
+    "note": "MCP9808 chip only, operating. The board's power LED and other parts add more, which Adafruit does not document."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-mcp9808-precision-i2c-temperature-sensor-guide?view=all",
+    "note": "10K on SCL and on SDA."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 125,
+    "basis": "verified",
+    "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/25095A.pdf",
+    "note": "MCP9808 chip only, operating range. No range is given for the board."
+   }
+  },
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1"
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "2"
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ],
+    "pos": "3"
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "ALERT",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ],
+    "pos": "5",
+    "caution": "Open-collector alert output. Needs a pull-up resistor if you use it."
+   },
+   {
+    "name": "A0",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "pos": "6",
+    "caution": "Address bit, pulled low on the board. Tie to VIN for 0x19. Read at power-up only."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-mcp9808-precision-i2c-temperature-sensor-guide?view=all",
+  "dims": {
+   "l": 25.4,
+   "w": 17.6,
+   "h": 4.6,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/5027"
+  },
+  "package": "Breakout PCB, 1x6 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x18. Jumpers A0, A1 and A2 on the back add 1, 2 and 4. Cycle the power after changing them.",
+   "Accuracy is ±0.5 °C maximum from -20 to 100 °C.",
+   "Pin names and order are read from Adafruit's product photo."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   68
+  ],
+  "interfaces": [
+   "i2c"
+  ],
+  "id": "adafruit-5665",
+  "family": "sensor",
+  "name": "Adafruit Sensirion SHT45 Precision Temperature and Humidity Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "5665",
+  "variant": "SHT45-AD1B, I2C",
+  "summary": "Precise temperature and humidity breakout with regulator and level shifting: ±0.1 °C and ±1 % RH typical.",
+  "sourceUrl": "https://www.adafruit.com/product/5665",
+  "datasheetUrl": "https://cdn-shop.adafruit.com/product-files/5665/5665_Datasheet_SHT4x.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3.3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/5665",
+    "note": "At VIN. The board itself is printed 3-5VDC."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3.3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-sht40-temperature-humidity-sensor?view=all",
+    "note": "Adafruit documents 3 to 5 V logic, a recommended operating limit. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "typ": 0.32,
+    "max": 0.5,
+    "basis": "verified",
+    "src": "https://cdn-shop.adafruit.com/product-files/5665/5665_Datasheet_SHT4x.pdf",
+    "note": "SHT4x chip only, while measuring, heater off. The optional heater draws up to 100 mA at its 200 mW setting. The board's power LED and regulator add more, which is not documented."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-sht40-temperature-humidity-sensor?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-sht40-temperature-humidity-sensor?view=all",
+    "note": "10K on SCL and on SDA."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 125,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/5665",
+    "note": "Sensor operating range. No separate range is given for the board."
+   }
+  },
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1"
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "pos": "2",
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "3"
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ],
+    "pos": "5"
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-sht40-temperature-humidity-sensor?view=all",
+  "dims": {
+   "l": 25.5,
+   "w": 17.7,
+   "h": 4.8,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/5665"
+  },
+  "package": "Breakout PCB, 1x5 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "The address is fixed at 0x44. Two of these on one bus need an I2C multiplexer.",
+   "If your code uses the heater, budget 100 mA for it.",
+   "Pin names and order are read from Adafruit's product photo. The guide calls 3Vo \"3V\"."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   119,
+   118
+  ],
+  "interfaces": [
+   "i2c",
+   "spi"
+  ],
+  "id": "adafruit-3660",
+  "family": "sensor",
+  "name": "Adafruit BME680 Temperature, Humidity, Pressure and Gas Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "3660",
+  "variant": "I2C or SPI",
+  "revision": "STEMMA QT version (August 2020 or later)",
+  "summary": "Breakout for the Bosch BME680 with regulator and level shifting. Adds a heated gas (VOC) sensor to temperature, humidity and pressure.",
+  "sourceUrl": "https://www.adafruit.com/product/3660",
+  "datasheetUrl": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme680-humidity-temperature-barometic-pressure-voc-gas?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V). SDO comes from the 3.3 V chip."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme680-humidity-temperature-barometic-pressure-voc-gas?view=all",
+    "note": "Adafruit documents 3 to 5 V logic, a recommended operating limit. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "typ": 12,
+    "max": 18,
+    "basis": "verified",
+    "src": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf",
+    "note": "BME680 chip only, gas heater on: typical at 320 C, and the maximum peak in the first millisecond (datasheet condition VDD up to 1.8 V). Without gas readings it stays below 1 mA. LED and regulator add more."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme680-humidity-temperature-barometic-pressure-voc-gas?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://raw.githubusercontent.com/adafruit/Adafruit-BME680-PCB/master/Adafruit%20BME680.brd",
+    "note": "From Adafruit's board file: 10K from SCK and SDI to VIN."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf",
+    "note": "BME680 chip only, operating range. Full accuracy from 0 to 65 C."
+   }
+  },
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1"
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "pos": "2",
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "3"
+   },
+   {
+    "name": "SCK",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl",
+     "spi-sck"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "SDO",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "spi-miso"
+    ],
+    "pos": "5",
+    "caution": "In I2C mode this pin sets the address. Tie it to GND for 0x76, leave it open for 0x77."
+   },
+   {
+    "name": "SDI",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda",
+     "spi-mosi"
+    ],
+    "pos": "6"
+   },
+   {
+    "name": "CS",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ],
+    "pos": "7",
+    "caution": "SPI only. Leave it open for I2C."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-bme680-humidity-temperature-barometic-pressure-voc-gas?view=all",
+  "dims": {
+   "l": 25.4,
+   "w": 17.78,
+   "basis": "verified",
+   "src": "https://raw.githubusercontent.com/adafruit/Adafruit-BME680-PCB/master/Adafruit%20BME680.brd",
+   "note": "PCB outline from Adafruit's board file. Overall height is not published."
+  },
+  "package": "Breakout PCB, 1x7 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x77. Closing the Addr jumper on the back, or tying SDO to GND, selects 0x76.",
+   "Adafruit advises running the gas sensor for 48 hours when new, then 30 minutes before each use.",
+   "It gives one resistance value for all gases together. It cannot tell gases apart and is not a safety alarm.",
+   "Pin names and order are read from Adafruit's product photo."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   72,
+   73,
+   74,
+   75
+  ],
+  "interfaces": [
+   "i2c",
+   "analog"
+  ],
+  "id": "adafruit-1085",
+  "family": "sensor",
+  "name": "Adafruit ADS1115 16-Bit 4-Channel ADC (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "1085",
+  "variant": "4 single-ended or 2 differential inputs, I2C",
+  "revision": "STEMMA QT version (June 2022 or later)",
+  "summary": "16-bit analog-to-digital converter on I2C. Adds analog inputs to boards that have none, such as a Raspberry Pi.",
+  "sourceUrl": "https://www.adafruit.com/product/1085",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 2,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/1085",
+    "note": "At VIN. The guide says 2 to 5 V."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: SDA and SCL are pulled up to the supply pin, so they sit at whatever that is (2 to 5.5 V)."
+   },
+   "ioMaxV": {
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+    "note": "I2C, ADDR and ALRT pins only: recommended operating maximum, and also the absolute maximum. The analog inputs A0 to A3 are limited to VIN instead."
+   },
+   "supplyMa": {
+    "typ": 0.15,
+    "max": 0.3,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+    "note": "ADS1115 chip only, converting; the maximum covers the full temperature range. The board's power LED and other parts add more, which Adafruit does not document."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-4-channel-adc-breakouts?view=all",
+    "note": "10K on SCL and on SDA, to VIN."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 125,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+    "note": "ADS1115 chip only, recommended ambient range. No range is given for the board."
+   }
+  },
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1"
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "2"
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ],
+    "pos": "3"
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "ADDR",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "pos": "5",
+    "caution": "Sets the address: GND 0x48, VIN 0x49, SDA 0x4A, SCL 0x4B."
+   },
+   {
+    "name": "ALRT",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ],
+    "pos": "6",
+    "caution": "Comparator or conversion-ready output."
+   },
+   {
+    "name": "A-",
+    "role": "ground",
+    "fns": [],
+    "pos": "7",
+    "caution": "Filtered analog ground. An output, not an input."
+   },
+   {
+    "name": "A0",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "adc"
+    ],
+    "pos": "8",
+    "caution": "Analog input. Never below GND or above VIN; the absolute maximum is VIN + 0.3 V.",
+    "toSupply": true
+   },
+   {
+    "name": "A1",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "adc"
+    ],
+    "pos": "9",
+    "caution": "Analog input. Never below GND or above VIN; the absolute maximum is VIN + 0.3 V.",
+    "toSupply": true
+   },
+   {
+    "name": "A2",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "adc"
+    ],
+    "pos": "10",
+    "caution": "Analog input. Never below GND or above VIN; the absolute maximum is VIN + 0.3 V.",
+    "toSupply": true
+   },
+   {
+    "name": "A3",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "adc"
+    ],
+    "pos": "11",
+    "caution": "Analog input. Never below GND or above VIN; the absolute maximum is VIN + 0.3 V.",
+    "toSupply": true
+   },
+   {
+    "name": "A+",
+    "role": "power-out",
+    "fns": [],
+    "pos": "12",
+    "caution": "VIN through a ferrite, for analog sensors. An output, not an input. No current limit is given."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-4-channel-adc-breakouts?view=all",
+  "dims": {
+   "l": 25.4,
+   "w": 17.8,
+   "h": 4.6,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/1085"
+  },
+  "package": "Breakout PCB, two 1x6 0.1\" header rows, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x48. The A0 jumper on the back selects 0x49; it is not the A0 analog input.",
+   "The gain setting changes the scale, not the safe input voltage. A ±6.144 V range still allows only up to VIN.",
+   "To measure a battery above VIN, use a resistor divider.",
+   "Listed under Sensors because the catalogue has no converter family.",
+   "Positions 1 to 6 are the lower row from VIN, 7 to 12 the upper row back from A-. They are not printed on the board."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "interfaces": [
+   "i2c"
+  ],
+  "id": "adafruit-5626",
+  "family": "level-shifter",
+  "name": "Adafruit PCA9548 8-Channel STEMMA QT I2C Multiplexer",
+  "manufacturer": "Adafruit",
+  "mpn": "5626",
+  "variant": "TCA9548A compatible, eight STEMMA QT ports",
+  "summary": "Lets one controller use up to eight I2C devices with the same address, one per port. Can also run the ports at 3.3 V from a 5 V bus.",
+  "sourceUrl": "https://www.adafruit.com/product/5626",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/pca9548a.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer?view=all",
+    "note": "At V+."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: SDA and SCL are pulled up to the supply pin, so they sit at whatever that is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer?view=all",
+    "note": "Adafruit documents 3 to 5 V logic, a recommended operating limit. Match the logic level to V+."
+   },
+   "supplyMa": {
+    "typ": 0.05,
+    "max": 0.08,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/pca9548a.pdf",
+    "note": "PCA9548A chip only (TI version), at 5.5 V and 400 kHz. The power LED, the regulator and everything plugged into the ports add to this."
+   },
+   "outputMaxMa": {
+    "max": 500,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer?view=all",
+    "note": "Total for the eight ports from the on-board 3.3 V regulator, with the Vlogic switch at 3V."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer?view=all",
+    "note": "10K on SCL and SDA of the controller side only. The eight ports have no pull-ups."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/pca9548a.pdf",
+    "note": "PCA9548A chip only, recommended range. No range is given for the board."
+   }
+  },
+  "pins": [
+   {
+    "name": "V+",
+    "role": "power-in",
+    "fns": [],
+    "pos": "1"
+   },
+   {
+    "name": "-",
+    "role": "ground",
+    "fns": [],
+    "pos": "2",
+    "caution": "Common ground, printed as a minus sign."
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ],
+    "pos": "3"
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ],
+    "pos": "4"
+   },
+   {
+    "name": "RST",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "reset"
+    ],
+    "pos": "5",
+    "caution": "Pulled high on the board. Connect to ground to reset."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-pca9548-8-channel-stemma-qt-qwiic-i2c-multiplexer?view=all",
+  "dims": {
+   "l": 40.6,
+   "w": 20.2,
+   "h": 4.8,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/5626"
+  },
+  "package": "PCB with 1x5 0.1\" header pads and nine STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Only the controller-side header is listed as pins. The multiplexed ports 0 to 7 are STEMMA QT sockets, not header pads.",
+   "The ports have no pull-ups. Most breakouts bring their own; a bare chip needs them added.",
+   "The Vlogic switch feeds the ports with V+ or with 3.3 V. Set it to 3V for 3.3 V-only devices.",
+   "Default address is 0x70. Jumpers A0, A1 and A2 on the back add 1, 2 and 4. No device on a port may use the multiplexer's own address.",
+   "Listed under Logic-level converters because the catalogue has no multiplexer family.",
+   "Adafruit's photo shows an NXP PCA9548A; the chip figures were read from TI's datasheet for the same part number."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [
+   61,
+   60
+  ],
+  "interfaces": [
+   "i2c",
+   "spi"
+  ],
+  "id": "adafruit-938",
+  "family": "display",
+  "name": "Adafruit 1.3\" 128x64 OLED (SSD1306, STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "938",
+  "variant": "Monochrome white, I2C by default, SPI by opening jumpers J1 and J2",
+  "revision": "STEMMA QT version (November 2019 or later)",
+  "summary": "1.3-inch 128x64 monochrome OLED breakout with regulator, level shifting, automatic reset and two STEMMA QT connectors.",
+  "sourceUrl": "https://www.adafruit.com/product/938",
+  "datasheetUrl": "https://learn.adafruit.com/monochrome-oled-breakouts",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/monochrome-oled-breakouts?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/938",
+    "note": "Adafruit documents use with 3 V or 5 V devices, a recommended operating limit. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "typ": 20,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/monochrome-oled-breakouts?view=all",
+    "note": "Average for these displays, from the 3.3 V supply. Depends on how many pixels are lit. No maximum is published."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://cdn-learn.adafruit.com/assets/assets/000/087/763/large1024/adafruit_products_1-3_STEMMA_OLED_sch.png",
+    "note": "From Adafruit's schematic: 10K from Data and Clk to VIN."
+   }
+  },
+  "pins": [
+   {
+    "name": "Data",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda",
+     "spi-mosi"
+    ],
+    "pos": "1"
+   },
+   {
+    "name": "Clk",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl",
+     "spi-sck"
+    ],
+    "pos": "2"
+   },
+   {
+    "name": "DC",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "pos": "3",
+    "caution": "SPI data/command select. Also labelled A0: in I2C mode it sets the address, so leave it open for 0x3D."
+   },
+   {
+    "name": "Rst",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "reset"
+    ],
+    "pos": "4",
+    "caution": "Optional on this revision, which has automatic reset."
+   },
+   {
+    "name": "CS",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ],
+    "pos": "5",
+    "caution": "SPI only. Leave it open for I2C."
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "pos": "6",
+    "volts": 3.3,
+    "caution": "Output of the on-board 3.3 V regulator. No current limit is given in the guide."
+   },
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "pos": "7"
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "pos": "8"
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://cdn-learn.adafruit.com/assets/assets/000/087/763/large1024/adafruit_products_1-3_STEMMA_OLED_sch.png",
+  "dims": {
+   "l": 35.6,
+   "w": 33,
+   "h": 6.2,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/938",
+   "note": "PCB outline and overall thickness. Mounting holes are 30.5 x 28 mm apart."
+  },
+  "package": "Breakout PCB, 1x8 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x3D. Closing the A0 jumper on the back selects 0x3C.",
+   "Pin names are read from Adafruit's product photos, and their order from its schematic.",
+   "Older 1.3-inch boards without STEMMA QT connectors start in SPI mode and have no automatic reset."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "i2cAddresses": [],
+  "interfaces": [
+   "gpio"
+  ],
+  "id": "cherry-mx1a-l1nn",
+  "family": "button",
+  "name": "CHERRY MX Red key switch (MX1A-L1NN)",
+  "manufacturer": "CHERRY",
+  "mpn": "MX1A-L1NN",
+  "variant": "Linear 45 cN, frame mount, no diode, no wire jumper",
+  "revision": "Datasheet 2015-12-17",
+  "summary": "Linear mechanical keyboard switch that snaps into a plate. For custom keyboards and large panel buttons.",
+  "datasheetUrl": "https://www.farnell.com/datasheets/2301173.pdf",
+  "ratings": {
+   "ioMaxV": {
+    "max": 12,
+    "basis": "verified",
+    "src": "https://www.farnell.com/datasheets/2301173.pdf",
+    "note": "Maximum switching voltage, AC or DC."
+   },
+   "gpioMaxMa": {
+    "max": 10,
+    "basis": "verified",
+    "src": "https://www.farnell.com/datasheets/2301173.pdf",
+    "note": "Maximum switching current, AC or DC. Switch logic signals only, never a load."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://www.farnell.com/datasheets/2301173.pdf",
+    "note": "Operating temperature as printed."
+   }
+  },
+  "pins": [
+   {
+    "name": "1",
+    "role": "passive",
+    "fns": []
+   },
+   {
+    "name": "2",
+    "role": "passive",
+    "fns": []
+   }
+  ],
+  "pinsBasis": "assumption",
+  "package": "MX key switch, snap fastening in frame",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "partial",
+  "notes": [
+   "The datasheet says \"single-pole contact\" and shows no pin drawing. The two contact pins and their numbers are assumed from that; either way round works.",
+   "Dimensions are not in this datasheet: CHERRY supplies the drawing on request. The datasheet gives a standard spacing of 19.05 mm (16 mm minimum) between keys.",
+   "Bounce time is under 5 ms. Travel is 4 mm, and it switches at 2 ± 0.6 mm.",
+   "In a key matrix add one diode per switch: this version has none inside.",
+   "MX1A-L1NW is the same switch with extra fixing pins for the circuit board.",
+   "The CHERRY datasheet was read from Farnell's copy. CHERRY's site now promotes the newer MX2A series, so check that this exact part is still sold."
   ],
   "lastVerified": "2026-12-26"
  }

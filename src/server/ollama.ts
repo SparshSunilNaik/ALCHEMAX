@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { CheckReport } from '../core/checks.ts';
 import type { ProjectDoc } from '../core/project.ts';
+import type { ProposalItem } from '../core/proposal.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import type { ProjectRow } from './store.ts';
@@ -56,19 +57,11 @@ export function propose(e: Engine, o: Ollama, p: ProjectRow, model: string, focu
     const { runChecks } = await import('../core/checks.ts');
     const r = await o.chat(model, [{ role: 'system', content: `${RULES} Suggest up to 6 specific additions that are missing from the project. Do not repeat what is already there.` }, { role: 'user', content: `Focus: ${focus.slice(0, 300) || 'anything important that is missing'}\n\n<<<PROJECT DATA\n${projectBrief(p.doc, runChecks(p.doc, e.store.lookup))}\nEND>>>` }], Suggestions, ctx.signal);
     if (ctx.signal.aborted) return { ok: false, summary: 'Cancelled' };
-    let n = 0; const tag = Date.now().toString(36);
-    e.store.updateDoc(p.id, null, (d) => {
-      const has = (t: string) => [...d.requirements, ...d.unknowns, ...d.checks].some((x) => x.text.toLowerCase() === t.toLowerCase()) || d.risks.some((x) => x.title.toLowerCase() === t.toLowerCase());
-      for (const s of r.value.suggestions) {
-        if (has(s.text)) continue; const id = `ai${tag}${n++}`; const note = `${s.why} (from ${model})`;
-        if (s.area === 'requirement') d.requirements.push({ id, text: s.text, kind: 'functional', priority: 'could', basis: 'ai', status: 'proposed', note });
-        else if (s.area === 'risk') d.risks.push({ id, title: s.text.slice(0, 200), area: 'electrical', likelihood: 3, impact: 3, mitigation: s.why, status: 'open', basis: 'ai' });
-        else if (s.area === 'check') d.checks.push({ id, text: s.text, method: 'inspection', status: 'pending', note });
-        else d.unknowns.push({ id, text: s.text, basis: 'ai', status: 'proposed', note });
-      }
-      return d;
-    }, 'model');
-    return { ok: true, summary: n ? `Added ${n} suggestion${n === 1 ? '' : 's'} for you to accept or reject.` : 'The model had nothing new to add.', result: r.value };
+    const d = p.doc; const has = (t: string) => [...d.requirements, ...d.unknowns, ...d.checks].some((x) => x.text.toLowerCase() === t.toLowerCase()) || d.risks.some((x) => x.title.toLowerCase() === t.toLowerCase());
+    const items: ProposalItem[] = r.value.suggestions.filter((s) => !has(s.text)).map((s, i) => ({ id: `s${i + 1}`, why: s.why, op: s.area === 'requirement' ? { op: 'requirement.add', text: s.text, kind: 'functional', priority: 'could' } : s.area === 'risk' ? { op: 'risk.add', title: s.text.slice(0, 200), area: 'electrical', likelihood: 3, impact: 3, mitigation: s.why } : s.area === 'check' ? { op: 'check.add', text: s.text, method: 'inspection' } : { op: 'question.add', text: s.text } }));
+    if (!items.length) return { ok: true, summary: 'The model had nothing new to add.', result: r.value };
+    const pr = e.store.addProposal(p.id, { title: focus.trim() ? `Ideas about ${focus.trim()}`.slice(0, 200) : 'Ideas from the local model', reason: 'Written by a language model. Nobody has checked it.', items }, { source: 'model', author: model, actor: 'model' });
+    return { ok: true, summary: `Proposed ${items.length} change${items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
   });
 }
 export function ask(e: Engine, o: Ollama, p: ProjectRow | null, model: string, question: string) {

@@ -5,6 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { z } from 'zod';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
+import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
 import { cyberdeck, CYBERDECK_NAME } from '../../starters/cyberdeck.ts';
@@ -15,6 +16,7 @@ import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
 import { Harnesses } from './harness.ts';
 import { ask, Ollama, propose } from './ollama.ts';
+import { BAUDS, RESET_WARNING, SerialMonitor } from './serial.ts';
 import type { ToolId } from './tools.ts';
 
 export const COOKIE = 'alchemax_session';
@@ -37,7 +39,7 @@ const HEAD = { 'content-security-policy': CSP, 'x-content-type-options': 'nosnif
 const LOCKED_HEAD = { ...HEAD, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
 const LOCKED = `<!doctype html><html lang="en"><meta charset="utf-8"><title>ALCHEMAX is locked</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12121a;color:#ecebf5;font:16px/1.6 system-ui"><main style="max-width:30rem;padding:2rem"><h1 style="font-size:1.5rem">This browser has no key yet</h1><p>ALCHEMAX only opens for the person who started it. Go to the terminal where it is running and open the link printed there, or run <code>npm start</code> again.</p><p>You need to do this once per browser.</p></main></html>`;
 
-export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses }
+export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses; serial?: SerialMonitor }
 export interface App { server: Server; token: string; url: () => string; close: () => Promise<void> }
 
 export async function startApp(o: AppOptions): Promise<App> {
@@ -48,11 +50,11 @@ export async function startApp(o: AppOptions): Promise<App> {
   const job = <T>(f: () => T) => { if (!jobs.take()) throw new UserError('That is a lot of jobs at once. Wait a moment.', 429); return f(); };
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
-  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), welcomed: s.setting('welcomed', 'no'), sound: 'off' } }));
+  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), welcomed: s.setting('welcomed', 'no'), sound: 'off' } }));
   on('GET', '/api/catalog', () => ({ parts: s.parts(), own: s.userParts().map((p) => p.id) }));
   on('POST', '/api/catalog', async (c) => { const p = s.saveUserPart(await c.body()); return p; });
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
@@ -63,7 +65,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/starters/cyberdeck', () => { const p = s.createProject(cyberdeck(s.parts()), { origin: 'starter', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); s.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.'); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));
-  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); return { project: s.updateDoc(c.p[0]!, b.version, () => b.doc) }; });
+  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); return { project: s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })) }; });
   on('POST', '/api/projects/:id/stage', async (c) => { const b = z.object({ stage: Stage }).strict().parse(await c.body()); s.setStage(c.p[0]!, b.stage); return view(c.p[0]!); });
   on('POST', '/api/projects/:id/archive', async (c) => { const b = z.object({ archived: z.boolean() }).strict().parse(await c.body()); s.setArchived(c.p[0]!, b.archived); return {}; });
   on('POST', '/api/projects/:id/trust', async (c) => { const b = z.object({ trusted: z.boolean() }).strict().parse(await c.body()); s.setTrusted(c.p[0]!, b.trusted); return view(c.p[0]!); });
@@ -79,6 +81,17 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/measurements', async (c) => s.recordMeasurement(c.p[0]!, await c.body(), 'owner'));
   on('POST', '/api/projects/:id/measurements/:id/confirm', (c) => s.confirmMeasurement(c.p[0]!, c.p[1]!));
   on('POST', '/api/projects/:id/notes', async (c) => { const b = z.object({ kind: z.enum(['observation', 'diagnostic', 'decision', 'lesson']), title: z.string().trim().min(1).max(300), body: z.string().max(20_000) }).strict().parse(await c.body()); return { id: s.addNote(c.p[0]!, b, 'owner') }; });
+  on('POST', '/api/projects/:id/measurements/import', async (c) => { const b = z.object({ text: z.string().max(200_000), instrument: z.string().trim().min(1).max(200), conditions: z.string().max(1000).default('') }).strict().parse(await c.body()); const r = parseReadings(b.text); if (r.errors.length) throw new UserError(`Nothing was imported. ${r.errors[0]}${r.errors.length > 1 ? `, and ${r.errors.length - 1} more problems` : ''}.`); if (!r.rows.length) throw new UserError('There are no readings in this text'); return s.db.tx(() => ({ imported: r.rows.map((x) => s.recordMeasurement(c.p[0]!, { ...x, instrument: b.instrument, conditions: b.conditions }, 'owner', 'imported').id).length })); });
+  on('POST', '/api/projects/:id/measurements/:id/withdraw', async (c) => { const b = z.object({ reason: z.string().max(600) }).strict().parse(await c.body()); return s.withdrawMeasurement(c.p[0]!, c.p[1]!, b.reason); });
+  // Undo, comparison, proposals, assembly
+  on('POST', '/api/projects/:id/(undo|redo)', async (c) => { const b = z.object({ version: z.number().int() }).strict().parse(await c.body()); s.undo(c.p[0]!, b.version, c.p[1] === 'redo'); return view(c.p[0]!); });
+  on('GET', '/api/projects/:id/compare', (c) => { const n = (k: string) => { const v = c.url.searchParams.get(k) ?? 'now'; if (v !== 'now' && !/^\d{1,6}$/.test(v)) throw new UserError('Choose two revisions'); return v === 'now' ? 'now' as const : Number(v); }; return e.compare(c.p[0]!, n('from'), n('to')); });
+  on('POST', '/api/projects/:id/integrity', (c) => e.integrity(c.p[0]!));
+  on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(['fixes', 'tests', 'assembly', 'firmware']) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
+  const Ids = z.array(z.string().max(48)).max(60).default([]);
+  on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(60).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
+  on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject); return { revision: r.revision, status: r.proposal.status }; });
+  on('POST', '/api/projects/:id/assembly', async (c) => { const b = z.object({ stepId: z.string().max(60).nullable(), action: z.enum(['started', 'done', 'reopened', 'failed', 'observation', 'paused', 'resumed']), note: z.string().max(2000).default(''), confirmed: z.array(z.string().max(2000)).max(10).default([]) }).strict().parse(await c.body()); s.assembly(c.p[0]!, b.stepId, b.action, b); return view(c.p[0]!); });
   on('GET', '/api/evidence/:id', (c) => s.evidence(c.p[0]!));
   on('GET', '/api/artifacts/:id', (c) => {
     const r = s.db.get<{ project_id: string; path: string; sha256: string }>('SELECT project_id,path,sha256 FROM artifacts WHERE id=?', c.p[0]!); if (!r) throw new UserError('That artifact does not exist', 404);
@@ -104,6 +117,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/enclosure/openscad', (c) => job(() => e.scadRender(c.p[0]!)));
   // Simulation
   on('POST', '/api/simulate', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string(), engine: z.enum(['analytical', 'simplified', 'ngspice']), params: z.record(z.string(), z.unknown()), text: z.string().max(2000).default('') }).strict().parse(await c.body()); return job(() => e.simulate(b.projectId, b.model, b.engine, b.params, b.text)); });
+  on('POST', '/api/circuit', async (c) => { const b = z.object({ projectId: z.string().nullable(), circuit: z.unknown() }).strict().parse(await c.body()); return job(() => e.circuit(b.projectId, b.circuit)); });
   // Lab
   on('GET', '/api/tasks', (c) => { const q = c.url.searchParams; const pick = (k: string) => { const v = q.get(k); return v ? { [k]: v } : {}; }; return { tasks: s.tasks({ ...pick('projectId'), ...pick('engineer'), ...pick('room'), limit: 30 }) }; });
   on('GET', '/api/tasks/:id', (c) => s.task(c.p[0]!));
@@ -116,6 +130,13 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });
   on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1'), harnesses: await harnesses.status() }));
   on('POST', '/api/devices/scan', () => job(() => e.task('device.scan', { title: 'List connected devices, read only' }, async (ctx) => { const r = await scanDevices(ctx.signal); return { ok: true, summary: `Saw ${r.usb.length} USB device${r.usb.length === 1 ? '' : 's'} and ${r.ports.length} serial port${r.ports.length === 1 ? '' : 's'}. Nothing was opened.`, result: { count: r.usb.length + r.ports.length } }; }).then(async (t) => ({ task: t, scan: await scanDevices() }))));
+  // Serial monitor. Only the owner's browser reaches it; AI clients have no tool for it.
+  const serial = o.serial ?? new SerialMonitor(); serial.onClose = (port, lines, reason) => s.emit('serial.closed', { port, lines, reason }, { actor: 'owner' });
+  on('GET', '/api/serial/ports', () => ({ ports: serial.ports(), bauds: BAUDS, warning: RESET_WARNING, state: serial.state(), supported: process.platform !== 'win32' }));
+  on('POST', '/api/serial/open', async (c) => { const b = z.object({ port: z.string().max(4), baud: z.number().int(), understood: z.literal(true, 'Read the note about resets first') }).strict().parse(await c.body()); const st = await serial.open(b.port, b.baud); s.emit('serial.opened', { port: st.port!, baud: b.baud }, { actor: 'owner' }); return st; });
+  on('GET', '/api/serial/read', (c) => { const n = Number(c.url.searchParams.get('after') ?? 0); return serial.read(Number.isInteger(n) && n >= 0 ? n : 0); });
+  on('GET', '/api/serial/export', (c) => { const b = Buffer.from(serial.text()); c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="serial-log.txt"', 'content-length': b.length }); c.res.end(b); });
+  on('POST', '/api/serial/close', () => { serial.close(); return serial.state(); });
   on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
@@ -191,7 +212,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   }
   // Loopback only. There is no option to bind elsewhere.
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(o.port, '127.0.0.1', () => { const a = server.address(); if (a && typeof a === 'object') port = a.port; ok(); }); });
-  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
+  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); serial.close('ALCHEMAX stopped.'); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
 }
 /** First run only: puts the Cyberdeck starter in place so the table is not empty. */
 export function seed(e: Engine) {

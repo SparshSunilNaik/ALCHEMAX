@@ -12,7 +12,7 @@ const LIKES: Record<EngineerId, Shape[]> = {
 const WORK: Record<TaskKind, { tool: ToolId; on?: Shape[] | 'tray' }> = {
   'project.create': { tool: 'notes' }, 'invention.draft': { tool: 'notes' }, 'component.research': { tool: 'parts' }, 'validation.run': { tool: 'rules' }, 'power.budget': { tool: 'power', on: ['supply', 'regulator'] },
   'firmware.create': { tool: 'compiler', on: ['mcu', 'sbc'] }, 'firmware.build': { tool: 'compiler', on: ['mcu', 'sbc'] }, 'firmware.hosttest': { tool: 'compiler', on: ['mcu', 'sbc'] }, 'pcb.generate': { tool: 'pins' }, 'pcb.check': { tool: 'rules' }, 'pcb.export': { tool: 'pins' }, 'enclosure.export': { tool: 'size', on: 'tray' },
-  'simulation.run': { tool: 'waves' }, 'revision.create': { tool: 'notes' }, 'model.propose': { tool: 'activity' }, 'device.scan': { tool: 'serial' }, 'demo.pass': { tool: 'waves' }, 'demo.fail': { tool: 'waves' },
+  'simulation.run': { tool: 'waves' }, 'revision.create': { tool: 'notes' }, 'circuit.run': { tool: 'waves' }, 'proposal.make': { tool: 'notes' }, 'model.propose': { tool: 'activity' }, 'device.scan': { tool: 'serial' }, 'demo.pass': { tool: 'waves' }, 'demo.fail': { tool: 'waves' },
 };
 /** The part a job is about. Null when the job belongs to another project, or is about the design as a whole. */
 export function focusOf(j: Pick<Job, 'kind' | 'project'>, scene: Scene | null, project: string | null): { part: string | null; tool: ToolId } {

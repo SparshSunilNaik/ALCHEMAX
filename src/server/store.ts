@@ -6,7 +6,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { CatalogPart } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
-import { PROOF_FOR, ProjectDoc, Stage, type Level } from '../core/project.ts';
+import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
+import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/project.ts';
+import { applyItems, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
 import { sha256, UserError, writeInside } from './files.ts';
@@ -16,12 +18,27 @@ type RawProject = Omit<ProjectRow, 'doc' | 'demo' | 'trusted' | 'archived'> & { 
 export interface Evidence { id: string; projectId: string | null; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; inputs: unknown; outputs: unknown; docVersion: number | null; created: string }
 export interface Artifact { id: string; projectId: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
 export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: string; actor: string; summary: string | null; result: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
-export interface Measurement { id: string; projectId: string; name: string; value: number; unit: string; expected: number | null; tolerance: number | null; instrument: string; conditions: string; verdict: 'pass' | 'fail' | 'recorded'; confirmed: boolean; checkId: string | null; evidenceId: string | null; actor: Actor; created: string }
+export interface Measurement { id: string; projectId: string; name: string; quantity: Quantity; value: number | null; text: string | null; unit: string; uncertainty: number | null; expected: number | null; tolerance: number | null; expectedFrom: string | null; component: string | null; revision: number | null; docVersion: number | null; method: string; instrument: string; conditions: string; notes: string; source: 'reported' | 'imported'; verdict: Verdict; confirmed: boolean; withdrawn: string | null; checkId: string | null; stepId: string | null; evidenceId: string | null; actor: Actor; taken: string; created: string }
+export interface Proposal { id: string; projectId: string; title: string; reason: string; source: ProposalSource; author: string; actor: Actor; items: ProposalItem[]; baseVersion: number; decisions: Record<string, ItemState>; status: 'open' | 'closed'; created: string; closed: string | null }
+export type AssemblyAction = 'started' | 'done' | 'reopened' | 'failed' | 'observation' | 'paused' | 'resumed';
+export interface AssemblyEntry { id: number; stepId: string | null; stepTitle: string; action: AssemblyAction; note: string; docVersion: number; created: string }
 
-export const MeasurementInput = z.object({ name: z.string().min(1).max(200), value: z.number().finite(), unit: z.enum(['V', 'mA', 'A', 'Ω', 'W', '°C', 'Hz', 's', 'mm', 'count']), expected: z.number().finite().optional(), tolerance: z.number().finite().min(0).optional(), instrument: z.string().min(1).max(200), conditions: z.string().max(1000).default(''), checkId: z.string().max(60).optional() }).strict();
+export const MeasurementInput = z.object({
+  name: z.string().trim().min(1).max(200), value: z.number().finite().optional(), unit: z.enum(UNITS), expected: z.number().finite().optional(), tolerance: z.number().finite().min(0).optional(), instrument: z.string().trim().min(1).max(200), conditions: z.string().max(1000).default(''), checkId: z.string().max(60).optional(),
+  /** For serial output and function tests, which have no number. */
+  text: z.string().max(4000).optional(), passed: z.boolean().optional(),
+  uncertainty: z.number().finite().min(0).optional(), expectedFrom: ExpectedFrom.optional(), component: z.string().max(8).optional(), method: z.string().max(300).default(''), notes: z.string().max(4000).default(''), stepId: z.string().max(60).optional(), taken: z.iso.datetime().optional(),
+}).strict().superRefine((m, c) => {
+  const say = (message: string, path: string) => c.addIssue({ code: 'custom', message, path: [path] });
+  if (m.unit === 'text') { if (!m.text?.trim()) say('Write down what appeared', 'text'); if (m.value !== undefined) say('Text has no number', 'value'); }
+  else if (m.unit === 'pass/fail') { if (m.passed === undefined) say('Say whether it worked', 'passed'); if (m.value !== undefined) say('A function test has no number', 'value'); }
+  else { if (m.value === undefined) say('Enter the reading', 'value'); if (m.passed !== undefined) say('The verdict of a reading is worked out from the tolerance', 'passed'); }
+  if (m.taken && Date.parse(m.taken) > Date.now() + 86_400_000) say('That time is in the future', 'taken');
+});
 
 export const newId = (p: string) => `${p}_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
 const now = () => new Date().toISOString();
+const AREA_NAMES: Partial<Record<keyof ProjectDoc, string>> = { parts: 'Parts', connections: 'Connections', rails: 'Supply rails', requirements: 'Requirements', placement: 'Table layout', annotations: 'Notes on the table', enclosure: 'Enclosure', circuits: 'Circuits', checks: 'Checks', steps: 'Assembly steps', risks: 'Risks', unknowns: 'Open questions', milestones: 'Stages', envelope: 'Dimensions', blocks: 'Architecture', links: 'Architecture', architecture: 'Assumptions', concepts: 'Concepts', firmware: 'Firmware setup', references: 'References', name: 'Name', summary: 'Summary', budget: 'Budget' };
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'project';
 
 /** What an AI client may write. Whatever it adds or edits is stored as an unapproved AI suggestion. */
@@ -33,14 +50,18 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.requirements = claim(before.requirements, d.requirements);
   d.unknowns = claim(before.unknowns, d.unknowns);
   for (const k of ['electrical', 'software', 'mechanical'] as const) d.architecture[k] = claim(before.architecture[k], d.architecture[k]);
-  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => ({ ...x, basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa ? 'ai' : x.currentBasis, costBasis: x.unitCost !== p?.unitCost ? 'ai' : x.costBasis }));
+  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => { const { quotes: _q, ...rest } = x; return { ...rest, ...(p?.quotes ? { quotes: p.quotes } : {}), basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa ? 'ai' : x.currentBasis, costBasis: x.unitCost !== p?.unitCost ? 'ai' : x.costBasis }; });
   d.connections = mark(before.connections, d.connections, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'provisional' }));
   d.rails = mark(before.rails, d.rails, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
   d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
   d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
-  d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, done: p?.done ?? false }));
+  d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', done: p?.done ?? false }));
+  d.annotations = mark(before.annotations, d.annotations, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
+  d.milestones = mark(before.milestones, d.milestones, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
+  d.circuits = mark(before.circuits, d.circuits, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
+  d.placement = before.placement; // how the table looks is the owner's business
   d.concepts = mark(before.concepts, d.concepts, (x) => x.id, (x, p) => ({ ...x, status: p?.status ?? 'candidate', parts: x.parts.map((q) => (p?.parts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })), facts: x.facts.map((q) => (p?.facts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })) }));
   if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: d.enclosure.fitGap === before.enclosure?.fitGap ? d.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
   return d;
@@ -97,7 +118,7 @@ export class Store {
   lastSeq() { return this.db.get<{ s: number | null }>('SELECT MAX(seq) s FROM events')?.s ?? 0; }
 
   // Projects
-  private row(r: RawProject): ProjectRow { return { ...r, demo: !!r.demo, trusted: !!r.trusted, archived: !!r.archived, doc: JSON.parse(r.doc) as ProjectDoc }; }
+  private row(r: RawProject): ProjectRow { return { ...r, demo: !!r.demo, trusted: !!r.trusted, archived: !!r.archived, doc: upgradeDoc(JSON.parse(r.doc)) }; }
   private static COLS = 'id,slug,name,stage,doc,version,demo,trusted,archived,created,updated';
   project(id: string): ProjectRow {
     const r = this.db.get<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE id=? OR slug=?`, id, id);
@@ -117,7 +138,7 @@ export class Store {
     });
   }
   /** Optimistic update: the caller states the version it edited, so two windows cannot overwrite each other. */
-  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner'): ProjectRow {
+  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean } = {}): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id);
       if (version !== null && version !== p.version) throw new UserError('This project changed somewhere else since you opened it. Reload to get the current version.', 409);
@@ -126,8 +147,82 @@ export class Store {
       this.checkEvidenceLinks(p.id, p.doc, next);
       if (isDeepStrictEqual(next, p.doc)) return p;
       this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id);
+      if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label);
       this.diffEvents(p.id, p.doc, next, actor);
       return this.project(p.id);
+    });
+  }
+
+  // Undo. Only the design moves back. Evidence, events, revisions, measurements and what was physically built stay as they are.
+  private static UNDO = 40;
+  /** What a person did at the bench is not a design decision, so it is left out of undo. */
+  private static built = (d: ProjectDoc) => ({ ...d, steps: d.steps.map((s) => ({ ...s, done: false })) });
+  private remember(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor, label?: string) {
+    const [x, y] = [Store.built(a), Store.built(b)]; const keys = (Object.keys(y) as (keyof ProjectDoc)[]).filter((k) => !isDeepStrictEqual(x[k], y[k])); if (!keys.length) return;
+    const pick = (d: ProjectDoc) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, d[k]])));
+    this.db.run('DELETE FROM edits WHERE project_id=? AND undone=1', id);
+    this.db.run('INSERT INTO edits(project_id,label,actor,before,after,created) VALUES(?,?,?,?,?,?)', id, (label ?? keys.map((k) => AREA_NAMES[k] ?? k).join(', ')).slice(0, 200), actor, pick(a), pick(b), now());
+    this.db.run('DELETE FROM edits WHERE project_id=? AND id NOT IN (SELECT id FROM edits WHERE project_id=? ORDER BY id DESC LIMIT ?)', id, id, Store.UNDO);
+  }
+  private nextEdit(id: string, redo: boolean) { return this.db.get<{ id: number; label: string; before: string; after: string }>(redo ? 'SELECT * FROM edits WHERE project_id=? AND undone=1 ORDER BY id LIMIT 1' : 'SELECT * FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT 1', id); }
+  undoState(id: string) { const p = this.project(id); return { undo: this.nextEdit(p.id, false)?.label ?? null, redo: this.nextEdit(p.id, true)?.label ?? null }; }
+  undo(id: string, version: number | null, redo = false): ProjectRow {
+    return this.db.tx(() => {
+      const p = this.project(id); const e = this.nextEdit(p.id, redo); if (!e) throw new UserError(redo ? 'There is nothing to do again' : 'There is nothing to undo');
+      const next = this.updateDoc(p.id, version, (d) => { const back = JSON.parse(redo ? e.after : e.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false });
+      this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
+    });
+  }
+
+  // Assembly. The log cannot be edited afterwards, and only the owner writes it.
+  assemblyLog(projectId: string): AssemblyEntry[] { return this.db.all<Record<string, unknown>>('SELECT * FROM assembly_log WHERE project_id=? ORDER BY id DESC LIMIT 500', projectId).map((r) => ({ id: r.id, stepId: r.step_id, stepTitle: r.step_title, action: r.action, note: r.note, docVersion: r.doc_version, created: r.created }) as AssemblyEntry); }
+  assembly(id: string, stepId: string | null, action: AssemblyAction, o: { note?: string; confirmed?: string[] } = {}): ProjectRow {
+    return this.db.tx(() => {
+      const p = this.project(id); const st = stepId ? p.doc.steps.find((s) => s.id === stepId) : undefined; const note = (o.note ?? '').trim().slice(0, 2000);
+      if (stepId && !st) throw new UserError('That step does not exist', 404); if (!stepId && !['paused', 'resumed', 'observation'].includes(action)) throw new UserError('Choose a step'); if ((action === 'failed' || action === 'observation') && !note) throw new UserError('Describe what you saw');
+      if (st && action === 'done') {
+        if (st.done) throw new UserError('This step is already done');
+        const wait = (st.needs ?? []).map((n) => p.doc.steps.find((s) => s.id === n)!).filter((s) => !s.done); if (wait.length) throw new UserError(`Finish "${wait[0]!.title}" first`);
+        const left = (st.criteria ?? []).filter((c) => !o.confirmed?.includes(c)); if (left.length) throw new UserError(`Confirm this first: ${left[0]!}`);
+      }
+      if (st && action === 'reopened') { if (!st.done) throw new UserError('This step is not done yet'); const after = p.doc.steps.find((s) => s.done && s.needs?.includes(st.id)); if (after) throw new UserError(`"${after.title}" builds on this step. Reopen that one first.`); }
+      this.db.run('INSERT INTO assembly_log(project_id,step_id,step_title,action,note,doc_version,created) VALUES(?,?,?,?,?,?,?)', p.id, stepId, st?.title ?? 'Whole build', action, note, p.version, now());
+      if (st && (action === 'done' || action === 'reopened')) this.updateDoc(p.id, null, (d) => ({ ...d, steps: d.steps.map((s) => (s.id === st.id ? { ...s, done: action === 'done' } : s)) }), 'owner', { keep: false });
+      this.emit('assembly.step', { stepId, title: st?.title ?? 'Whole build', action }, { projectId: p.id, actor: 'owner' }); return this.project(p.id);
+    });
+  }
+
+  // Proposals. The items never change; only the owner's decision about each of them is added.
+  private pr(r: Record<string, unknown>): Proposal { return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: JSON.parse(r.items as string), baseVersion: r.base_version, decisions: JSON.parse(r.decisions as string), status: r.status, created: r.created, closed: r.closed } as Proposal; }
+  proposals(projectId: string, open = false): Proposal[] { return this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=? ${open ? "AND status='open'" : ''} ORDER BY created DESC, rowid DESC LIMIT 100`, projectId).map((r) => this.pr(r)); }
+  proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return this.pr(r); }
+  addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
+    const v = ProposalInput.safeParse(raw); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`The proposal is not valid: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
+    return this.db.tx(() => {
+      const p = this.project(id); if (this.db.get<{ n: number }>("SELECT COUNT(*) n FROM proposals WHERE project_id=? AND status='open'", p.id)!.n >= 20) throw new UserError('Twenty proposals are already waiting. Decide about some of them first.', 429);
+      // A proposal in which nothing fits is noise. Say why instead of storing it.
+      const res = applyItems(p.doc, v.data.items, this.lookup, 'ai', now()).results; if (res.every((r) => !r.ok)) throw new UserError(`Nothing in this proposal fits the project. First problem: ${res[0]!.error}`);
+      const pid = newId('pp'); this.db.run('INSERT INTO proposals(id,project_id,title,reason,source,author,actor,items,base_version,created) VALUES(?,?,?,?,?,?,?,?,?,?)', pid, p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items), p.version, now());
+      this.emit('proposal.created', { proposalId: pid, title: v.data.title, items: v.data.items.length, source: o.source }, { projectId: p.id, actor: o.actor }); return this.proposal(p.id, pid);
+    });
+  }
+  /** Applies the accepted items together, or none of them. A revision is stored first. `files` runs inside the same transaction. */
+  decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {
+    return this.db.tx(() => {
+      const p = this.project(id); const pr = this.proposal(p.id, pid); if (pr.status !== 'open') throw new UserError('This proposal is already decided', 409);
+      if (version !== p.version) throw new UserError('The project changed since you opened this proposal. Look at the preview again.', 409);
+      const all = [...accept, ...reject]; if (!all.length) throw new UserError('Choose at least one item'); if (new Set(all).size !== all.length) throw new UserError('An item cannot be accepted and rejected at once');
+      for (const x of all) { if (!pr.items.some((i) => i.id === x)) throw new UserError(`This proposal has no item "${x.slice(0, 40)}"`); if (pr.decisions[x]) throw new UserError(`"${x}" is already decided`, 409); }
+      const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null;
+      if (items.length) {
+        const r = applyItems(p.doc, items, this.lookup, pr.source === 'rules' ? 'calculated' : 'ai', now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
+        revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}` });
+      }
+      const decisions = { ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
+      this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pid);
+      this.emit('proposal.decided', { proposalId: pid, title: pr.title, accepted: accept, rejected: reject, left, revision }, { projectId: p.id, actor: 'owner' });
+      if (items.length) files?.(items); // last, so a failed write undoes everything above
+      return { project: this.project(p.id), proposal: this.proposal(p.id, pid), revision };
     });
   }
   private checkEvidenceLinks(id: string, before: ProjectDoc, after: ProjectDoc) {
@@ -136,6 +231,7 @@ export class Store {
       const e = this.db.get<{ level: Level; outcome: string }>('SELECT level,outcome FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
       if (!e) throw new UserError('The linked evidence does not exist in this project');
       if (e.outcome === 'fail') throw new UserError('That evidence records a failure, so it cannot pass this check');
+      if (this.db.get('SELECT 1 FROM measurements WHERE evidence_id=? AND withdrawn IS NOT NULL', c.evidenceId)) throw new UserError('That reading was withdrawn, so it cannot pass this check');
       if (c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
     }
   }
@@ -178,12 +274,13 @@ export class Store {
     });
   }
   revisions(id: string) { return this.db.all<{ number: number; label: string; note: string; stage: string; created: string }>('SELECT number,label,note,stage,created FROM revisions WHERE project_id=? ORDER BY number DESC', this.project(id).id); }
-  revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return JSON.parse(r.doc) as ProjectDoc; }
+  revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return upgradeDoc(JSON.parse(r.doc)); }
   restoreRevision(id: string, n: number) {
     return this.db.tx(() => {
       const p = this.project(id); const doc = this.revisionDoc(id, n);
       this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
-      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(ProjectDoc.parse(doc)), doc.name, now(), p.id);
+      const next = ProjectDoc.parse({ ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? x.done })) });
+      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), doc.name, now(), p.id); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`);
       this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
       return this.project(p.id);
     });
@@ -211,13 +308,13 @@ export class Store {
   artifacts(projectId: string): Artifact[] { return this.db.all<Record<string, unknown>>('SELECT * FROM artifacts WHERE project_id=? ORDER BY created DESC, rowid DESC LIMIT 200', projectId).map((r) => ({ id: r.id, projectId: r.project_id, evidenceId: r.evidence_id, path: r.path, sha256: r.sha256, bytes: r.bytes, kind: r.kind, created: r.created }) as Artifact); }
 
   // Measurements and notebook
-  recordMeasurement(id: string, raw: unknown, actor: Actor): Measurement {
-    const m = MeasurementInput.parse(raw); const p = this.project(id);
-    if (m.checkId && !p.doc.checks.some((c) => c.id === m.checkId)) throw new UserError('That check does not exist');
-    const verdict = m.expected === undefined || m.tolerance === undefined ? 'recorded' : Math.abs(m.value - m.expected) <= m.tolerance + Math.abs(m.expected) * 1e-9 ? 'pass' : 'fail';
+  recordMeasurement(id: string, raw: unknown, actor: Actor, source: 'reported' | 'imported' = 'reported'): Measurement {
+    const v = MeasurementInput.safeParse(raw); if (!v.success) throw new UserError(v.error.issues[0]!.message); const m = v.data; const p = this.project(id);
+    if (m.checkId && !p.doc.checks.some((c) => c.id === m.checkId)) throw new UserError('That check does not exist'); if (m.component && !p.doc.parts.some((x) => x.ref === m.component)) throw new UserError(`${m.component} is not in this project`); if (m.stepId && !p.doc.steps.some((x) => x.id === m.stepId)) throw new UserError('That step does not exist');
+    const verdict: Verdict = m.unit === 'pass/fail' ? (m.passed ? 'pass' : 'fail') : m.value === undefined ? 'recorded' : judge(m.value, m.expected, m.tolerance, m.uncertainty);
     return this.db.tx(() => {
-      const mid = newId('ms');
-      this.db.run('INSERT INTO measurements(id,project_id,name,value,unit,expected,tolerance,instrument,conditions,verdict,confirmed,check_id,actor,created) VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?)', mid, p.id, m.name, m.value, m.unit, m.expected ?? null, m.tolerance ?? null, m.instrument, m.conditions, verdict, m.checkId ?? null, actor, now());
+      const mid = newId('ms'); const t = now(); const rev = this.db.get<{ n: number | null }>('SELECT MAX(number) n FROM revisions WHERE project_id=?', p.id)?.n ?? null;
+      this.db.run('INSERT INTO measurements(id,project_id,name,quantity,value,text,unit,uncertainty,expected,tolerance,expected_from,component,revision,doc_version,method,instrument,conditions,notes,source,verdict,confirmed,check_id,step_id,actor,taken,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)', mid, p.id, m.name, quantityOf(m.unit), m.value ?? null, m.text ?? null, m.unit, m.uncertainty ?? null, m.expected ?? null, m.tolerance ?? null, m.expected === undefined ? null : m.expectedFrom ?? 'other', m.component ?? null, rev, p.version, m.method, m.instrument, m.conditions, m.notes, source, verdict, m.checkId ?? null, m.stepId ?? null, actor, m.taken ?? t, t);
       // Only the person at the bench can turn a reading into evidence.
       if (actor === 'owner') this.confirmMeasurement(p.id, mid);
       this.emit('measurement.recorded', { measurementId: mid, name: m.name, verdict }, { projectId: p.id, actor });
@@ -227,12 +324,22 @@ export class Store {
   confirmMeasurement(projectId: string, mid: string): Measurement {
     const p = this.project(projectId); const m = this.measurement(mid);
     if (m.projectId !== p.id) throw new UserError('That measurement belongs to another project', 404);
-    if (m.confirmed) return m;
-    const ev = this.addEvidence({ projectId: p.id, taskId: null, kind: 'measurement', level: 'measured', title: m.name, outcome: m.verdict === 'recorded' ? 'info' : m.verdict, tool: m.instrument, toolVersion: 'operated by hand', inputs: { expected: m.expected, tolerance: m.tolerance, conditions: m.conditions }, outputs: { value: m.value, unit: m.unit }, docVersion: p.version });
+    if (m.confirmed) return m; if (m.withdrawn) throw new UserError('This reading was withdrawn');
+    const ev = this.addEvidence({ projectId: p.id, taskId: null, kind: 'measurement', level: 'measured', title: m.name, outcome: m.verdict === 'pass' || m.verdict === 'fail' ? m.verdict : 'info', tool: m.instrument, toolVersion: 'operated by hand', inputs: { expected: m.expected, tolerance: m.tolerance, expectedFrom: m.expectedFrom, conditions: m.conditions, method: m.method, component: m.component, revision: m.revision, taken: m.taken, source: m.source }, outputs: { value: m.value, text: m.text, unit: m.unit, uncertainty: m.uncertainty, notes: m.notes }, docVersion: m.docVersion ?? p.version });
     this.db.run('UPDATE measurements SET confirmed=1, evidence_id=? WHERE id=?', ev, mid);
     return this.measurement(mid);
   }
-  private ms(r: Record<string, unknown>): Measurement { return { id: r.id, projectId: r.project_id, name: r.name, value: r.value, unit: r.unit, expected: r.expected, tolerance: r.tolerance, instrument: r.instrument, conditions: r.conditions, verdict: r.verdict, confirmed: !!r.confirmed, checkId: r.check_id, evidenceId: r.evidence_id, actor: r.actor, created: r.created } as Measurement; }
+  /** A wrong reading is struck out, never deleted. A check that rested on it is open again. */
+  withdrawMeasurement(projectId: string, mid: string, reason: string): Measurement {
+    const why = reason.trim().slice(0, 600); if (!why) throw new UserError('Say why this reading is wrong');
+    return this.db.tx(() => {
+      const p = this.project(projectId); const m = this.measurement(mid); if (m.projectId !== p.id) throw new UserError('That measurement belongs to another project', 404); if (m.withdrawn) return m;
+      this.db.run('UPDATE measurements SET withdrawn=? WHERE id=?', why, mid);
+      if (m.evidenceId && p.doc.checks.some((c) => c.evidenceId === m.evidenceId)) this.updateDoc(p.id, null, (d) => ({ ...d, checks: d.checks.map(({ evidenceId, ...c }) => (evidenceId === m.evidenceId ? { ...c, status: 'pending' as const } : { ...c, ...(evidenceId ? { evidenceId } : {}) })) }), 'system', { keep: false });
+      this.emit('measurement.withdrawn', { measurementId: mid, name: m.name, reason: why }, { projectId: p.id, actor: 'owner' }); return this.measurement(mid);
+    });
+  }
+  private ms(r: Record<string, unknown>): Measurement { return { id: r.id, projectId: r.project_id, name: r.name, quantity: r.quantity, value: r.value, text: r.text, unit: r.unit, uncertainty: r.uncertainty, expected: r.expected, tolerance: r.tolerance, expectedFrom: r.expected_from, component: r.component, revision: r.revision, docVersion: r.doc_version, method: r.method, instrument: r.instrument, conditions: r.conditions, notes: r.notes, source: r.source, verdict: r.verdict, confirmed: !!r.confirmed, withdrawn: r.withdrawn, checkId: r.check_id, stepId: r.step_id, evidenceId: r.evidence_id, actor: r.actor, taken: r.taken, created: r.created } as Measurement; }
   measurement(id: string): Measurement { const r = this.db.get<Record<string, unknown>>('SELECT * FROM measurements WHERE id=?', id); if (!r) throw new UserError('That measurement does not exist', 404); return this.ms(r); }
   measurements(projectId: string) { return this.db.all<Record<string, unknown>>('SELECT * FROM measurements WHERE project_id=? ORDER BY created DESC, rowid DESC', projectId).map((r) => this.ms(r)); }
   addNote(id: string, n: { kind: 'observation' | 'diagnostic' | 'decision' | 'lesson'; title: string; body: string }, actor: Actor) {

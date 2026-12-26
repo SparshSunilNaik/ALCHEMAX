@@ -29,6 +29,24 @@ CREATE TABLE user_parts(id TEXT PRIMARY KEY, doc TEXT NOT NULL, created TEXT NOT
     name: 'unchangeable history',
     sql: ['events', 'evidence', 'revisions'].map((t) => `CREATE TRIGGER ${t}_fixed BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} cannot be changed'); END;`).join('\n'),
   },
+  {
+    name: 'notebook, proposals, assembly log and undo',
+    sql: `
+CREATE TABLE measurements_v3(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name TEXT NOT NULL, quantity TEXT NOT NULL, value REAL, text TEXT, unit TEXT NOT NULL, uncertainty REAL, expected REAL, tolerance REAL, expected_from TEXT, component TEXT, revision INTEGER, doc_version INTEGER, method TEXT NOT NULL DEFAULT '', instrument TEXT NOT NULL, conditions TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'reported', verdict TEXT NOT NULL, confirmed INTEGER NOT NULL, withdrawn TEXT, check_id TEXT, step_id TEXT, evidence_id TEXT, actor TEXT NOT NULL, taken TEXT NOT NULL, created TEXT NOT NULL);
+INSERT INTO measurements_v3(id,project_id,name,quantity,value,unit,expected,tolerance,instrument,conditions,verdict,confirmed,check_id,evidence_id,actor,taken,created) SELECT id,project_id,name,CASE unit WHEN 'V' THEN 'voltage' WHEN 'mA' THEN 'current' WHEN 'A' THEN 'current' WHEN 'Ω' THEN 'resistance' WHEN 'W' THEN 'power' WHEN '°C' THEN 'temperature' WHEN 'Hz' THEN 'frequency' WHEN 's' THEN 'time' WHEN 'mm' THEN 'length' ELSE 'count' END,value,unit,expected,tolerance,instrument,conditions,verdict,confirmed,check_id,evidence_id,actor,created,created FROM measurements ORDER BY rowid;
+DROP TABLE measurements;
+ALTER TABLE measurements_v3 RENAME TO measurements;
+CREATE INDEX measurements_project ON measurements(project_id, created);
+CREATE TABLE proposals(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, title TEXT NOT NULL, reason TEXT NOT NULL, source TEXT NOT NULL, author TEXT NOT NULL, actor TEXT NOT NULL, items TEXT NOT NULL, base_version INTEGER NOT NULL, decisions TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', created TEXT NOT NULL, closed TEXT);
+CREATE INDEX proposals_project ON proposals(project_id, status, created);
+CREATE TRIGGER proposals_fixed BEFORE UPDATE OF id,project_id,title,reason,source,author,actor,items,base_version,created ON proposals BEGIN SELECT RAISE(ABORT, 'a proposal cannot be changed'); END;
+CREATE TABLE assembly_log(id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, step_id TEXT, step_title TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, doc_version INTEGER NOT NULL, created TEXT NOT NULL);
+CREATE INDEX assembly_project ON assembly_log(project_id, id);
+CREATE TRIGGER assembly_fixed BEFORE UPDATE ON assembly_log BEGIN SELECT RAISE(ABORT, 'the assembly log cannot be changed'); END;
+CREATE TABLE edits(id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, label TEXT NOT NULL, actor TEXT NOT NULL, before TEXT NOT NULL, after TEXT NOT NULL, undone INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
+CREATE INDEX edits_project ON edits(project_id, id);
+`,
+  },
 ];
 
 export class Db {

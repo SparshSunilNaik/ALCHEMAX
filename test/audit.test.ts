@@ -100,6 +100,18 @@ describe('audit: what a clean result means', () => {
   it('names what no rule looks at', () => { const r = run({ parts: [] }); for (const w of ['inrush', 'noise', 'wire', 'battery', 'temperature']) expect(r.notCovered.join(' ').toLowerCase()).toContain(w); });
 });
 
+describe('audit: limits that belong to one pin', () => {
+  const cat = ['boards', 'modules', 'power-passives'].flatMap((f) => CatalogFile.parse(JSON.parse(readFileSync(join(import.meta.dirname, '..', 'catalog', `${f}.json`), 'utf8')))); const look = (id: string | undefined) => cat.find((p) => p.id === id);
+  const real = (o: D) => runChecks(design(o), look).findings.map((f) => `${f.severity} ${f.rule} ${f.refs.join('+')}`);
+  const sh = (id: string, lo: string, hi: string, a: string, b: string) => real({ parts: ['U1=raspberry-pi-5-8gb@r5', `U2=${id}`], wires: [`U1.${a}-U2.${lo}:power`, `U1.${b}-U2.${hi}:power`, 'U1.GND.1-U2.GND:ground'] });
+  const pins = look('raspberry-pi-5-8gb')!.pins; const p5 = pins.find((p) => p.volts === 5)!.name; const p3 = pins.find((p) => p.volts === 3.3)!.name;
+  it('refuses 5 V on the low side of a TXB0104, which takes 3.6 V, although the high side takes 5.5 V', () => { expect(sh('ti-txb0104pwr', 'VCCA', 'VCCB', p5, p5)).toContain('error supply.range U2'); expect(sh('ti-txb0104pwr', 'VCCA', 'VCCB', p3, p5)).not.toContain('error supply.range U2'); });
+  it('refuses a converter whose low side is above its high side', () => expect(sh('adafruit-757', 'LV', 'HV', p5, p3)).toContain('error supply.range U2'));
+  it('knows that an ADS1115 input must stay below its own supply', () => { const at = (rail: string) => real({ parts: [`U1=adafruit-1085@${rail}`, 'S1=raspberry-pi-pico@r5'], wires: ['U1.A0-S1.VBUS:analog'] }); expect(at('r3')).toContain('error logic.level U1'); expect(at('r5')).not.toContain('error logic.level U1'); });
+  it('does not call a typical pin current a limit', () => { const r = runChecks(design({ parts: ['U1=esp32-devkitc-v4@r5', 'R1=yageo-cfr-25jb-52-330r', 'D1=kingbright-wp7113id'], wires: ['U1.IO4-R1.1:gpio', 'R1.2-D1.A:gpio', 'D1.K-U1.GND:ground'] }), look); expect(r.coverage.find((c) => c.rule === 'led.current')!.assumed.length + r.findings.filter((f) => f.rule === 'pin.exists').length).toBeGreaterThan(0); });
+  it('warns close to an absolute maximum', () => { const at = (v: number) => real({ parts: ['PS1=ams1117-3v3-sot223@a'], rails: [{ id: 'a', name: 'A', volts: v, maxMa: 100 }] }); expect(at(14)).toContain('warning supply.range PS1'); expect(at(9)).not.toContain('warning supply.range PS1'); expect(at(16)).toContain('error supply.range PS1'); });
+});
+
 describe('audit: an independent second opinion', () => {
   // A deliberately simple model written without looking at the rules: join wires into nets, then ask one question per pin.
   const catalogue = ['boards', 'modules', 'power-passives'].flatMap((f) => CatalogFile.parse(JSON.parse(readFileSync(join(import.meta.dirname, '..', 'catalog', `${f}.json`), 'utf8'))));

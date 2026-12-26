@@ -5,13 +5,17 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { railBudgets, bomTotal } from '../core/budget.ts';
+import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
+import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, solveLinear } from '../core/circuit.ts';
 import { runChecks, type CheckReport } from '../core/checks.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
+import { diffDocs, diffFindings } from '../core/diff.ts';
 import { explainDiagnostic, FRAMEWORK_INFO, pinsHeader, scaffold } from '../core/firmware.ts';
 import { draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level } from '../core/project.ts';
+import { previewItems, type ProposalItem } from '../core/proposal.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
 import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
@@ -101,6 +105,46 @@ export class Engine {
     return this.task('invention.draft', { title: `Draft: ${idea.trim().slice(0, 80)}`, actor }, async () => { const d = draftInvention(idea, this.store.parts(), name ? { name } : {}); return { ok: true, summary: `Drafted ${d.doc.requirements.length} requirements and ${d.doc.parts.length} parts for you to review.`, result: d }; });
   }
   revision(id: string, label: string, note: string, actor: Actor = 'owner') { const p = this.store.project(id); return this.task('revision.create', { projectId: p.id, title: `Seal revision: ${label}`, actor }, async () => { const n = this.store.createRevision(p.id, label, note, actor); return { ok: true, summary: `Revision ${n} is stored.`, result: { number: n } }; }); }
+
+  /** Compares two stored designs. "now" is the current state. */
+  compare(id: string, from: number | 'now', to: number | 'now') {
+    const p = this.store.project(id); const get = (x: number | 'now') => (x === 'now' ? p.doc : this.store.revisionDoc(p.id, x)); const [a, b] = [get(from), get(to)]; const [x, y] = [runChecks(a, this.store.lookup), runChecks(b, this.store.lookup)];
+    return { from, to, changes: diffDocs(a, b), findings: diffFindings(x.findings, y.findings), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
+  }
+  /** Reads every stored file again and compares it with the checksum from the day it was made. */
+  integrity(id: string) {
+    const p = this.store.project(id); const newest = new Map<string, { path: string; sha256: string }>(); for (const a of this.store.artifacts(p.id)) if (!newest.has(a.path)) newest.set(a.path, a);
+    const files = [...newest.values()].map((a) => { try { return { path: a.path, state: sha256(readInside(this.store.projectDir(p), a.path)) === a.sha256 ? 'intact' as const : 'changed' as const }; } catch { return { path: a.path, state: 'missing' as const }; } }); const damaged = files.filter((f) => f.state !== 'intact').length;
+    this.store.emit('project.verified', { files: files.length, damaged }, { projectId: p.id, actor: 'owner' }); return { files, damaged };
+  }
+
+  // ---- Proposals ---------------------------------------------------------
+  advise(id: string, topic: Topic, actor: Actor = 'owner') {
+    const p = this.store.project(id); if (!(topic in TOPICS)) throw new UserError('That is not a topic');
+    return this.task('proposal.make', { projectId: p.id, title: TOPICS[topic].name, actor }, async () => {
+      const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
+      for (const i of v.items) if (i.op.op === 'firmware.file') { try { i.op.replaces = this.fwRead(p.id, i.op.path).sha256; } catch { i.op.replaces = null; } }
+      const pr = this.store.addProposal(p.id, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+    });
+  }
+  preview(id: string, pid: string, only?: string[]) {
+    const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));
+    const v = previewItems(p.doc, items, this.store.lookup, pr.source === 'rules' ? 'calculated' : 'ai', new Date().toISOString());
+    const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
+    return { version: p.version, ...v, files };
+  }
+  private fileProblem(p: ProjectRow, o: Extract<ProposalItem['op'], { op: 'firmware.file' }>): string | null {
+    try { const path = cleanRel(o.path); if (FW_SKIP.test(path) || !TEXT_EXT.test(path)) return 'Only source, configuration and text files can be proposed'; const f = inside(this.fwRoot(p), path); const cur = existsSync(f) ? sha256(readFileSync(f)) : null; return cur === o.replaces ? null : cur === null ? 'The file it replaces no longer exists' : o.replaces === null ? 'A file with this name already exists' : 'The file changed since this was proposed'; } catch (e) { return e instanceof UserError ? e.message : 'That path cannot be used'; }
+  }
+  decide(id: string, pid: string, version: number, accept: string[], reject: string[]) {
+    const p = this.store.project(id); const undo: (() => void)[] = [];
+    try {
+      return this.store.decideProposal(p.id, pid, version, accept, reject, (items) => {
+        const files = items.flatMap((i) => (i.op.op === 'firmware.file' ? [i.op] : [])); for (const f of files) { const bad = this.fileProblem(p, f); if (bad) throw new UserError(`${f.path}: ${bad}. Nothing was changed.`); }
+        const root = this.fwRoot(p); for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
+      });
+    } catch (e) { for (const u of undo.reverse()) u(); throw e; }
+  }
 
   // ---- Electrical --------------------------------------------------------
   validate(id: string, actor: Actor = 'owner') {
@@ -231,7 +275,7 @@ export class Engine {
     const latest = (k: string) => ev.find((e) => e.kind === k);
     const cur = (e: Evidence | undefined) => { if (!e) return null; const src = (e.inputs as { sources?: { path: string; sha256: string }[] }).sources ?? []; const root = this.fwRoot(p); const now = files.filter((f) => TEXT_EXT.test(f.path)); const same = src.length === Math.min(now.length, 200) && src.every((s) => { try { return sha256(readInside(root, s.path)) === s.sha256; } catch { return false; } }); return { evidenceId: e.id, outcome: e.outcome, stale: !same, at: e.created, tool: `${e.tool} ${e.toolVersion}` }; };
     const need = p.doc.firmware ? FRAMEWORK_INFO[p.doc.firmware.framework].tools : []; const tools = await Promise.all(need.map(async (t) => (await this.tools.status(t as ToolId)).s));
-    return { tools, configured: !!p.doc.firmware, sourceFiles: files.length, hostTest: cur(latest('host-test')), objectCompile: cur(latest('object-compile')), syntax: cur(latest('syntax-check')), compiled: cur(latest('firmware-build')), simulated: null, flashed: null, hardwareTested: this.store.measurements(p.id).filter((m) => m.confirmed).length };
+    return { tools, configured: !!p.doc.firmware, sourceFiles: files.length, hostTest: cur(latest('host-test')), objectCompile: cur(latest('object-compile')), syntax: cur(latest('syntax-check')), compiled: cur(latest('firmware-build')), simulated: null, flashed: null, hardwareTested: this.store.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length };
   }
 
   // ---- PCB ---------------------------------------------------------------
@@ -365,6 +409,23 @@ export class Engine {
       const ev = this.proof(p, ctx, { kind: 'simulation', level: ENGINE_LEVEL[engine], title: m.name, outcome: 'info', tool, toolVersion: version, inputs: { model: m.id, engine, params: clean, ...(m.text ? { text: script } : {}), ...(netlist ? { netlist } : {}) }, outputs: thin });
       this.store.emit('simulation.completed', { model: m.name, engine, evidenceId: ev }, { projectId: p?.id ?? null, actor });
       return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...thin, level: ENGINE_LEVEL[engine], tool, version } };
+    });
+  }
+
+  /** Solves a circuit the owner drew. Only structured data gets here; the netlist is written by ALCHEMAX. */
+  circuit(projectId: string | null, raw: unknown, actor: Actor = 'owner') {
+    const v = Circuit.safeParse(raw); if (!v.success) throw new UserError(`${v.error.issues[0]!.message}${v.error.issues[0]!.path.length ? ` (${v.error.issues[0]!.path.join(' ')})` : ''}`); const c = v.data; const bad = circuitIssues(c); if (bad.length) throw new UserError(bad[0]!); const p = projectId ? this.store.project(projectId) : null;
+    return this.task('circuit.run', { projectId: p?.id ?? null, title: `Circuit: ${c.name}`, actor }, async (ctx) => {
+      const lists = netlists(c); const o = await this.worker<{ version: string; runs: { ok: boolean; points: number; data: Record<string, (number | null)[]>; errors: string[] }[] }>('spice', JSON.stringify(lists.map((x) => x.text)), ctx.signal, 60_000);
+      const lost = o.runs.find((r) => !r.ok); if (lost || o.runs.length !== lists.length) { const reason = (lost?.errors[0] ?? 'ngspice returned no data').slice(0, 300); this.store.emit('calculation.failed', { what: c.name, reason }, { projectId: p?.id ?? null, actor }); throw new UserError(`ngspice did not solve this circuit. ${reason}`); }
+      const runs = o.runs.map((r, i) => ({ value: lists[i]!.value, data: Object.fromEntries(Object.entries(r.data).map(([k, x]) => [k, x.map((q) => q ?? NaN)])) })); const r = circuitResult(c, runs); const nodes = nodesOf(c).filter((n) => n !== '0');
+      const missing = c.analysis.kind === 'dc' ? r.table.some((t) => /no value|NaN/.test(t.value)) : r.series.length !== nodes.length || r.series.some((x) => !x.points.length || x.points.some(([a, b]) => !Number.isFinite(a) || !Number.isFinite(b))); if (missing) throw new UserError('ngspice returned incomplete data, so there is no result.');
+      // Circuits without diodes have an exact answer. Compare the simulator with it instead of trusting either one.
+      let second: { solver: string; largestDifferenceV: number } | null = null;
+      if (c.analysis.kind === 'dc') { const own = solveLinear(c); if (own) { const worst = Math.max(...nodes.map((n) => Math.abs((runs[0]!.data[n] ?? runs[0]!.data[`v(${n})`] ?? [NaN]).at(-1)! - own[n]!))); second = { solver: 'ALCHEMAX nodal analysis', largestDifferenceV: worst }; const span = Math.max(1, ...Object.values(own).map(Math.abs)); if (!(worst <= span * 1e-3)) throw new UserError('ngspice and the built-in solver disagree about this circuit, so there is no result.'); } }
+      const ev = this.proof(p, ctx, { kind: 'simulation', level: 'simulator', title: c.name, outcome: 'info', tool: 'ngspice', toolVersion: o.version, inputs: { model: 'circuit', engine: 'ngspice', circuit: c, netlist: lists[0]!.text, runs: lists.length }, outputs: { ...r, second } });
+      this.store.emit('simulation.completed', { model: c.name, engine: 'ngspice', evidenceId: ev }, { projectId: p?.id ?? null, actor });
+      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...r, second, netlist: lists[0]!.text, level: 'simulator', tool: 'ngspice', version: o.version } };
     });
   }
 
