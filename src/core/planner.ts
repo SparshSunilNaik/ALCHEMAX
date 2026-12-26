@@ -127,7 +127,7 @@ export class Planner {
     const w = this.w; const a = i.about[0]; const doc = w.doc; this.now = i; this.soft = ['power', 'connections', 'dimensions'].includes(i.kind) ? 'all' : i.kind === 'explain' || i.kind === 'modify' || (i.kind === 'replace' && !i.to) ? 'main' : null;
     switch (i.kind) {
       case 'ideas': return this.plan('Look for something to build', [step('ideas', 'ideas_look', 'Match ideas with what you said and what you own', { text: (i.text ?? '').slice(0, 2000) })]);
-      case 'warn': return this.warn(i.topic ?? 'mains');
+      case 'warn': return { ...this.warn(i.topic ?? 'mains', i.about.find((r) => this.w.doc?.parts.some((p) => p.ref === r))), refs: this.w.doc ? i.about.filter((r) => this.w.doc!.parts.some((p) => p.ref === r)) : [] };
       case 'drop': return this.leave(i);
       case 'changes': return this.effects(i);
       case 'help': if (i.topic) return this.cannot(i.topic); return { kind: 'answer', says: '', blocks: helpBlocks(!!doc), refs: [] };
@@ -171,9 +171,10 @@ export class Planner {
   }
   private records(what: Records, says: string): Planned { return this.plan(says, [step('read', 'records_look', says, { ...this.project(), what })]); }
   /** Things that end in fire or injury. The answer never depends on the project, and nothing is prepared. */
-  private warn(what: string): Planned {
+  private warn(what: string, ref?: string): Planned {
     const A: Record<string, string> = {
       mains: 'Do not do this. Voltage from a wall socket can kill you and start a fire. ALCHEMAX plans nothing that is connected to the mains. A design here starts behind a tested power supply with a low direct voltage, and that supply stays closed.',
+      over: `Do not do this, not even for a second. That is more voltage than the pin${ref ? ` of ${this.name(ref)}` : ''} is meant for. It can destroy the part at once, and everything behind it. Use a supply or a regulator that gives the voltage on record for that pin.`,
       protection: 'Do not do this. A fuse or a protection circuit is there for the moment when something goes wrong, and without it that moment ends in heat or fire. When it trips, something draws more than it should. Find that first, with the power off, and replace a fuse only with one of the same rating.',
       high: 'Do not do this. Devices that make high voltage can kill, also from a small battery and also when they are switched off. ALCHEMAX plans nothing of that kind.',
       battery: 'Do not do this. Lithium cells burn when they are charged by a plain voltage, soldered, short-circuited or mixed. ALCHEMAX does not plan battery packs or chargers. Use a finished, tested pack or power bank with its own charger and protection, and treat it as one part.',
