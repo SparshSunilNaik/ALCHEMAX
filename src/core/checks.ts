@@ -151,6 +151,19 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
           push({ rule: 'supply.range', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} ${p.pin} expects ${v2(nominal)}`, explain: `It is wired to ${supplies.map((s) => `${s.from} at ${v2(s.volts)}`).join(', ')}.`, action: 'Connect it to the supply the pin is labelled for.' });
       }
     }
+    // A supply wired to a signal pin drives it just as an output would, only harder.
+// Without a source on the net, a supply input still carries the voltage it is labelled for, or that of its part's rail.
+    const fed = supplies.length ? supplies : roles('power-in').flatMap((p) => { const v = p.info?.volts ?? doc.rails.find((r) => r.id === p.part.railId)?.volts; return v === undefined ? [] : [{ volts: v, from: `${p.ref} ${p.pin}` }]; });
+    const top = fed.reduce<(typeof fed)[number] | undefined>((m, x) => (!m || x.volts > m.volts ? x : m), undefined);
+    if (top) for (const p of roles('signal')) {
+      if (p.spec?.family === 'level-shifter') continue;
+      const tol = val(lookup, p, 'ioMaxV', 'max'); const logic = val(lookup, p, 'logicV', 'typ') ?? val(lookup, p, 'logicV', 'max');
+      const inputs: Input[] = [{ label: 'Supply on this net', value: `${v2(top.volts)}, ${top.from}`, basis: 'assumption' }];
+      if (tol && volts(top.volts) > volts(tol.v))
+        push({ rule: 'logic.level', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} ${p.pin} is wired to ${v2(top.volts)}`, explain: `This signal pin is rated for ${v2(tol.v)} at most, and ${top.from} puts ${v2(top.volts)} on it. This can destroy the part.`, inputs: [...inputs, { label: `${p.ref} tolerates up to`, value: v2(tol.v), basis: tol.basis }], calc: `${v2(top.volts)} > ${v2(tol.v)}`, action: 'Remove this wire before applying power.' });
+      else if (!tol && logic && volts(top.volts) > volts(logic.v) + 300_000)
+        push({ rule: 'logic.level', severity: 'warning', refs: [p.ref], connections: cids(net), title: `${p.ref} ${p.pin} may not survive ${v2(top.volts)}`, explain: `The part runs its signals at ${v2(logic.v)}, and its input limit is not documented here.`, inputs: [...inputs, { label: `${p.ref} logic level`, value: v2(logic.v), basis: logic.basis }], assumptions: ['An input is not assumed to tolerate more than its own logic supply.'], action: 'Look up "absolute maximum input voltage", or remove the wire.' });
+    }
     if (net.kind !== 'signal') continue;
     signalNet(net);
   }

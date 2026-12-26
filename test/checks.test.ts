@@ -19,6 +19,10 @@ describe('electrical rules', () => {
   it('finds a pin used for two things', () => expect(sev({ ...good, parts: [...good.parts, 'D1=led'], wires: [...good.wires, 'U1.IO1-D1.A:gpio'] }, 'pin.conflict')).toContain('error'));
   it('warns about boot pins and refuses reserved ones', () => { expect(sev({ parts: ['U1=mcu3', 'R1=res'], wires: ['U1.BOOT-R1.1:gpio'] }, 'pin.restricted')).toEqual(['warning']); expect(sev({ parts: ['U1=mcu3', 'R1=res'], wires: ['U1.FLASH-R1.1:gpio'] }, 'pin.restricted')).toEqual(['error']); });
   it('finds 5 V logic on a 3.3 V input', () => { const f = found(check({ parts: ['U1=mcu5@r5', 'U2=mcu3@r3'], wires: ['U1.D1-U2.IO3:gpio', 'U1.GND-U2.GND:ground'] }), 'logic.level'); expect(f[0]!.severity).toBe('error'); expect(f[0]!.title).toMatch(/U1 drives U2/); });
+  it('finds a supply wired straight to a signal pin', () => {
+    const f = found(check({ parts: ['U1=mcu5@r5', 'U2=mcu3@r3'], wires: ['U1.5V-U2.IO3:gpio', 'U1.GND-U2.GND:ground'] }), 'logic.level'); expect(f).toHaveLength(1); expect(f[0]).toMatchObject({ severity: 'error', title: 'U2 IO3 is wired to 5 V', calc: '5 V > 3.6 V' });
+    expect(found(check({ parts: ['U2=mcu3@r3', 'D1=spidev@r3'], wires: ['U2.3V3-D1.CS:gpio', 'U2.GND-D1.GND:ground'] }), 'logic.level')).toEqual([]); // tying an input high at its own supply is fine
+  });
   it('accepts equal logic levels', () => expect(sev(good, 'logic.level')).toEqual([]));
   it('needs an ADC pin for analog signals', () => { expect(sev({ parts: ['U1=mcu5', 'S1=mystery'], wires: ['S1.OUT-U1.D1:analog'] }, 'analog.interface')).toEqual(['error']); expect(sev({ parts: ['U1=mcu5', 'S1=mystery'], wires: ['S1.OUT-U1.A0:analog'] }, 'analog.interface')).toEqual([]); });
   it('finds two I2C devices on one address and offers another', () => { const f = found(check({ parts: [...good.parts, 'U3=i2cdev@r3'], wires: [...good.wires, 'U1.IO1-U3.SDA:i2c', 'U1.IO2-U3.SCL:i2c', 'U1.GND-U3.GND:ground', 'U1.3V3-U3.VCC:power'] }), 'i2c.address').filter((x) => x.severity === 'error'); expect(f).toHaveLength(1); expect(f[0]!.title).toContain('0x40'); expect(JSON.stringify(f[0])).toContain('0x41'); });
