@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { railBudgets, bomTotal } from '../core/budget.ts';
+import { budgetRows, railBudgets, bomTotal } from '../core/budget.ts';
+import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
 import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, solveLinear } from '../core/circuit.ts';
@@ -14,7 +15,7 @@ import { diffDocs, diffFindings } from '../core/diff.ts';
 import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
 import { draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
-import { Framework, type Enclosure, type Level } from '../core/project.ts';
+import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
 import { previewItems, type ProposalItem } from '../core/proposal.ts';
 import { olderThan, replaceReport } from '../core/replace.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
@@ -116,7 +117,12 @@ export class Engine {
   /** Compares two stored designs. "now" is the current state. */
   compare(id: string, from: number | 'now', to: number | 'now') {
     const p = this.store.project(id); const get = (x: number | 'now') => (x === 'now' ? p.doc : this.store.revisionDoc(p.id, x)); const [a, b] = [get(from), get(to)]; const [x, y] = [runChecks(a, this.store.lookup), runChecks(b, this.store.lookup)];
-    return { from, to, changes: diffDocs(a, b), findings: diffFindings(x.findings, y.findings), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
+    return { from, to, changes: diffDocs(a, b), effects: effects(a, b, this.store.lookup), findings: diffFindings(x.findings, y.findings), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
+  }
+  /** Is a recorded calculation still what the design gives today? Only the two that can be worked out at once are compared. */
+  recheck(doc: ProjectDoc, e: { kind: string; outputs: unknown }): 'same' | 'changed' | null {
+    if (e.kind === 'power-budget') return JSON.stringify(budgetRows(railBudgets(doc, this.store.lookup))) === JSON.stringify((e.outputs as { rows?: unknown }).rows) ? 'same' : 'changed';
+    if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.resolved.length ? 'changed' : 'same';
   }
   /** Reads every stored file again and compares it with the checksum from the day it was made. */
   integrity(id: string) {
@@ -184,7 +190,7 @@ export class Engine {
     return this.task('power.budget', { projectId: p.id, title: `Power budget for ${p.name}`, actor }, async (ctx) => {
       if (!p.doc.rails.length) { this.store.emit('calculation.failed', { what: 'Power budget', reason: 'No supply rails are defined.' }, { projectId: p.id, actor }); throw new UserError('Add a supply rail first'); }
       const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0)); const unk = [...new Set(b.flatMap((x) => x.unknown))]; const half = [...new Set(b.flatMap((x) => x.typOnly))];
-      const rows = b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown, typicalOnly: x.typOnly }));
+      const rows = budgetRows(b);
       const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows } });
       this.store.emit('calculation.completed', { what: 'Power budget', evidenceId: ev }, { projectId: p.id, actor });
       return { ok: over.length === 0, evidenceId: ev, summary: over.length ? `Overloaded: ${over.map((x) => x.rail.name).join(', ')}.` : unk.length ? `Fits so far, but ${unk.join(', ')} ${unk.length > 1 ? 'have' : 'has'} no current figure.` : half.length ? `Fits so far, but only a typical current is known for ${half.join(', ')}.` : 'Every rail fits its source.', result: { rows } };

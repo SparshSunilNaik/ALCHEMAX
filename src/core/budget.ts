@@ -1,7 +1,7 @@
 // Power budget. All sums are integer micro-units; every figure keeps track of what it is based on.
 import type { Basis } from './catalog.ts';
 import type { ProjectDoc, ProjectPart, Rail } from './project.ts';
-import { add, currentFor, milliamps, mulDiv, power, scale, volts, type MicroA, type MicroV, type MicroW } from './units.ts';
+import { add, currentFor, milliamps, mulDiv, power, scale, volts, type MicroA, type MicroV, type MicroW, showMa, showV, showW } from './units.ts';
 import type { Lookup } from './wiring.ts';
 
 export interface Load { ref: string; name: string; qty: number; typ: MicroA | null; peak: MicroA | null; basis: Basis; from: string }
@@ -98,6 +98,9 @@ export function efficiency(rail: Rail, lookup: Lookup, doc: ProjectDoc): { pct: 
   const pct = r?.typ ?? r?.min; if (r && pct !== undefined && r.basis !== 'unknown') return { pct, basis: r.basis };
   return { pct: DEFAULT_EFFICIENCY_PCT, basis: 'assumption' };
 }
+
+/** The budget in words, as it is stored with the evidence. */
+export const budgetRows = (b: RailBudget[]) => b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown, typicalOnly: x.typOnly }));
 
 /** The smaller of what the rail entry says and what the regulator is rated for. */
 export function railCapacity(rail: Rail, doc: ProjectDoc, lookup: Lookup): number | null {

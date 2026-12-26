@@ -4,6 +4,7 @@ import type { CheckReport } from '../core/checks.ts';
 import type { RailBudget } from '../core/budget.ts';
 import type { LabEvent } from '../core/events.ts';
 import type { LearnLevel } from '../core/learn.ts';
+import type { Effects } from '../core/effects.ts';
 import type { Change } from '../core/diff.ts';
 import type { Finding } from '../core/checks.ts';
 import type { Level, ProjectDoc, Stage } from '../core/project.ts';
@@ -13,12 +14,12 @@ export interface TaskRow { id: string; projectId: string | null; kind: string; e
 export interface ProjectCard { id: string; slug: string; name: string; stage: Stage; summary: string; parts: number; connections: number; checks: { total: number; passed: number }; measured: number; updated: string; trusted: boolean }
 export interface EngineerState { id: string; current: TaskRow | null; lastDone: TaskRow | null; lastFailed: TaskRow | null; counts: Record<string, number> }
 export interface AppState { version: string; seq: number; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; welcomed: string; research: string } }
-export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string; /** Set when a part was replaced after this result. */ older: string | null }
+export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string; /** Set when a part was replaced after this result. */ older: string | null; /** For the newest check and budget: does the design still give this result? */ now: 'same' | 'changed' | null }
 export interface EvidenceFull extends EvidenceRow { projectId: string | null; inputs: Record<string, unknown>; outputs: Record<string, unknown> }
 export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
 export type MeasurementRow = Measurement;
 export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; proposals: Proposal[]; assembly: AssemblyEntry[]; undo: { undo: string | null; redo: string | null }; tasks: TaskRow[]; parts: CatalogPart[] }
-export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; same: number }; limits: string }
+export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; kept: number }; effects: Effects; limits: string }
 export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
 
 export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
@@ -51,6 +52,9 @@ export const catalog = new Box<{ parts: CatalogPart[]; own: string[] } | null>(n
 export const toasts = new Box<{ id: number; text: string; kind: 'good' | 'bad' | 'info' }[]>([]);
 let tid = 0;
 export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') { const id = ++tid; toasts.set([...toasts.v.slice(-2), { id, text, kind }]); setTimeout(() => toasts.set(toasts.v.filter((t) => t.id !== id)), kind === 'bad' ? 9000 : 5000); }
+let last = 0;
+/** What an edit changed further on. A newer one takes the place of the one before, so that typing does not pile them up. */
+function recalculated(text: string) { toasts.set(toasts.v.filter((t) => t.id !== last)); toast(text); last = tid; }
 export const fail = (e: unknown) => toast(e instanceof Error ? e.message : 'Something went wrong', 'bad');
 export const loadState = async () => { try { appState.set(await api<AppState>('/state')); } catch (e) { if ((e as ApiError).status === 401) location.reload(); else throw e; } };
 export const loadCatalog = async () => { catalog.set(await api('/catalog')); };
@@ -100,7 +104,7 @@ export function editProject(id: string, change: (d: ProjectDoc) => void): Promis
   const doc = structuredClone(v.project.doc); change(doc); changed(id); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
   const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => {
     const now = b.v.view!;
-    try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo'] }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); return true; }
+    try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo']; says: string | null }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); if (r.says) recalculated(r.says); return true; }
     catch (e) { fail(e); await loadProject(id, true); return false; }
   });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;

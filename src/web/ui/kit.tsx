@@ -70,6 +70,6 @@ export const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1
 /** Remembers that work is in progress, so a button cannot be pressed twice. */
 export function useBusy(): [boolean, <T>(f: () => Promise<T>) => Promise<T | undefined>] { const [b, set] = useState(false); const live = useRef(true); useEffect(() => { live.current = true; return () => { live.current = false; }; }, []); return [b, async (f) => { set(true); try { return await f(); } finally { if (live.current) set(false); } }]; }
 /** A result from before a part was replaced. It stays true for the old design and says nothing about the new one. */
-export const Older = ({ to }: { to: string | null }) => (to ? <span className="tag t-warning" title={`Recorded before ${to} came into the design`}><Mark d="warn" />Before {to}</span> : null);
+export const Older = ({ to, now }: { to: string | null; now?: 'same' | 'changed' | null }) => (!to && now === 'changed' ? <span className="tag t-warning" title="The design changed and gives another result today. Run it again to record the new one."><Mark d="warn" />Out of date</span> : to ? <span className="tag t-warning" title={`Recorded before ${to} came into the design`}><Mark d="warn" />Before {to}</span> : null);
 /** Says where the numbers in an instrument come from. Every instrument has one. */
 export const Source = ({ kind, children }: { kind: 'Calculated' | 'Documented' | 'Simulated' | 'Measured' | 'Recorded' | 'Your design'; children: ReactNode }) => <p className="source small"><strong>{kind}.</strong> {children}</p>;

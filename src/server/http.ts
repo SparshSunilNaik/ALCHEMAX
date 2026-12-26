@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
+import { effects, headline } from '../core/effects.ts';
 import { alternatives, olderThan } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
@@ -57,7 +58,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, older: olderThan(p.doc, x)?.to.name ?? null, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    const seen = new Set<string>(); const newest = (x: { kind: string }) => !seen.has(x.kind) && !!seen.add(x.kind);
+    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest(x) && x.docVersion !== p.version ? e.recheck(p.doc, { kind: x.kind, outputs }) : null, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
@@ -75,7 +77,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/backups', () => job(() => { const r = makeBackup(o.dataDir, VERSION); checkBackup(r.dir); s.emit('data.backed-up', { projects: r.manifest.projects, files: r.manifest.files.length }, { actor: 'owner' }); return { name: basename(r.dir), projects: r.manifest.projects, files: r.manifest.files.length }; }));
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));
-  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); return { project: s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })), undo: s.undoState(c.p[0]!) }; });
+  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); const old = s.project(c.p[0]!).doc; const project = s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })); return { project, undo: s.undoState(c.p[0]!), says: headline(effects(old, project.doc, s.lookup)) }; });
   on('POST', '/api/projects/:id/stage', async (c) => { const b = z.object({ stage: Stage }).strict().parse(await c.body()); s.setStage(c.p[0]!, b.stage); return view(c.p[0]!); });
   on('POST', '/api/projects/:id/archive', async (c) => { const b = z.object({ archived: z.boolean() }).strict().parse(await c.body()); s.setArchived(c.p[0]!, b.archived); return {}; });
   on('POST', '/api/projects/:id/trust', async (c) => { const b = z.object({ trusted: z.boolean() }).strict().parse(await c.body()); s.setTrusted(c.p[0]!, b.trusted); return view(c.p[0]!); });
