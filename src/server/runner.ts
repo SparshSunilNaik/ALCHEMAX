@@ -3,9 +3,11 @@ import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: no network, writes only inside this folder, no reads elsewhere in the home folder. */ sandboxDir?: string }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
+/** Where macOS, Xcode and Homebrew keep programs and libraries. */
+const SYSTEM = ['/usr', '/bin', '/sbin', '/System', '/Library', '/opt', '/Applications', '/private/etc', '/private/var/db', '/private/var/select'];
 export const sandboxAvailable = () => process.platform === 'darwin' && existsSync(SANDBOX);
 const quote = (s: string) => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 
@@ -15,7 +17,9 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
   let cmd = file; let argv = args;
   if (o.sandboxDir && sandboxAvailable()) {
     const work = quote(realpathSync(o.sandboxDir));
-    const profile = `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath ${work}) (literal "/dev/null"))(deny file-read* (subpath ${quote(realpathSync(homedir()))}))(allow file-read* (subpath ${work})${(o.readable ?? []).map((d) => ` (subpath ${quote(realpathSync(d))})`).join('')})(allow file-read-metadata)`;
+    // Everything that is not named here is refused: network, system services, other temporary folders, other disks, other processes.
+    const read = [...SYSTEM.filter((d) => existsSync(d)), ...(o.readable ?? [])].map((d) => `(subpath ${quote(realpathSync(d))})`).concat(existsSync(file) ? [`(literal ${quote(realpathSync(file))})`] : []).join(' ');
+    const profile = `(version 1)(deny default)(allow process-fork)(allow process-exec* ${read} (subpath ${work}))(allow signal (target same-sandbox))(allow process-info* (target same-sandbox))(allow sysctl-read)(allow file-read-metadata)(allow file-read* (literal "/") ${read} (subpath ${work}) (subpath "/dev/fd") (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom"))(allow file-write* (subpath ${work}) (literal "/dev/null"))`;
     argv = ['-p', profile, file, ...args]; cmd = SANDBOX;
   }
   return new Promise((resolve) => {
@@ -38,6 +42,8 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
     const finish = (code: number | null) => { if (done) return; done = true; clearTimeout(timer); o.signal?.removeEventListener('abort', abort); resolve({ code, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8'), ms: Date.now() - t0, ended }); };
     child.on('error', (e) => { ended = 'spawn-error'; err.push(Buffer.from(e.message)); finish(null); });
     child.on('close', finish);
+    // A program that got away can keep the output open for ever. The result does not wait for it.
+    child.on('exit', (code) => setTimeout(() => { if (done) return; child.stdout.destroy(); child.stderr.destroy(); finish(code); }, 1500).unref());
     child.stdin.on('error', () => { /* the program closed its input early */ });
     child.stdin.end(o.stdin ?? '');
   });

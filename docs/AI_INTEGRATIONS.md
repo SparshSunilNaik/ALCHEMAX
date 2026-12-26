@@ -2,20 +2,32 @@
 
 ALCHEMAX works without any model. AI can read projects and make suggestions, and you decide.
 
-## Tested
+## What was tested
 
-| Client | What was tested | Result |
+"It works with AI" can mean five different things, so they are listed one by one.
+
+| Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
+| --- | --- | --- | --- | --- |
+| 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
+| 2. The client finds the tools | Not tested | Yes, 39 | Yes, 39 | Through a script |
+| 3. A tool runs over the protocol | Script only | Script only | Script only | Yes |
+| 4. A model chooses and calls a tool | Not tested | Not tested | **Failed** | Yes |
+| 5. A model finishes a small task | Not tested | Not tested | **Failed** | Yes, 3 of 3 |
+
+Claude Code would have needed a nested session, and a question to Codex could have been billed, so neither was asked anything. Level 3 was tested with a scripted client that starts the real server as a separate program.
+
+### The local model
+
+`npm run local-model` gives a model three small tasks on a temporary, fictional project: find a project, look up a rating, add a requirement. Whether a task is finished is read from the calls and the database, not from what the model says about itself. It uses a model you already have and downloads nothing.
+
+| How `qwen3:4b` was asked | Finished | Time for each task |
 | --- | --- | --- |
-| MCP over stdio | Real client and server processes, beside a running app | Works: 33 tools, permissions, limits, log |
-| Codex 0.167.1 | Tool discovery with the project configuration, in a trusted folder | 33 tools found. No model was asked, because that could be billed |
-| OpenCode 2.5.1 | Connection and tool discovery with the project configuration | 33 tools found. **The task given to `qwen3:4b` failed**: it called no tool before the time limit |
-| Ollama 0.40.25, `qwen3:4b` | One question, and one request for suggestions on the Cyberdeck | Both worked. Six suggestions arrived, all marked as AI suggestions |
-| `qwen3:4b` with five of the MCP tools, without a client | The same task, directly through Ollama | **Failed.** It wrote about the tools and called none |
-| Claude Code | Only the configuration file | **Not tested.** It would have needed a nested session |
+| Guided: the output is limited to a valid call or an answer | 3 of 3 | 5 to 10 s |
+| Its own tool format, with thinking | 2 of 3 | 42 to 74 s |
+| Its own tool format, thinking switched off | 0 of 3 | It wrote its thoughts down instead of calling a tool |
+| Through OpenCode, or with five tools at once (0.9) | 0 | It called nothing before the time limit |
 
-Finding the tools does not prove that a model uses them. **So far, no language model has completed a task through ALCHEMAX's tools.** The tools themselves were tested with a scripted client.
-
-In OpenCode, `qwen3:4b` used thousands of tokens on thinking, first for a session title and then for the task. The three attempts took up to four minutes. For real work, expect to need a larger model.
+These are single runs on one computer. They show that small, narrow tasks are possible. They do not show that a model this size can design hardware.
 
 ## Set up
 
@@ -35,11 +47,13 @@ A relative path works only when the client starts the server in the ALCHEMAX fol
 
 ## Tools
 
-33 tools in these groups: projects, requirements, components, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts and revisions. `src/mcp/tools.ts` is the complete list.
+39 tools in these groups: projects, requirements, components, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts, revisions, proposals and assembly. The 33 tools from 0.9 kept their names and inputs. `src/mcp/tools.ts` is the complete list.
 
 - There is no tool for shell commands, flashing, deleting projects or changing permissions.
 - A measurement from an AI client is a note until you confirm it.
-- An AI client cannot pass a check in the test plan.
+- An AI client cannot pass a check, finish an assembly step, close a stage or decide a proposal.
+- It cannot write files that steer a build, such as `platformio.ini`. It can propose them.
+- The preferred way to change a design is `proposal_create`. You see each change before it happens and decide one by one.
 - Each call is recorded under Intelligence with the client's name and result.
 
 ## Local model

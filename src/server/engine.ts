@@ -35,17 +35,21 @@ const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modu
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
-const FW_DIR = 'firmware'; const FW_SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/;
+const FW_DIR = 'firmware'; const FW_SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/i;
 const TEXT_EXT = /\.(c|cc|cpp|cxx|h|hpp|ino|py|ini|txt|md|json|cmake|csv|yaml|yml|toml|ld|s)$/i;
 
+/** Files that a build tool may run or obey, as opposed to files that it only compiles. */
+export const steersBuild = (path: string, all: string[]) => !/\.(c|cc|cpp|cxx|h|hpp|ino|md|csv|s|txt)$/i.test(path) && !(/\.py$/i.test(path) && !all.some((f) => /(^|\/)(platformio\.ini|CMakeLists\.txt)$/i.test(f))) || /(^|\/)CMakeLists\.txt$/i.test(path);
 export interface Diagnostic { file: string; line: number | null; severity: 'error' | 'warning'; message: string; help: string | null }
 export function parseDiagnostics(text: string): Diagnostic[] {
   const out: Diagnostic[] = []; const seen = new Set<string>();
-  for (const l of text.split('\n').slice(0, 20_000)) {
+  // Lines are cut before any pattern sees them: a crafted line must not be able to keep the server busy.
+  const at = /line (\d+)/.exec(text)?.[1];
+  for (const full of text.split('\n', 20_000)) { const l = full.slice(0, 1000);
     const m = /^(.{1,300}?):(\d+)(?::(\d+))?:\s*(?:fatal )?(error|warning):\s*(.{1,500})/.exec(l) ?? null;
-    const ld = !m && /^(?:ld|clang|clang\+\+|collect2|.*\/ld):\s*(error|warning)?:?\s*(.*(?:undefined|error|symbol).*)$/i.exec(l);
+    const ld = !m && /^(?:ld|clang|clang\+\+|collect2|\S*\/ld):/i.test(l) && /undefined|error|symbol/i.test(l) ? l.slice(l.indexOf(':') + 1).trim().replace(/^(?:error|warning): ?/i, '') : '';
     const py = !m && !ld && /^(\w*Error): (.*)$/.exec(l);
-    const d: Diagnostic | null = m ? { file: m[1]!, line: Number(m[2]), severity: m[4] as 'error' | 'warning', message: m[5]!, help: explainDiagnostic(m[5]!) } : ld ? { file: 'linker', line: null, severity: 'error', message: ld[2]!, help: explainDiagnostic(ld[2]!) } : py ? { file: 'python', line: Number(/line (\d+)/.exec(text)?.[1]) || null, severity: 'error', message: l.slice(0, 500), help: explainDiagnostic(l) } : null;
+    const d: Diagnostic | null = m ? { file: m[1]!, line: Number(m[2]), severity: m[4] as 'error' | 'warning', message: m[5]!, help: explainDiagnostic(m[5]!) } : ld ? { file: 'linker', line: null, severity: 'error', message: ld, help: explainDiagnostic(ld) } : py ? { file: 'python', line: Number(at) || null, severity: 'error', message: l.slice(0, 500), help: explainDiagnostic(l) } : null;
     if (!d) continue;
     const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) continue; seen.add(k); out.push(d);
     if (out.length >= 100) break;
@@ -182,12 +186,15 @@ export class Engine {
 
   // ---- Firmware ----------------------------------------------------------
   fwRoot(p: ProjectRow) { const d = join(this.store.projectDir(p), FW_DIR); mkdirSync(d, { recursive: true }); return d; }
-  fwFiles(id: string) { return listFiles(this.fwRoot(this.store.project(id)), FW_SKIP).slice(0, 500); }
+  fwFiles(id: string) { return listFiles(this.fwRoot(this.store.project(id)), FW_SKIP).slice(0, 3000); }
+  /** What to look at before trusting a project: files that a build tool may run. */
+  fwSteering(id: string) { const all = this.fwFiles(id).map((f) => f.path); return all.filter((f) => steersBuild(f, all)); }
   fwRead(id: string, rel: string) { const b = readInside(this.fwRoot(this.store.project(id)), rel); if (b.length > 400_000) throw new UserError('That file is too large for the editor'); if (b.includes(0)) throw new UserError('That is not a text file'); return { path: rel, text: b.toString('utf8'), sha256: sha256(b) }; }
   fwWrite(id: string, rel: string, text: string, expected: string | null, actor: Actor = 'owner') {
     const p = this.store.project(id); const root = this.fwRoot(p); const path = cleanRel(rel);
     if (FW_SKIP.test(path)) throw new UserError('That folder belongs to the build tool');
     if (!TEXT_EXT.test(path)) throw new UserError('Only source, configuration and text files can be edited here');
+    if (actor === 'mcp' && steersBuild(path, [path, ...listFiles(root, FW_SKIP).map((f) => f.path)])) throw new UserError('That file can steer what a build tool runs. Suggest it with proposal_create, so that the owner sees it first.', 403);
     if (Buffer.byteLength(text) > 400_000) throw new UserError('That file is too large');
     const f = inside(root, path); const cur = existsSync(f) ? sha256(readFileSync(f)) : null;
     if (cur !== expected) throw new UserError(cur === null ? 'That file was deleted meanwhile' : expected === null ? 'A file with this name already exists' : 'This file changed on disk since you opened it. Reload it first.', 409);
@@ -221,7 +228,7 @@ export class Engine {
       const { s: st, bin } = await this.tools.status(tool);
       const fail = (reason: string): never => { this.store.emit('firmware.build.failed', { tool: st.name, reason }, { projectId: p.id, actor }); throw new UserError(reason); };
       if (!bin) fail(`${st.name} is not available. ${st.detail} ${st.install}`.trim());
-      if (tool !== 'python-syntax' && tool !== 'clang-cortexm') { try { this.requireTrust(p); } catch (e) { fail((e as Error).message); } }
+      if (tool !== 'python-syntax' && (tool !== 'clang-cortexm' || !sandboxAvailable())) { try { this.requireTrust(p); } catch (e) { fail((e as Error).message); } }
       const root = this.fwRoot(p); const files = listFiles(root, FW_SKIP);
       if (!files.length) fail('There is no firmware yet. Set up a project first.');
       const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = []; let image: Record<string, unknown> | null = null;
@@ -322,7 +329,7 @@ export class Engine {
   }
   pcbCheck(id: string, file: string, actor: Actor = 'owner') {
     const p = this.store.project(id); const erc = file.endsWith('.kicad_sch');
-    if (!erc && !file.endsWith('.kicad_pcb')) throw new UserError('Choose a .kicad_sch or .kicad_pcb file');
+    if (!erc && !file.endsWith('.kicad_pcb')) throw new UserError('Choose a .kicad_sch or .kicad_pcb file'); this.requireTrust(p);
     return this.task('pcb.check', { projectId: p.id, title: erc ? 'KiCad electrical rules check' : 'KiCad design rules check', actor }, async (ctx) => {
       const { s: st, bin } = await this.tools.status('kicad');
       if (!bin) throw new UserError(`KiCad is not available, so ${erc ? 'ERC' : 'DRC'} is still pending. ${st.install}`);
@@ -342,7 +349,7 @@ export class Engine {
     });
   }
   pcbExport(id: string, file: string, actor: Actor = 'owner') {
-    const p = this.store.project(id); if (!file.endsWith('.kicad_pcb')) throw new UserError('Gerbers come from a .kicad_pcb file');
+    const p = this.store.project(id); if (!file.endsWith('.kicad_pcb')) throw new UserError('Gerbers come from a .kicad_pcb file'); this.requireTrust(p);
     return this.task('pcb.export', { projectId: p.id, title: 'Export Gerber files', actor }, async (ctx) => {
       const { s: st, bin } = await this.tools.status('kicad'); if (!bin) throw new UserError(`KiCad is not available. ${st.install}`);
       const f = inside(this.pcbRoot(p), file); if (!existsSync(f)) throw new UserError('That file does not exist', 404); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-gbr-'));

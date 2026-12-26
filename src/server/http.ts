@@ -3,6 +3,7 @@ import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'no
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { basename, extname, join, normalize, sep } from 'node:path';
 import { z } from 'zod';
+import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
 import { parseReadings } from '../core/measure.ts';
@@ -91,7 +92,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/(undo|redo)', async (c) => { const b = z.object({ version: z.number().int() }).strict().parse(await c.body()); s.undo(c.p[0]!, b.version, c.p[1] === 'redo'); return view(c.p[0]!); });
   on('GET', '/api/projects/:id/compare', (c) => { const n = (k: string) => { const v = c.url.searchParams.get(k) ?? 'now'; if (v !== 'now' && !/^\d{1,6}$/.test(v)) throw new UserError('Choose two revisions'); return v === 'now' ? 'now' as const : Number(v); }; return e.compare(c.p[0]!, n('from'), n('to')); });
   on('POST', '/api/projects/:id/integrity', (c) => e.integrity(c.p[0]!));
-  on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(['fixes', 'tests', 'assembly', 'firmware']) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
+  on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
   const Ids = z.array(z.string().max(48)).max(60).default([]);
   on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(60).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
   on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject); return { revision: r.revision, status: r.proposal.status }; });
@@ -104,7 +105,7 @@ export async function startApp(o: AppOptions): Promise<App> {
     c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${r.path.split('/').pop()}"`, 'content-length': buf.length }); c.res.end(buf); return undefined;
   });
   // Firmware
-  on('GET', '/api/projects/:id/firmware', async (c) => ({ files: e.fwFiles(c.p[0]!), stages: await e.fwStages(c.p[0]!) }));
+  on('GET', '/api/projects/:id/firmware', async (c) => ({ files: e.fwFiles(c.p[0]!), steering: e.fwSteering(c.p[0]!), stages: await e.fwStages(c.p[0]!) }));
   on('GET', '/api/projects/:id/firmware/file', (c) => e.fwRead(c.p[0]!, c.url.searchParams.get('path') ?? ''));
   on('PUT', '/api/projects/:id/firmware/file', async (c) => { const b = z.object({ path: z.string(), text: z.string().max(400_000), expected: z.string().nullable() }).strict().parse(await c.body()); return e.fwWrite(c.p[0]!, b.path, b.text, b.expected); });
   on('DELETE', '/api/projects/:id/firmware/file', (c) => { e.fwDelete(c.p[0]!, c.url.searchParams.get('path') ?? ''); return {}; });
@@ -137,7 +138,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   // Serial monitor. Only the owner's browser reaches it; AI clients have no tool for it.
   const serial = o.serial ?? new SerialMonitor(); serial.onClose = (port, lines, reason) => s.emit('serial.closed', { port, lines, reason }, { actor: 'owner' });
   on('GET', '/api/serial/ports', () => ({ ports: serial.ports(), bauds: BAUDS, warning: RESET_WARNING, state: serial.state(), supported: process.platform !== 'win32' }));
-  on('POST', '/api/serial/open', async (c) => { const b = z.object({ port: z.string().max(4), baud: z.number().int(), understood: z.literal(true, 'Read the note about resets first') }).strict().parse(await c.body()); const st = await serial.open(b.port, b.baud); s.emit('serial.opened', { port: st.port!, baud: b.baud }, { actor: 'owner' }); return st; });
+  on('POST', '/api/serial/open', async (c) => { const b = z.object({ port: z.string().max(20), baud: z.number().int(), understood: z.literal(true, 'Read the note about resets first') }).strict().parse(await c.body()); const st = await serial.open(b.port, b.baud); s.emit('serial.opened', { port: st.port!, baud: b.baud }, { actor: 'owner' }); return st; });
   on('GET', '/api/serial/read', (c) => { const n = Number(c.url.searchParams.get('after') ?? 0); return serial.read(Number.isInteger(n) && n >= 0 ? n : 0); });
   on('GET', '/api/serial/export', (c) => { const b = Buffer.from(serial.text()); c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="serial-log.txt"', 'content-length': b.length }); c.res.end(b); });
   on('POST', '/api/serial/close', () => { serial.close(); return serial.state(); });

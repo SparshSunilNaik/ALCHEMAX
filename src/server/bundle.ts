@@ -9,7 +9,7 @@ export const BUNDLE_MAX = 30_000_000;
 /** Version 1 came with 0.9. Version 2 adds the assembly log and the proposals. Both can be imported. */
 export const BUNDLE_VERSION = 2;
 const FILE_OK = /^(firmware|pcb|artifacts)\/.+/;
-const SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/;
+const SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/i;
 const File = z.object({ path: z.string().max(240), sha256: z.string().regex(/^[0-9a-f]{64}$/), base64: z.string().max(28_000_000) }).strict();
 const Rec = z.record(z.string(), z.unknown());
 export const Bundle = z.object({
@@ -40,6 +40,8 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
   return { ...body, exported: new Date().toISOString(), hash: digest(body) };
 }
 
+/** Results from another computer are open questions here. This holds for old revisions too, or going back to one would bring them in. */
+const reopen = (d: ProjectDoc): ProjectDoc => ({ ...d, steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
 export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boolean } = {}): ProjectRow {
   const v = raw as { format?: unknown; version?: unknown; project?: { doc?: { schema?: unknown } } } | null;
   if (!v || typeof v !== 'object' || v.format !== 'alchemax-project') throw new UserError('That is not an ALCHEMAX project file');
@@ -47,7 +49,7 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   const r = Bundle.safeParse(raw); if (!r.success) throw new UserError(`The project file is damaged: ${r.error.issues[0]!.path.join('.')} ${r.error.issues[0]!.message}`);
   const b = r.data; if (digest(b) !== b.hash) throw new UserError('The project file was changed or damaged after export. Its checksum does not match.');
   const doc = ProjectDoc.safeParse(b.project.doc); if (!doc.success) throw new UserError(`The project data is not valid: ${doc.error.issues[0]!.message}`);
-  const revs = b.revisions.map((x) => { const d = ProjectDoc.safeParse(x.doc); if (!d.success) throw new UserError(`Revision ${x.number} is not valid`); return { ...x, doc: d.data }; });
+  const revs = b.revisions.map((x) => { const d = ProjectDoc.safeParse(x.doc); if (!d.success) throw new UserError(`Revision ${x.number} is not valid`); return { ...x, doc: reopen(d.data) }; });
   if (new Set(revs.map((x) => x.number)).size !== revs.length) throw new UserError('The project file lists a revision twice');
   const seen = new Set<string>();
   const files = b.files.map((f) => {
@@ -60,7 +62,7 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(have)) !== JSON.stringify(p)) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
   const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
-  const clean: ProjectDoc = { ...doc.data, name, steps: doc.data.steps.map((x) => ({ ...x, done: false })), milestones: doc.data.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: doc.data.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) };
+  const clean: ProjectDoc = { ...reopen(doc.data), name };
   return s.db.tx(() => {
     for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(p);
     const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });

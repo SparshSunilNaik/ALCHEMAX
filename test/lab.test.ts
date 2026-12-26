@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { readFileSync, symlinkSync } from 'node:fs';
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -123,10 +123,11 @@ describe('serial monitor, on a virtual port', () => {
   const virtual = async (script: string) => { const k = spawn('python3', ['-I', '-u', '-c', `import os,pty,sys,time,select\nm,s=pty.openpty()\nprint(os.ttyname(s))\nsys.stdin.readline()\n${script}`]); kids.push(k); let out = ''; k.stdout.on('data', (b) => { out += String(b); }); await expect.poll(() => out).toContain('\n'); const dir = tmp(); symlinkSync(out.trim(), join(dir, process.platform === 'darwin' ? 'cu.usbmodemTEST' : 'ttyACM0')); const m = new SerialMonitor(dir); mons.push(m); return { m, go: () => k.stdin.write('go\n'), out: () => out }; };
   it.skipIf(process.platform === 'win32')('reads lines, sends nothing and notices when the device goes away', async () => {
     const { m, go, out } = await virtual('os.write(m,b"boot ok\\r\\nT=21.5\\r\\n\\x1b[31mred\\x1b[0m\\npart")\ntime.sleep(.3)\nr,_,_=select.select([m],[],[],0)\nprint("RECEIVED",len(os.read(m,99)) if r else 0)\nos.close(m)');
-    expect(m.ports()).toEqual([{ id: '0', label: 'USB modem port 1', board: true }]); expect(m.state()).toMatchObject({ open: false, test: true }); await m.open('0', 115200); await expect(m.open('0', 9600)).rejects.toThrow(/already open/); go(); await expect.poll(() => m.state().open, { timeout: 5000 }).toBe(false);
+    expect(m.ports()).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{12}$/), label: 'USB modem port 1', board: true }]); const pid = m.ports()[0]!.id; expect(m.state()).toMatchObject({ open: false, test: true }); await m.open(pid, 115200); await expect(m.open(pid, 9600)).rejects.toThrow(/already open/); go(); await expect.poll(() => m.state().open, { timeout: 5000 }).toBe(false);
     expect(m.read().lines.map((l) => l.text)).toEqual(['boot ok', 'T=21.5', 'red', 'part']); expect(m.state().ended).toMatch(/closed|disappeared/); expect(out()).toContain('RECEIVED 0'); expect(m.text()).toMatch(/^\d{4}-.*\tboot ok\n/);
   });
   it('keeps a bounded buffer and says what it dropped', () => { const m = new SerialMonitor(tmp()); for (let i = 0; i < 60; i++) m.take(Buffer.from('x\n'.repeat(100))); expect(m.state()).toMatchObject({ total: 6000, dropped: 1000 }); m.take(Buffer.alloc(50_000, 65)); expect(Math.max(...m.read(0).lines.map((l) => l.text.length))).toBeLessThanOrEqual(2000); });
+  it('never lets the id of one device come to mean another', async () => { const d = tmp(); const m = new SerialMonitor(d); writeFileSync(join(d, 'cu.usbmodem2'), ''); const two = m.ports()[0]!.id; writeFileSync(join(d, 'cu.usbmodem1'), ''); expect(m.ports().map((p) => p.id).indexOf(two)).toBe(1); rmSync(join(d, 'cu.usbmodem2')); await expect(m.open(two, 9600)).rejects.toThrow(/gone/); await expect(m.open('0', 9600)).rejects.toThrow(/gone/); });
   it('refuses unknown ports, speeds and files', async () => { const m = new SerialMonitor(tmp()); for (const p of ['0', '-1', '../x', '/dev/null']) await expect(m.open(p, 9600)).rejects.toThrow(/gone/); await expect(m.open('0', 12345)).rejects.toThrow(/speeds/); });
   it('strips control codes', () => expect(cleanLine('\u001b]0;evil\u0007\u001b[2Jok\u0000')).not.toMatch(/[\u0000-\u001f]/));
 });

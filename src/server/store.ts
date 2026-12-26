@@ -126,7 +126,9 @@ export class Store {
     return this.row(r);
   }
   projects(archived = false) { return this.db.all<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE archived=? ORDER BY updated DESC`, archived ? 1 : 0).map((r) => this.row(r)); }
-  projectDir(p: { slug: string }) { const d = join(this.dir, 'projects', p.slug); mkdirSync(d, { recursive: true }); return d; }
+  /** The folder name comes from the database, which may have been restored from anywhere, so it is checked every time. */
+  private folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
+  projectDir(p: { slug: string }) { const d = this.folder(p.slug); mkdirSync(d, { recursive: true }); return d; }
   createProject(doc: ProjectDoc, o: { origin: string; actor?: Actor; demo?: boolean; trusted?: boolean; stage?: Stage; importHash?: string; slug?: string }): ProjectRow {
     const clean = ProjectDoc.parse(doc); const id = newId('prj'); const t = now();
     return this.db.tx(() => {
@@ -264,7 +266,7 @@ export class Store {
   setArchived(id: string, archived: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET archived=?, updated=? WHERE id=?', archived ? 1 : 0, now(), p.id); this.emit('project.archived', { archived }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   setTrusted(id: string, trusted: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET trusted=? WHERE id=?', trusted ? 1 : 0, p.id); this.emit('project.trusted', { trusted }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   /** Permanent. Only an archived project can be deleted, so it always takes two decisions. */
-  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(join(this.dir, 'projects', p.slug), { recursive: true, force: true }); }
+  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); const dir = this.folder(p.slug); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(dir, { recursive: true, force: true }); }
 
   // Revisions
   createRevision(id: string, label: string, note = '', actor: Actor = 'owner') {
@@ -281,7 +283,7 @@ export class Store {
     return this.db.tx(() => {
       const p = this.project(id); const doc = this.revisionDoc(id, n);
       this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
-      const next = ProjectDoc.parse({ ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? x.done })) });
+      const next = ProjectDoc.parse({ ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })), checks: doc.checks.map((c) => { if (!c.evidenceId || this.db.get('SELECT 1 FROM evidence WHERE id=? AND project_id=?', c.evidenceId, p.id)) return c; const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) });
       this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), doc.name, now(), p.id); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`);
       this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
       return this.project(p.id);

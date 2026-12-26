@@ -1,5 +1,6 @@
 // Listens to one serial port that the owner picked. It never writes to it, never opens one by itself, and never touches a control line on purpose.
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { closeSync, constants, existsSync, openSync, read, readdirSync, realpathSync, statSync } from 'node:fs';
 import { UserError } from './files.ts';
 
@@ -16,14 +17,15 @@ export const cleanLine = (s: string) => s.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g
 
 export class SerialMonitor {
   private s: { fd: number } | null = null; private lines: SerialLine[] = []; private rest = ''; private n = 0; private bytes = 0; private dropped = 0; private meta: { port: string; baud: number; since: string } | null = null; private ended: string | null = null; private busy = false; private decode = new TextDecoder();
-  private dir: string; private test: boolean; onClose: (port: string, lines: number, reason: string) => void = () => {};
+  /** Each device name keeps one random id, so an id can never come to mean another device. */
+  private ids = new Map<string, string>(); private dir: string; private test: boolean; onClose: (port: string, lines: number, reason: string) => void = () => {};
   /** Another folder is only used by tests, which put a virtual port there. The state says so. */
   constructor(dir = '/dev') { this.dir = dir; this.test = dir !== '/dev'; }
   ports(): { id: string; label: string; board: boolean }[] {
     if (process.platform === 'win32' || !existsSync(this.dir)) return [];
-    return readdirSync(this.dir).filter((n) => PORT.test(n)).sort().map((id, i) => { const kind = /usbmodem|ttyACM/.test(id) ? 'USB modem' : /usbserial|wchusb|SLAB|ttyUSB/i.test(id) ? 'USB serial' : 'Other'; return { id: String(i), label: `${kind} port ${i + 1}`, board: kind !== 'Other', name: id }; }).map(({ name: _n, ...x }) => x);
+    return readdirSync(this.dir).filter((n) => PORT.test(n)).sort().map((id, i) => { const kind = /usbmodem|ttyACM/.test(id) ? 'USB modem' : /usbserial|wchusb|SLAB|ttyUSB/i.test(id) ? 'USB serial' : 'Other'; if (!this.ids.has(id)) this.ids.set(id, randomBytes(6).toString('hex')); return { id: this.ids.get(id)!, label: `${kind} port ${i + 1}`, board: kind !== 'Other', name: id }; }).map(({ name: _n, ...x }) => x);
   }
-  private path(id: string) { const names = readdirSync(this.dir).filter((n) => PORT.test(n)).sort(); const n = /^\d{1,3}$/.test(id) ? names[Number(id)] : undefined; if (!n) throw new UserError('That port is gone. Look for ports again.', 404); return { file: `${this.dir}/${n}`, label: this.ports()[Number(id)]!.label }; }
+  private path(id: string) { const port = this.ports().find((x) => x.id === id); const n = port && [...this.ids].find(([, v]) => v === id)?.[0]; if (!n) throw new UserError('That port is gone. Look for ports again.', 404); return { file: `${this.dir}/${n}`, label: port.label }; }
   state(): SerialState { return { open: !!this.s, port: this.meta?.port ?? null, baud: this.meta?.baud ?? null, since: this.meta?.since ?? null, total: this.n, dropped: this.dropped, bytes: this.bytes, ended: this.ended, test: this.test }; }
   read(after = 0): { state: SerialState; lines: SerialLine[] } { return { state: this.state(), lines: this.lines.filter((l) => l.n > after).slice(-1000) }; }
   text() { return this.lines.map((l) => `${l.at}\t${l.text}`).join('\n') + (this.lines.length ? '\n' : ''); }

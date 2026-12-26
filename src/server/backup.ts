@@ -40,11 +40,12 @@ export function checkBackup(dir: string): Manifest {
 /** True while any process has this database open. Leaving WAL mode needs to be alone with the file. */
 export function inUse(dataDir: string): boolean { const f = join(dataDir, DB); if (!existsSync(f)) return false; const db = new DatabaseSync(f); try { db.exec('PRAGMA busy_timeout=300'); const r = db.prepare('PRAGMA journal_mode=DELETE').get() as { journal_mode: string }; return r.journal_mode !== 'delete'; } catch { return true; } finally { try { db.exec('PRAGMA journal_mode=WAL'); } catch { /* still in use */ } db.close(); } }
 /** Restores into a new folder. An existing one is only replaced on request, and even then it is moved aside and kept. */
-export function restoreBackup(from: string, to: string, o: { replace?: boolean } = {}): { manifest: Manifest; kept: string | null } {
+export function restoreBackup(from: string, to: string, o: { replace?: boolean; untrusted?: boolean } = {}): { manifest: Manifest; kept: string | null } {
   const m = checkBackup(from); const target = resolve(to); const full = existsSync(target) && readdirSync(target).length > 0; if (full && !o.replace) throw new UserError('That folder already contains something. Choose an empty one, or ask for a replacement.');
   if (full && !existsSync(join(target, DB))) throw new UserError('That folder is not an ALCHEMAX data folder, so it will not be replaced'); if (resolve(from).startsWith(`${target}/`) && !full) throw new UserError('Choose a folder outside the backup'); if (full && inUse(target)) throw new UserError('ALCHEMAX is running with this data. Stop it first.');
   const part = `${target}.partial`; if (existsSync(part)) throw new UserError(`An earlier restore did not finish. Look at ${basename(part)} and remove it first.`); mkdirSync(part, { recursive: true, mode: 0o700 });
   try { for (const f of m.files) { const out = within(part, f.path); mkdirSync(dirname(out), { recursive: true }); copyFileSync(within(from, f.path), out); if (sha256(readFileSync(out)) !== f.sha256) throw new UserError(`${f.path} changed while it was copied`); } } catch (e) { rmSync(part, { recursive: true, force: true }); throw e; }
+  if (o.untrusted) { const db = new DatabaseSync(join(part, DB)); try { db.exec("UPDATE projects SET trusted=0; DELETE FROM settings WHERE key LIKE 'mcp.%'; INSERT INTO settings(key,value) VALUES('mcp.write','off')"); } finally { db.close(); } }
   let kept: string | null = null; if (full) { kept = `${target}.before-restore-${stamp()}`; renameSync(target, kept); } else rmSync(target, { recursive: true, force: true });
   try { renameSync(part, target); } catch (e) { if (kept) renameSync(kept, target); throw e; } return { manifest: m, kept };
 }

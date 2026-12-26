@@ -3,7 +3,7 @@ import { bomTotal } from '../../core/budget.ts';
 import type { Basis } from '../../core/catalog.ts';
 import { PROOF_FOR, STAGES, type CheckItem, type Claim, type ProjectDoc, type Requirement, type Stage } from '../../core/project.ts';
 import { showMoney } from '../../core/units.ts';
-import { appState, editProject, fail, go, job, loadState, post, setCurrent, toast, useBox, useProject, type ProjectView } from '../api.ts';
+import { api, appState, editProject, fail, go, job, loadState, post, setCurrent, toast, useBox, useProject, type ProjectView } from '../api.ts';
 import { Assembly } from '../ui/Assembly.tsx';
 import { Blocks } from '../ui/Blocks.tsx';
 import { Budget } from '../ui/Budget.tsx';
@@ -29,7 +29,7 @@ export default function Workspace({ id, tab }: { id: string; tab: string }) {
   const stage = (s: Stage) => run(() => post(`/projects/${p.id}/stage`, { stage: s }).then(loadState).catch(fail));
   const page: Record<string, ReactNode> = { '': <Overview {...props} />, requirements: <Requirements {...props} />, architecture: <Architecture {...props} />, parts: <Parts {...props} />, sourcing: <Sourcing v={v} />, size: <Size {...props} />, risks: <Risks {...props} />, checks: <Checks {...props} />, assembly: <section className="panel"><Assembly v={v} /></section>, proposals: <section className="panel"><Proposals v={v} /></section>, notebook: <Notebook {...props} />, history: <History {...props} /> };
   return <div className="page"><header className="head"><div className="grow"><h1><Field bare label="Project name" value={d.name} max={200} onSave={(t) => t.trim() && edit((x) => { x.name = t.trim(); })} /></h1></div><div className="row"><button className="btn go" onClick={() => { setCurrent(p.id); go('/'); }}>Open on the table</button><button className="btn" onClick={() => setSeal(true)}>Seal a revision</button><a className="btn" href={`/api/projects/${p.id}/export`}>Export</a></div></header>
-    {!p.trusted && <div className="note warn" style={{ marginBottom: 16 }}><p className="grow">This project came from a file. Its firmware will not be built until you have looked at it and trust it.</p><button className="btn sm" disabled={busy} onClick={() => run(() => post(`/projects/${p.id}/trust`, { trusted: true }).catch(fail))}>I trust this project</button></div>}
+    {!p.trusted && <Trust id={p.id} />}
     <div className="track" role="group" aria-label="Stage of the project">{STAGES.map((s) => <button key={s} disabled={busy} title={STAGE_HELP[s]} aria-current={p.stage === s ? 'step' : undefined} data-past={STAGES.indexOf(s) < STAGES.indexOf(p.stage) ? '1' : '0'} onClick={() => void stage(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}</div>
     <p className="small soft" style={{ margin: '7px 0 14px' }}>{STAGE_HELP[p.stage]} You can move back at any time.</p>
     <Tabs label="Project sections" tabs={TABS} value={TABS.some(([k]) => k === tab) ? tab : ''} onChange={(t) => go(`/projects/${p.slug}${t ? `/${t}` : ''}`)} />
@@ -100,6 +100,11 @@ function Checks({ v, edit, onEvidence }: P) {
     {m && <Measure v={v} check={m} onClose={() => setM(null)} />}</div>;
 }
 function Notebook({ v }: P) { return <div className="cols main"><section className="panel"><h2>Engineering notebook</h2><NoteList v={v} /></section><aside className="stack"><div className="panel stack"><h2>New entry</h2><NoteForm id={v.project.id} /></div><Explain id="debugging" /></aside></div>; }
+/** Shows what would run before asking for trust. */
+function Trust({ id }: { id: string }) {
+  const [fw, setFw] = useState<{ files: { path: string }[]; steering: string[] } | null>(null); const [busy, run] = useBusy(); useEffect(() => { void api<{ files: { path: string }[]; steering: string[] }>(`/projects/${id}/firmware`).then(setFw).catch(fail); }, [id]);
+  return <div className="note warn" style={{ marginBottom: 16 }}><div className="grow stack tight"><p>This project came from a file. Its firmware will not be built until you have looked at it and trust it.</p>{fw && <p className="small">It has {fw.files.length} firmware files. {fw.steering.length ? <>A build tool may run what is in these: {fw.steering.slice(0, 12).map((x, i) => <span key={x}>{i ? ', ' : ''}<code>{x}</code></span>)}{fw.steering.length > 12 && ` and ${fw.steering.length - 12} more`}.</> : 'None of them steers a build tool.'}</p>}</div><button className="btn sm" disabled={busy || !fw} onClick={() => run(() => post(`/projects/${id}/trust`, { trusted: true }).catch(fail))}>I trust this project</button></div>;
+}
 interface Integrity { files: { path: string; state: 'intact' | 'changed' | 'missing' }[]; damaged: number }
 function History({ v }: P) {
   const [sure, setSure] = useState<number | null>(null); const [intact, setIntact] = useState<Integrity | null>(null); const [busy, run] = useBusy(); useBox(appState); const files = useMemo(() => v.artifacts, [v.artifacts]);

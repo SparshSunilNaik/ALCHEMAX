@@ -18,6 +18,7 @@
     "e2e": "vite build --logLevel warn && playwright test",
     "backup": "node scripts/backup.ts",
     "restore": "node scripts/restore.ts",
+    "local-model": "node scripts/local-model.ts",
     "tools": "node scripts/tools.ts",
     "scan": "node scripts/scan-public.ts",
     "measure": "vite build --logLevel warn && node scripts/measure.ts",
