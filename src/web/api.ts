@@ -12,7 +12,7 @@ import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
 export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; actor: string; summary: string | null; result?: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
 export interface ProjectCard { id: string; slug: string; name: string; stage: Stage; summary: string; parts: number; connections: number; checks: { total: number; passed: number }; measured: number; updated: string; trusted: boolean }
 export interface EngineerState { id: string; current: TaskRow | null; lastDone: TaskRow | null; lastFailed: TaskRow | null; counts: Record<string, number> }
-export interface AppState { version: string; seq: number; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; welcomed: string } }
+export interface AppState { version: string; seq: number; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; welcomed: string; research: string } }
 export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string }
 export interface EvidenceFull extends EvidenceRow { projectId: string | null; inputs: Record<string, unknown>; outputs: Record<string, unknown> }
 export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
@@ -31,6 +31,11 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   // A reply that was cut off is a failure. Passing on an empty object would make a project look as if it had no contents.
   if (j === null) throw new ApiError('The answer from ALCHEMAX was cut off. Reload the page.', 0);
   return j as T;
+}
+/** Sends a file as it is. The server decides from its contents what it is. */
+export async function upload<T>(path: string, file: File): Promise<T> {
+  let r: Response; try { r = await fetch(`/api${path}`, { method: 'POST', headers: { 'x-alchemax': '1', 'content-type': 'application/octet-stream' }, body: file }); } catch { throw new ApiError('The file could not be sent. It may be too large, or ALCHEMAX stopped.', 0); }
+  const j = (await r.json().catch(() => null)) as { error?: string } | null; if (!r.ok || !j) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status); return j as T;
 }
 export const post = <T,>(p: string, b: unknown = {}) => api<T>(p, 'POST', b);
 
@@ -110,6 +115,8 @@ export async function job(path: string, body: unknown = {}): Promise<TaskRow | n
 
 // Routing
 export const route = new Box(location.pathname);
+/** What was typed into the parts search. It outlives the page, so going back shows the same results. */
+export const partQuery = new Box('');
 addEventListener('popstate', () => route.set(location.pathname));
 export function go(to: string) { if (to !== location.pathname) history.pushState(null, '', to); route.set(to); scrollTo(0, 0); }
 export const useRoute = () => useBox(route);
