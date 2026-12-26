@@ -82,7 +82,7 @@ Whatever an AI writes is marked as a suggestion until you accept it. [What was t
 
 Everything is in the `data` folder, which git ignores. There is no account, no telemetry and no cloud. The server accepts connections from your own computer only. To move a project, export it as one file.
 
-To make a backup, stop ALCHEMAX and copy `data`.
+`npm run backup` copies everything and reads it back. [How to restore it](docs/PORTABILITY.md).
 
 ## Tests
 

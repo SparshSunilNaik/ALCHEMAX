@@ -6,17 +6,19 @@ import { cleanRel, listFiles, readInside, sha256, UserError, writeInside } from 
 import type { ProjectRow, Store } from './store.ts';
 
 export const BUNDLE_MAX = 30_000_000;
+/** Version 1 came with 0.9. Version 2 adds the assembly log and the proposals. Both can be imported. */
+export const BUNDLE_VERSION = 2;
 const FILE_OK = /^(firmware|pcb|artifacts)\/.+/;
 const SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/;
 const File = z.object({ path: z.string().max(240), sha256: z.string().regex(/^[0-9a-f]{64}$/), base64: z.string().max(28_000_000) }).strict();
 const Rec = z.record(z.string(), z.unknown());
 export const Bundle = z.object({
-  format: z.literal('alchemax-project'), version: z.literal(1), app: z.string().max(40), exported: z.string().max(40),
+  format: z.literal('alchemax-project'), version: z.union([z.literal(1), z.literal(2)]), app: z.string().max(40), exported: z.string().max(40),
   project: z.object({ name: z.string().max(200), stage: Stage, doc: z.unknown() }).strict(),
   parts: z.array(CatalogPart).max(200),
   revisions: z.array(z.object({ number: z.number().int().positive(), label: z.string().max(200), note: z.string().max(2000), stage: Stage, created: z.string().max(40), doc: z.unknown() }).strict()).max(500),
   /** History for reading only. Imported evidence is never counted as evidence here, because nobody on this machine saw it happen. */
-  history: z.object({ evidence: z.array(Rec).max(2000), measurements: z.array(Rec).max(2000), notes: z.array(z.object({ kind: z.string().max(20), title: z.string().max(300), body: z.string().max(20_000), created: z.string().max(40) }).strict()).max(2000) }).strict(),
+  history: z.object({ evidence: z.array(Rec).max(2000), measurements: z.array(Rec).max(2000), notes: z.array(z.object({ kind: z.string().max(20), title: z.string().max(300), body: z.string().max(20_000), created: z.string().max(40) }).strict()).max(2000), /** Since version 2. */ assembly: z.array(Rec).max(5000).optional(), proposals: z.array(Rec).max(1000).optional() }).strict(),
   files: z.array(File).max(2000),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
 }).strict();
@@ -30,9 +32,9 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
   const files = listFiles(root, SKIP).filter((f) => FILE_OK.test(f.path)).map((f) => { total += f.bytes; if (total > 20_000_000) throw new UserError('This project has more than 20 MB of files. Remove old artifacts first.'); const b = readInside(root, f.path); return { path: f.path, sha256: sha256(b), base64: b.toString('base64') }; });
   const used = new Set(p.doc.parts.map((x) => x.componentId));
   const body = {
-    format: 'alchemax-project' as const, version: 1 as const, app, project: { name: p.name, stage: p.stage, doc: p.doc }, parts: s.userParts().filter((x) => used.has(x.id)),
+    format: 'alchemax-project' as const, version: BUNDLE_VERSION as 2, app, project: { name: p.name, stage: p.stage, doc: p.doc }, parts: s.userParts().filter((x) => used.has(x.id)),
     revisions: s.revisions(p.id).reverse().map((r) => ({ ...r, stage: Stage.parse(r.stage), doc: s.revisionDoc(p.id, r.number) })),
-    history: { evidence: s.evidenceList(p.id, { limit: 2000 }).map(({ projectId: _p, ...e }) => e as unknown as Record<string, unknown>), measurements: s.measurements(p.id).map(({ projectId: _p, ...m }) => m as unknown as Record<string, unknown>), notes: s.notes(p.id).map(({ kind, title, body: b, created }) => ({ kind, title, body: b, created })) },
+    history: { evidence: s.evidenceList(p.id, { limit: 2000 }).map(({ projectId: _p, ...e }) => e as unknown as Record<string, unknown>), measurements: s.measurements(p.id).map(({ projectId: _p, ...m }) => m as unknown as Record<string, unknown>), notes: s.notes(p.id).map(({ kind, title, body: b, created }) => ({ kind, title, body: b, created })), assembly: s.assemblyLog(p.id).map((x) => ({ ...x })), proposals: s.proposals(p.id).map(({ projectId: _p, ...x }) => x as unknown as Record<string, unknown>) },
     files,
   };
   return { ...body, exported: new Date().toISOString(), hash: digest(body) };
@@ -41,7 +43,7 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
 export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boolean } = {}): ProjectRow {
   const v = raw as { format?: unknown; version?: unknown; project?: { doc?: { schema?: unknown } } } | null;
   if (!v || typeof v !== 'object' || v.format !== 'alchemax-project') throw new UserError('That is not an ALCHEMAX project file');
-  if (typeof v.version === 'number' && v.version > 1) throw new UserError('That file comes from a newer ALCHEMAX. Update this one first.');
+  if (typeof v.version === 'number' && v.version > BUNDLE_VERSION) throw new UserError('That file comes from a newer ALCHEMAX. Update this one first.');
   const r = Bundle.safeParse(raw); if (!r.success) throw new UserError(`The project file is damaged: ${r.error.issues[0]!.path.join('.')} ${r.error.issues[0]!.message}`);
   const b = r.data; if (digest(b) !== b.hash) throw new UserError('The project file was changed or damaged after export. Its checksum does not match.');
   const doc = ProjectDoc.safeParse(b.project.doc); if (!doc.success) throw new UserError(`The project data is not valid: ${doc.error.issues[0]!.message}`);
@@ -58,14 +60,14 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(have)) !== JSON.stringify(p)) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
   const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
-  const clean: ProjectDoc = { ...doc.data, name, checks: doc.data.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) };
+  const clean: ProjectDoc = { ...doc.data, name, steps: doc.data.steps.map((x) => ({ ...x, done: false })), milestones: doc.data.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: doc.data.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) };
   return s.db.tx(() => {
     for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(p);
     const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });
     for (const x of revs) s.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${p.id}:${x.number}`).slice(0, 20)}`, p.id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created);
     const root = s.projectDir(p); for (const f of files) writeInside(root, f.path, f.data);
     for (const n of b.history.notes) s.addNote(p.id, { kind: ['observation', 'diagnostic', 'decision', 'lesson'].includes(n.kind) ? (n.kind as 'observation') : 'observation', title: n.title, body: n.body }, 'owner');
-    if (b.history.evidence.length || b.history.measurements.length) { writeInside(root, 'artifacts/imported-history.json', JSON.stringify(b.history, null, 2)); s.addNote(p.id, { kind: 'observation', title: 'History from the original project', body: `${b.history.evidence.length} evidence records and ${b.history.measurements.length} measurements came with this file. They are kept in artifacts/imported-history.json for reading and do not count as evidence on this computer. Checks were set back to pending.` }, 'system'); }
+    if (b.history.evidence.length || b.history.measurements.length || b.history.assembly?.length || b.history.proposals?.length) { writeInside(root, 'artifacts/imported-history.json', JSON.stringify(b.history, null, 2)); s.addNote(p.id, { kind: 'observation', title: 'History from the original project', body: `${b.history.evidence.length} evidence records, ${b.history.measurements.length} measurements, ${b.history.assembly?.length ?? 0} assembly entries and ${b.history.proposals?.length ?? 0} proposals came with this file. They are kept in artifacts/imported-history.json for reading and do not count as evidence on this computer. Checks, assembly steps and stages were set back to open. To move your own work with everything counted, use a backup instead.` }, 'system'); }
     s.emit('project.imported', { name: p.name, files: files.length }, { projectId: p.id, actor: 'owner' });
     return s.project(p.id);
   });

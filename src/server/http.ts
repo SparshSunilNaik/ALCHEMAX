@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { basename, extname, join, normalize, sep } from 'node:path';
 import { z } from 'zod';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
@@ -10,6 +10,7 @@ import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
 import { cyberdeck, CYBERDECK_NAME } from '../../starters/cyberdeck.ts';
 import { climateDial, plantWatch } from '../../starters/samples.ts';
+import { checkBackup, listBackups, makeBackup } from './backup.ts';
 import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
@@ -63,6 +64,9 @@ export async function startApp(o: AppOptions): Promise<App> {
   // Fictional sample projects. Each one is marked as a sample in its name, its summary and its record.
   on('POST', '/api/starters/sample', async (c) => { const b = z.object({ which: z.enum(['climate', 'plant']) }).strict().parse(await c.body()); const p = s.createProject((b.which === 'climate' ? climateDial : plantWatch)(s.parts()), { origin: 'sample', demo: true, stage: 'architecture' }); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/starters/cyberdeck', () => { const p = s.createProject(cyberdeck(s.parts()), { origin: 'starter', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); s.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.'); return { id: p.id, slug: p.slug }; });
+  // Only names of folders below data/backups go out. Restoring is left to the command line, because it needs ALCHEMAX to be stopped.
+  on('GET', '/api/backups', () => listBackups(o.dataDir));
+  on('POST', '/api/backups', () => job(() => { const r = makeBackup(o.dataDir, VERSION); checkBackup(r.dir); s.emit('data.backed-up', { projects: r.manifest.projects, files: r.manifest.files.length }, { actor: 'owner' }); return { name: basename(r.dir), projects: r.manifest.projects, files: r.manifest.files.length }; }));
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));
   on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); return { project: s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })), undo: s.undoState(c.p[0]!) }; });

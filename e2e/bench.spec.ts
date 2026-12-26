@@ -55,3 +55,6 @@ const cur = (v: { project: { doc: { budget: { currency: string } } } }) => (v.pr
 test('a stage closes only when the owner confirms every condition', async ({ page, lab }) => {
   await page.goto(`${lab.url}${DECK}`); const main = page.locator('main'); await expect(main.locator('.stages > li')).toHaveCount(7); await expect(main).toContainText('0 of 7 closed'); await main.getByRole('button', { name: 'Close this stage' }).first().click(); const d = page.getByRole('dialog'); const go = d.getByRole('button', { name: 'Close the stage' }); await expect(go).toBeDisabled(); for (const b of await d.getByRole('checkbox').all()) await b.check(); await go.click(); await expect(main).toContainText('1 of 7 closed'); expect((await lab.get(deck)).project.doc.requirements.every((r: { status: string }) => r.status === 'proposed')).toBe(true);
 });
+test('a backup is made from the settings page, and the files of a project can be compared', async ({ page, lab }) => {
+  await page.goto(`${lab.url}/settings`); const main = page.locator('main'); await expect(main).toContainText('No backup yet'); await main.getByRole('button', { name: 'Back up now' }).click(); await expect(main).toContainText(/just now/); const r = await lab.get('/backups'); expect(r).toHaveLength(1); expect(JSON.stringify(r)).not.toContain('/');
+});

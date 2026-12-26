@@ -16,6 +16,8 @@
     "pretest": "node -e \"require('fs').existsSync('dist/index.html')||process.exit(1)\" || vite build --logLevel warn",
     "test": "vitest run",
     "e2e": "vite build --logLevel warn && playwright test",
+    "backup": "node scripts/backup.ts",
+    "restore": "node scripts/restore.ts",
     "tools": "node scripts/tools.ts",
     "scan": "node scripts/scan-public.ts",
     "measure": "vite build --logLevel warn && node scripts/measure.ts",

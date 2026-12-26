@@ -86,6 +86,7 @@ export const EVENT_PAYLOADS = {
   'serial.opened': z.object({ port: z.string(), baud: n }).strict(),
   'serial.closed': z.object({ port: z.string(), lines: n, reason: z.string().max(200) }).strict(),
   'project.verified': z.object({ files: n, damaged: n }).strict(),
+  'data.backed-up': z.object({ projects: n, files: n }).strict(),
   'mcp.call': z.object({ tool: z.string(), ok: z.boolean(), client: z.string(), detail: z.string().max(300).optional() }).strict(),
   'settings.changed': z.object({ key: z.string(), value: z.string() }).strict(),
 } as const;

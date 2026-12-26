@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
-import { api, appState, fail, post, useBox, type TaskRow } from '../api.ts';
+import { api, appState, fail, post, toast, useBox, type TaskRow } from '../api.ts';
 import { LevelPicker } from '../App.tsx';
-import { A, PageHead, Status, useBusy } from '../ui/kit.tsx';
+import { A, PageHead, Status, useBusy, when } from '../ui/kit.tsx';
 
 interface Tool { id: string; name: string; purpose: string; state: string; version: string | null; detail: string; install: string; bundled: boolean }
 interface Scan { ports: { path: string; hint: string }[]; usb: { name: string; vendor: string; vendorId: string; productId: string; likely: string | null }[]; note: string }
+interface Backup { name: string; created: string; projects: number; app: string }
+function Backups() {
+  const [list, setList] = useState<Backup[] | null>(null); const [busy, run] = useBusy(); const load = () => api<Backup[]>('/backups').then(setList).catch(fail); useEffect(() => { void load(); }, []);
+  return <div className="stack tight" style={{ marginTop: 8 }}><div><button className="btn" disabled={busy} onClick={() => run(async () => { try { const r = await post<{ name: string; projects: number }>('/backups'); toast(`Backed up ${r.projects} ${r.projects === 1 ? 'project' : 'projects'}.`, 'good'); await load(); } catch (e) { fail(e); } })}>{busy ? 'Backing up...' : 'Back up now'}</button></div>{list && list.length > 0 && <ul className="list small">{list.map((b) => <li key={b.name} className="row"><span className="grow">{when(b.created)}</span><span className="dim">{b.projects} {b.projects === 1 ? 'project' : 'projects'}, version {b.app}</span></li>)}</ul>}{list?.length === 0 && <p className="small dim">No backup yet.</p>}<p className="small dim">To restore one, see docs/PORTABILITY.md. Nothing is ever overwritten without asking.</p></div>;
+}
 export default function Settings() {
   const s = useBox(appState)!; const [tools, setTools] = useState<Tool[] | null>(null); const [scan, setScan] = useState<Scan | null>(null); const [har, setHar] = useState<{ id: string; name: string; state: string; detail: string }[]>([]); const [busy, run] = useBusy();
   const load = (fresh: boolean) => api<{ tools: Tool[]; harnesses: typeof har }>(`/tools${fresh ? '?fresh=1' : ''}`).then((r) => { setTools(r.tools); setHar(r.harnesses); }).catch(fail); useEffect(() => { void load(false); }, []);
@@ -15,5 +20,5 @@ export default function Settings() {
       <section className="panel"><h2>Hardware safety</h2><ul className="list small"><li className="row"><span className="grow">Flash firmware</span><Status s="pending" label="Not possible in this version" /></li><li className="row"><span className="grow">Erase or reset a board</span><Status s="pending" label="Not possible in this version" /></li><li className="row"><span className="grow">Drive motors, relays or power supplies</span><Status s="pending" label="Not possible in this version" /></li></ul></section>
       <section className="panel"><h2>AI permissions</h2><p className="small soft">What AI clients may do is set under <A to="/intelligence">Intelligence</A>.</p></section>
       <section className="panel"><h2>Other agent systems</h2>{har.length ? <ul className="list small">{har.map((h) => <li key={h.id} className="row"><strong className="grow">{h.name}</strong><span className="soft">{h.detail}</span><Status s={h.state === 'ready' ? 'pass' : 'pending'} label={h.state} /></li>)}</ul> : <p className="small soft">None is connected. This version has a small adapter interface for them and ships no adapter. It is described in docs/HARNESS_INTEGRATIONS.md.</p>}</section>
-      <section className="panel"><h2>Your data</h2><p className="small soft">Projects, evidence and files are kept in the data folder inside the ALCHEMAX folder. Export a project to move or back it up.</p></section></div></div></div>;
+      <section className="panel"><h2>Your data</h2><p className="small soft">Projects, evidence and files are kept in the data folder inside the ALCHEMAX folder. A backup copies everything and is read back to make sure. It lands in <code>data/backups</code>. Copy it to another disk as well.</p><Backups /></section></div></div></div>;
 }

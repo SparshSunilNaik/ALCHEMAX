@@ -31,7 +31,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Engineers | `src/web/crew/` |
 | Table layout | In your browser, for each project |
 
-**Back up:** stop ALCHEMAX and copy `data/`. **Start over:** stop it and move `data/` somewhere else.
+**Back up:** `npm run backup`, or Settings. [Restore](PORTABILITY.md). **Start over:** stop it and move `data/` somewhere else.
 
 ## Common problems
 

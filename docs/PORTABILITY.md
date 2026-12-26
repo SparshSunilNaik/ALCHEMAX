@@ -1,0 +1,59 @@
+# Moving, backing up and restoring
+
+There are two ways to take your work somewhere else. They do different things.
+
+| | Project file | Backup |
+| --- | --- | --- |
+| Holds | One project | All projects, evidence, readings, history and generated files |
+| Made with | Projects, then Export | Settings, then "Back up now", or `npm run backup` |
+| Use it to | Share a design, or copy it | Move to a new computer, or undo a disaster |
+| Afterwards | A design to check again | Exactly what you had |
+
+## Backup
+
+```
+npm run backup                      # to data/backups/<date>
+npm run backup -- /Volumes/usb/deck # to a folder of your choice
+npm run backup -- --check <folder>  # reads every file again
+```
+
+ALCHEMAX may keep running. The database is copied as one consistent moment, the copy is checked, and every file gets a SHA-256 checksum in `manifest.json`. The session key and earlier backups are left out. An existing folder is never overwritten.
+
+A backup on the same disk does not survive the disk. Copy it somewhere else as well. Backups are not encrypted.
+
+## Restore
+
+```
+npm run restore -- <backup> <new folder>
+ALCHEMAX_DATA=<new folder> npm start
+```
+
+Every checksum is compared before anything is written. The target has to be empty.
+
+To put a backup in the place of existing data, stop ALCHEMAX and add `--replace`. It asks you to type a word in a terminal, so a script or an AI client cannot do it. The data from before is moved aside to `<folder>.before-restore-<date>` and is never deleted.
+
+Backups from an older version work. The database is brought forward on first start, and a copy from before that step stays next to it as `alchemax.db.before-v3`. A backup from a newer version is refused.
+
+## Project file
+
+The file is JSON with `"format": "alchemax-project"` and a version.
+
+| Version | Written by | Content |
+| --- | --- | --- |
+| 1 | 0.9 | Design, own parts, revisions, evidence, measurements, notes, files |
+| 2 | 1.0 | The same, plus the assembly log and proposals |
+
+Version 1.0 reads both. The design includes requirements, parts, quotes, connections, table layout, annotations, circuits, stages and assembly steps.
+
+On import, a project does not bring trust with it:
+
+- Its firmware does not run until you allow it.
+- Checks, assembly steps and stages go back to open. Nobody at this computer saw them happen.
+- Evidence, readings, the assembly log and proposals are kept in `artifacts/imported-history.json` for reading. They do not count as evidence here.
+- A file with a wrong checksum, an unexpected path or a part that differs from your catalogue is refused, and nothing is imported.
+
+## When something goes wrong
+
+- **ALCHEMAX stopped during a job.** The job is marked as interrupted on the next start, and nothing is concluded from it.
+- **A generated file was changed by hand.** Open the project, then History, then "Compare with their checksums".
+- **A backup or restore stopped halfway.** What was unfinished has a name that ends in `.partial`. It is never used.

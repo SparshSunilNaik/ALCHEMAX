@@ -42,6 +42,7 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'assembly.step': return `Assembly${on}: ${e.payload.title}, ${({ started: 'started', done: 'done', reopened: 'opened again', failed: 'went wrong', observation: 'observation', paused: 'paused', resumed: 'continued' })[e.payload.action]}`;
     case 'serial.opened': return `Listening on ${e.payload.port} at ${e.payload.baud} baud`;
     case 'serial.closed': return `Closed ${e.payload.port} after ${e.payload.lines} lines. ${e.payload.reason}`;
+    case 'data.backed-up': return `Backed up ${e.payload.projects} ${e.payload.projects === 1 ? 'project' : 'projects'}`;
     case 'project.verified': return `Checked ${e.payload.files} stored files${on}: ${e.payload.damaged ? `${e.payload.damaged} damaged` : 'all intact'}`;
     case 'mcp.call': return `${e.payload.client} used ${e.payload.tool}${e.payload.ok ? '' : `, refused: ${e.payload.detail ?? ''}`}`;
     case 'settings.changed': return `Setting ${e.payload.key} is now ${e.payload.value}`;
