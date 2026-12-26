@@ -8,7 +8,7 @@ How ALCHEMAX turns what you type into engineering work, and why it is built this
 | --- | --- | --- | --- |
 | Question line | `src/web/table/Ask.tsx`, `src/core/command.ts` | Finds one of eight subjects by fixed patterns and calculates the answer from the project | Good answers, but each question starts from nothing. "It" and "the previous one" mean nothing to it, and the answers are gone after a reload |
 | Wishes | `src/core/wish.ts` | Reads tasks such as "Can I use my Pi 3 instead of the Pi 5?" and offers a button that leads to the page for it | Reads replacement and ownership well. Every wish ends at another page |
-| Drafts | `src/core/invention.ts` | Turns an idea into a structured project without a model | Reused. It gives one design, not alternatives |
+| Drafts | `src/core/invention.ts` | Turns an idea into a structured project without a model | Reused. `src/core/idea.ts` reads the sentence for it, `src/core/ways.ts` drafts the same idea on other boards |
 | Replacement | `src/core/replace.ts` | Works out every consequence of a new part and turns it into proposal items | Reused as it is |
 | Proposals | `src/core/proposal.ts`, `Store.decideProposal` | Changes as data, decided item by item in one transaction, with a revision before and undo after | Reused as the only way to change a design. It does not notice when a part it speaks of was edited in the meantime, unless the item itself fails |
 | Rules, budget, readiness, owned parts, learning topics | `src/core/checks.ts`, `budget.ts`, `readiness.ts`, `owned.ts`, `learn.ts` | Calculate from stored data | Reused. Learning topics never mention the project that is open |
@@ -45,6 +45,8 @@ sentence ─► reader ─► intents ─► references ─► plan ─► tools
 - **Runner** (`src/server/orchestrator.ts`). Runs the plan, checks each input and output, retries only what is safe to repeat, stops at a time limit or when you cancel, and stores the state of every step.
 - **Answers** (`src/core/talk.ts`). An answer is a list of blocks such as a comparison, a budget or a proposal. Sentences are written from results by rules. What a model wrote is always marked.
 - **Conversation** (`src/server/threads.ts`, `src/server/talk.ts`). Keeps messages, plans and what "it" stands for, at most 200 messages in each of 40 conversations per project. It works on one request at a time in a conversation. After a restart, a request that was running is marked as interrupted, and an open question can still be answered. A button does only what its answer offered. An undo that was offered for an older state of the design is refused.
+- **Ideas.** A described invention becomes a draft: what it should do, what the owner has, limits, budget, parts, planned wires, requirements and open questions. Only the exact board is asked for when the name fits several. A draft is kept with the conversation and is no project until its button is pressed.
+- **Ways.** "What other ways are there to build this?" drafts the idea in full on up to four different boards and shows them side by side. A value that is not on record stays unknown, prices are not guessed, and no way is called the best.
 - **Decisions.** Nothing in a conversation changes a design. It ends in a proposal, a draft or a button, and the change goes through the same transaction as before.
 
 ### Six kinds of step

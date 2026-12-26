@@ -41,7 +41,8 @@ const WANTS: Want[] = [
   { key: 'fan', re: /\b(?:fans?|active cooling)\b/i, meaning: 'Active cooling', family: 'fan', pick: /noctua|nf-a4/i, ref: 'M', label: 'Fan', block: 'cooling' },
 ];
 /** Words that ask for a full computer. */
-export const wantsComputer = (t: string) => /\b(?:linux|desktop os|browser|camera|computer|cyberdeck|machine learning|video|terminal)\b/i.test(t);
+/** "My computer's status" is something to show. It does not ask for a computer inside the device. */
+export const wantsComputer = (t: string) => /\b(?:linux|desktop os|browser|camera|computer|cyberdeck|machine learning|video|terminal)\b/i.test(JOBS.reduce((x, j) => x.replace(j.re, ' '), t));
 export const namesBoard = (t: string) => COMPUTE.some((c) => c.re.test(spell(t))) || VARIANT_FAMILIES.some((f) => /^raspberry-pi-(?:\d|zero)/.test(f.id) && f.match.test(spell(t)));
 export const namesWant = (t: string) => WANTS.some((w) => w.re.test(t));
 const COMPUTE: { re: RegExp; pick: RegExp; label: string }[] = [

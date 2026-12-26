@@ -69,7 +69,7 @@ export class Talk {
   private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, signal: AbortSignal) {
     let got = first; const model = await this.minds.model();
     for (const [n, raw] of intents.entries()) {
-      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); const w = { ...worldOf(this.e, projectId, said, model), draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board } };
+      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); const w = { ...worldOf(this.e, projectId, said, model), draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board, also: drawn.also } };
       // A model repeats words such as "juice" as if they were parts. What this project does not know is left out where all of it can be shown instead.
       const intent = byModel && LOOKS.has(raw.kind) ? { ...raw, about: raw.about.filter((a) => refer(a, w, said).kind !== 'none') } : raw; const p = new Planner(w, got).make(intent); got = {};
       if (p.kind === 'ask') { this.threads.setState(id, { ...this.threads.state(id), options: p.options.slice(0, 12).map(({ id: i, name }) => ({ id: i, name })), pending: { intent, rest: intents.slice(n + 1, n + 5), slot: p.slot, ask: p.ask, options: p.options.slice(0, 40), got: p.got } }); this.reply(id, '', [{ t: 'ask', text: p.ask, options: p.options.slice(0, 40) }]); return; }

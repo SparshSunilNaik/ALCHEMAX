@@ -7,15 +7,15 @@ import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { newId, type ProjectRow } from './store.ts';
 
-const Kept = z.object({ doc: ProjectDoc, idea: z.string().max(4000), board: z.string().max(200).nullable() });
-export interface DraftRow { id: string; threadId: string | null; projectId: string | null; name: string; doc: ProjectDoc; /** The words it came from, so that it can be worked out again. */ idea: string; board: string | null; created: string }
+const Kept = z.object({ doc: ProjectDoc, idea: z.string().max(4000), board: z.string().max(200).nullable(), also: z.array(z.string().max(200)).max(3).nullable().default(null) });
+export interface DraftRow { id: string; threadId: string | null; projectId: string | null; name: string; doc: ProjectDoc; /** The words it came from, so that it can be worked out again. */ idea: string; board: string | null; also: string[] | null; created: string }
 export interface DraftView { id: string; name: string; idea: string; project: { id: string; slug: string; name: string } | null; doc: ProjectDoc; counts: CheckReport['counts']; owned: string[] }
 const MOST = 20;
 
 export class Drafts {
   private e: Engine; constructor(e: Engine) { this.e = e; }
   private row(r: Record<string, unknown>): DraftRow { const k = Kept.parse(JSON.parse(r.doc as string)); return { id: r.id as string, threadId: r.thread_id as string | null, projectId: r.project_id as string | null, name: r.name as string, created: r.created as string, ...k }; }
-  add(threadId: string | null, d: { doc: ProjectDoc; idea: string; board: string | null }): DraftRow {
+  add(threadId: string | null, d: { doc: ProjectDoc; idea: string; board: string | null; also: string[] | null }): DraftRow {
     const id = newId('dr'); const k = Kept.parse(d); const db = this.e.store.db; db.tx(() => { db.run('INSERT INTO drafts(id,thread_id,name,doc,project_id,created) VALUES(?,?,?,?,NULL,?)', id, threadId, k.doc.name, JSON.stringify(k), new Date().toISOString()); db.run('DELETE FROM drafts WHERE thread_id IS ? AND project_id IS NULL AND rowid NOT IN (SELECT rowid FROM drafts WHERE thread_id IS ? ORDER BY rowid DESC LIMIT ?)', threadId, threadId, MOST); }); return this.get(id);
   }
   get(id: string): DraftRow { const r = this.e.store.db.get<Record<string, unknown>>('SELECT * FROM drafts WHERE id=?', id); if (!r) throw new UserError('That draft does not exist any more. Describe the idea again.', 404); return this.row(r); }

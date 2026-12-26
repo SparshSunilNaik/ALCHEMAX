@@ -1,6 +1,6 @@
 // Turns an intent into a plan. Only this file decides which tools run, and it knows the project, the library and the conversation.
 // When something is missing it asks one question. When something is not possible it says what is.
-import type { CatalogPart } from './catalog.ts';
+import { isController, type CatalogPart } from './catalog.ts';
 import type { Finding } from './checks.ts';
 import { identify } from './owned.ts';
 import { ambiguity, names, searchLibrary } from './identity.ts';
@@ -19,7 +19,7 @@ import { tidy, type World } from './wish.ts';
 export interface PlanWorld extends World {
   projectId: string | null; /** Of the design as it is now. */ version: number; said: Said; findings: Finding[]; owned: OwnedRow[];
   revisions: { number: number; label: string }[]; /** The newest revision that differs from the design as it is now. */ before: number | null;
-  undo: string | null; redo: string | null; /** A local model that may answer open questions. */ model: string | null; /** The newest draft of this conversation that is no project yet. */ draft: { id: string; idea: string; board: string | null } | null; /** The newest proposal that still waits. */ waiting: { id: string; title: string } | null;
+  undo: string | null; redo: string | null; /** A local model that may answer open questions. */ model: string | null; /** The newest draft of this conversation that is no project yet. */ draft: { id: string; idea: string; board: string | null; also: string[] | null } | null; /** The newest proposal that still waits. */ waiting: { id: string; title: string } | null;
 }
 /** Answers to earlier questions, by the place they belong to. A project part is kept as its reference, a library part as its id. */
 export type Got = Record<string, string>;
@@ -131,18 +131,27 @@ export class Planner {
     switch (i.kind) {
       case 'create': return this.create(i.text ?? '');
       case 'own': return this.own(i.about);
-      case 'add': if (!this.w.doc && this.w.draft) return this.create(`${this.w.draft.idea.replace(/[\s.]+$/, '')}. It has ${and(i.about.map((x) => `a ${x}`))}.`, this.w.draft.board ?? undefined); break;
+      case 'add': if (!this.w.doc && this.w.draft) return this.create(`${this.w.draft.idea.replace(/[\s.]+$/, '')}. It has ${and(i.about.map((x) => `a ${x}`))}.`, this.w.draft); break;
+      case 'architecture': return this.ways(i.to);
       default: if (!this.w.doc && this.w.draft && ['remove', 'replace', 'modify', 'connect', 'disconnect', 'requirement'].includes(i.kind)) return { kind: 'answer', says: '', blocks: say('This is still a draft. Create the project first, then say what to change. Or describe the idea again, and I draft it anew.'), refs: [] };
     }
     return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] };
   }
   /** An idea becomes a draft. Nothing is asked that the draft can leave open, except for the exact board, because everything else depends on it. */
-  private create(text: string, known?: string): Planned {
-    const w = this.w; const board = this.got.board ?? known; const s = setUp(text, w.parts, w.owned, board ? { board } : {});
+  private create(text: string, known?: { board: string | null; also: string[] | null }): Planned {
+    const w = this.w; const board = this.got.board ?? known?.board ?? undefined; const answer = { ...(board ? { board } : {}), ...(known?.also ? { also: known.also } : {}) }; const s = setUp(text, w.parts, w.owned, answer);
     if (s.which) throw new Ask(`There are several boards called ${s.which.title}. Which one do you have? ${s.which.how}`, 'board', [...s.which.options.map((o) => { const p = w.parts.find((x) => identify(o.name, [x]).kind === 'exact'); return { id: p?.id ?? `name:${o.name}`, name: o.name, note: `${o.tell}${p ? '' : ' Its documents are not in your library yet.'}` }; }), { id: 'open', name: 'I cannot tell yet', note: 'The draft leaves it open. Pins and power stay unknown until you know.' }]);
-    const d = draftIdea(text, w.parts, w.owned, board ? { board } : {}); if (!d.doc.parts.length && !/\. It should /.test(text)) throw new Ask('I do not see yet what it does. What should it show, sense, move or connect to?', 'purpose', []);
-    const input = { text, ...(board ? { board } : {}) }; const look = [...new Set(d.doc.parts.filter((p) => !p.componentId && !/not chosen$/.test(p.name) && !ambiguity(p.name)).map((p) => p.name))].slice(0, 2);
+    const d = draftIdea(text, w.parts, w.owned, answer); if (!d.doc.parts.length && !/\. It should /.test(text)) throw new Ask('I do not see yet what it does. What should it show, sense, move or connect to?', 'purpose', []);
+    const input = { text, ...answer }; const look = [...new Set(d.doc.parts.filter((p) => !p.componentId && !/not chosen$/.test(p.name) && !ambiguity(p.name)).map((p) => p.name))].slice(0, 2);
     return this.plan(`Draft "${d.doc.name}"`, [step('read', 'idea_read', 'Read what it should do and what you have', input), step('draft', 'idea_draft', 'Choose parts and plan the wiring by rules', input, { needs: ['read'] }), step('check', 'draft_check', 'Run the electrical rules on the draft', {}, { needs: ['draft'], essential: false }), ...look.map((n, k) => step(`docs${k}`, 'research_search', `Look for documents of ${n}`, { query: n }, { essential: false }))]);
+  }
+  /** Other ways to build what was drafted, or other main boards for a project. With a name, that way is drafted. */
+  private ways(to: string | undefined): Planned {
+    const w = this.w; if (!w.doc && !w.draft) return { kind: 'answer', says: '', blocks: say('Describe the idea first, for example "I want a small desk device that shows the time and the weather". Then I can compare ways to build it.'), refs: [] };
+    if (!w.draft) { const ref = w.doc!.parts.find((p) => p.status !== 'rejected' && isController(w.parts.find((x) => x.id === p.componentId)))?.ref; if (!ref) return { kind: 'answer', says: '', blocks: say('This project has no main board yet, so there is nothing to compare it with. Add one, or describe the idea anew.'), refs: [] }; return to ? this.of({ kind: 'replace', about: [ref], to } as Intent) : this.plan(`Look for other boards that could carry the project instead of ${ref}`, [step('others', 'alternatives_look', `Compare ${ref} with the boards in your library`, { ...this.project(), ref })], [ref]); }
+    const answer = { ...(w.draft.board ? { board: w.draft.board } : {}), ...(w.draft.also ? { also: w.draft.also } : {}) };
+    if (to) { const whole = w.parts.find((p) => p.name.toLowerCase() === to.toLowerCase()); const [a, ...b] = whole ? [to] : to.split(/\s+(?:with|and|plus)\s+(?:an? |the |my )?/i); const x = this.part('to', a!); if (!isController(x)) return { kind: 'answer', says: '', blocks: say(`${x.name} cannot carry a design by itself. Name a main board.`), refs: [] }; return this.create(w.draft.idea, { board: x.id, also: b.slice(0, 3).map((n, k) => this.part(`also${k}`, n).id) }); }
+    return this.plan('Compare ways to build it', [step('ways', 'ways_look', 'Draft each way in full and put them side by side', { text: w.draft.idea, ...answer })]);
   }
   private own(names: string[]): Planned {
     const w = this.w; const l = names.map((n) => { const f = findPart(n, w.parts, []); return f.kind === 'part' ? { name: f.part.name, componentId: f.part.id } : { name: n }; }); const news = l.filter((x) => !w.owned.some((o) => ('componentId' in x && x.componentId === o.doc.componentId) || o.doc.name.toLowerCase() === x.name.toLowerCase()));

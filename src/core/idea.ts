@@ -29,20 +29,21 @@ export interface Have { name: string; componentId?: string; board: boolean; linu
 const linux = (n: string, p?: CatalogPart) => (p ? p.family === 'raspberry-pi' || p.family === 'computer' : /\braspberry pi (?!pico)/i.test(n));
 export interface Setup { idea: Idea; have: Have[]; main: string | null; also: string[]; /** Boards the owner has and this idea does not need. */ spare: string[]; /** The main board is one of several that share a name. */ which: VariantFamily | null; guide: Guide }
 /** Sorts out which board carries the idea. "board" is an answer: a library id, "name:" with an exact name, or "open". */
-export function setUp(raw: string, parts: CatalogPart[], owned: OwnedRow[], answer: { board?: string; name?: string } = {}): Setup {
+export interface Answer { board?: string; /** Other boards that take part. An empty list means none. */ also?: string[]; name?: string }
+export function setUp(raw: string, parts: CatalogPart[], owned: OwnedRow[], answer: Answer = {}): Setup {
   const idea = readIdea(raw); const shelf = owned.filter((o) => free(o.doc) > 0);
   const know = (n: string): Have => { const f = findPart(n, parts, owned); const p = f.kind === 'part' ? f.part : undefined; const board = p ? isController(p) : namesBoard(n); return { name: p?.name ?? spelled(n), ...(p ? { componentId: p.id } : {}), board, linux: board && linux(spelled(n), p) }; };
   const have = idea.own.map(know); if (idea.reuse) for (const o of shelf) if (!have.some((h) => h.componentId ? h.componentId === o.doc.componentId : h.name === o.doc.name)) { const h = know(o.doc.name); if (h.board) have.push(h); }
   const big = wantsComputer(idea.wish); const named = namesBoard(idea.wish); const boards = have.filter((h) => h.board); const first = named ? null : boards.find((h) => h.linux === big) ?? boards[0] ?? null;
-  const rest = boards.filter((h) => h !== first); const also = big && !named || idea.reuse ? rest.filter((h) => !(named && idea.wish.toLowerCase().includes(h.name.toLowerCase()))).slice(0, 3) : []; const spare = rest.filter((h) => !also.includes(h));
+  const taken = answer.board && answer.board !== 'open' ? answer.board.replace(/^name:/, '') : null; /* Another board was chosen: what the owner has is then spare, or takes part. */ const rest = boards.filter((h) => (taken && answer.also ? h.componentId !== taken && h.name !== taken : h !== first)); const also = big && !named || idea.reuse ? rest.filter((h) => !(named && idea.wish.toLowerCase().includes(h.name.toLowerCase()))).slice(0, 3) : []; const spare = rest.filter((h) => (answer.also ? !answer.also.some((x) => x === h.componentId || x === h.name) : !also.includes(h)));
   const fam = answer.board ? null : ambiguity(first && !first.componentId ? first.name : named ? idea.wish.slice(0, 180) : ''); const which = fam && /^raspberry-pi-(?:\d|zero)/.test(fam.id) ? fam : null;
   const exact = answer.board?.startsWith('name:') ? answer.board.slice(5) : null; const id = answer.board && answer.board !== 'open' && !exact ? answer.board : first?.componentId; const main = exact ?? (id ? null : first?.name ?? null);
   const wish = exact && named ? idea.wish.replace(/\b(?:raspberry )?pi ?(?:\d|zero)?\b/i, exact) : idea.wish; const loose = have.filter((h) => !h.board); const kinds = loose.filter((h) => !h.componentId && namesWant(h.name));
   return { idea, have, main: first?.name ?? null, also: also.map((h) => h.name), spare: spare.map((h) => h.name), which, guide: {
-    wish: `${wish}${kinds.length ? ` It has ${and(kinds.map((h) => h.name))}.` : ''}`, ...(answer.name ? { name: answer.name } : {}), ...(idea.budget ? { budget: idea.budget } : {}), ...(main ? { main } : {}), ...(id ? { board: id } : {}), also: also.map((h) => h.componentId ?? h.name),
+    wish: `${wish}${kinds.length ? ` It has ${and(kinds.map((h) => h.name))}.` : ''}`, ...(answer.name ? { name: answer.name } : {}), ...(idea.budget ? { budget: idea.budget } : {}), ...(main ? { main } : {}), ...(id ? { board: id } : {}), also: answer.also ?? also.map((h) => h.componentId ?? h.name),
     own: loose.filter((h) => !kinds.includes(h)).map((h) => ({ name: h.name, ...(h.componentId ? { componentId: h.componentId } : {}) })), prefer: shelf.map((o) => o.doc.componentId).filter((x): x is string => !!x), limits: idea.limits, offline: idea.limits.some((l) => /internet|wi-?fi|network|cloud|online/i.test(l)),
   } };
 }
-export function draftIdea(raw: string, parts: CatalogPart[], owned: OwnedRow[], answer: { board?: string; name?: string } = {}): Draft & { setup: Setup } {
+export function draftIdea(raw: string, parts: CatalogPart[], owned: OwnedRow[], answer: Answer = {}): Draft & { setup: Setup } {
   const setup = setUp(raw, parts, owned, answer); const d = draftInvention(setup.idea.text, parts, setup.guide); if (setup.spare.length) d.decisions.push(`${and(setup.spare)} ${setup.spare.length > 1 ? 'are' : 'is'} not used, because one board can do this alone.`); return { ...d, setup };
 }

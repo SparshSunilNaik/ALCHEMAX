@@ -22,7 +22,6 @@ export type Block =
   | { t: 'hits'; title: string; items: { title: string; url: string; site: string; by: string; exact: boolean }[]; note: string; words: string }
   | { t: 'proposal'; id: string; title: string }
   | { t: 'draft'; id: string }
-  | { t: 'ways'; id: string }
   | { t: 'memory' }
   | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }
   | { t: 'ask'; text: string; options: Choice[] }
