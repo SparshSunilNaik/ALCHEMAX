@@ -48,8 +48,8 @@ export function readiness(f: Facts): Readiness {
   for (const x of warn.slice(0, 1)) todo(`warning:${x.id}`, 60, `Look at: ${x.title}`, x.action || x.explain, { tool: 'rules', ...(x.refs[0] ? { part: x.refs[0] } : {}) });
   if (err.length) blockers.push(`${n(err.length, 'broken design rule')}`);
 
-  const open = d.unknowns.filter((u) => u.status !== 'rejected' && u.basis === 'unknown'); area('questions', 'Open questions', open.length ? 'open' : 'done', open.length ? `${n(open.length, 'question')} without an answer.` : 'None is written down.', { tab: '' });
-  if (open.length) todo('question', 50, open[0]!.text.replace(/\.$/, '').slice(0, 140), open.length > 1 ? `The first of ${open.length} open questions.` : 'The last open question.', { tab: '' });
+  const open = d.unknowns.filter((u) => u.status !== 'rejected' && u.basis === 'unknown'); area('questions', 'Open questions', open.length ? 'open' : 'done', open.length ? `${n(open.length, 'question')} without an answer.` : 'None is written down.', { tab: 'requirements' });
+  if (open.length) todo('question', 50, open[0]!.text.replace(/\.$/, '').slice(0, 140), open.length > 1 ? `The first of ${open.length} open questions.` : 'The last open question.', { tab: 'requirements' });
 
   const check = latest('validation'); const stale = f.evidence.some((e) => (e.kind === 'validation' || e.kind === 'power-budget') && e.now === 'changed'); if (parts.length > 1) { if (!check) todo('validate', 48, 'Record a check of the design', 'It keeps what the rules say today, so that later changes can be compared with it.', { tool: 'rules' }); else if (stale || check.older) todo('validate', 64, 'Check the design again', 'It changed since the last recorded check, and the result is different today.', { tool: 'rules' }); }
 

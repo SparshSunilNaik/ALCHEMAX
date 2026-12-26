@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { deviation, EXPECTED_FROM, QUANTITIES, QUANTITY_IDS, SOURCES, VERDICTS, type MeasureGoal } from '../../core/measure.ts';
 import type { CheckItem } from '../../core/project.ts';
 import { fail, post, toast, type MeasurementRow, type ProjectView } from '../api.ts';
@@ -8,8 +8,9 @@ const n = (x: number) => String(Number(x.toPrecision(6)));
 export const readingText = (m: Pick<MeasurementRow, 'value' | 'text' | 'unit' | 'verdict' | 'uncertainty'>) => (m.unit === 'pass/fail' ? (m.verdict === 'pass' ? 'worked' : 'did not work') : m.value === null ? m.text ?? '' : `${n(m.value)}${m.uncertainty ? ` ± ${n(m.uncertainty)}` : ''} ${m.unit}`);
 
 /** Everything the owner read on a real instrument. Records stay: a wrong one is struck out, never removed. */
-export function Readings({ v, part, onPart }: { v: ProjectView; part?: string | null; onPart?: (ref: string) => void }) {
+export function Readings({ v, part, onPart, start, onStarted }: { v: ProjectView; part?: string | null; onPart?: (ref: string) => void; start?: boolean; onStarted?: () => void }) {
   const [form, setForm] = useState(false); const [load, setLoad] = useState(false); const [strike, setStrike] = useState<MeasurementRow | null>(null); const [busy, run] = useBusy(); const [all, setAll] = useState(!part); const id = v.project.id; const list = v.measurements.filter((m) => all || !part || m.component === part);
+  useEffect(() => { if (start) { setForm(true); onStarted?.(); } }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="stack"><div className="row"><p className="source small grow"><strong>Measured.</strong> Readings you took yourself or imported from an instrument. Nothing here is calculated.</p>{part && <label className="check small"><input type="checkbox" checked={!all} onChange={(e) => setAll(!e.target.checked)} />Only {part}</label>}<button className="btn sm" onClick={() => setLoad(true)}>Import readings</button><button className="btn sm go" onClick={() => setForm(true)}>Record a reading</button></div>
     {list.length ? <div className="scroll"><table><thead><tr><th>What</th><th className="r">Reading</th><th className="r">Expected</th><th>Verdict</th><th>How</th><th>When</th><th><span className="sr">Actions</span></th></tr></thead><tbody>{list.map((m) => { const d = m.value === null ? null : deviation(m.value, m.expected); return <tr key={m.id} data-struck={m.withdrawn ? '' : undefined}><td>{m.name}{m.component && <div className="small">{onPart ? <button className="link" onClick={() => onPart(m.component!)}>{m.component}</button> : m.component}</div>}{m.notes && <div className="small dim">{m.notes}</div>}{m.withdrawn && <div className="small t-warning">Struck out: {m.withdrawn}</div>}</td>
       <td className="r"><strong>{readingText(m)}</strong></td><td className="r">{m.expected === null ? <span className="dim">none given</span> : <>{n(m.expected)} {m.unit}{m.tolerance !== null && ` ± ${n(m.tolerance)}`}{d && d.by !== 0 && <div className="small dim">off by {n(d.by)}{d.percent === null ? '' : `, ${d.percent.toFixed(1)} %`}</div>}{m.expectedFrom && <div className="small dim">{EXPECTED_FROM[m.expectedFrom as keyof typeof EXPECTED_FROM]}</div>}</>}</td>

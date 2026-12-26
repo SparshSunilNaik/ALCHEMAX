@@ -42,7 +42,7 @@ export const post = <T,>(p: string, b: unknown = {}) => api<T>(p, 'POST', b);
 
 // A very small store: one object, replaced on change.
 type L = () => void;
-class Box<T> { v: T; private ls = new Set<L>(); constructor(v: T) { this.v = v; } get = () => this.v; set = (v: T) => { this.v = v; for (const l of this.ls) l(); }; sub = (l: L) => { this.ls.add(l); return () => { this.ls.delete(l); }; }; }
+export class Box<T> { v: T; private ls = new Set<L>(); constructor(v: T) { this.v = v; } get = () => this.v; set = (v: T) => { this.v = v; for (const l of this.ls) l(); }; sub = (l: L) => { this.ls.add(l); return () => { this.ls.delete(l); }; }; }
 export const useBox = <T,>(b: Box<T>) => useSyncExternalStore(b.sub, b.get);
 
 export const appState = new Box<AppState | null>(null);

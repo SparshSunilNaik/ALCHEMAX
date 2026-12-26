@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ratingText, isController, type CatalogPart, type RatingKey } from '../../core/catalog.ts';
+import { ratingText, type CatalogPart, type RatingKey } from '../../core/catalog.ts';
 import type { Finding } from '../../core/checks.ts';
 import type { ScenePart } from '../../core/scene.ts';
 import { SIGNAL_NAME } from '../ui/Wiring.tsx';
@@ -7,11 +7,14 @@ import type { Analysis, ProjectView } from '../api.ts';
 import { Budget } from '../ui/Budget.tsx';
 import { FindingBody } from '../ui/Findings.tsx';
 import { A, BasisTag, Ext, Status } from '../ui/kit.tsx';
+import { NextSteps } from '../ui/NextSteps.tsx';
+import { PartActions } from '../ui/PartActions.tsx';
+import type { Readiness } from '../../core/readiness.ts';
 import type { ToolId, ViewId } from './layout.ts';
 import { Pinned } from './Pinned.tsx';
 
 export type Pick = { kind: 'part' | 'block' | 'wire' | 'engineer' | 'unknown'; id: string } | { kind: 'enclosure'; id: 'enclosure' };
-export interface Seen { v: ProjectView; a: Analysis | null; spec: (id: string | undefined) => CatalogPart | undefined; pick: (p: Pick | null) => void; tool: (t: ToolId) => void; onEvidence: (id: string) => void }
+export interface Seen { v: ProjectView; a: Analysis | null; spec: (id: string | undefined) => CatalogPart | undefined; pick: (p: Pick | null) => void; tool: (t: ToolId) => void; onEvidence: (id: string) => void; ready: Readiness | null; /** Guided shows less at once, never fewer findings. */ guided: boolean; /** Somebody asked for the measurement form from elsewhere. */ measure: boolean; measuring: () => void }
 /** What can be done to a drawing without touching the design behind it. */
 export interface Draw { turn: (id: string) => void; reset: (id?: string) => void; hide: (id: string) => void; solo: (id: string | null) => void; only: string | null }
 
@@ -33,16 +36,17 @@ const FindingRow = ({ f }: { f: Finding }) => <details className="find"><summary
 
 export function PartPanel({ id, scene, s, draw }: { id: string; scene: ScenePart | undefined; s: Seen; draw?: Draw }) {
   const d = s.v.project.doc; const p = d.parts.find((x) => x.ref === id); if (!p) return <p className="soft">{id} is no longer in this project.</p>;
-  const spec = s.spec(p.componentId); const rail = d.rails.find((r) => r.id === p.railId); const wires = d.connections.filter((c) => c.from.ref === id || c.to.ref === id); const finds = s.a?.checks.findings.filter((f) => f.refs.includes(id)) ?? []; const gaps = gapsOf(p, spec); const notes = d.annotations.filter((a) => a.on === 'part' && a.target === id); const reads = s.v.measurements.filter((m) => m.component === id && !m.withdrawn); const boot = isController(spec);
+  const spec = s.spec(p.componentId); const rail = d.rails.find((r) => r.id === p.railId); const wires = d.connections.filter((c) => c.from.ref === id || c.to.ref === id); const finds = s.a?.checks.findings.filter((f) => f.refs.includes(id)) ?? []; const gaps = gapsOf(p, spec); const notes = d.annotations.filter((a) => a.on === 'part' && a.target === id); const reads = s.v.measurements.filter((m) => m.component === id && !m.withdrawn);
   const facts = (['supplyV', 'logicV', 'ioMaxV', 'supplyMa', 'outputV', 'outputMaxMa', 'forwardV', 'forwardMa', 'resistanceOhm', 'powerW'] as RatingKey[]).filter((k) => spec?.ratings[k]); const NAME: Partial<Record<RatingKey, string>> = { supplyV: 'Supply', logicV: 'Logic level', ioMaxV: 'Highest pin voltage', supplyMa: 'Own current', outputV: 'Output', outputMaxMa: 'Output limit', forwardV: 'Forward voltage', forwardMa: 'Forward current', resistanceOhm: 'Resistance', powerW: 'Power rating' };
   return <div className="stack">
     <header className="stack tight"><h2>{scene?.label ?? p.name}</h2><p className="soft small">{p.ref}, {p.name}{p.qty > 1 ? `, ${p.qty} of them` : ''}</p>{p.status !== 'accepted' && <p className="small dim">{p.status === 'proposed' ? 'Proposed. You have not accepted this part yet.' : p.status}</p>}</header>
-    <div className="row acts"><button className="btn sm" onClick={() => s.tool('datasheet')}>Datasheet</button><button className="btn sm" onClick={() => s.tool('pins')}>Pins</button><A to="/electronics" className="btn sm">Wiring</A>{boot && <A to="/firmware" className="btn sm">Firmware</A>}</div>
-    <Section title="Electrical"><dl className="facts small"><dt>Rail</dt><dd>{rail ? `${rail.name}, ${rail.volts} V` : 'none assigned'}</dd>{(p.typMa !== undefined || p.peakMa !== undefined) && <><dt>Current here</dt><dd>{p.typMa ?? '?'} mA typical, {p.peakMa ?? '?'} mA peak <BasisTag b={p.currentBasis} short /></dd></>}{facts.map((k) => <div key={k} style={{ display: 'contents' }}><dt>{NAME[k]}</dt><dd>{ratingText(k, spec!.ratings[k])} <BasisTag b={spec!.ratings[k]!.basis} short /></dd></div>)}</dl></Section>
+    {(p.role || spec) && <p className="small">{p.role || spec!.summary}</p>}
+    <PartActions project={s.v.project} part={p} spec={spec} />
+    <Section title="Electrical"><dl className="facts small"><dt>Rail</dt><dd>{rail ? `${rail.name}, ${rail.volts} V` : 'none assigned'}</dd>{(p.typMa !== undefined || p.peakMa !== undefined) && <><dt>Current here</dt><dd>{p.typMa ?? '?'} mA typical, {p.peakMa ?? '?'} mA peak <BasisTag b={p.currentBasis} short /></dd></>}{(s.guided ? facts.slice(0, 3) : facts).map((k) => <div key={k} style={{ display: 'contents' }}><dt>{NAME[k]}</dt><dd>{ratingText(k, spec!.ratings[k])} <BasisTag b={spec!.ratings[k]!.basis} short /></dd></div>)}</dl></Section>
     {(gaps.length > 0 || finds.length > 0) && <Section title="Open questions" n={gaps.length + finds.length}>{finds.map((f) => <FindingRow key={f.id} f={f} />)}{gaps.map((g) => <details key={g.what} className="find"><summary><Status s="unknown" label="" /><span>{g.what} is not documented here</span></summary><p className="small">What would settle it: {g.how}</p></details>)}</Section>}
     <Section title="Connections" n={wires.length} open={wires.length > 0 && wires.length < 9}>{wires.length ? <ul className="list small">{wires.map((c) => { const [me, you] = c.from.ref === id ? [c.from, c.to] : [c.to, c.from]; return <li key={c.id}><button className="link" onClick={() => s.pick({ kind: 'wire', id: c.id })}>{me.pin} to {you.ref} {you.pin}</button> <span className="dim">{SIGNAL_NAME[c.signal]}</span></li>; })}</ul> : <p className="small soft">Nothing is wired to it yet.</p>}</Section>
     {reads.length > 0 && <Section title="Your readings" n={reads.length}><ul className="list small">{reads.slice(0, 6).map((m) => <li key={m.id}><Status s={m.verdict} label="" /> {m.name}: <strong className="num">{m.value ?? m.text} {m.unit === 'text' ? '' : m.unit}</strong>{m.evidenceId && <> <button className="link" onClick={() => s.onEvidence(m.evidenceId!)}>Evidence</button></>}</li>)}</ul></Section>}
-    {spec && spec.interfaces.length > 0 && <Section title="Interfaces" n={spec.interfaces.length} open={false}><p className="small">{spec.interfaces.map((i) => i.toUpperCase().replace('_', ' ')).join(', ')}</p><p className="small soft">Documented for this exact part. <button className="link" onClick={() => s.tool('pins')}>See the pins</button></p></Section>}
+    {!s.guided && spec && spec.interfaces.length > 0 && <Section title="Interfaces" n={spec.interfaces.length} open={false}><p className="small">{spec.interfaces.map((i) => i.toUpperCase().replace('_', ' ')).join(', ')}</p><p className="small soft">Documented for this exact part. <button className="link" onClick={() => s.tool('pins')}>See the pins</button></p></Section>}
     <Section title="Pinned notes" n={notes.length} open={notes.length > 0}><Pinned v={s.v} on={{ on: 'part', target: id }} /></Section>
     <Section title="On the table" open={false}>{draw && scene && <div className="row acts"><button className="btn sm" onClick={() => draw.solo(draw.only === id ? null : id)}>{draw.only === id ? 'Show the rest' : 'Show it alone'}</button><button className="btn sm" onClick={() => draw.hide(id)}>Hide it</button><button className="btn sm" onClick={() => draw.turn(id)}>Turn it</button>{scene.moved && <button className="btn sm" onClick={() => draw.reset(id)}>Put it back</button>}</div>}<p className="small">{scene?.moved ? 'You moved or turned this drawing. Its real position is not part of the design. ' : ''}{scene?.real ? <>The outline follows a published size of {scene.real.l} × {scene.real.w}{scene.real.h ? ` × ${scene.real.h}` : ''} mm. {scene.outlineSrc && <Ext href={scene.outlineSrc}>Where that comes from</Ext>}</> : 'No document gives its size, so a stand-in outline is shown with dashed edges.'}{scene && scene.grow > 1.05 ? ` It is drawn ${scene.grow.toFixed(1)} times larger than life so you can see it.` : ''}{scene?.real && !scene.real.h ? ' Its height is not published, so the height is a stand-in.' : ''} The details on it are illustrative.</p></Section>
   </div>;
@@ -70,6 +74,7 @@ export function Overview({ s, view, parts }: { s: Seen; view: ViewId; parts: { i
   const d = s.v.project.doc; const c = s.a?.checks; const open = d.checks.filter((x) => x.status === 'pending'); const failed = [...d.checks.filter((x) => x.status === 'fail').map((x) => x.text), ...s.v.evidence.filter((e) => e.outcome === 'fail').slice(0, 5).map((e) => e.title)];
   const name = (id: string) => parts.find((p) => p.id === id)?.label ?? id;
   return <div className="stack"><header className="stack tight"><h2>{view === 'electrical' ? 'Power and rules' : view === 'diagnostics' ? 'What is proven' : view === 'fabrication' ? 'Fabrication' : 'This project'}</h2>{view !== 'electrical' && view !== 'diagnostics' && <p className="small soft">{d.summary}</p>}</header>
+    {view !== 'electrical' && view !== 'diagnostics' && <Section title="What to do next"><NextSteps v={s.v} r={s.ready} /></Section>}
     {view === 'electrical' && s.a && <Budget rails={s.a.rails} />}
     {(view === 'electrical' || view === 'diagnostics') && c && <Section title="Rule findings" n={c.findings.length}>{c.findings.length ? c.findings.map((f) => <FindingRow key={f.id} f={f} />) : <p className="small soft">No rule was broken in {c.rulesRun.length} rules. {c.limits}</p>}</Section>}
     {failed.length > 0 && <Section title="Failed" n={failed.length}><ul className="list small">{failed.map((x, i) => <li key={i} className="row" style={{ flexWrap: 'nowrap' }}><Status s="fail" label="" />{x}</li>)}</ul></Section>}

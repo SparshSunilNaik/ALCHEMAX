@@ -17,6 +17,8 @@ import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
 import { previewItems, type ProposalItem } from '../core/proposal.ts';
+import { needs } from '../core/owned.ts';
+import { readiness } from '../core/readiness.ts';
 import { olderThan, replaceReport } from '../core/replace.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
@@ -123,6 +125,13 @@ export class Engine {
   recheck(doc: ProjectDoc, e: { kind: string; outputs: unknown }): 'same' | 'changed' | null {
     if (e.kind === 'power-budget') return JSON.stringify(budgetRows(railBudgets(doc, this.store.lookup))) === JSON.stringify((e.outputs as { rows?: unknown }).rows) ? 'same' : 'changed';
     if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.resolved.length ? 'changed' : 'same';
+  }
+  /** Evidence with its standing today: made for a part that is gone, or a calculation that would now give something else. */
+  evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
+  /** What is settled, what is open and what to do next. */
+  readiness(id: string) {
+    const p = this.store.project(id); const items = this.store.owned();
+    return readiness({ doc: p.doc, findings: runChecks(p.doc, this.store.lookup).findings, rails: railBudgets(p.doc, this.store.lookup), evidence: this.evidenceRows(p), waiting: this.store.proposals(p.id).filter((x) => x.status === 'open').length, needs: needs(p.doc, p.id, items, this.store.lookup), owns: items.length > 0, lookup: this.store.lookup });
   }
   /** Reads every stored file again and compares it with the checksum from the day it was made. */
   integrity(id: string) {

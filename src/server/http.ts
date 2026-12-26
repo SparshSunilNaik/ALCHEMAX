@@ -60,8 +60,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    const seen = new Set<string>(); const newest = (x: { kind: string }) => !seen.has(x.kind) && !!seen.add(x.kind);
-    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest(x) && x.docVersion !== p.version ? e.recheck(p.doc, { kind: x.kind, outputs }) : null, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    return { project: p, revisions: s.revisions(p.id), evidence: e.evidenceRows(p).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
@@ -150,6 +149,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('PUT', '/api/owned/:id', async (c) => { const b = Ver.extend({ doc: z.unknown() }).strict().parse(await c.body()); return s.updateOwned(c.p[0]!, b.version, (d) => ({ ...(b.doc as object), uses: d.uses })); });
   on('POST', '/api/owned/:id/remove', async (c) => { s.removeOwned(c.p[0]!, Ver.parse(await c.body()).version); return {}; });
   on('POST', '/api/owned/:id/use', async (c) => { const b = z.object({ projectId: z.string().max(60), ref: z.string().max(12), quantity: z.number().int().min(0).max(100000) }).strict().parse(await c.body()); return s.allocate(c.p[0]!, b.projectId, b.ref, b.quantity); });
+  on('GET', '/api/projects/:id/readiness', (c) => e.readiness(c.p[0]!));
   on('GET', '/api/projects/:id/owned', (c) => { const p = s.project(c.p[0]!); const items = s.owned(); return { needs: needs(p.doc, p.id, items, s.lookup), standIns: standIns(p.doc, items, s.parts(), s.lookup) }; });
   // Every project against the shelf: what is there, what is missing.
   on('GET', '/api/builds', () => { const items = s.owned(); return { builds: s.projects().filter((p) => !p.archived).map((p) => { const n = needs(p.doc, p.id, items, s.lookup); return { id: p.id, slug: p.slug, name: p.name, total: n.length, have: n.filter((x) => x.state === 'have' || x.state === 'reserved').length, maybe: n.filter((x) => x.state === 'maybe').length, missing: n.filter((x) => !['have', 'reserved', 'maybe'].includes(x.state)).map((x) => x.name) }; }) }; });
