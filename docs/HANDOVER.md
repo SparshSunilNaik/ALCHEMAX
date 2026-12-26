@@ -81,6 +81,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - The serial monitor can only listen
 - AI clients propose changes, and cannot write files that steer a build
 - Restoring a backup never overwrites anything by itself
+- Outside sources are on, because a search without them finds only the library. One switch under **Components, Sources** turns them off
+- A keyword search asks Wikidata and Marginalia as well, with the words you type. One tick box stops that
 
 ## Your first steps with real hardware
 

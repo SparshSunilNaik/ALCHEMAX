@@ -66,6 +66,12 @@ Your Cyberdeck is not changed by the update. To get the plan, open **Proposals**
 
 You can settle them by measuring, or accept them on purpose.
 
+## Using another computer in it
+
+Select U1 on the table and choose **Replace**. You can compare the Raspberry Pi 5 with any board from the library, or with one whose documents you read first. For a Raspberry Pi 3 Model B, the official pages say that the cooler and the M.2 board cannot come along, and that the supply has the wrong plug. [The whole result](COMPONENT_INTELLIGENCE.md#what-came-out-for-the-raspberry-pi-5-and-a-raspberry-pi-3-model-b).
+
+The Cyberdeck keeps its Raspberry Pi 5 until you accept a proposal, and undo brings it back.
+
 ## Still open
 
 Which NVMe drive to use, peak current under your workload, temperature in a closed case, reading angle of the screen, your budget and local prices.

@@ -44,6 +44,32 @@ Sixteen instruments sit below the table. Each says whether its values are calcul
 
 Every project gets its own table, not only the Cyberdeck. [How it works](docs/WORKBENCH.md).
 
+## Any part, not only the ones listed
+
+The library holds 67 parts. Any other part can join it once you have checked its documents. ALCHEMAX finds the page, reads it with fixed rules and shows every number with the exact words it came from. You approve what is right, and the rest stays unknown.
+
+![Raspberry Pi 3 Model B found at its maker and at shops](docs/images/search.png)
+
+![Statements read from the official pages, each with its wording and its source](docs/images/review.png)
+
+**Replace a part and see what follows.** Which wires come along, what no longer fits, what the power budget says and what nobody knows yet. Nothing changes until you accept it.
+
+![A Raspberry Pi 3 Model B compared with the Raspberry Pi 5 of the Cyberdeck](docs/images/replace.png)
+
+**What works without a key:**
+
+| You want to | Works without a key |
+| --- | --- |
+| Find boards and modules of the 14 makers, shops and registries that ALCHEMAX knows | Yes |
+| Read any public product page or PDF whose address you paste, or a file from your disk | Yes, unless the site refuses programs |
+| Search the whole web by keyword | **Not dependably.** The free shared access of Marginalia answered none of 8 test searches on 26 December 2026. Your own key for Marginalia or Brave, or a SearXNG server, is meant to solve this, but was only tested with made-up answers |
+
+Only the words you type are sent, and every request is listed. [How it works](docs/COMPONENT_INTELLIGENCE.md).
+
+**Write down what you own**, even if you do not know the exact model. ALCHEMAX then says what a project still needs and never guesses which board you have.
+
+![A list of owned parts with a Raspberry Pi 3 whose model is not settled](docs/images/owned.png)
+
 ## The engineers
 
 Six engineers live on the invention. An engineer goes to work only when a real job is recorded, and celebrates only after that job has succeeded. Click one to see the current job, the last result and the evidence.
@@ -61,7 +87,11 @@ Six engineers live on the invention. An engineer goes to work only when a real j
 
 ## From idea to bench
 
-**Check the design.** 29 electrical rules say what they found, why it matters, what to do and what they cannot see. A missing figure is an open question, never a pass.
+**Start with a sentence.** Say what you want to build, what you have and what must not change. The draft shows what it understood, what it did not, and which boards would do. The project page then names the next useful step.
+
+![A draft for measuring how damp the soil is, with the owner's Raspberry Pi left open](docs/images/draft.png)
+
+**Check the design.** 31 electrical rules say what they found, why it matters, what to do and what they cannot see. A missing figure is an open question, never a pass.
 
 ![An open question about the current of a supply rail, explained](docs/images/checks.png)
 
@@ -95,6 +125,7 @@ A complete starter project: requirements, three concepts, 13 parts, wiring, encl
 | --- | --- | --- |
 | Electrical rules, power budget | Included | Compared with a second model on 8,000 random designs |
 | ngspice 45.2 | Included | Real runs, compared with hand calculations |
+| Search and reading of product pages | Included | Real pages of Raspberry Pi, Espressif, SparkFun, Bosch Sensortec and Seeed Studio. 28 statements for a Raspberry Pi 3 Model B |
 | Manifold (enclosures) | Included | Real STL files, closed and of the expected size |
 | clang logic tests and Cortex-M objects | Real tool | Compiled and run |
 | Raspberry Pi Pico SDK 2.3.1 | Real tool | Complete images for three boards, read back and built twice. **Never flashed** |
@@ -110,7 +141,7 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 
 ![AI clients, their permissions and the local model](docs/images/intelligence.png)
 
-- **MCP server** with 39 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
+- **MCP server** with 48 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
 - **Ollama** for answers and proposals from a model on your own computer.
 
 Everything works without a model. Whatever an AI writes is a suggestion until you accept it. A small local model finished three narrow tasks through the tools. Claude Code was not tested. [What was tested, level by level](docs/AI_INTEGRATIONS.md).
@@ -120,7 +151,7 @@ Everything works without a model. Whatever an AI writes is a suggestion until yo
 Everything is in the `data` folder, which git ignores. There is no account, no telemetry and no cloud. The server accepts connections from your own computer only.
 
 - `npm run backup` copies everything and reads it back. A project can also travel as one file. [Backup, restore and moving](docs/PORTABILITY.md)
-- A second AI agent reviewed the security, and all ten findings are fixed. **No person has audited it.** [Security](docs/SECURITY.md)
+- Separate AI agents reviewed the security before 1.0 and before 1.1. Every problem they reported is fixed. **No person has audited it.** [Security](docs/SECURITY.md)
 
 ## Limits
 
@@ -128,17 +159,19 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 - No design made with ALCHEMAX has been built yet, and no reading has come from real hardware.
 - No electrical engineer has reviewed the rules or the catalogue.
 - The table is an illustration. Only the enclosure is drawn to scale.
-- The catalogue has 67 parts. It has no prices, because none were checked.
+- Keyword search of the whole web is not dependable without a key of your own.
+- Pins are not read from datasheets. You take them over from a similar part or type them in.
+- The catalogue has no prices, because none were checked.
 - It cannot read an oscilloscope.
 
 ## Tests
 
-| Check | Result for 1.0.0 |
+| Check | Result for 1.1.0 |
 | --- | --- |
-| Unit and integration tests | 429 passed |
-| Browser tests | 85 passed in Chromium, 74 in Firefox, 74 in WebKit |
+| Unit and integration tests | 567 passed |
+| Browser tests | 112 passed in Chromium, 100 in Firefox, 99 in WebKit |
 | Automatic accessibility check (axe) | No violations on 22 pages |
-| Half an hour of steady use, with a crash halfway | 805 actions, 0 problems, memory level |
+| Ten minutes of steady use, with a crash halfway | 258 actions, 0 problems, memory level |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).
@@ -146,9 +179,9 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 ## Documentation
 
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
-- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
+- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
 - **Program:** [Architecture](docs/ARCHITECTURE.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Third-party software](docs/THIRD_PARTY.md)
-- **State:** [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
+- **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence
 

@@ -12,7 +12,8 @@
 - Try ALCHEMAX with a screen reader, and on Linux and Windows
 - Complete a task through Claude Code or Codex
 - Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck
-- Try general web search with a key of your own
+- Try general web search with a key of your own. Without one it hardly answers
+- Watch somebody who is new to hardware use ALCHEMAX for half an hour
 
 ## Later
 

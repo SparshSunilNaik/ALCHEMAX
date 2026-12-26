@@ -42,12 +42,14 @@ The file is JSON with `"format": "alchemax-project"` and a version.
 | --- | --- | --- |
 | 1 | 0.9 | Design, own parts, revisions, evidence, measurements, notes, files |
 | 2 | 1.0 | The same, plus the assembly log and proposals |
+| 3 | 1.1 | The same, plus parts that were replaced and the documents that your own parts were read from |
 
-Version 1.0 reads both. The design includes requirements, parts, quotes, connections, table layout, annotations, circuits, stages and assembly steps.
+Version 1.1 reads all three. What you own, reviews in progress and copied documents stay on your computer. The design includes requirements, parts, quotes, connections, table layout, annotations, circuits, stages and assembly steps.
 
 On import, a project does not bring trust with it:
 
 - Its firmware does not run until you allow it.
+- Parts that come with it count as reported by somebody else, never as verified.
 - Checks, assembly steps and stages go back to open. Nobody at this computer saw them happen.
 - Evidence, readings, the assembly log and proposals are kept in `artifacts/imported-history.json` for reading. They do not count as evidence here.
 - A file with a wrong checksum, an unexpected path or a part that differs from your catalogue is refused, and nothing is imported.
@@ -58,6 +60,6 @@ On import, a project does not bring trust with it:
 - **A generated file was changed by hand.** Open the project, then History, then "Compare with their checksums".
 - **A backup or restore stopped halfway.** What was unfinished has a name that ends in `.partial`. It is never used.
 
-## Updating from 0.9
+## Updating
 
-The first start of 1.0 upgrades the database. It first copies the old one to `data/alchemax.db.before-v3`. Version 0.9 cannot open the upgraded database and says so. To go back, stop ALCHEMAX, move the new database away and rename the copy to `alchemax.db`. Anything you added since is only in the new one.
+The first start of a new version upgrades the database. It first copies the old one beside it: `data/alchemax.db.before-v3` for 1.0, and `data/alchemax.db.before-v5` for 1.1. An older version cannot open the upgraded database and says so. To go back, stop ALCHEMAX, move the new database away and rename the copy to `alchemax.db`. Anything you added since is only in the new one.

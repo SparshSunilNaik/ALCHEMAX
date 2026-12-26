@@ -7,7 +7,7 @@ Browser ── HTTP and live events, 127.0.0.1 only ──┐
                                                   ├─ Engine ─ Store ─ data/alchemax.db
 AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │            data/projects/<id>/
                                                         ├─ child processes: compilers, KiCad, OpenSCAD
-                                                        ├─ locked-down workers: ngspice, Manifold
+                                                        ├─ locked-down workers: ngspice, Manifold, documents
                                                         └─ Ollama on 127.0.0.1, if it is running
 ```
 
@@ -15,9 +15,10 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 | Folder | What it holds |
 | --- | --- |
-| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions, the scene on the table, the reader for typed questions |
+| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions, the scene on the table, the reader for typed questions, reading specifications from text, telling models apart, comparing parts, readiness |
 | `src/server` | HTTP server, database, project files, job engine, tool detection, process runner, device listing, Ollama, import and export |
-| `src/server/workers` | ngspice and Manifold, each run in a short-lived child process |
+| `src/server/research` | Search services, guarded web requests, the copy of read documents, and parts under review |
+| `src/server/workers` | ngspice, Manifold, and the readers for documents and product lists, each run in a short-lived child process |
 | `src/mcp` | The MCP server and the list of tools it offers |
 | `src/web` | The React interface. `table` is the invention table with its inspector and instruments, `crew` the engineers, `pages` the workbench pages, `ui` shared parts |
 | `catalog` | The component catalogue as JSON |
@@ -39,6 +40,7 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 - **Changes can be proposed, undone and compared.** A proposal is a list of typed operations that are applied in one transaction. Undo stores the document before and after each edit. Neither touches evidence, readings or the bench log.
 - **Outside programs run closed.** On macOS, compilers and OpenSCAD work on copies in a sandbox that refuses everything it does not name. See [SECURITY.md](SECURITY.md).
+- **Reading the web is a separate, narrow path.** One module makes every outside request, checks the address after the name is looked up, and limits size and time. A closed process turns a page into text. Rules then find statements, and a person approves them. Nothing from a page is run or shown as a page.
 - **Backups are checked copies**, taken while the program runs. See [PORTABILITY.md](PORTABILITY.md).
 
 ## Events

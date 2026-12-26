@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.1.0, 26 December 2026
+
+ALCHEMAX no longer ends at its own parts list, and it shows the way. The table, the six engineers, your projects and the 39 tools from 1.0 stay.
+
+New:
+
+- **Component Intelligence.** Search the product lists of 14 makers, shops and registries, paste an address, or open a PDF. Every number keeps its wording, place and publisher, and only what you approve is saved. [How it works](docs/COMPONENT_INTELLIGENCE.md)
+- **Exact models.** When a name fits several boards, you are asked, with ways to tell them apart. Nothing is guessed
+- **Replace a part.** A comparison shows what is lost, what needs work and what nobody knows. It becomes a proposal, and undo opens it again
+- **What a change affects.** Results that no longer fit the design are marked, and the difference is shown after each edit
+- **What you own**, with condition, place, price and readings, import and export, what a project still needs, and what you could build
+- **A guided start** that asks about your parts, limits and money, and compares boards
+- **What to do next** and where the project stands, worked out from the project, without a percentage
+- **Guided and Advanced.** Guided shows the most used instruments first. It never hides a warning
+- **One search** that understands tasks, on `Cmd K` or `Ctrl K`
+- The same actions on every selected part, and a supply that can be chosen wherever a part is seen
+- 9 more tools for AI clients, and 2 more electrical rules, for plugs that do not fit and add-ons made for another computer
+
+Corrected:
+
+- The power budget said that a rail "fits" although the peak current of a part was unknown. It now says "at least" and "cannot be judged yet"
+- A finding on the Electronics page needed two clicks to open
+- The keyboard lost its place after many actions
+- Parts in an imported project count as claims, not as verified
+- All findings of a security review in three rounds. [Details](docs/SECURITY.md#review-before-11)
+
+Not reached: a keyword search of the whole web that works dependably without your own key. Not proven: nothing has been built, flashed or measured on real hardware.
+
 ## 1.0.0, 26 December 2026
 
 The Workbench and the engineers stay as they are. Everything around them goes further, from the first idea to the first reading on the bench. Your projects from 0.9 open unchanged.

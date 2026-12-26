@@ -50,7 +50,10 @@ A multimeter, a breadboard, jumper wires and a magnifier are enough to start. A 
 
 | You see | It means |
 | --- | --- |
-| Verified spec | Someone read it in a linked document |
+| Verified spec | Someone read it in a linked document. Nobody measured it |
+| Maker says, approved by you | You took it over from a page of the maker |
+| On your word | You entered it, and no document was read for it |
+| At least 980 mA | Some currents are unknown, so the real sum is higher |
 | Assumption, Unknown | Nobody knows yet. Find out before you rely on it |
 | Simulated | A model with ideal parts says so |
 | Passed | A rule found nothing wrong. The circuit can still be wrong |

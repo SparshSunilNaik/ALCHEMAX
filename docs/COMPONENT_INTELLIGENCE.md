@@ -17,17 +17,19 @@ When a name fits several models, ALCHEMAX asks which one you have and tells you 
 | A web address you paste | Yes | One request to that site |
 | A PDF or saved page from your disk | Yes, also offline | Nothing |
 | Wikidata | Yes | The words you type |
-| Marginalia Search | Sometimes. Its shared access is often used up | The words you type |
+| Marginalia Search | Hardly. Its shared access is mostly used up, and on 26 December 2026 it answered none of 8 test searches | The words you type |
 | Brave Search | No, it needs your own key and may cost money | The words you type, with your key |
 | SearXNG | No, it needs the address of a server you trust | The words you type |
 
-**What this means in practice.** Boards and modules from Raspberry Pi, Espressif, Arduino, SparkFun, Seeed Studio, Waveshare, M5Stack, LILYGO, BeagleBoard, Radxa and the listed shops are found without any key. For a bare chip or a small maker, general web search is not dependable without a key of your own. Find the page in your browser and paste its address. Brave and SearXNG were only tested with made-up answers, because no key was available.
+**What this means in practice.** Boards and modules from Raspberry Pi, Espressif, Arduino, SparkFun, Seeed Studio, Waveshare, M5Stack, LILYGO, BeagleBoard, Radxa and the listed shops are found without any key. For a bare chip or a small maker, general web search is not dependable without a key of your own. Find the page in your browser and paste its address. So the goal of finding any part by keyword is not fully reached yet. Brave and SearXNG were only tested with made-up answers, because no key was available.
 
 Project names, notes and designs are never part of a search. Addresses, email addresses, paths and long codes are removed from the words before they are sent. **Components, Sources** switches everything outside off, and lists every request that was made.
 
 ### Setting up a key
 
 Open **Components, Sources**, choose the service and paste the key. It is stored in `data/provider-keys.json`, readable by your user account only. It is not in the database, not in project files and not in git.
+
+The first search copies the product lists and can take up to a minute. Later ones answer at once.
 
 ## Read
 
@@ -69,20 +71,20 @@ Select a part, then **Replace**. You see every consequence before anything happe
 - firmware, steps, measurements and passed checks that belonged to the old part
 - everything that is unknown
 
-Each line is lost, needs work, unknown, to verify, changes or stays. There is no "compatible" and no score. The comparison becomes a **proposal**, and only what you accept changes the design. Undo works. After that, load, limits, heat, cost, size and checks are calculated again. Entered and measured values stay, and old results are marked as old.
+Each line says that something cannot come along, has to be changed, is unknown, has to be checked on the real part, differs or stays. There is no "compatible" and no score. The comparison becomes a **proposal**, and only what you accept changes the design. Undo works. After that, load, limits, heat, cost, size and checks are calculated again. Entered and measured values stay, and old results are marked as old.
 
 ### What came out for the Raspberry Pi 5 and a Raspberry Pi 3 Model B
 
-This was a real run on a throwaway copy of the Cyberdeck, with the official pages of Raspberry Pi. The owner's project was not touched, and whether their board is a Model B is not known.
+This was a real run on 26 December 2026 on a throwaway copy of the Cyberdeck, with the official pages of Raspberry Pi. The owner's project was not touched, and whether their board is a Model B is not known.
 
 | Subject | Result |
 | --- | --- |
 | Statements read | 28, from two official pages |
 | Contradiction | The product page recommends a 2.1 A supply, the documentation 2.5 A. It had to be decided |
-| Lost | 2 functions, among them the PCIe connector for the NVMe drive |
+| Cannot come along | 2: the Active Cooler and the M.2 board for the NVMe drive |
 | Needs work | 3, among them the micro USB supply |
-| Unknown | 7. To verify: 5. Changes: 18. Stays: 5 |
-| Typical load on the 5 V supply | 1.68 A becomes 0.98 A. Peaks stay unknown |
+| Unknown | 5. To check on the real part: 6. Other differences: 18. Stays: 7 |
+| Typical load on the 5 V supply | At least 1.68 A becomes at least 0.98 A. The peak cannot be judged |
 | Limit for all USB devices together | 1.6 A becomes 1.2 A |
 
 These are calculations from documents. No board was connected.
