@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
+import { alternatives, olderThan } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
@@ -56,7 +57,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, older: olderThan(p.doc, x)?.to.name ?? null, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
@@ -97,9 +98,15 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/projects/:id/compare', (c) => { const n = (k: string) => { const v = c.url.searchParams.get(k) ?? 'now'; if (v !== 'now' && !/^\d{1,6}$/.test(v)) throw new UserError('Choose two revisions'); return v === 'now' ? 'now' as const : Number(v); }; return e.compare(c.p[0]!, n('from'), n('to')); });
   on('POST', '/api/projects/:id/integrity', (c) => e.integrity(c.p[0]!));
   on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
-  const Ids = z.array(z.string().max(48)).max(60).default([]);
-  on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(60).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
-  on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject); return { revision: r.revision, status: r.proposal.status }; });
+  const Ids = z.array(z.string().max(48)).max(120).default([]); const Swap = z.object({ ref: z.string().max(8), componentId: z.string().max(64) }).strict();
+  on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(120).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
+  on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject);
+    // After a replacement the old results no longer describe the design, so rules and budget run at once.
+    const swapped = r.proposal.items.some((i) => i.op.op === 'part.replace' && b.accept.includes(i.id)); const again = swapped ? (await Promise.all([e.validate(r.project.id), ...(r.project.doc.rails.length ? [e.budget(r.project.id)] : [])])).map((t) => ({ title: t.title, summary: t.summary })) : [];
+    return { revision: r.revision, status: r.proposal.status, again }; });
+  on('GET', '/api/projects/:id/replace/:id', (c) => { const p = s.project(c.p[0]!); return { alternatives: alternatives(p.doc, c.p[1]!, s.parts(), s.lookup) }; });
+  on('POST', '/api/projects/:id/replace/preview', async (c) => { const b = Swap.parse(await c.body()); return e.replacement(c.p[0]!, b.ref, b.componentId); });
+  on('POST', '/api/projects/:id/replace', async (c) => { const b = Swap.parse(await c.body()); return job(() => e.proposeReplacement(c.p[0]!, b.ref, b.componentId)); });
   on('POST', '/api/projects/:id/assembly', async (c) => { const b = z.object({ stepId: z.string().max(60).nullable(), action: z.enum(['started', 'done', 'reopened', 'failed', 'observation', 'paused', 'resumed']), note: z.string().max(2000).default(''), confirmed: z.array(z.string().max(2000)).max(10).default([]) }).strict().parse(await c.body()); s.assembly(c.p[0]!, b.stepId, b.action, b); return view(c.p[0]!); });
   on('GET', '/api/evidence/:id', (c) => s.evidence(c.p[0]!));
   on('GET', '/api/artifacts/:id', (c) => {

@@ -2324,6 +2324,18 @@
     "basis": "verified",
     "src": "https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf",
     "note": "Operating temperature."
+   },
+   "recommendedSupplyMa": {
+    "typ": 5000,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "What the supply should be able to deliver. The board itself draws less."
+   },
+   "usbTotalMa": {
+    "max": 1600,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "With a 5 A supply. With any other supply it is 600 mA."
    }
   },
   "interfaces": [

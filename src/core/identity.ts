@@ -34,6 +34,10 @@ export function match(query: string, name: string, more = ''): { score: number; 
   const beyond = n.filter((x) => !q.includes(x)); const odd = decisive(n).filter((x) => !q.includes(x) && !q.join('').includes(x) && !/^\d+[gm]b$/.test(x)); const lead = q.every((x, i) => n[i] === x); const all = new Set(words(name)); const exact = !lacks.length && key.length > 0 && cover === 1 && !beyond.length && raw.every((x) => !GENERIC.has(x) || all.has(x));
   return { score: Math.max(1, Math.round(100 * cover - Math.min(30, 3 * beyond.length) - Math.min(30, 10 * odd.length) - 10 * Math.min(1, lacks.length) + (lead ? 6 : 0) + (exact ? 20 : 0))), exact, lacks };
 }
+const PLUGS: [string, RegExp][] = [['USB-C', /usb[\s-]*(type[\s-]*)?c\b|\btype[\s-]c\b/i], ['micro USB', /micro[\s-]*usb/i], ['mini USB', /mini[\s-]*usb/i], ['a barrel plug', /barrel|\bdc[\s-](jack|plug)\b/i], ['screw terminals', /screw terminal/i]];
+/** Which plugs a text speaks of. Empty when it names none. */
+export const plugsIn = (t: string): string[] => PLUGS.filter(([, re]) => re.test(t)).map(([n]) => n);
+
 export interface LocalHit { part: CatalogPart; score: number; exact: boolean; related: boolean }
 /** Library search. Parts whose name lacks a decisive word of the question are shown as related, never as the answer. */
 export function searchLibrary(query: string, parts: CatalogPart[], kind: (p: CatalogPart) => string): LocalHit[] {

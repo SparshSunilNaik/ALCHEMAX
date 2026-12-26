@@ -8,6 +8,7 @@ import { CatalogPart } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
 import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
 import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/project.ts';
+import { olderThan } from '../core/replace.ts';
 import { applyItems, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
@@ -242,6 +243,8 @@ export class Store {
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, pr.source === 'rules' ? 'calculated' : 'ai', now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
         revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}` });
+        // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
+        const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }
       }
       const decisions = { ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
       this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pid);
@@ -253,8 +256,9 @@ export class Store {
   private checkEvidenceLinks(id: string, before: ProjectDoc, after: ProjectDoc) {
     for (const c of after.checks) {
       if (c.status !== 'pass' || !c.evidenceId || isDeepStrictEqual(before.checks.find((x) => x.id === c.id), c)) continue;
-      const e = this.db.get<{ level: Level; outcome: string }>('SELECT level,outcome FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
+      const e = this.db.get<{ level: Level; outcome: string; kind: string; created: string }>('SELECT level,outcome,kind,created FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
       if (!e) throw new UserError('The linked evidence does not exist in this project');
+      const swap = olderThan(after, e); if (swap) throw new UserError(`That result is from before ${swap.to.name} became ${swap.ref}. Record a new one.`);
       if (e.outcome === 'fail') throw new UserError('That evidence records a failure, so it cannot pass this check');
       if (this.db.get('SELECT 1 FROM measurements WHERE evidence_id=? AND withdrawn IS NOT NULL', c.evidenceId)) throw new UserError('That reading was withdrawn, so it cannot pass this check');
       if (c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);

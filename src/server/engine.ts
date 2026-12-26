@@ -16,6 +16,7 @@ import { draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level } from '../core/project.ts';
 import { previewItems, type ProposalItem } from '../core/proposal.ts';
+import { olderThan, replaceReport } from '../core/replace.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
 import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
@@ -131,6 +132,18 @@ export class Engine {
       const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
       for (const i of v.items) if (i.op.op === 'firmware.file') { try { i.op.replaces = this.fwRead(p.id, i.op.path).sha256; } catch { i.op.replaces = null; } }
       const pr = this.store.addProposal(p.id, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+    });
+  }
+  /** Compares and traces. Stores nothing. */
+  replacement(id: string, ref: string, componentId: string) {
+    const p = this.store.project(id); const has = p.doc.parts.find((x) => x.ref === ref); if (!has) throw new UserError(`${ref.slice(0, 8)} is not in this project`, 404); if (!this.store.lookup(componentId)) throw new UserError('That part is not in your library', 404); if (has.componentId === componentId) throw new UserError(`${ref} already is that part`);
+    const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => ({ id: e.id, title: e.title, kind: e.kind, created: e.created })); return { version: p.version, ...replaceReport(p.doc, ref, componentId, this.store.lookup, { evidence }, new Date().toISOString()) };
+  }
+  /** Turns the comparison into a proposal. The part changes only when the owner accepts it. */
+  proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner') {
+    const p = this.store.project(id); const r = this.replacement(id, ref, componentId); const n = r.counts;
+    return this.task('proposal.make', { projectId: p.id, title: `Work out ${ref} as ${r.to.name}`, actor }, async () => {
+      const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
   preview(id: string, pid: string, only?: string[]) {

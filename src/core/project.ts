@@ -175,6 +175,15 @@ export const Concept = z
   .strict();
 export type Concept = z.infer<typeof Concept>;
 
+/** Which part took the place of which, and what was known about the old one. Results from before that moment describe the old design. */
+export const Replacement = z.object({
+  id: Id, ref: PartRef, at: z.string().max(40),
+  from: z.object({ componentId: z.string().max(64).optional(), name: Short, typMa: z.number().optional(), peakMa: z.number().optional(), unitCost: z.number().optional(), note: Text.optional() }).strict(),
+  to: z.object({ componentId: z.string().max(64), name: Short }).strict(),
+  moved: z.array(z.object({ id: Id, was: z.string().max(40), now: z.string().max(40) }).strict()).max(200), dropped: z.array(z.string().max(200)).max(200),
+}).strict();
+export type Replacement = z.infer<typeof Replacement>;
+
 export const FRAMEWORKS = ['pio-arduino', 'arduino', 'esp-idf', 'pico-sdk', 'micropython', 'portable-c'] as const;
 export const Framework = z.enum(FRAMEWORKS);
 export type Framework = z.infer<typeof Framework>;
@@ -197,6 +206,8 @@ export const ProjectDoc = z
     references: z.array(z.object({ id: Id, title: Short, url: HttpUrl, note: Text.optional() }).strict()).max(200),
     // Added in 1.0. Older documents do not have these, see upgradeDoc.
     placement: z.array(Placement).max(200).default([]), annotations: z.array(Annotation).max(300).default([]), circuits: z.array(Circuit).max(30).default([]), milestones: z.array(Milestone).max(30).default([]),
+    // Added in 1.1.
+    replacements: z.array(Replacement).max(100).default([]),
   })
   .strict()
   .superRefine((d, ctx) => {
@@ -228,11 +239,11 @@ export function emptyDoc(name: string, summary = ''): ProjectDoc {
     schema: DOC_VERSION, name, summary, intendedUse: '', targetHardware: '', budget: { currency: 'INR' },
     requirements: [], architecture: { electrical: [], software: [], mechanical: [] }, unknowns: [], concepts: [],
     blocks: [], links: [], parts: [], rails: [], connections: [], envelope: [], enclosure: null, firmware: null,
-    risks: [], checks: [], steps: [], references: [], placement: [], annotations: [], circuits: [], milestones: [],
+    risks: [], checks: [], steps: [], references: [], placement: [], annotations: [], circuits: [], milestones: [], replacements: [],
   };
 }
 /** Gives documents written by an older version the fields that were added since. Nothing else about them changes. */
-export function upgradeDoc(raw: unknown): ProjectDoc { const d = raw as ProjectDoc; return { ...d, placement: d.placement ?? [], annotations: d.annotations ?? [], circuits: d.circuits ?? [], milestones: d.milestones ?? [] }; }
+export function upgradeDoc(raw: unknown): ProjectDoc { const d = raw as ProjectDoc; return { ...d, placement: d.placement ?? [], annotations: d.annotations ?? [], circuits: d.circuits ?? [], milestones: d.milestones ?? [], replacements: d.replacements ?? [] }; }
 
 /** What kind of proof a piece of evidence is. Ordered from weakest to strongest claim about the physical world. */
 export const LEVELS = {

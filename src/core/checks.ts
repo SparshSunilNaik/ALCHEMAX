@@ -1,11 +1,12 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
 import { isController, type Basis, type Rating, type RatingKey } from './catalog.ts';
+import { names, plugsIn } from './identity.ts';
 import { partCurrent, railBudgets, DERATE_PCT, efficiency } from './budget.ts';
 import type { ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 export type Severity = 'error' | 'warning' | 'unknown' | 'info';
 export interface Input { label: string; value: string; basis: Basis }
 export interface Finding {
@@ -48,6 +49,8 @@ export const RULES: Record<string, { name: string; why: string; how: string; bli
   'switch.path': { name: 'Pressed switches', why: 'A mistake in a button does nothing until somebody presses it.', how: 'Closing a button or encoder contact must not short a supply or put too much voltage on a pin.', blind: 'It looks at one pressed contact at a time.' },
   'resistor.power': { name: 'Resistor heat', why: 'A resistor above its rating gets hot enough to burn a finger or the board.', how: 'Voltage squared ÷ resistance must stay under the power rating of the resistor.', blind: 'It checks resistors between two fixed voltages, not ones that carry pulses.' },
   'connector.pins': { name: 'Connector pinout', why: 'A cable that joins the wrong pins can put the supply on a signal line.', how: 'Mated connectors of the same type should join like-numbered pins.', blind: 'It only compares connectors of the same type.' },
+  'part.host': { name: 'Made for this computer', why: 'A cooler, a display or an add-on board often fits one computer only, even if the plug looks alike.', how: 'A part whose maker lists the computers it works with needs one of them in the project.', blind: 'It knows only add-ons whose list was read from the maker, and it sees no cable that you have to change.' },
+  'supply.plug': { name: 'Plug of the supply', why: 'A strong supply is of no use if it does not plug in, and adapters add loss.', how: 'The plug of a ready-made supply is compared with the power socket of the part it feeds.', blind: 'It compares names of plugs. It cannot see an adapter you own.' },
 };
 
 /** Said out loud, because a rule that does not exist cannot warn anyone. */
@@ -129,6 +132,21 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   const ranged = new Set<string>(); // parts whose supply voltage was compared with a rating
 
   if (wires.length < doc.connections.length) { const gone = [...new Set(doc.connections.flatMap((c) => [c.from.ref, c.to.ref]).filter((x) => !inUse.has(x)))]; push({ rule: 'part.identity', severity: 'info', refs: gone, title: `Wires to ${gone.join(', ')} were left out`, explain: 'The part is rejected, so the rules treat it as not fitted.', action: 'Remove the wires, or accept the part again.' }); }
+
+  // Add-ons and the computers they were made for
+  const computers = active.filter((p) => isController(lookup(p.componentId)));
+  for (const p of active) {
+    const f = lookup(p.componentId)?.fits; if (!f) continue; if (!computers.length) { skip('part.host', p.ref); continue; } look('part.host'); weigh('part.host', p.ref, f.basis); if (computers.some((c) => f.models.some((m) => names(lookup(c.componentId)!.name, m)))) continue;
+    push({ rule: 'part.host', severity: 'warning', refs: [p.ref], title: `${p.ref} is not made for ${computers.map((c) => lookup(c.componentId)!.name).slice(0, 2).join(' or ')}`, explain: `The maker of ${p.name} lists ${f.models.join(', ')}. ${f.note ?? ''}`.trim(), inputs: [{ label: 'Made for', value: f.models.join(', '), basis: f.basis }], action: 'Leave it out, choose one that fits, or go back to a computer from the list.' });
+  }
+  // The plug of a supply and the socket it goes into
+  for (const s of active.filter((p) => !p.railId && lookup(p.componentId)?.family === 'power' && !doc.rails.some((r) => r.partRef === p.ref))) {
+    const spec = lookup(s.componentId)!; const has = plugsIn(`${spec.name} ${spec.package} ${spec.traits?.powerOutput?.text ?? ''}`); const id = doc.blocks.filter((b) => b.partRef === s.ref).map((b) => b.id); if (!id.length || !has.length) continue;
+    for (const p of active.filter((x) => doc.links.some((l) => l.kind === 'power' && id.includes(l.from) && doc.blocks.some((b) => b.id === l.to && b.partRef === x.ref)))) {
+      const socket = lookup(p.componentId)?.traits?.powerInput; const need = plugsIn(socket?.text ?? ''); if (!need.length) { skip('supply.plug', p.ref); continue; } look('supply.plug'); if (need.some((x) => has.includes(x))) continue;
+      push({ rule: 'supply.plug', severity: 'warning', refs: [s.ref, p.ref], title: `${s.ref} does not plug into ${p.ref}, which needs ${need.join(' or ')}`, explain: `${s.name} ends in ${has.join(' or ')}. The documents of ${p.name} say: ${socket!.text}.`, inputs: [{ label: 'Socket', value: socket!.text, basis: socket!.basis }], action: `Choose a supply with ${need.join(' or ')} that delivers what the maker recommends.` });
+    }
+  }
 
   // Part identity
   for (const p of active) {

@@ -31,9 +31,10 @@ function pieces(p: ScenePart): Piece[] {
   switch (p.shape) {
     case 'sbc': {
       const t = 1.6; const n = Math.min(20, Math.floor((l * 0.62) / 2.54)); const usb = (b: number, bw: number, hh: number): Box => ({ a: l - l * 0.2, b, c: t, l: l * 0.22, w: bw, h: hh, fill: METAL, side: <><rect x={bw * 0.14} y={hh * 0.14} width={bw * 0.72} height={hh * 0.3} fill="#10131d" /><rect x={bw * 0.14} y={hh * 0.56} width={bw * 0.72} height={hh * 0.3} fill="#10131d" /></> });
-      return [pcb(PCB.sbc, t, <>{traces(l, w, '#4fa792')}{holes(l, w)}<Silk x={l * 0.3} y={w * 0.25} s={6}>{p.id}</Silk></>),
+      // A small computer without Ethernet has no tall sockets, only flat ones along one edge.
+      const flat = w < 40 && !p.ports.includes('ethernet'); return [pcb(PCB.sbc, t, <>{traces(l, w, '#4fa792')}{holes(l, w)}<Silk x={l * 0.3} y={w * 0.25} s={6}>{p.id}</Silk></>),
         { a: l * 0.09, b: w - 6.4, c: t, l: n * 2.54, w: 5, h: 6, fill: DARK, top: <path d={dots(n, 0.8, 1, 2.54, 1) + dots(n, 0.8, 3.1, 2.54, 1)} fill={GOLD} /> },
-        usb(w * 0.7, w * 0.25, h * 0.8), usb(w * 0.38, w * 0.25, h * 0.8), { a: l * 0.78, b: w * 0.05, c: t, l: l * 0.24, w: w * 0.28, h: h * 0.7, fill: METAL, side: <rect x={w * 0.05} y={h * 0.16} width={w * 0.18} height={h * 0.42} fill="#10131d" /> },
+        ...(flat ? [] : [usb(w * 0.7, w * 0.25, h * 0.8), usb(w * 0.38, w * 0.25, h * 0.8), { a: l * 0.78, b: w * 0.05, c: t, l: l * 0.24, w: w * 0.28, h: h * 0.7, fill: METAL, side: <rect x={w * 0.05} y={h * 0.16} width={w * 0.18} height={h * 0.42} fill="#10131d" /> }]),
         { a: l * 0.29, b: w * 0.36, c: t, l: w * 0.31, w: w * 0.31, h: 2.4, fill: '#c3ccdb', top: <><rect x={1.4} y={1.4} width={w * 0.31 - 2.8} height={w * 0.31 - 2.8} fill="none" stroke="#8793aa" strokeWidth={0.5} /><path d={`M${w * 0.09} ${w * 0.12}h${w * 0.13}M${w * 0.09} ${w * 0.17}h${w * 0.09}`} stroke="#6f7b92" strokeWidth={0.9} /></> },
         { a: l * 0.54, b: w * 0.38, c: t, l: w * 0.18, w: w * 0.25, h: 1.6, fill: DARK }, { a: l * 0.11, b: w * 0.4, c: t, l: w * 0.12, w: w * 0.12, h: 1.4, fill: DARK },
         { a: l * 0.1, b: -1, c: t, l: 9, w: 7, h: 3.2, fill: METAL, front: <rect x={1} y={0.8} width={7} height={1.7} rx={0.8} fill="#10131d" /> }, { a: l * 0.27, b: -1, c: t, l: 7, w: 7, h: 3, fill: METAL, front: <rect x={1} y={0.8} width={5} height={1.4} fill="#10131d" /> }, { a: l * 0.43, b: -1, c: t, l: 7, w: 7, h: 3, fill: METAL, front: <rect x={1} y={0.8} width={5} height={1.4} fill="#10131d" /> }];

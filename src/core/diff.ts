@@ -34,7 +34,7 @@ export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
   list('verification', a.risks, b.risks, byId, (t) => t.title); list('verification', a.checks, b.checks, byId, (t) => t.text);
   list('assembly', a.steps, b.steps, byId, (t) => t.title); list('assembly', a.milestones, b.milestones, byId, (t) => t.title);
   list('notes', a.annotations, b.annotations, byId, (t) => t.text.slice(0, 120)); list('notes', a.references, b.references, byId, (t) => t.title);
-  list('other', a.circuits, b.circuits, byId, (t) => t.name);
+  list('other', a.circuits, b.circuits, byId, (t) => t.name); list('parts', a.replacements, b.replacements, byId, (t) => `${t.ref}: ${t.from.name} replaced by ${t.to.name}`);
   if (JSON.stringify(a.firmware) !== JSON.stringify(b.firmware)) out.push({ area: 'other', kind: 'changed', id: 'firmware', title: 'Firmware setup', fields: fieldsOf(a.firmware ?? {}, b.firmware ?? {}) });
   if (JSON.stringify(a.placement) !== JSON.stringify(b.placement)) out.push({ area: 'other', kind: 'changed', id: 'placement', title: 'Drawing positions on the table. No dimension changed.', fields: [] });
   return out;

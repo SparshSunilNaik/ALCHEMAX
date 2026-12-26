@@ -4,7 +4,7 @@ import { SIM_MODELS, type SimEngine, type SimResult } from '../../core/sim.ts';
 import { parseQuantity, si, type Unit } from '../../core/units.ts';
 import { fail, post, toast, useProject, type ProjectCard, type TaskRow } from '../api.ts';
 import { EvidenceDialog } from '../ui/Evidence.tsx';
-import { A, Empty, Explain, LevelTag, PageHead, Status, Tabs, useBusy, when } from '../ui/kit.tsx';
+import { A, Empty, Explain, LevelTag, Older, PageHead, Status, Tabs, useBusy, when } from '../ui/kit.tsx';
 import { Plot } from '../ui/Plot.tsx';
 import { CircuitLab } from '../ui/CircuitLab.tsx';
 import { Readings } from '../ui/Readings.tsx';
@@ -24,6 +24,6 @@ function Sim({ project }: { project: ProjectCard | null }) {
 function Circuits({ id }: { id: string }) { const { view } = useProject(id); return view ? <CircuitLab key={id} v={view} /> : <p className="soft">Loading...</p>; }
 function Records({ id, what }: { id: string; what: 'meas' | 'ev' }) {
   const { view: v } = useProject(id); const [ev, setEv] = useState<string | null>(null); if (!v) return <p className="soft">Loading...</p>;
-  if (what === 'ev') return <><section className="panel flush scroll">{v.evidence.length ? <table><thead><tr><th>Result</th><th>What</th><th>Kind of proof</th><th>Tool</th><th>When</th></tr></thead><tbody>{v.evidence.map((e) => <tr key={e.id}><td><Status s={e.outcome} /></td><td><button className="btn plain sm" style={{ paddingLeft: 0 }} onClick={() => setEv(e.id)}>{e.title}</button><div className="small soft">{e.summary}</div></td><td><LevelTag l={e.level} /></td><td className="small">{e.tool} {e.toolVersion}</td><td className="small">{when(e.created)}</td></tr>)}</tbody></table> : <Empty>No evidence for {v.project.doc.name} yet.</Empty>}</section>{ev && <EvidenceDialog id={ev} onClose={() => setEv(null)} />}</>;
+  if (what === 'ev') return <><section className="panel flush scroll">{v.evidence.length ? <table><thead><tr><th>Result</th><th>What</th><th>Kind of proof</th><th>Tool</th><th>When</th></tr></thead><tbody>{v.evidence.map((e) => <tr key={e.id}><td><Status s={e.outcome} /></td><td><button className="btn plain sm" style={{ paddingLeft: 0 }} onClick={() => setEv(e.id)}>{e.title}</button> <Older to={e.older} /><div className="small soft">{e.summary}</div></td><td><LevelTag l={e.level} /></td><td className="small">{e.tool} {e.toolVersion}</td><td className="small">{when(e.created)}</td></tr>)}</tbody></table> : <Empty>No evidence for {v.project.doc.name} yet.</Empty>}</section>{ev && <EvidenceDialog id={ev} onClose={() => setEv(null)} />}</>;
   return <div className="stack"><section className="panel"><Readings v={v} /></section><p className="small soft">To tick a measurement in the checklist, start from <A to={`/projects/${v.project.slug}/checks`}>Checks</A>.</p></div>;
 }

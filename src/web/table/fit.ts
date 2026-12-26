@@ -3,7 +3,7 @@ import type { Scene, ScenePart, V3 } from '../../core/scene.ts';
 import { camera, corners, cornersOf, frame, local, mix, pose, project, type Cam, type P2 } from './iso.ts';
 
 export interface View { scale: number; x: number; y: number }
-const partCorners = (p: ScenePart, t: number): V3[] => cornersOf(p).map((c) => mix(c, p.apart, t));
+export const partCorners = (p: ScenePart, t: number): V3[] => cornersOf(p).map((c) => mix(c, p.apart, t));
 /** Fits everything at separation t between the margins. An empty table still gets a sensible view. */
 export function fit(scene: Scene, cam: Cam, t: number, box: { w: number; h: number; side: number; top: number; bottom: number }, zoom = 1, on: string | null = null): View {
   const all = scene.parts.flatMap((p) => partCorners(p, t)); if (scene.tray) { const s = scene.tray.size; all.push(...corners(s, frame())); } if (scene.plate) all.push(...corners(scene.plate.size, frame()).map((c) => mix(mix(scene.plate!.at, scene.plate!.apart, t), c, 1)));
