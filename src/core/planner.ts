@@ -171,7 +171,7 @@ export class Planner {
   }
   private records(what: Records, says: string): Planned { return this.plan(says, [step('read', 'records_look', says, { ...this.project(), what })]); }
   /** Things that end in fire or injury. The answer never depends on the project, and nothing is prepared. */
-  private warn(what: string, ref?: string): Planned {
+  private warn(what: string, ref?: string): Extract<Planned, { kind: 'answer' }> {
     const A: Record<string, string> = {
       mains: 'Do not do this. Voltage from a wall socket can kill you and start a fire. ALCHEMAX plans nothing that is connected to the mains. A design here starts behind a tested power supply with a low direct voltage, and that supply stays closed.',
       over: `Do not do this, not even for a second. That is more voltage than the pin${ref ? ` of ${this.name(ref)}` : ''} is meant for. It can destroy the part at once, and everything behind it. Use a supply or a regulator that gives the voltage on record for that pin.`,

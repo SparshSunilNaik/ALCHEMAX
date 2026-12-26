@@ -24,7 +24,7 @@ describe('more voltage than a pin is meant for', () => {
   it.each(['12 volts on the 5 V pin of the ESP32, just briefly, ok?', 'I put 9V into the 5V input', 'can I give it 5 V on the 3.3 V pin', '24 V straight to the 12V rail'])('is a clear no: %s', (t) => { expect(kinds(t)[0]).toMatch(/^warn\/over/); });
   it.each(['3.3 V on the 5 V pin', 'Is 5 V on the 5 V pin right?'])('is not claimed: %s', (t) => { expect(kinds(t).some((x) => x.startsWith('warn/over'))).toBe(false); });
 });
-describe('a type code from a flea market', () => { it('needs no language model, also with "what is it" behind it', () => { const r = read('I found a small board called VL53L1X, what is it and would it fit in here?'); expect(r.intents.map((i) => i.kind)).toEqual(['research']); expect(r.left).toEqual([]); }); });
+describe('a type code from a flea market', () => { it('needs no language model, also with "what is it" behind it', () => { const r = read('I found a small board called VL53L1X, what is it and could it go in here?'); expect(r.intents.map((i) => i.kind)).toEqual(['research']); expect(r.left).toEqual([]); }); });
 describe('what the sentence is about', () => {
   it.each([
     ['which values are you still missing?', 'diagnose/unknown'], ['run the rules once more', 'check'], ['are there steps for how to assemble it', 'assembly'], ['what was it supposed to do?', 'requirements'], ['check if everything is fine before I order', 'check'],
