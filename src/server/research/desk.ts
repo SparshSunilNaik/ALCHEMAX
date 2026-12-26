@@ -97,8 +97,8 @@ export class Desk {
   }
 
   async search(q: string, web: boolean, actor: Actor = 'owner'): Promise<{ task: { id: string; status: string; summary: string | null }; result: SearchResult | null }> {
-    const query = q.replace(/\s+/g, ' ').trim().slice(0, 160); if (query.length < 2) throw new UserError('Type what you are looking for'); let out: SearchResult | null = null;
-    const t = await this.e.task('component.research', { title: `Look for ${query}`, actor }, async (ctx) => {
+    const query = q.replace(/\s+/g, ' ').trim().slice(0, 160); if (query.length < 2) throw new UserError('Type what you are looking for'); let out: SearchResult | null = null; /* The log outlives a conversation, so it does not repeat what was said in one. */ const name = this.e.inTalk ? null : query;
+    const t = await this.e.task('component.research', { title: name ? `Look for ${name}` : 'Look for a part', actor }, async (ctx) => {
       const asked: SearchResult['asked'] = []; const hits: Hit[] = [...knownPage(query)]; let sent: string | null = null; const say = (id: ProviderId, count: number, ok: boolean, says: string) => asked.push({ id, name: PROVIDERS.find((p) => p.id === id)!.name, count, ok, says });
       if (this.on && this.index.due().length) await this.index.refresh({ signal: ctx.signal, budgetMs: 45_000 }).catch((e: unknown) => { if (ctx.signal.aborted) throw e; });
       const mine = this.index.search(query); hits.push(...mine); const lists = this.index.status().filter((x) => x.entries).length; say('makers', mine.length, lists > 0, lists ? `Searched ${this.index.entries.toLocaleString('en')} entries on this computer.` : this.on ? 'No list could be fetched. Check the connection.' : 'Outside sources are switched off and there is no copy yet.');
@@ -108,7 +108,7 @@ export class Desk {
       const seen = new Map<string, Hit>(); for (const h of hits) { const k = h.url.replace(/^https?:\/\/(www\.)?/, '').replace('raspberrypi.org/', 'raspberrypi.com/').replace(/[?#].*$/, '').replace(/\/$/, ''); const old = seen.get(k); if (!old) seen.set(k, h); else if (h.note && !old.note) seen.set(k, { ...old, note: h.note }); }
       const rank = (h: Hit) => h.score + (h.exact ? 30 : 0) + (h.origin === 'maker' ? 6 : h.origin === 'seller' ? 2 : 0); const f = ambiguity(query); const v = exactVariant(query);
       out = { query, sent, asked, variant: v ? { name: v.name, ...(v.url ? { url: v.url } : {}) } : null, family: f ? { title: f.title, how: f.how, source: f.source, options: f.options } : null, hits: [...seen.values()].sort((a, b) => rank(b) - rank(a)).slice(0, 40) };
-      const works = asked.some((a) => a.ok); return { ok: works, summary: !works ? 'No outside source answered.' : out.hits.length ? `Found ${out.hits.length} pages for ${query}.` : `Nothing fits ${query}. A web address or a datasheet of your own also works.`, result: { query, count: out.hits.length, asked } };
+      const works = asked.some((a) => a.ok); return { ok: works, summary: !works ? 'No outside source answered.' : out.hits.length ? `Found ${out.hits.length} pages${name ? ` for ${name}` : ''}.` : `Nothing fits${name ? ` ${name}` : ''}. A web address or a datasheet of your own also works.`, result: { ...(name ? { query } : {}), count: out.hits.length, asked } };
     });
     return { task: { id: t.id, status: t.status, summary: t.summary }, result: out };
   }

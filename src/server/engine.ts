@@ -82,6 +82,10 @@ export class Engine {
   /** Everything started inside belongs to one workflow, however deep it is. */
   within<T>(scope: Scope, work: () => Promise<T>): Promise<T> { return this.scope.run(scope, work); }
   /** Runs work as a recorded task. Success is written only after the work has returned. */
+  /** Is somebody free right now? Quick work does not queue behind a build. */
+  get free() { return this.running < MAX_RUNNING && !this.waiting.length; }
+  /** Is this called by a conversation? What was said there stays out of the log. */
+  get inTalk() { return !!this.scope.getStore(); }
   async task(kind: TaskKind, o: { projectId?: string | null; title: string; actor?: Actor }, work: (ctx: TaskCtx) => Promise<TaskOutcome>): Promise<TaskRow> {
     const s = this.store; const { engineer, room } = TASK_KINDS[kind];
     if (this.waiting.length >= MAX_WAITING) throw new UserError('Too many jobs are waiting. Let some finish or cancel them.', 429);
@@ -153,7 +157,7 @@ export class Engine {
   // ---- Proposals ---------------------------------------------------------
   advise(id: string, topic: Topic, actor: Actor = 'owner') {
     const p = this.store.project(id); if (!(topic in TOPICS)) throw new UserError('That is not a topic');
-    return this.task('proposal.make', { projectId: p.id, title: TOPICS[topic].name, actor }, async () => {
+    return this.task(({ fixes: 'change.electrical', tests: 'change.tests', assembly: 'change.mechanical', stages: 'proposal.make', firmware: 'change.firmware' } as const)[topic], { projectId: p.id, title: TOPICS[topic].name, actor }, async () => {
       const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
       for (const i of v.items) if (i.op.op === 'firmware.file') { try { i.op.replaces = this.fwRead(p.id, i.op.path).sha256; } catch { i.op.replaces = null; } }
       const pr = this.store.addProposal(p.id, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
@@ -177,7 +181,8 @@ export class Engine {
   }
   proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner') {
     const p = this.store.project(id); const w = this.change(id, wish);
-    return this.task('proposal.make', { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
+    const kind = wish.do === 'shrink' ? 'change.mechanical' : w.items.some((i) => i.op.op === 'connection.add' || i.op.op === 'connection.remove') ? 'change.wiring' : 'proposal.make';
+    return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
   }
   preview(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));

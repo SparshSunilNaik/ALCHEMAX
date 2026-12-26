@@ -8,7 +8,7 @@ import { Orchestrator, type RunRow } from '../src/server/orchestrator.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { engine } from './kit.ts';
 
-const entry = (name: string, run: Entry['run'], x: Partial<Entry> = {}): Entry => ({ name, title: name, purpose: 'For a test', input: z.object({ v: z.unknown().optional() }).strict(), output: Loose, needs: [], class: 'read', grant: 'read', effects: 'Nothing.', evidence: null, onError: '', timeoutMs: 1000, retries: 0, engineer: null, inPlans: true, mcp: false, run, ...x });
+const entry = (name: string, run: Entry['run'], x: Partial<Entry> = {}): Entry => ({ name, title: name, purpose: 'For a test', input: z.object({ v: z.unknown().optional() }).strict(), output: Loose, needs: [], class: 'read', grant: 'read', effects: 'Nothing.', evidence: null, onError: '', timeoutMs: 1000, retries: 0, job: null, inPlans: true, mcp: false, run, ...x });
 const sleep = (ms: number, s?: AbortSignal) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); s?.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
 function lab(more: Entry[] = []) { const e = engine(); const p = e.store.createProject(cyberdeck(e.store.parts()), { origin: 'test' }); const o = new Orchestrator(e, new Registry(more)); const extra = { desk: new Desk(e, e.dataDir), actor: 'owner' as const }; return { e, p, o, extra, go: (steps: object[], x: Partial<Parameters<Orchestrator['run']>[1]> = {}) => o.run({ goal: 'Test', steps: steps as never }, { projectId: p.id, extra, ...x }) }; }
 const step = (id: string, tool: string, x: object = {}) => ({ id, tool, title: `Do ${id}`, ...x });

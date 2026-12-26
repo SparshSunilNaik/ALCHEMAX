@@ -1,6 +1,6 @@
 // The one list of tools a plan may call. Whatever is not in here cannot be called, by a rule or by a model.
 import { z } from 'zod';
-import type { EngineerId } from '../core/events.ts';
+import type { TaskKind } from '../core/events.ts';
 import type { StepClass } from '../core/plan.ts';
 import { MCP_TOOLS, type Extra, type Grant, type Tool } from '../mcp/tools.ts';
 import type { Engine } from './engine.ts';
@@ -14,7 +14,7 @@ export interface Entry {
   needs: ('project' | 'model' | 'network')[];
   class: StepClass; grant: Grant; /** What is different afterwards. */ effects: string; /** What it leaves as proof. */ evidence: string | null; /** What happens when it fails. */ onError: string;
   timeoutMs: number; /** Extra attempts. Only for work that is safe to repeat. */ retries: number;
-  /** Whose work it is, when it runs as a job of its own. Tools that start jobs themselves leave it out. */ engineer: EngineerId | null;
+  /** The kind of job it runs as, so that the right engineer does it. Plain reading is no job, and tools that start jobs themselves leave it out. */ job: TaskKind | null;
   /** May a plan call it, or is it only there for AI clients? */ inPlans: boolean; /** Offered to AI clients as well. */ mcp: boolean;
   run: (c: CallCtx, input: never) => unknown | Promise<unknown>;
   /** Turns the result into something to look at. */ present?: (result: never, c: CallCtx) => Block[];
@@ -46,7 +46,7 @@ const META: Record<string, Meta> = {
 };
 const fromMcp = (t: Tool): Entry => {
   const m = META[t.name] ?? (t.grant === 'read' ? READS : EDITS);
-  return { name: t.name, title: t.title, purpose: t.description, input: t.input, output: m.output ?? Loose, needs: [...('project' in t.input.shape && !t.input.shape.project!.safeParse(undefined).success ? ['project' as const] : []), ...(m.needs ?? [])], class: m.class ?? 'read', grant: t.grant, effects: m.effects ?? UNCHANGED, evidence: m.evidence ?? null, onError: m.onError ?? 'It says what went wrong. Nothing is changed.', timeoutMs: m.timeoutMs ?? 10_000, retries: m.retries ?? 0, engineer: null, inPlans: m.inPlans ?? false, mcp: true, run: (c, a) => t.run(c.engine, a, c.extra) };
+  return { name: t.name, title: t.title, purpose: t.description, input: t.input, output: m.output ?? Loose, needs: [...('project' in t.input.shape && !t.input.shape.project!.safeParse(undefined).success ? ['project' as const] : []), ...(m.needs ?? [])], class: m.class ?? 'read', grant: t.grant, effects: m.effects ?? UNCHANGED, evidence: m.evidence ?? null, onError: m.onError ?? 'It says what went wrong. Nothing is changed.', timeoutMs: m.timeoutMs ?? 10_000, retries: m.retries ?? 0, job: null, inPlans: m.inPlans ?? false, mcp: true, run: (c, a) => t.run(c.engine, a, c.extra) };
 };
 
 export class Registry {
