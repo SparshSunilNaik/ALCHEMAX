@@ -12,6 +12,7 @@ import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
+import { Harnesses } from './harness.ts';
 import { ask, Ollama, propose } from './ollama.ts';
 import type { ToolId } from './tools.ts';
 
@@ -35,11 +36,11 @@ const HEAD = { 'content-security-policy': CSP, 'x-content-type-options': 'nosnif
 const LOCKED_HEAD = { ...HEAD, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
 const LOCKED = `<!doctype html><html lang="en"><meta charset="utf-8"><title>ALCHEMAX is locked</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12121a;color:#ecebf5;font:16px/1.6 system-ui"><main style="max-width:30rem;padding:2rem"><h1 style="font-size:1.5rem">This browser has no key yet</h1><p>ALCHEMAX only opens for the person who started it. Go to the terminal where it is running and open the link printed there, or run <code>npm start</code> again.</p><p>You need to do this once per browser.</p></main></html>`;
 
-export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama }
+export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses }
 export interface App { server: Server; token: string; url: () => string; close: () => Promise<void> }
 
 export async function startApp(o: AppOptions): Promise<App> {
-  const e = o.engine; const s = e.store; const token = sessionToken(o.dataDir); const dist = o.dist ?? join(ROOT, 'dist'); const ollama = o.ollama ?? new Ollama();
+  const e = o.engine; const s = e.store; const token = sessionToken(o.dataDir); const dist = o.dist ?? join(ROOT, 'dist'); const ollama = o.ollama ?? new Ollama(); const harnesses = o.harnesses ?? new Harnesses();
   const writes = new Bucket(60, 10); const jobs = new Bucket(15, 0.5); let port = o.port;
   const routes: [string, RegExp, Handler][] = [];
   const on = (m: string, path: string, h: Handler) => routes.push([m, new RegExp(`^${path.replaceAll(':id', '([\\w-]+)')}$`), h]);
@@ -110,7 +111,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/models', () => ollama.models());
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });
-  on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1') }));
+  on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1'), harnesses: await harnesses.status() }));
   on('POST', '/api/devices/scan', () => job(() => e.task('device.scan', { title: 'List connected devices, read only' }, async (ctx) => { const r = await scanDevices(ctx.signal); return { ok: true, summary: `Saw ${r.usb.length} USB device${r.usb.length === 1 ? '' : 's'} and ${r.ports.length} serial port${r.ports.length === 1 ? '' : 's'}. Nothing was opened.`, result: { count: r.usb.length + r.ports.length } }; }).then(async (t) => ({ task: t, scan: await scanDevices() }))));
   on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
 
@@ -125,9 +126,11 @@ export async function startApp(o: AppOptions): Promise<App> {
   const streams = new Set<{ res: ServerResponse; seq: number }>();
   let version = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version;
   const flush = () => { for (const st of streams) { for (const ev of s.events({ after: st.seq, limit: 500 })) { st.res.write(`id: ${ev.seq}\ndata: ${JSON.stringify(ev)}\n\n`); st.seq = ev.seq; } } };
-  s.bus.on('event', flush);
+  let told = s.lastSeq();
+  const onStored = () => { flush(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(ev); } };
+  s.bus.on('event', onStored);
   // Another process (the MCP server) writes to the same database; data_version tells us cheaply when it has.
-  const poll = setInterval(() => { if (!streams.size) return; const v = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version; if (v !== version) { version = v; flush(); } }, 400);
+  const poll = setInterval(() => { if (!streams.size && !harnesses.size) return; const v = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version; if (v !== version) { version = v; onStored(); } }, 400);
   const beat = setInterval(() => { for (const st of streams) st.res.write(': beat\n\n'); }, 20_000);
 
   const send = (res: ServerResponse, code: number, body: unknown) => { const b = Buffer.from(JSON.stringify(body)); res.writeHead(code, { ...HEAD, 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': b.length }); res.end(b); };
@@ -183,7 +186,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   }
   // Loopback only. There is no option to bind elsewhere.
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(o.port, '127.0.0.1', () => { const a = server.address(); if (a && typeof a === 'object') port = a.port; ok(); }); });
-  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); s.bus.off('event', flush); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
+  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
 }
 /** First run only: puts the Cyberdeck starter in place so the lab does not open empty. */
 export function seed(e: Engine) {

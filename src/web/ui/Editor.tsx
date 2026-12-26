@@ -1,0 +1,11 @@
+import { useMemo } from 'react';
+const CPP = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(^[ \t]*#[ \t]*\w+[^\n]*)|\b(alignas|auto|bool|break|case|char|class|const|constexpr|continue|default|delete|do|double|else|enum|extern|false|float|for|if|inline|int|long|namespace|new|nullptr|private|public|return|short|signed|sizeof|static|struct|switch|template|this|true|typedef|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t|unsigned|using|virtual|void|volatile|while)\b|\b(0x[\da-f]+|\d+(?:\.\d+)?)/gim;
+const PY = /(#[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(^[ \t]*(?:import|from)\b)|\b(and|as|break|class|continue|def|del|elif|else|except|False|finally|for|global|if|in|is|lambda|None|not|or|pass|raise|return|True|try|while|with|yield)\b|\b(0x[\da-f]+|\d+(?:\.\d+)?)/gim;
+const INI = /([;#][^\n]*)|("[^"\n]*")|(^\s*\[[^\]\n]*\])|(^[\w.-]+(?=\s*=))|\b(\d+)\b/gim;
+const CLS = ['c', 's', 'p', 'k', 'n'];
+/** A plain textarea over highlighted text: small, fast, and it keeps the browser's own editing and undo. */
+export function Editor({ path, text, onChange, onSave }: { path: string; text: string; onChange: (t: string) => void; onSave: () => void }) {
+  const html = useMemo(() => { const re = /\.py$/.test(path) ? PY : /\.(ini|txt|cmake|json|md)$/.test(path) ? INI : CPP; const out: React.ReactNode[] = []; let last = 0; if (text.length < 120_000) for (const m of text.matchAll(re)) { if (m.index > last) out.push(text.slice(last, m.index)); const g = m.slice(1).findIndex((x) => x !== undefined); out.push(<span key={m.index} className={CLS[g]}>{m[0]}</span>); last = m.index + m[0].length; } out.push(text.slice(last)); return out; }, [path, text]);
+  const lines = text.split('\n').length;
+  return <div className="editor"><div className="in"><div className="ln" aria-hidden="true">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</div><div className="code"><pre aria-hidden="true">{html}{'\n'}</pre><textarea aria-label={`Contents of ${path}`} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" value={text} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); onSave(); } }} /></div></div></div>;
+}

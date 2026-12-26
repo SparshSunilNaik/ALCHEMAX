@@ -1,0 +1,93 @@
+import { useEffect, useSyncExternalStore } from 'react';
+import type { CatalogPart } from '../core/catalog.ts';
+import type { CheckReport } from '../core/checks.ts';
+import type { RailBudget } from '../core/budget.ts';
+import type { LabEvent } from '../core/events.ts';
+import type { LearnLevel } from '../core/learn.ts';
+import type { Level, ProjectDoc, Stage } from '../core/project.ts';
+
+export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; actor: string; summary: string | null; result?: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
+export interface ProjectCard { id: string; slug: string; name: string; stage: Stage; summary: string; parts: number; connections: number; checks: { total: number; passed: number }; measured: number; updated: string; trusted: boolean }
+export interface EngineerState { id: string; current: TaskRow | null; lastDone: TaskRow | null; lastFailed: TaskRow | null; counts: Record<string, number> }
+export interface AppState { version: string; seq: number; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; welcomed: string } }
+export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string }
+export interface EvidenceFull extends EvidenceRow { projectId: string | null; inputs: Record<string, unknown>; outputs: Record<string, unknown> }
+export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
+export interface MeasurementRow { id: string; name: string; value: number; unit: string; expected: number | null; tolerance: number | null; instrument: string; conditions: string; verdict: 'pass' | 'fail' | 'recorded'; confirmed: boolean; checkId: string | null; evidenceId: string | null; actor: string; created: string }
+export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; tasks: TaskRow[]; parts: CatalogPart[] }
+export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
+
+export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  let r: Response;
+  try { r = await fetch(`/api${path}`, { method, headers: { ...(method !== 'GET' ? { 'x-alchemax': '1' } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }); }
+  catch { throw new ApiError('ALCHEMAX is not answering. Check that it is still running in the terminal.', 0); }
+  const j = (await r.json().catch(() => ({}))) as { error?: string };
+  if (!r.ok) throw new ApiError(j.error ?? `Request failed (${r.status})`, r.status);
+  return j as T;
+}
+export const post = <T,>(p: string, b: unknown = {}) => api<T>(p, 'POST', b);
+
+// A very small store: one object, replaced on change.
+type L = () => void;
+class Box<T> { v: T; private ls = new Set<L>(); constructor(v: T) { this.v = v; } get = () => this.v; set = (v: T) => { this.v = v; for (const l of this.ls) l(); }; sub = (l: L) => { this.ls.add(l); return () => { this.ls.delete(l); }; }; }
+export const useBox = <T,>(b: Box<T>) => useSyncExternalStore(b.sub, b.get);
+
+export const appState = new Box<AppState | null>(null);
+export const online = new Box(true);
+export const events = new Box<LabEvent[]>([]);
+export const catalog = new Box<{ parts: CatalogPart[]; own: string[] } | null>(null);
+export const toasts = new Box<{ id: number; text: string; kind: 'good' | 'bad' | 'info' }[]>([]);
+let tid = 0;
+export function toast(text: string, kind: 'good' | 'bad' | 'info' = 'info') { const id = ++tid; toasts.set([...toasts.v.slice(-2), { id, text, kind }]); setTimeout(() => toasts.set(toasts.v.filter((t) => t.id !== id)), kind === 'bad' ? 9000 : 5000); }
+export const fail = (e: unknown) => toast(e instanceof Error ? e.message : 'Something went wrong', 'bad');
+export const loadState = async () => { try { appState.set(await api<AppState>('/state')); } catch (e) { if ((e as ApiError).status === 401) location.reload(); else throw e; } };
+export const loadCatalog = async () => { catalog.set(await api('/catalog')); };
+
+const listeners = new Set<(e: LabEvent) => void>();
+export const onEvent = (f: (e: LabEvent) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+let refresh: ReturnType<typeof setTimeout> | null = null;
+export function connect() {
+  let last = appState.v?.seq ?? 0; const es = new EventSource(`/api/stream?after=${last}`);
+  es.onopen = () => online.set(true); es.onerror = () => online.set(false);
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data as string) as LabEvent; if (e.seq <= last) return; last = e.seq;
+    events.set([e, ...events.v].slice(0, 120)); for (const f of listeners) f(e);
+    refresh ??= setTimeout(() => { refresh = null; loadState().catch(() => {}); }, 250);
+  };
+  return () => es.close();
+}
+
+// Project views are cached by id and reloaded when an event mentions them.
+const views = new Map<string, Box<{ view: ProjectView | null; error: string | null }>>();
+const boxFor = (id: string) => { let b = views.get(id); if (!b) { b = new Box<{ view: ProjectView | null; error: string | null }>({ view: null, error: null }); views.set(id, b); } return b; };
+export async function loadProject(id: string) { const b = boxFor(id); try { b.set({ view: await api<ProjectView>(`/projects/${id}`), error: null }); } catch (e) { b.set({ view: b.v.view, error: (e as Error).message }); } }
+const pending = new Map<string, ReturnType<typeof setTimeout>>();
+export function useProject(id: string) {
+  const s = useBox(boxFor(id));
+  useEffect(() => { void loadProject(id); return onEvent((e) => { const p = boxFor(id).v.view?.project; if (!p || e.projectId !== p.id || saving.has(id)) return; clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => void loadProject(id), 200)); }); }, [id]);
+  return s;
+}
+const saving = new Map<string, Promise<unknown>>();
+/** Applies a change at once on screen, then stores it. Saves for one project run strictly one after another. */
+export function editProject(id: string, change: (d: ProjectDoc) => void): Promise<boolean> {
+  const b = boxFor(id); const v = b.v.view; if (!v) return Promise.resolve(false);
+  const doc = structuredClone(v.project.doc); change(doc); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
+  const run = (saving.get(id) ?? Promise.resolve()).then(async () => {
+    const now = b.v.view!;
+    try { const r = await api<{ project: ProjectView['project'] }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); return true; }
+    catch (e) { fail(e); await loadProject(id); return false; }
+  });
+  const tail = run.finally(() => { if (saving.get(id) === tail) saving.delete(id); }); saving.set(id, tail); return run;
+}
+/** Runs a server job and reports how it ended, in the words the server recorded. */
+export async function job(path: string, body: unknown = {}): Promise<TaskRow | null> { try { const t = await post<TaskRow>(path, body); toast(t.summary ?? t.status, t.status === 'succeeded' ? 'good' : t.status === 'failed' ? 'bad' : 'info'); return t; } catch (e) { fail(e); return null; } }
+
+// Routing
+export const route = new Box(location.pathname);
+addEventListener('popstate', () => route.set(location.pathname));
+export function go(to: string) { if (to !== location.pathname) history.pushState(null, '', to); route.set(to); scrollTo(0, 0); }
+export const useRoute = () => useBox(route);
+const KEY = 'alchemax.project';
+export const current = new Box<string | null>((() => { try { return localStorage.getItem(KEY); } catch { return null; } })());
+export const setCurrent = (id: string) => { if (current.v === id) return; try { localStorage.setItem(KEY, id); } catch { /* private mode */ } current.set(id); };

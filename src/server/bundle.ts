@@ -57,7 +57,8 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   if (dup && !o.allowDuplicate) throw new UserError(`This file was already imported as "${dup.name}". Import it again to make a second copy.`, 409);
   for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(have)) !== JSON.stringify(p)) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
-  const clean: ProjectDoc = { ...doc.data, checks: doc.data.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) };
+  const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
+  const clean: ProjectDoc = { ...doc.data, name, checks: doc.data.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) };
   return s.db.tx(() => {
     for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(p);
     const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });

@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import type { Draft } from '../../core/invention.ts';
+import type { ProjectDoc } from '../../core/project.ts';
+import { fail, go, loadState, post, setCurrent, toast, type TaskRow } from '../api.ts';
+import { BasisTag, Explain, PageHead, useBusy } from '../ui/kit.tsx';
+
+const IDEAS = ['A desk weather clock with an ESP32-S3, an OLED display and a rotary encoder, powered by USB-C', 'A plant monitor with a Raspberry Pi Pico W and a light sensor that shows a status LED', 'A small rover with an ESP32, two DC motors and a distance sensor, budget 4000 rupees'];
+const KEY = 'alchemax.idea';
+export default function Studio() {
+  const [idea, setIdea] = useState(() => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } }); const [d, setD] = useState<Draft | null>(null); const [doc, setDoc] = useState<ProjectDoc | null>(null); const [busy, run] = useBusy();
+  const type = (t: string) => { setIdea(t); try { sessionStorage.setItem(KEY, t); } catch { /* private mode */ } };
+  const draft = () => run(async () => { try { const t = await post<TaskRow>('/draft', { idea }); if (t.status !== 'succeeded') throw new Error(t.summary ?? 'The draft failed'); const r = t.result as Draft; setD(r); setDoc(r.doc); scrollTo(0, 0); } catch (e) { fail(e); } });
+  const edit = (f: (x: ProjectDoc) => void) => setDoc((x) => { const n = structuredClone(x!); f(n); return n; });
+  const create = () => run(async () => { try { const r = await post<{ id: string; slug: string }>('/projects/from-draft', { doc }); await loadState(); setCurrent(r.id); type(''); toast('Project created. Nothing in it has been tested yet.', 'good'); go(`/projects/${r.slug}`); } catch (e) { fail(e); } });
+  if (!d || !doc) return <div className="page"><PageHead who="scout" title="Invention Studio">Describe what you want to make. ALCHEMAX turns it into requirements, parts, wiring and a list of what is still unknown.</PageHead>
+    <div className="cols main"><section className="panel stack"><label className="f">Your idea<textarea autoFocus rows={7} maxLength={2000} value={idea} onChange={(e) => type(e.target.value)} placeholder="What should it do, what goes in it, how is it powered, and what may it cost?" style={{ fontSize: 17 }} /></label><div className="row"><button className="btn go" disabled={busy || idea.trim().length < 8} onClick={() => void draft()}>{busy ? 'Drafting...' : 'Draft the project'}</button><span className="small dim">Runs on this computer with rules, not with AI.</span></div></section>
+      <aside className="stack"><section className="panel hall"><h2>Start from an example</h2><ul className="stack tight">{IDEAS.map((i) => <li key={i}><button className="btn plain" style={{ textAlign: 'left', justifyContent: 'flex-start', fontWeight: 400 }} onClick={() => type(i)}>{i}</button></li>)}</ul></section></aside></div></div>;
+  const reqs = doc.requirements.filter((r) => r.status !== 'rejected').length;
+  return <div className="page"><PageHead who="scout" title="Review the draft" actions={<><button className="btn" onClick={() => { setD(null); setDoc(null); }}>Change the idea</button><button className="btn go" disabled={busy || !doc.name.trim()} onClick={() => void create()}>Create the project</button></>}>Accept, edit or reject each line. You can change everything later too.</PageHead>
+    <div className="cols main"><div className="stack">
+      <section className="panel stack"><label className="f">Name<input value={doc.name} maxLength={120} onChange={(e) => edit((x) => { x.name = e.target.value; })} /></label><label className="f">Summary<textarea rows={2} value={doc.summary} onChange={(e) => edit((x) => { x.summary = e.target.value; })} /></label></section>
+      <section className="panel"><h2>Requirements, {reqs} kept</h2><ul className="list">{doc.requirements.map((r, i) => <li key={r.id} className="stack tight"><textarea className="bare" aria-label={`Requirement ${i + 1}`} rows={1 + Math.floor(r.text.length / 78)} value={r.text} style={r.status === 'rejected' ? { textDecoration: 'line-through', opacity: 0.6 } : undefined} onChange={(e) => edit((x) => { const q = x.requirements[i]!; q.text = e.target.value; q.basis = 'user'; delete q.source; })} /><div className="row"><BasisTag b={r.basis} />{r.note && <span className="small dim grow">{r.note}</span>}<div className="seg end" role="group" aria-label={`Decision on requirement ${i + 1}`}>{(['accepted', 'proposed', 'rejected'] as const).map((k) => <button key={k} aria-pressed={r.status === k} onClick={() => edit((x) => { x.requirements[i]!.status = k; })}>{k === 'accepted' ? 'Accept' : k === 'proposed' ? 'Decide later' : 'Reject'}</button>)}</div></div></li>)}</ul></section>
+      <section className="panel"><h2>Parts it would start with</h2>{doc.parts.length ? <div className="scroll"><table><thead><tr><th>Ref</th><th>Part</th><th>Why</th><th>Basis</th></tr></thead><tbody>{doc.parts.map((p) => <tr key={p.ref}><td>{p.ref}</td><td>{p.name}{p.qty > 1 ? `, ${p.qty} pieces` : ''}{!p.componentId && <div className="small dim">Exact part not chosen</div>}</td><td className="small soft">{p.role || p.note}</td><td><BasisTag b={p.basis} /></td></tr>)}</tbody></table></div> : <p className="soft">No part was named. You can add them from the component library.</p>}</section>
+    </div><aside className="stack">
+      <section className="panel"><h2>What was understood</h2><dl className="facts">{d.heard.map((h, i) => <div key={i} style={{ display: 'contents' }}><dt>{h.phrase}</dt><dd>{h.meaning}</dd></div>)}</dl></section>
+      {d.notUnderstood.length > 0 && <section className="note warn"><div><strong>Not understood</strong><ul className="small">{d.notUnderstood.map((x) => <li key={x}>{x}</li>)}</ul></div></section>}
+      <section className="panel"><h2>Decisions made for you</h2><ul className="list small">{d.decisions.map((x) => <li key={x}>{x}</li>)}</ul></section>
+      <section className="panel"><h2>Still unknown</h2><ul className="list small">{doc.unknowns.map((x) => <li key={x.id}>{x.text}</li>)}</ul></section><Explain id="units" />
+    </aside></div></div>;
+}
