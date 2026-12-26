@@ -9,7 +9,7 @@ import { newId } from './store.ts';
 
 export interface RunRow { id: string; threadId: string | null; projectId: string | null; goal: string; status: RunState; says: string; steps: StepRecord[]; docVersion: number | null; created: string; finished: string | null }
 export interface RunResult { run: RunRow; results: Map<string, unknown>; blocks: { step: string; blocks: Block[] }[] }
-export interface RunOptions { projectId: string | null; threadId?: string | null; extra: Extra; signal?: AbortSignal; onChange?: (r: RunRow) => void; totalMs?: number }
+export interface RunOptions { projectId: string | null; threadId?: string | null; extra: Extra; signal?: AbortSignal; onChange?: (r: RunRow) => void; totalMs?: number; pressed?: string }
 const now = () => new Date().toISOString(); const clean = (e: unknown) => (e instanceof UserError || e instanceof PlanError ? e.message : 'ALCHEMAX hit an internal error in this step.');
 
 export class Orchestrator {
@@ -26,7 +26,7 @@ export class Orchestrator {
 
   async run(raw: PlanInput, o: RunOptions): Promise<RunResult> {
     const p = Plan.safeParse(raw); if (!p.success) throw new UserError(`This plan cannot run: ${p.error.issues[0]!.message}`); const plan = p.data; const { store } = this.engine;
-    const entries = new Map<string, Entry>(plan.steps.map((s) => [s.id, this.registry.forPlan(s.tool)])); if (this.live.size >= 4) throw new UserError('Four requests are already being worked on. Wait for one or cancel it.', 429);
+    const entries = new Map<string, Entry>(plan.steps.map((s) => [s.id, this.registry.forPlan(s.tool, o.pressed ?? null)])); if (this.live.size >= 4) throw new UserError('Four requests are already being worked on. Wait for one or cancel it.', 429);
     const project = o.projectId ? store.project(o.projectId) : null; const id = newId('run'); const steps: StepRecord[] = plan.steps.map((s) => ({ id: s.id, tool: s.tool, title: s.title, class: entries.get(s.id)!.class, state: 'waiting', says: '', tries: 0, ms: 0, essential: s.essential, tasks: [], evidence: [] }));
     const row: RunRow = { id, threadId: o.threadId ?? null, projectId: project?.id ?? null, goal: plan.goal, status: 'running', says: '', steps, docVersion: project?.version ?? null, created: now(), finished: null };
     store.db.run('INSERT INTO runs(id,thread_id,project_id,goal,status,steps,doc_version,pid,created) VALUES(?,?,?,?,?,?,?,?,?)', id, row.threadId, row.projectId, row.goal, 'running', JSON.stringify(steps), row.docVersion, process.pid, row.created);
@@ -41,7 +41,7 @@ export class Orchestrator {
         try {
           const input = fill(s.input, results); const c: CallCtx = { engine: this.engine, extra: o.extra, projectId: row.projectId, signal, threadId: row.threadId }; let end: (() => void) | undefined;
           // The race makes sure that a tool that ignores the signal cannot hold up the answer.
-          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); } }, () => this.registry.call(s.tool, c, input)); work.catch(() => undefined);
+          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); } }, () => this.registry.call(s.tool, c, input, o.pressed ?? null)); work.catch(() => undefined);
           const v = await Promise.race([work, new Promise<never>((_, no) => { end = () => no(new UserError(stop.signal.aborted ? 'Cancelled.' : `It took longer than ${Math.round(e.timeoutMs / 1000)} seconds and was stopped.`)); if (signal.aborted) end(); else signal.addEventListener('abort', end, { once: true }); })]).finally(() => { if (end) signal.removeEventListener('abort', end); });
           const j = v as { status?: string; summary?: string | null; evidenceId?: string | null }; if (typeof j?.evidenceId === 'string') r.evidence.push(j.evidenceId); if (j?.status === 'cancelled') throw new UserError(j.summary ?? 'Cancelled.');
           // A finished check that found errors is a result. A job without any result is not.

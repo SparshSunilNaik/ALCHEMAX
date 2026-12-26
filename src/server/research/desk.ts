@@ -41,8 +41,11 @@ const bare = (u: URL) => u.hostname.replace(/^www\./, '');
 /** Puts freshly read statements into a review. Whatever the owner decided or typed stays. */
 const mergeFacts = (d: Dossier, again: Map<string, { facts: Fact[]; scope: DocMeta['scope']; notes: string[] }>): Dossier => { const facts: Fact[] = []; const documents = d.documents.map((m) => { const mine = d.facts.filter((f) => f.docId === m.id && (f.status !== 'unreviewed' || f.method === 'by-hand' || f.method === 'model')); facts.push(...mine); const x = again.get(m.id); if (!x) return { ...m, notes: [...m.notes.filter((n) => !/no longer kept/.test(n)), 'The text of this document is no longer kept here. Open it again to read it for the new name.'].slice(0, 12) }; let n = 0; const used = new Set(d.facts.map((f) => f.id)); for (const f of x.facts) if (!mine.some((o) => o.key === f.key && factText(o) === factText(f) && o.where === f.where)) { let fid = f.id; while (used.has(fid)) fid = `${m.id}-r${++n}`; used.add(fid); facts.push({ ...f, id: fid }); } return { ...m, scope: x.scope, notes: x.notes }; }); facts.push(...d.facts.filter((f) => !d.documents.some((m) => m.id === f.docId))); return { ...d, documents, facts: facts.slice(0, 400) }; };
 
+export const CHECK_WORD = 'BME280';
 export class Desk {
   net: Net; index: MakerIndex; private e: Engine; private cache: string; private keyFile: string; private notes = new Map<ProviderId, ProviderNote>();
+  /** A service that asked for a pause is left alone until then. */
+  private until = new Map<ProviderId, number>();
   constructor(e: Engine, dataDir: string, o: { resolve?: Resolve; transport?: Transport; gapMs?: number; sites?: Site[] } = {}) {
     this.e = e; this.cache = join(dataDir, 'cache'); this.keyFile = join(dataDir, 'provider-keys.json');
     this.net = new Net({ enabled: () => this.on, log: (l) => e.store.logNet(l), ...(o.resolve ? { resolve: o.resolve } : {}), ...(o.transport ? { transport: o.transport } : {}), ...(o.gapMs !== undefined ? { gapMs: o.gapMs } : {}) }); this.index = new MakerIndex(this.cache, this.net, o.sites ?? SITES, async (body, signal) => (await e.worker<{ links?: { href: string; text: string }[] }>('document', Buffer.concat([Buffer.from('{"kind":"links"}\n'), body]), signal, 20_000)).links ?? []);
@@ -76,6 +79,23 @@ export class Desk {
   }
 
   /** Looks outside the library. `web` adds the services that receive the words. */
+  private asks(keys: Record<string, string>) { return PROVIDERS.filter((p) => p.web && (p.key !== 'required' || keys[p.id])); }
+  // Answers are kept for a week. An answer of today is not asked for twice, and an older one helps when a service does not answer.
+  private kept(id: ProviderId, terms: string) { return join(this.cache, 'answers', `${sha256(Buffer.from(`${id}\n${terms.toLowerCase()}`)).slice(0, 40)}.json`); }
+  private recall(id: ProviderId, terms: string): { at: string; hits: Hit[] } | null { try { const v = JSON.parse(readFileSync(this.kept(id, terms), 'utf8')) as { at: string; hits: Hit[] }; return Array.isArray(v.hits) && Date.now() - Date.parse(v.at) < 7 * 86_400_000 ? v : null; } catch { return null; } }
+  private store(id: ProviderId, terms: string, hits: Hit[]) { try { const d = join(this.cache, 'answers'); mkdirSync(d, { recursive: true, mode: 0o700 }); writeFileSync(this.kept(id, terms), JSON.stringify({ at: new Date().toISOString(), hits }), { mode: 0o600 }); const all = readdirSync(d); if (all.length > 300) for (const f of all.map((n) => ({ n, t: statSync(join(d, n)).mtimeMs })).sort((a, b) => a.t - b.t).slice(0, 100)) rmSync(join(d, f.n), { force: true }); } catch { /* a full disk must not stop a search */ } }
+  /** Asks one service, or uses its stored answer. It never throws because a service failed. */
+  private async askOne(id: ProviderId, terms: string, keys: Record<string, string>, signal: AbortSignal, fresh = false): Promise<{ hits: Hit[]; ok: boolean; says: string }> {
+    const old = this.recall(id, terms); const at = new Date().toISOString(); if (old && !fresh && Date.now() - Date.parse(old.at) < 86_400_000) return { hits: old.hits, ok: true, says: `From the answer of ${old.at.slice(0, 16).replace('T', ' ')} UTC. Nothing was sent.` };
+    const wait = (this.until.get(id) ?? 0) - Date.now(); const back = (says: string) => (old ? { hits: old.hits, ok: true, says: `${says} This is its answer of ${old.at.slice(0, 10)}.` } : { hits: [], ok: false, says }); if (wait > 0) return back(`It asked for a pause. The next try is possible in ${Math.ceil(wait / 60_000)} min.`);
+    try { const hits = await askWeb(id, terms, this.net, keys, signal, (s) => this.until.set(id, Date.now() + Math.min(Math.max(s, 1), 86_400) * 1000)); this.store(id, terms, hits); this.notes.set(id, { state: 'ready', at, says: 'Answered the last search.' }); return { hits, ok: true, says: hits.length ? 'Answered.' : 'Answered, but knows nothing that fits.' }; }
+    catch (err) { if (signal.aborted) throw err; const m = err instanceof Error ? err.message : 'It did not answer.'; const busy = err instanceof NetError && err.code === 'busy'; if (busy) this.until.set(id, Date.now() + 5 * 60_000); this.notes.set(id, { state: busy ? 'resting' : 'failed', at, says: m }); return back(m); }
+  }
+  /** A health check. It sends one harmless word to every service that is set up. */
+  check(actor: Actor = 'owner') {
+    return this.e.task('component.research', { title: 'Try the search services', actor }, async (ctx) => { if (!this.on) throw new UserError('Outside sources are switched off.'); const keys = this.keys(); const list = this.asks(keys); const r = await Promise.all(list.map(async (p) => ({ id: p.id, name: p.name, ...(({ hits, ok, says }) => ({ count: hits.length, ok, says }))(await this.askOne(p.id, CHECK_WORD, keys, ctx.signal, true)) }))); const ok = r.filter((x) => x.ok && x.count).length; return { ok: ok > 0, summary: `${ok} of ${r.length} services found something for "${CHECK_WORD}".`, result: r }; });
+  }
+
   async search(q: string, web: boolean, actor: Actor = 'owner'): Promise<{ task: { id: string; status: string; summary: string | null }; result: SearchResult | null }> {
     const query = q.replace(/\s+/g, ' ').trim().slice(0, 160); if (query.length < 2) throw new UserError('Type what you are looking for'); let out: SearchResult | null = null;
     const t = await this.e.task('component.research', { title: `Look for ${query}`, actor }, async (ctx) => {
@@ -83,7 +103,7 @@ export class Desk {
       if (this.on && this.index.due().length) await this.index.refresh({ signal: ctx.signal, budgetMs: 45_000 }).catch((e: unknown) => { if (ctx.signal.aborted) throw e; });
       const mine = this.index.search(query); hits.push(...mine); const lists = this.index.status().filter((x) => x.entries).length; say('makers', mine.length, lists > 0, lists ? `Searched ${this.index.entries.toLocaleString('en')} entries on this computer.` : this.on ? 'No list could be fetched. Check the connection.' : 'Outside sources are switched off and there is no copy yet.');
       if (web && this.on) {
-        const terms = publicTerms(query); const keys = this.keys(); if (terms.length > 1) { sent = terms; await Promise.all(PROVIDERS.filter((p) => p.web && (p.key !== 'required' || keys[p.id])).map(async (p) => { try { const r = await askWeb(p.id, terms, this.net, keys, ctx.signal); hits.push(...r); say(p.id, r.length, true, r.length ? 'Answered.' : 'Answered, but knows nothing that fits.'); this.notes.set(p.id, { state: 'ready', at: new Date().toISOString(), says: 'Answered the last search.' }); } catch (err) { if (ctx.signal.aborted) throw err; const m = err instanceof Error ? err.message : 'It did not answer.'; say(p.id, 0, false, m); this.notes.set(p.id, { state: err instanceof NetError && err.code === 'busy' ? 'resting' : 'failed', at: new Date().toISOString(), says: m }); } })); }
+        const terms = publicTerms(query); const keys = this.keys(); if (terms.length > 1) { sent = terms; await Promise.all(this.asks(keys).map(async (p) => { const r = await this.askOne(p.id, terms, keys, ctx.signal); hits.push(...r.hits); say(p.id, r.hits.length, r.ok, r.says); })); }
       }
       const seen = new Map<string, Hit>(); for (const h of hits) { const k = h.url.replace(/^https?:\/\/(www\.)?/, '').replace('raspberrypi.org/', 'raspberrypi.com/').replace(/[?#].*$/, '').replace(/\/$/, ''); const old = seen.get(k); if (!old) seen.set(k, h); else if (h.note && !old.note) seen.set(k, { ...old, note: h.note }); }
       const rank = (h: Hit) => h.score + (h.exact ? 30 : 0) + (h.origin === 'maker' ? 6 : h.origin === 'seller' ? 2 : 0); const f = ambiguity(query); const v = exactVariant(query);

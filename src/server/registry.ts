@@ -56,10 +56,10 @@ export class Registry {
   list(): Entry[] { return [...this.map.values()]; }
   has(name: string) { return this.map.has(name); }
   /** For plans. A tool that changes a design or runs foreign code is refused here, whoever wrote the plan. */
-  forPlan(name: string): Entry { const e = this.map.get(name); if (!e) throw new UserError(`There is no tool "${name.slice(0, 60)}".`); if (!e.inPlans || e.class === 'approved' || e.grant === 'run') throw new UserError(`"${e.title}" only runs when you start it yourself.`, 403); return e; }
+  forPlan(name: string, /** A search outside that the owner has just confirmed with a button. */ pressed: string | null = null): Entry { const e = this.map.get(name); if (!e) throw new UserError(`There is no tool "${name.slice(0, 60)}".`); if (pressed === name && e.class === 'research' && !e.mcp) return e; if (!e.inPlans || e.class === 'approved' || e.grant === 'run') throw new UserError(`"${e.title}" only runs when you start it yourself.`, 403); return e; }
   /** Checks the input, keeps the call inside its project, and checks what comes back. */
-  async call(name: string, c: CallCtx, input: unknown): Promise<unknown> {
-    const e = this.forPlan(name); const v = e.input.safeParse(input); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`${e.title} got something it cannot use: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
+  async call(name: string, c: CallCtx, input: unknown, pressed: string | null = null): Promise<unknown> {
+    const e = this.forPlan(name, pressed); const v = e.input.safeParse(input); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`${e.title} got something it cannot use: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
     const want = (v.data as { project?: unknown }).project; if (want !== undefined && want !== c.projectId) throw new UserError('A plan may only touch the project it was made for.', 403); if (e.needs.includes('project') && !c.projectId) throw new UserError('Open a project first.');
     const r = await e.run(c, v.data as never); const o = e.output.safeParse(r); if (!o.success) throw new UserError(`${e.title} gave an answer that does not have the expected form, so it was not used.`); return o.data;
   }
