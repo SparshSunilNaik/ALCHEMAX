@@ -32,13 +32,31 @@ Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link
 
 ALCHEMAX was developed and tested on macOS. Linux and Windows are untested.
 
+## Say what you want
+
+There is one line at the bottom of the workbench. Write a question, a problem, a change or an idea, and ALCHEMAX looks at the open project, uses its tools and shows what it found.
+
+![A request in words, and the design now and with the change. Nothing has changed yet](docs/images/conversation.png)
+
+| You write | You get |
+| --- | --- |
+| I want to build a small desk clock that shows the temperature | A draft with parts, planned wires and open questions |
+| Explain the current power budget | The rails, with what is known and what is not |
+| Add a temperature sensor | The design now and with it, and a proposal |
+| Replace this Raspberry Pi 5 with a Raspberry Pi Zero 2 W | What cannot come along, what has to change and what nobody knows |
+| Is it safe to connect the ESP32 to 12 V? | A plain no, with the documented limit |
+
+![A draft made from one sentence, beside the table](docs/images/sentence-draft.png)
+
+**A sentence never changes a design.** It ends in an answer, a draft or a proposal, and you press the button. Fixed rules do the work, so no language model is needed. [What you can say, and what it cannot do](docs/NATURAL_LANGUAGE.md)
+
 ## The Workbench
 
 The invention is in the middle. Six perspectives show the same project: assembled, exploded, as an architecture, as wiring, as an enclosure, and with its open problems. Pick a part and its real data appears, with the source of each number. You can arrange the drawings, hide parts, pin notes and undo.
 
 ![The same Cyberdeck assembled](docs/images/assembled.png)
 
-Sixteen instruments sit below the table. Each says whether its values are calculated, documented, simulated or measured. The question line answers from the project itself where it can.
+Sixteen instruments sit below the table. Each says whether its values are calculated, documented, simulated or measured.
 
 ![Diagnostics with the power budget open below the table](docs/images/instruments.png)
 
@@ -142,7 +160,7 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 ![AI clients, their permissions and the local model](docs/images/intelligence.png)
 
 - **MCP server** with 48 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
-- **Ollama** for answers and proposals from a model on your own computer.
+- **Ollama** for open questions and unclear sentences, with a model on your own computer. The conversation works without it.
 
 Everything works without a model. Whatever an AI writes is a suggestion until you accept it. A small local model finished three narrow tasks through the tools. Claude Code was not tested. [What was tested, level by level](docs/AI_INTEGRATIONS.md).
 
@@ -151,7 +169,7 @@ Everything works without a model. Whatever an AI writes is a suggestion until yo
 Everything is in the `data` folder, which git ignores. There is no account, no telemetry and no cloud. The server accepts connections from your own computer only.
 
 - `npm run backup` copies everything and reads it back. A project can also travel as one file. [Backup, restore and moving](docs/PORTABILITY.md)
-- Separate AI agents reviewed the security before 1.0 and before 1.1. Every problem they reported is fixed. **No person has audited it.** [Security](docs/SECURITY.md)
+- Separate AI agents reviewed the security before 1.0, 1.1 and 1.2. Every problem they reported is fixed or written down. **No person has audited it.** [Security](docs/SECURITY.md)
 
 ## Limits
 
@@ -159,18 +177,19 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 - No design made with ALCHEMAX has been built yet, and no reading has come from real hardware.
 - No electrical engineer has reviewed the rules or the catalogue.
 - The table is an illustration. Only the enclosure is drawn to scale.
-- Keyword search of the whole web is not dependable without a key of your own.
+- The conversation understands English, and many ways of saying something, but not all. It works best when a sentence begins with the verb.
+- Keyword search of the whole web is not dependable without a key of your own. Discussions and open projects are found without one.
 - Pins are not read from datasheets. You take them over from a similar part or type them in.
 - The catalogue has no prices, because none were checked.
 - It cannot read an oscilloscope.
 
 ## Tests
 
-| Check | Result for 1.1.0 |
+| Check | Result for 1.2.0-rc.1 |
 | --- | --- |
-| Unit and integration tests | 567 passed |
-| Browser tests | 112 passed in Chromium, 100 in Firefox, 99 in WebKit |
-| Automatic accessibility check (axe) | No violations on 22 pages |
+| Unit and integration tests | 1,019 passed |
+| Browser tests | 141 passed in Chromium, 129 in Firefox, 127 in WebKit |
+| Automatic accessibility check (axe) | No violations on 22 pages and in the conversation |
 | Ten minutes of steady use, with a crash halfway | 258 actions, 0 problems, memory level |
 | Known vulnerabilities (`npm audit`) | 0 |
 
@@ -178,9 +197,9 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 ## Documentation
 
-- **Use it:** [Getting started](docs/GETTING_STARTED.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
-- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
-- **Program:** [Architecture](docs/ARCHITECTURE.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Third-party software](docs/THIRD_PARTY.md)
+- **Use it:** [Getting started](docs/GETTING_STARTED.md), [Working in your own words](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
+- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
+- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Third-party software](docs/THIRD_PARTY.md)
 - **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence

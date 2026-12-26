@@ -74,6 +74,27 @@ A relative path works only when the client starts the server in the ALCHEMAX fol
 
 The real server process was started and a scripted client called the new tools. It read the official page of the Raspberry Pi 3 Model B, received 24 statements, all of them not approved, and was refused an address that was not listed. No outside AI client has used the new tools yet.
 
+## In the conversation
+
+The line at the bottom of the workbench works without a model. Fixed rules read a sentence first, and they do all the work on a project. If you have Ollama and choose a model under Intelligence, it helps in two places only:
+
+| Place | What it may do | What stops it |
+| --- | --- | --- |
+| A sentence that no rule fits | Sort it into one of the known kinds of request, by filling in a small form | The form is checked. Parts it names must be words you wrote. It cannot choose undo, restore, memory or a page |
+| A question that no rule can answer | Write an answer, marked **Suggested by**, with what to check yourself | Nothing from it is stored in the design. The answer stays in the conversation |
+
+**To set it up:** start Ollama and open **Intelligence**. The first model that you already have is used without a setting, and you can name another one or switch it off. Press **Try it** to see what it is worth: ALCHEMAX sends it four sentences with a known meaning. A model that gets half of them wrong is no longer chosen by itself. ALCHEMAX never downloads a model and never calls a paid service.
+
+| Real run with `qwen3:4b`, 26 December 2026 | Result |
+| --- | --- |
+| Four unclear sentences, three times | 3 of 4 sorted correctly each time, 1.5 to 2.5 s each |
+| "Is there enough juice for all of it?" | Led to the power budget |
+| "Tell me why the sky is blue" | A fair answer in 7 to 9 s, marked as unchecked |
+
+The six engineers are not six models. They are drawn when a recorded job runs, whatever does the work.
+
+Claude Code, Codex and OpenCode are clients: you start them, and they call ALCHEMAX. ALCHEMAX cannot start or ask them, and the page under Intelligence says so.
+
 ## Local model
 
 Under Intelligence you can ask a question or have the model suggest what is missing. ALCHEMAX talks only to Ollama on this computer and never downloads a model. Another port can be set with `ALCHEMAX_OLLAMA_PORT`.

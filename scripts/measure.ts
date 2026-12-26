@@ -10,7 +10,7 @@ const dir = mkdtempSync(join(tmpdir(), 'alchemax-measure-')); const port = 4790;
 const base = `http://127.0.0.1:${port}`; const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const mid = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!; const p95 = (a: number[]) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * 0.95))]!;
 const rows: [string, string][] = []; const say = (k: string, v: string) => { rows.push([k, v]); console.log(`${k}: ${v}`); };
-const start = async () => { const t = performance.now(); const app = spawn(process.execPath, ['--no-warnings', join(ROOT, 'scripts/start.ts'), '--no-open'], { env: { ...process.env, ALCHEMAX_DATA: dir, ALCHEMAX_PORT: String(port) }, stdio: 'ignore' }); for (;;) { try { await fetch(base); return { app, ms: performance.now() - t }; } catch { await wait(5); } } };
+const start = async () => { const t = performance.now(); const app = spawn(process.execPath, ['--no-warnings', join(ROOT, 'scripts/start.ts'), '--no-open'], { env: { ...process.env, ALCHEMAX_DATA: dir, ALCHEMAX_PORT: String(port), ALCHEMAX_OLLAMA_PORT: '1' }, stdio: 'ignore' }); for (;;) { try { await fetch(base); return { app, ms: performance.now() - t }; } catch { await wait(5); } } };
 const stop = (a: ReturnType<typeof spawn>) => new Promise<void>((r) => { a.once('exit', () => r()); a.kill('SIGTERM'); });
 const ps = (pid: number, what: string) => execFileSync('/bin/ps', ['-o', `${what}=`, '-p', String(pid)]).toString().trim();
 const cpuSec = (pid: number) => ps(pid, 'time').split(':').reduce((s, x) => s * 60 + Number(x), 0);
@@ -23,6 +23,9 @@ try {
   const get = (p: string) => fetch(base + p, { headers: head }).then((r) => r.text()); const post = (p: string, b: unknown = {}) => fetch(base + p, { method: 'POST', headers: head, body: JSON.stringify(b) }).then(async (r) => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); });
   const an = await time(50, () => get('/api/projects/cyberdeck-prototype-zero/analysis')); say('All electrical rules and budgets on the Cyberdeck, 50 requests', `median ${mid(an).toFixed(1)} ms, 95 % under ${p95(an).toFixed(1)} ms`);
   const spice = await time(3, () => post('/api/simulate', { projectId: null, model: 'rc', engine: 'ngspice', params: {} })); say('ngspice RC run, median of 3', `${Math.round(mid(spice))} ms`);
+  const { thread } = (await post('/api/threads', { project: 'cyberdeck-prototype-zero' })) as { thread: { id: string } }; const ask = async (text: string) => { await post(`/api/threads/${thread.id}/messages`, { text, selected: null }); while (JSON.parse(await get(`/api/threads/${thread.id}`)).busy) await wait(2); };
+  const q = await time(5, () => ask('How much power does it need?')); say('A question in words, median of 5', `${Math.round(mid(q))} ms`); const ch = await time(5, () => ask('Remove the NVMe storage')); say('A change in words, to its proposal, median of 5', `${Math.round(mid(ch))} ms`);
+  await wait(12_000); // the program allows a limited number of jobs in a short time
   const enc = await time(3, () => post('/api/projects/cyberdeck-prototype-zero/enclosure')); say('Cyberdeck enclosure model, median of 3', `${Math.round(mid(enc))} ms`);
 
   const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const page = await c.newPage(); await page.goto(`${base}/open?key=${key}`); await page.waitForSelector('[data-testid=lab]');

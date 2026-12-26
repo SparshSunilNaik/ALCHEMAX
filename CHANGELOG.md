@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.2.0-rc.1, 26 December 2026
+
+A candidate, not the final version. You can now work in your own words. The table, the six engineers, your projects, all instruments and the 48 tools for AI clients stay.
+
+New:
+
+- **One line for everything.** Questions, problems, changes and ideas in ordinary sentences, with answers from the open project. [What you can say](docs/NATURAL_LANGUAGE.md)
+- **Ideas become drafts.** What it should do, parts, planned wires, limits and open questions. Up to four ways to build it can be compared
+- **Changes become proposals.** Add, remove, connect, replace, make smaller, use less power. You see the design now and with the change, and decide item by item
+- **A proposal goes out of date** when something it was worked out from has changed. It cannot be accepted then, and can be worked out again
+- **Small plans of real tools.** Every answer lists the tools that ran. No plan can approve a change, start a build or reach another project. [How it works](docs/WORKFLOWS.md)
+- **A small memory for each project** that you can read, change and delete
+- **Two more research sources without a key**, Electronics Stack Exchange and GitHub. A web search from a conversation runs only after a button that shows the words. [Sources](docs/RESEARCH_PROVIDERS.md)
+- **Local models can be tried for real**, and the page says which AI is used, which is only prepared, and what each may do
+- The engineers show the ten kinds of jobs that a conversation starts
+- Eight new lessons
+- With the keyboard, a second skip link leads straight to the conversation
+
+Fixed:
+
+- "1,000 ohm" and "€1,000" are no longer read as 1
+- Names beside the drawing stay visible in narrow windows
+- "Add to" a project no longer does nothing when it is pressed before the project is loaded
+- The keyboard position is kept when a button switches itself off, as Undo does
+- Questions typed on the Intelligence page, and ideas for a draft, are no longer copied into the titles of the activity log
+
+Changed:
+
+- The old question line on the workbench is replaced by the conversation
+- The database has a new version. Older data is upgraded when you start, after a copy was made. An older ALCHEMAX cannot open it afterwards
+
 ## 1.1.0, 26 December 2026
 
 ALCHEMAX no longer ends at its own parts list, and it shows the way. The table, the six engineers, your projects and the 39 tools from 1.0 stay.

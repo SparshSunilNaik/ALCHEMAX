@@ -11,13 +11,14 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 
 ## Your first hour
 
-1. Open **Settings** and choose how detailed the explanations should be.
-2. Follow [the walk through the Cyberdeck](CYBERDECK.md).
-3. On the Workbench, pull the Cyberdeck apart, pick a part, and open **Rules** below the table.
-4. Accept, change or reject its requirements. They are all still proposals.
-5. Under **Components, What you own**, write down the parts you have. Leave the exact model open if you do not know it.
-6. Press `Cmd K` and type "I own a Raspberry Pi 3. Can I use it instead of the Pi 5?" Follow the steps up to the comparison. Nothing changes until you accept a proposal.
-7. Choose **New project** and describe something small, such as a button that lights an LED.
+1. On the Workbench, click the line at the bottom and write **What should I do next?** [What else you can say](NATURAL_LANGUAGE.md).
+2. Open **Settings** and choose how detailed the explanations should be.
+3. Follow [the walk through the Cyberdeck](CYBERDECK.md).
+4. On the Workbench, pull the Cyberdeck apart, pick a part, and open **Rules** below the table.
+5. Accept, change or reject its requirements. They are all still proposals.
+6. Under **Components, What you own**, write down the parts you have. Leave the exact model open if you do not know it.
+7. Write **Replace this Raspberry Pi 5 with my Raspberry Pi 3**. It asks which exact model you have. Follow the steps up to the comparison. Nothing changes until you accept a proposal.
+8. Write **I want to build a small box with a button that lights an LED**. You get a draft. It becomes a project when you press the button.
 
 ## Where things are
 
@@ -35,6 +36,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Drawing of the table | `src/core/scene.ts`, `src/web/table/` |
 | Engineers | `src/web/crew/` |
 | Table layout | In your browser, for each project |
+| Conversations, memory, drafts | `data/alchemax.db` |
+| Rules that read a sentence | `src/core/intent.ts` |
+| Plans, tools and their limits | `src/core/planner.ts`, `src/server/registry.ts` |
 
 **Back up:** `npm run backup`, or Settings. [Restore](PORTABILITY.md). **Start over:** stop it and move `data/` somewhere else.
 
@@ -46,6 +50,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | "ALCHEMAX is locked" | Open the link from the terminal once in this browser |
 | A tool is missing after you installed it | Settings, then "Look again". Restart ALCHEMAX if it was added to `PATH` |
 | "This data was written by a newer ALCHEMAX" | Update the program. Your data is unchanged |
+| A sentence was misunderstood | Begin with the verb, and name one part. [More](NATURAL_LANGUAGE.md#when-it-goes-wrong) |
+| "The design has changed since this was worked out" | Press **Work it out again** |
 | The table looks wrong or a panel is lost | **Layout, Reset the layout** |
 | An AI client finds no tools | Start it inside the ALCHEMAX folder, or use the full path to `src/mcp/server.ts` |
 
@@ -72,9 +78,13 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - The Pico firmware image is built twice, and never flashed
 - Schematics are written in KiCad format, but board layout stays in KiCad
 - The public showcase was postponed
+- A sentence never approves anything, not even "yes". Approval is a button
+- Fixed rules read a sentence before any model does, so the same words lead to the same result
+- If you have a model in Ollama, it is used for unclear sentences and open questions. One setting under Intelligence turns that off
+- A web search from the conversation needs a press on a button that shows the words
+- Conversations stay on this computer and are left out of exported projects
 - The table is an SVG illustration, not a 3D engine, so it stays light and can be used with a keyboard
 - The old `room` label stays in stored events, so your history remains readable
-- Typed questions are first answered by calculation. A model is asked only when that is not possible, or when you press the button
 - A supply wired straight to a signal pin is now an error
 - New installations and existing ones start in the Guided level. One click shows everything
 - The Cyberdeck keeps its Raspberry Pi 5 until you accept something else

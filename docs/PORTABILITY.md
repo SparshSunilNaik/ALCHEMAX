@@ -32,7 +32,7 @@ Every checksum is compared before anything is written. The target has to be empt
 
 To put a backup in the place of existing data, stop ALCHEMAX and add `--replace`. It asks you to type a word in a terminal, so a script or an AI client cannot do it. The data from before is moved aside to `<folder>.before-restore-<date>` and is never deleted.
 
-Backups from an older version work. The database is brought forward on first start, and a copy from before that step stays next to it as `alchemax.db.before-v3`. A backup from a newer version is refused.
+Backups from an older version work. The database is brought forward on first start, and a copy from before that step stays next to it, for example as `alchemax.db.before-v6`. A backup from a newer version is refused.
 
 ## Project file
 
@@ -44,7 +44,7 @@ The file is JSON with `"format": "alchemax-project"` and a version.
 | 2 | 1.0 | The same, plus the assembly log and proposals |
 | 3 | 1.1 | The same, plus parts that were replaced and the documents that your own parts were read from |
 
-Version 1.1 reads all three. What you own, reviews in progress and copied documents stay on your computer. The design includes requirements, parts, quotes, connections, table layout, annotations, circuits, stages and assembly steps.
+Versions 1.1 and 1.2 read all three. What you own, reviews in progress, copied documents, conversations, drafts and the memory of a project stay on your computer. The design includes requirements, parts, quotes, connections, table layout, annotations, circuits, stages and assembly steps.
 
 On import, a project does not bring trust with it:
 
@@ -62,4 +62,4 @@ On import, a project does not bring trust with it:
 
 ## Updating
 
-The first start of a new version upgrades the database. It first copies the old one beside it: `data/alchemax.db.before-v3` for 1.0, and `data/alchemax.db.before-v5` for 1.1. An older version cannot open the upgraded database and says so. To go back, stop ALCHEMAX, move the new database away and rename the copy to `alchemax.db`. Anything you added since is only in the new one.
+The first start of a new version upgrades the database. It first copies the old one beside it: `data/alchemax.db.before-v3` for 1.0, `data/alchemax.db.before-v5` for 1.1, and `data/alchemax.db.before-v6` for 1.2. An older version cannot open the upgraded database and says so. To go back, stop ALCHEMAX, move the new database away and rename the copy to `alchemax.db`. Anything you added since is only in the new one.
