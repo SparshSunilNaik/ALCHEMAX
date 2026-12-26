@@ -16,7 +16,7 @@ export interface Ground { scene: Scene; view: View; cam: Cam; t: number; wide: b
 
 /** The six engineers. They stand on parts, on the edge of the panel below, and at the instrument that shows their job. */
 export function Crew({ box, ground, scene, project, quiet, picked, onPick, replay, onReplayEnd, epoch }: { box: { w: number; h: number }; ground: Ground | null; scene: Scene; project: string; quiet: boolean; picked: EngineerId | null; onPick: (id: EngineerId) => void; replay: LabEvent[] | null; onReplayEnd: () => void; epoch: string }) {
-  const layer = useRef<HTMLDivElement>(null); const whos = useRef<Partial<Record<EngineerId, HTMLButtonElement>>>({}); const wake = useRef<() => void>(() => {}); const size = box.w < 640 ? 1 : box.w < 940 || quiet ? 1.5 : 2; const now = useRef({ box, ground, size }); now.current = { box, ground, size };
+  const layer = useRef<HTMLDivElement>(null); const whos = useRef<Partial<Record<EngineerId, HTMLButtonElement>>>({}); const wake = useRef<() => void>(() => {}); const size = box.w < 640 || box.h < 360 ? 1 : box.w < 940 || box.h < 520 || quiet ? 1.5 : 2; const now = useRef({ box, ground, size }); now.current = { box, ground, size };
   const live = useMemo(() => { const s = appState.v!; const d = new Director({ seq: s.seq, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet }); d.adopt(s.active); return d; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useRef(live); live.quiet = quiet;
 
