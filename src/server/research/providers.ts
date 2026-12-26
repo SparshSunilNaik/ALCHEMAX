@@ -1,7 +1,6 @@
 // Where parts can be looked up. Each source says what it is, what leaves this computer, and whether it works right now.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Parser } from 'htmlparser2';
 import type { Origin } from '../../core/extract.ts';
 import { exactVariant, match, words } from '../../core/identity.ts';
 import { NetError, type Net } from './net.ts';
@@ -33,12 +32,30 @@ const under = (host: string, list: string[]) => list.some((d) => host === d || h
 const BRANDS: [string, RegExp][] = [['raspberrypi', /^(raspberry\s*pi|rpi)\b/i], ['arduino', /^arduino\b/i], ['beagle', /^(beagle|pocketbeagle)/i], ['espressif', /^(espressif\b|esp(32|8266)[\w-]*-devkit)/i], ['sparkfun', /^sparkfun\b/i], ['seeed', /^(seeed|xiao|wio)\b/i], ['waveshare', /^waveshare\b/i], ['m5stack', /^m5(stack|stick|stamp|atom|core)/i], ['lilygo', /^(lilygo|ttgo)\b/i], ['radxa', /^radxa\b/i], ['adafruit', /^adafruit\b/i], ['nvidia', /^(nvidia|jetson)\b/i]];
 const ownerOf = (name: string | undefined) => { const n = (name ?? '').trim().replace(/^(buy|get)\s+/i, '').replace(/^(an?|the|official|genuine|original)\s+/i, ''); return BRANDS.find(([, re]) => re.test(n))?.[0]; };
 const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+/** Places on a maker's website where anybody can write, or where the maker only tells stories. */
+const TALK = /forum|communit|discourse|^(e2e|e2echina|projecthub|create|blogs?|answers|questions|q-?(and-?|n)?a|discuss(ions?)?|wiki|reviews?|comments?|social|users?|groups|threads?|topics?|t|members?|authors?|ideas|uploads|devtalk|[~@].*|user:.*|devzone|ez|bbs|(view(topic|forum)|showthread|profile|memberlist)(\.php)?)$/;
+/** The parts of a maker's address that are known to carry its own documents and products. Any other subdomain is not taken for the maker, because nobody here knows who writes there. */
+const DESK = /^(www\d?|ww1|m|en|us|docs?|documentation|datasheets?|pip|pip-assets|assets|static|cdn|cdn-shop|cdn-learn|media|files|dl|downloads?|pdf|store|store-usa|estore|shop|products?|content|documents|docs-be|semiconductor|learn|developer|infocenter|ae-bst|resource|wiki|support)$/;
+/** These two keep their own product manuals on a wiki that only they can edit. */
+const OWN_WIKI = ['seeedstudio.com', 'waveshare.com'];
+/** Makers that also sell the products of others. Without a sign that a product is theirs they count as a shop. */
+const RESELL = ['sparkfun.com', 'seeedstudio.com', 'waveshare.com', 'adafruit.com', 'pololu.com', 'dfrobot.com'];
+/** Makers whose address does not begin like their name. */
+const KNOWN_AS: Record<string, string[]> = { ti: ['texas', 'national semiconductor'], st: ['stmicroelectronics'], hardkernel: ['odroid'], pjrc: ['teensy'], analog: ['maxim', 'linear technology', 'dallas semiconductor'], microchip: ['atmel', 'microsemi'], infineon: ['international rectifier', 'cypress'], onsemi: ['fairchild', 'on semiconductor'], nxp: ['freescale', 'philips semiconductors'] };
+const decoded = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
+const talk = (host: string, path: string, query = '') => /[?&](topic|thread|forum|post|t|f)=/i.test(query) || /^\/t5(\/|$)/i.test(path) || [...host.split('.').slice(0, -2), ...path.split('/').filter(Boolean).map((x) => decoded(x).toLowerCase())].some((x) => TALK.test(x) && !(x === 'wiki' && under(host, OWN_WIKI)));
+const sameMaker = (brand: string, here: string) => { const a = plain(brand); const first = a.split(' ')[0]!; const joined = a.replaceAll(' ', ''); const b = plain(here).replaceAll(' ', ''); return first === b || !!KNOWN_AS[here]?.some((k) => a === k || a.startsWith(`${k} `)) || (b.length > 3 && (joined.startsWith(b) || (first.length > 3 && b.startsWith(first)))); };
+/** A host that belongs to a maker or a shop ALCHEMAX knows. */
+export const knownHost = (url: string) => { try { const h = new URL(url).hostname.toLowerCase(); return SITES.some((s) => under(h, s.hosts)) || under(h, MAKER_HOSTS) || under(h, SELLER_HOSTS); } catch { return false; } };
 export const siteOf = (url: string): Site | undefined => { let host = ''; try { host = new URL(url).hostname.toLowerCase(); } catch { return undefined; } return SITES.find((x) => under(host, x.hosts)); };
-/** Who is speaking on this page. A guess from the address, which the owner can correct. Makers also write about and sell parts of other makers, and there they are not the maker: with any sign of that the weaker label is used, because only a maker's word counts as verified. */
+/** Who is speaking on this page. A guess from the address, which the owner can correct. Makers also write about and sell parts of other makers, and there they are not the maker: with any sign of that the weaker label is used, because only a maker's word counts as verified. A forum on a maker's website is not the maker either. */
 export function originOf(url: string, about: { names?: (string | undefined)[]; brand?: string | undefined } = {}): Origin {
-  let host = ''; try { host = new URL(url).hostname.toLowerCase(); } catch { return 'third-party'; } const s = siteOf(url); const base: Origin = s ? s.origin : under(host, MAKER_HOSTS) ? 'maker' : under(host, SELLER_HOSTS) ? 'seller' : 'third-party'; if (base !== 'maker') return base;
-  const here = s?.id ?? host.split('.').at(-2); const owner = [about.brand, ...(about.names ?? [])].map(ownerOf).find(Boolean); if (owner) return owner === here ? 'maker' : 'third-party';
-  if (s && about.brand) { const a = plain(about.brand); const b = plain(s.name); if (a && !a.startsWith(b.split(' ')[0]!) && !b.startsWith(a.split(' ')[0]!)) return 'third-party'; } return 'maker';
+  let host = ''; let path = ''; let query = ''; try { const u = new URL(url); host = u.hostname.toLowerCase(); path = u.pathname; query = u.search; } catch { return 'third-party'; }
+  const s = siteOf(url); const base: Origin = s ? s.origin : under(host, MAKER_HOSTS) ? 'maker' : under(host, SELLER_HOSTS) ? 'seller' : 'third-party'; if (talk(host, path, query)) return 'third-party'; if (base !== 'maker') return base; if (!host.split('.').slice(0, -2).every((x) => DESK.test(x))) return 'third-party';
+  const here = s?.id ?? host.split('.').at(-2)!; const shop = under(host, RESELL); const other: Origin = shop ? 'seller' : 'third-party'; const names = about.names ?? [];
+  const owner = [about.brand, ...names].map(ownerOf).find(Boolean); if (owner) return owner === here ? 'maker' : other;
+  if (about.brand && plain(about.brand)) return sameMaker(about.brand, here) || (!!s && sameMaker(about.brand, s.name)) ? 'maker' : other;
+  return shop && !names.some((n) => n && sameMaker(n, here)) ? 'seller' : 'maker';
 }
 
 export interface Hit { url: string; title: string; site: string; origin: Origin; provider: ProviderId; score: number; exact: boolean; note?: string }
@@ -57,8 +74,8 @@ export const PROVIDERS: Provider[] = [
 export type ProviderState = 'ready' | 'needs-setup' | 'resting' | 'failed' | 'untried' | 'off';
 export interface ProviderNote { state: ProviderState; at: string; says: string }
 
-/** What may leave this computer as a search: short, and without addresses or numbers that identify somebody. */
-export function publicTerms(q: string): string { return q.replace(/[^\s@]+@[^\s@]+/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\b[0-9a-f]{12,}\b/gi, ' ').replace(/(?:\/[\w.-]+){2,}/g, ' ').replace(/["<>{}|\\^`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100); }
+/** What may leave this computer as a search: short, and without web and email addresses, paths, network addresses, phone numbers and long codes. A serial number looks like a part number, so it cannot be told apart. The interface says that the words are sent. */
+export function publicTerms(q: string): string { return q.slice(0, 400).replace(/[^\s@]+@[^\s@]+/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\b[a-z]:\\\S*/gi, ' ').replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, ' ').replace(/\+\d[\d ()-]{7,20}\d/g, ' ').replace(/\(0\d{1,5}\)\s?\d{2,5}[ /-]?\d{2,8}/g, ' ').replace(/\b0\d{2,4}[/-]\d{3,4}[ -]?\d{3,6}\b|\b0\d{2,4} \d{5,8}\b|\b0\d \d{4} \d{4}\b|\b0\d{10,12}\b|(?:\b1[ .-])?(?:\(\d{3}\) ?|\b\d{3}-)\d{3}[ -]\d{4}\b/g, ' ').replace(/(?<![\w:])(?=[0-9a-f:]{0,40}::|(?:[0-9a-f]{1,4}:){4})[0-9a-f:]{3,45}/gi, ' ').replace(/\b[0-9a-f]{12,}\b/gi, ' ').replace(/(?:\/[\w.-]+){2,}/g, ' ').replace(/["<>{}|\\^`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100); }
 
 const decode = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" })[e] ?? '').trim();
 const nameOf = (url: string) => { try { const seg = new URL(url).pathname.split('/').filter(Boolean); let last = seg.at(-1) ?? ''; if (/^(index|user_guide|introduction|overview|getting[-_]started|specification|datasheet)[\w.-]*$/i.test(last) && seg.length > 1) last = `${seg.at(-2)} ${last}`; return decodeURIComponent(last).replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); } catch { return ''; } };
@@ -66,9 +83,13 @@ type Entry = [url: string, name: string, more?: string];
 interface Shelf { site: string; at: string; entries: Entry[] }
 const MAX_ENTRIES = 25_000; const FRESH_MS = 14 * 86_400_000;
 
+export type LinkReader = (body: Buffer, signal: AbortSignal) => Promise<{ href: string; text: string }[]>;
 export class MakerIndex {
   private dir: string; private net: Net; private sites: Site[]; private shelves = new Map<string, Shelf | null>(); notes = new Map<string, string>(); private busy: Promise<unknown> | null = null;
-  constructor(cacheDir: string, net: Net, sites = SITES) { this.dir = join(cacheDir, 'lists'); this.net = net; this.sites = sites; }
+  /** Takes the links out of a page in a process of its own. */
+  private readLinks: LinkReader;
+  constructor(cacheDir: string, net: Net, sites = SITES, readLinks: LinkReader = async () => []) { this.dir = join(cacheDir, 'lists'); this.net = net; this.sites = sites; this.readLinks = readLinks; }
+  private async links(body: Buffer, base: string, signal: AbortSignal) { return (await this.readLinks(body, signal)).flatMap((l) => { try { const u = new URL(l.href, base); u.hash = ''; return [{ url: u.href, text: l.text }]; } catch { return []; } }); }
   private shelf(id: string): Shelf | null { if (!this.shelves.has(id)) { const f = join(this.dir, `${id}.json`); let s: Shelf | null = null; try { if (existsSync(f)) { const v = JSON.parse(readFileSync(f, 'utf8')) as Shelf; if (Array.isArray(v.entries)) s = v; } } catch { /* a damaged copy is fetched again */ } this.shelves.set(id, s); } return this.shelves.get(id)!; }
   status() { return this.sites.map((s) => { const x = this.shelf(s.id); return { id: s.id, name: s.name, origin: s.origin, entries: x?.entries.length ?? 0, at: x?.at ?? null, stale: !!x && Date.now() - Date.parse(x.at) > FRESH_MS, problem: this.notes.get(s.id) ?? null }; }); }
   get entries() { return this.sites.reduce((n, s) => n + (this.shelf(s.id)?.entries.length ?? 0), 0); }
@@ -91,9 +112,9 @@ export class MakerIndex {
     for (const first of s.maps ?? []) try {
       const queue = [first]; for (let n = 0; queue.length && n < 12; n++) { const r = await this.net.get(queue.shift()!, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 30_000_000, signal, timeoutMs: 40_000 }); const xml = r.body.toString('utf8'); worked = true;
         if (/<sitemapindex/i.test(xml.slice(0, 2000))) { for (const m of xml.matchAll(/<loc>([^<]{1,600})<\/loc>/g)) { const u = decode(m[1]!); if (queue.length < 12 && mine(u) && (!s.children || s.children.test(u))) queue.push(u); } continue; }
-        for (const m of xml.split(/<url[\s>]/).slice(1, MAX_ENTRIES + 1)) { const loc = /<loc>\s*([^<]{1,600})\s*<\/loc>/.exec(m)?.[1]; if (loc) put(decode(loc), decode(/<image:title>([^<]{1,300})<\/image:title>/.exec(m)?.[1] ?? '')); } }
+        for (const m of xml.split(/<url[\s>]/).slice(1, MAX_ENTRIES + 1)) { const loc = /<loc>([^<]{1,700})<\/loc>/.exec(m)?.[1]; if (loc) put(decode(loc), decode(/<image:title>([^<]{1,300})<\/image:title>/.exec(m)?.[1] ?? '')); } }
     } catch (e) { last = e; if (signal.aborted) break; }
-    for (const page of s.lists ?? []) try { const r = await this.net.get(page, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 6_000_000, signal, timeoutMs: 25_000 }); worked = true; for (const l of anchors(r.body.toString('utf8'), r.url)) put(l.url, /user.?guide|getting.?started|^\s*v?\d+\.\d+\s*$/i.test(l.text) ? `${nameOf(l.url)} ${l.text}` : l.text.length > 3 && l.text.length < 90 ? `${l.text}` : ''); } catch (e) { last = e; if (signal.aborted) break; }
+    for (const page of s.lists ?? []) try { const r = await this.net.get(page, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 6_000_000, signal, timeoutMs: 25_000 }); worked = true; for (const l of await this.links(r.body, r.url, signal)) put(l.url, /user.?guide|getting.?started|^\s*v?\d+\.\d+\s*$/i.test(l.text) ? `${nameOf(l.url)} ${l.text}` : l.text.length > 3 && l.text.length < 90 ? `${l.text}` : ''); } catch (e) { last = e; if (signal.aborted) break; }
     if (!worked) throw last ?? new Error('Nothing was read.'); return [...out.values()];
   }
   search(q: string, max = 40): Hit[] {
@@ -103,9 +124,8 @@ export class MakerIndex {
   }
   knows(url: string) { return this.sites.some((s) => this.shelf(s.id)?.entries.some(([u]) => u === url)); }
 }
-function anchors(html: string, base: string) { const out: { url: string; text: string }[] = []; let cur: { url: string; text: string } | null = null; const p = new Parser({ onopentag(n, a) { if (n === 'a' && a.href && out.length < 5000) try { const u = new URL(a.href, base); u.hash = ''; cur = { url: u.href, text: '' }; } catch { cur = null; } }, ontext(t) { if (cur && cur.text.length < 200) cur.text += t; }, onclosetag(n) { if (n === 'a' && cur) { out.push({ url: cur.url, text: cur.text.replace(/\s+/g, ' ').trim() }); cur = null; } } }, { decodeEntities: true }); p.write(html.slice(0, 5_000_000)); p.end(); return out; }
 
-const text = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : ''); const webUrl = (x: unknown) => (typeof x === 'string' && /^https?:\/\//.test(x) && x.length < 500 ? x.replace(/^http:/, 'https:') : null);
+const text = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, 4000).replace(/<[^<>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : ''); const webUrl = (x: unknown) => (typeof x === 'string' && /^https?:\/\//.test(x) && x.length < 500 ? x.replace(/^http:/, 'https:') : null);
 /** Services that receive the words. Each one returns what it found or throws with a reason a person can read. */
 export async function askWeb(id: ProviderId, q: string, net: Net, keys: Record<string, string>, signal?: AbortSignal): Promise<Hit[]> {
   const opts = { purpose: `search with ${PROVIDERS.find((p) => p.id === id)!.name}`, mode: 'api' as const, maxBytes: 2_000_000, timeoutMs: 12_000, signal, okStatus: [401, 402, 403, 422, 429, 503] }; const get = async (url: string, headers?: Record<string, string>) => { const r = await net.get(url, { ...opts, ...(headers ? { headers } : {}) }); if (r.status === 429 || r.status === 503) throw new NetError('busy', 'Its limit is used up at the moment. Try again later, or use one of the other sources.', 429); if (r.status !== 200) throw new NetError('status', r.status === 422 || r.status === 401 || r.status === 403 ? 'It refused the request. Check the key.' : 'It did not accept the request.'); try { return JSON.parse(r.body.toString('utf8')) as Record<string, unknown>; } catch { throw new NetError('type', 'Its answer could not be read.'); } };

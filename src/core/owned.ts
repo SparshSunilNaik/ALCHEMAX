@@ -36,7 +36,8 @@ export const familyOf = (d: OwnedDoc): VariantFamily | null => VARIANT_FAMILIES.
 
 export type Match = { kind: 'exact'; part: CatalogPart } | { kind: 'which'; family: VariantFamily } | { kind: 'none' };
 /** What a typed name stands for. An exact library part, a family to choose from, or something the library does not know. */
-export function identify(text: string, parts: CatalogPart[]): Match {
+export function identify(raw: string, parts: CatalogPart[]): Match {
+  const text = raw.slice(0, 200);
   const f = ambiguity(text); if (f) return { kind: 'which', family: f };
   const t = text.trim().toLowerCase(); const hit = parts.filter((p) => p.mpn.toLowerCase() === t || p.name.toLowerCase() === t); if (hit.length === 1) return { kind: 'exact', part: hit[0]! };
   const by = parts.filter((p) => names(p.name, text) && names(text, p.name)); return by.length === 1 ? { kind: 'exact', part: by[0]! } : { kind: 'none' };
@@ -95,7 +96,7 @@ export function readList(text: string, parts: CatalogPart[]): { items: Incoming[
   const rows = csvRows(t); const head = (rows[0] ?? []).map((x) => x.trim().toLowerCase()); const col = (...n: string[]) => head.findIndex((h) => n.includes(h)); const at = { name: col('name', 'part', 'item', 'component', 'description'), mpn: col('part number', 'mpn', 'manufacturer part number'), qty: col('quantity', 'qty', 'count', 'amount'), cond: col('condition', 'state'), hand: col('at hand', 'available'), place: col('place', 'location', 'storage', 'where'), from: col('bought from', 'shop', 'supplier', 'vendor'), on: col('bought on', 'date'), price: col('price', 'unit price'), cur: col('currency'), note: col('note', 'notes', 'comment') };
   if (at.name < 0 && at.mpn < 0) return { items, problems: ['The first line has to name the columns, and one of them has to be "name" or "part number".'] };
   for (const [i, r] of rows.slice(1, 1001).entries()) {
-    const g = (k: number) => { const v = (k < 0 ? '' : r[k] ?? '').trim(); return /^'[=+\-@]/.test(v) ? v.slice(1) : v; }; const line = `Line ${i + 2}`; const name = g(at.name) || g(at.mpn); if (!name) { problems.push(`${line}: no name`); continue; }
+    const g = (k: number) => { const v = (k < 0 ? '' : r[k] ?? '').slice(0, 2000).trim(); return /^'[=+\-@]/.test(v) ? v.slice(1) : v; }; const line = `Line ${i + 2}`; const name = g(at.name) || g(at.mpn); if (!name) { problems.push(`${line}: no name`); continue; }
     const n = g(at.qty) === '' ? 1 : Number(g(at.qty)); if (!Number.isInteger(n) || n < 0) { problems.push(`${line}: "${g(at.qty).slice(0, 20)}" is not a whole number`); continue; }
     const c = g(at.cond).toLowerCase(); const cond = (Object.keys(CONDITIONS) as Condition[]).find((k) => k === c || CONDITIONS[k].toLowerCase() === c) ?? 'unknown'; const price = g(at.price) === '' ? NaN : Number(g(at.price)); const cur = g(at.cur).toUpperCase(); const on = g(at.on); const day = /^\d{4}-\d{2}-\d{2}$/.test(on);
     const bought = { ...(g(at.from) ? { from: g(at.from) } : {}), ...(day ? { on } : {}), ...(Number.isFinite(price) && price >= 0 ? { price } : {}), ...(/^[A-Z]{3}$/.test(cur) ? { currency: cur } : {}) }; if (on && !day) problems.push(`${line}: the date "${on.slice(0, 20)}" was left out. Write it as 2026-12-31.`);

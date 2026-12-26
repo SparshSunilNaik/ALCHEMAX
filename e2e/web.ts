@@ -14,7 +14,7 @@ const web: Record<string, () => { type?: string; body?: string; status?: number 
   'https://www.raspberrypi.com/products/': () => ({ body: '<a href="/products/raspberry-pi-3-model-b/">Raspberry Pi 3 Model B</a><a href="/products/raspberry-pi-3-model-b-plus/">Raspberry Pi 3 Model B+</a><a href="/products/raspberry-pi-3-model-a-plus/">Raspberry Pi 3 Model A+</a>' }),
   'https://www.raspberrypi.com/products/raspberry-pi-3-model-b/': () => ({ body: PI3 }), 'https://www.raspberrypi.com/documentation/computers/raspberry-pi.html': () => ({ body: DOCS }),
   'https://www.sunon.com/sitemap.xml': () => text('<urlset><url><loc>https://www.sunon.com/products/acme-klimax-42-sensor</loc></url></urlset>'),
-  'https://www.sunon.com/products/acme-klimax-42-sensor': () => ({ body: page('Klimax 42 sensor', 'Acme', `<h2>Specification</h2>${spec([['Operating voltage', volts], ['Operating current', '3mA'], ['Dimensions', '20 x 15 x 3 mm'], ['Interface', 'I2C']])}`, 'KX-42') }),
+  'https://www.sunon.com/products/acme-klimax-42-sensor': () => ({ body: page('Klimax 42 sensor', 'Sunon', `<h2>Specification</h2>${spec([['Operating voltage', volts], ['Operating current', '3mA'], ['Dimensions', '20 x 15 x 3 mm'], ['Interface', 'I2C']])}`, 'KX-42') }),
   'https://api2.marginalia-search.com/search?query=klimax%2042&count=20': () => ({ status: 429 }),
 };
 const sites: Site[] = [{ id: 'raspberrypi', name: 'Raspberry Pi', origin: 'maker', hosts: ['raspberrypi.com'], lists: ['https://www.raspberrypi.com/products/'], want: /\/products\/[^/]+\/$/ }, { id: 'acme', name: 'Acme', origin: 'maker', hosts: ['sunon.com'], maps: ['https://www.sunon.com/sitemap.xml'], want: /\/products\// }];

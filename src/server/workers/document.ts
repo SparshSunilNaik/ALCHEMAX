@@ -1,5 +1,5 @@
 // Turns one downloaded page or PDF into plain text with places. Runs without network, without writing and without child processes, because the file comes from a stranger.
-// Input: one line of JSON ({"kind":"pdf"|"html"}), a newline, then the raw bytes. Output: JSON.
+// Input: one line of JSON ({"kind":"pdf"|"html"|"links"}), a newline, then the raw bytes. Output: JSON.
 import { Parser } from 'htmlparser2';
 
 export interface Block { where: string; kind: 'heading' | 'text' | 'row'; text: string; cells?: string[] }
@@ -41,6 +41,9 @@ function html(src: string): Parsed {
   p.write(src); p.end(); flush(); return out;
 }
 
+/** Every link of a page, for the product lists of makers. */
+function links(src: string): { href: string; text: string }[] { const out: { href: string; text: string }[] = []; let href = ''; let t = ''; const p = new Parser({ onopentag(n, a) { if (n === 'a' && a.href && out.length < 5000) { href = a.href.slice(0, 600); t = ''; } }, ontext(x) { if (href && t.length < 200) t += x; }, onclosetag(n) { if (n === 'a' && href) { out.push({ href, text: tidy(t.slice(0, 400)) }); href = ''; } } }, { decodeEntities: true }); p.write(src); p.end(); return out; }
+
 interface Item { str: string; transform: number[]; width: number; height: number }
 async function pdf(bytes: Uint8Array): Promise<Parsed> {
   const { getDocumentProxy } = await import('unpdf');
@@ -67,5 +70,5 @@ async function pdf(bytes: Uint8Array): Promise<Parsed> {
 
 const chunks: Buffer[] = []; for await (const c of process.stdin as AsyncIterable<Buffer>) chunks.push(c); const all = Buffer.concat(chunks); const nl = all.indexOf(10);
 const write = process.stdout.write.bind(process.stdout); console.log = console.warn = console.info = console.error = () => {};
-try { const { kind } = JSON.parse(all.subarray(0, nl).toString('utf8')) as { kind: 'pdf' | 'html' }; const body = all.subarray(nl + 1); write(JSON.stringify({ ok: true, doc: kind === 'pdf' ? await pdf(new Uint8Array(body)) : html(body.toString('utf8')) })); }
+try { const { kind } = JSON.parse(all.subarray(0, nl).toString('utf8')) as { kind: 'pdf' | 'html' | 'links' }; const body = all.subarray(nl + 1); if (kind === 'links') write(JSON.stringify({ ok: true, links: links(body.toString('utf8')) })); else write(JSON.stringify({ ok: true, doc: kind === 'pdf' ? await pdf(new Uint8Array(body)) : html(body.toString('utf8')) })); }
 catch (e) { write(JSON.stringify({ ok: false, error: /password/i.test(String((e as Error).message)) ? 'The document is protected with a password.' : 'The document could not be read.' })); }

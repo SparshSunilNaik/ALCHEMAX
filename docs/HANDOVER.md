@@ -15,7 +15,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 2. Follow [the walk through the Cyberdeck](CYBERDECK.md).
 3. On the Workbench, pull the Cyberdeck apart, pick a part, and open **Rules** below the table.
 4. Accept, change or reject its requirements. They are all still proposals.
-5. In **Invention Studio**, describe something small, such as a button that lights an LED.
+5. Under **Components, What you own**, write down the parts you have. Leave the exact model open if you do not know it.
+6. Press `Cmd K` and type "I own a Raspberry Pi 3. Can I use it instead of the Pi 5?" Follow the steps up to the comparison. Nothing changes until you accept a proposal.
+7. Choose **New project** and describe something small, such as a button that lights an LED.
 
 ## Where things are
 
@@ -24,6 +26,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Your projects, evidence and settings | `data/` |
 | Session key | `data/session-token` |
 | Component catalogue | `catalog/` |
+| Parts you added, research, what you own | `data/alchemax.db` |
+| Copied product lists and read documents | `data/cache/` (can be deleted) |
+| Keys for search services | `data/provider-keys.json` |
 | Electrical rules | `src/core/checks.ts` |
 | Tools for AI clients | `src/mcp/tools.ts` |
 | Cyberdeck starter | `starters/cyberdeck.ts` |
@@ -71,7 +76,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - The old `room` label stays in stored events, so your history remains readable
 - Typed questions are first answered by calculation. A model is asked only when that is not possible, or when you press the button
 - A supply wired straight to a signal pin is now an error
-
+- New installations and existing ones start in the Guided level. One click shows everything
+- The Cyberdeck keeps its Raspberry Pi 5 until you accept something else
 - The serial monitor can only listen
 - AI clients propose changes, and cannot write files that steer a build
 - Restoring a backup never overwrites anything by itself

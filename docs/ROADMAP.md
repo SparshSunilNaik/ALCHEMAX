@@ -11,9 +11,15 @@
 - Install KiCad (1.5 GB), open the generated schematic, and run ERC and DRC
 - Try ALCHEMAX with a screen reader, and on Linux and Windows
 - Complete a task through Claude Code or Codex
+- Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck
+- Try general web search with a key of your own
 
 ## Later
 
+- Pin tables and package drawings read from datasheets
+- Mounting holes and connector positions in the library
+- Comparison of more than two alternatives for one place in a design
+- A search service that answers dependably without a key, if one appears
 - Footprints and board layout support in KiCad
 - PlatformIO, Arduino CLI and ESP-IDF builds with the real tools
 - Import of oscilloscope captures

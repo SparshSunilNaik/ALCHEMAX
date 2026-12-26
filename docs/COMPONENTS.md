@@ -1,5 +1,7 @@
 # Components
 
+For parts that are not here, see [Component Intelligence](COMPONENT_INTELLIGENCE.md).
+
 The catalogue holds 67 exact parts in 17 families. It includes no prices and no stock levels, because none were checked.
 
 | Confidence | Parts | Meaning |
@@ -48,7 +50,7 @@ Read these before you rely on a part.
 
 ## Adding your own part
 
-Components, then "Add your own part". Your part is stored in your data folder, not in the repository. A rating marked as verified needs a link to its source.
+The better way is to [let ALCHEMAX read the documents](COMPONENT_INTELLIGENCE.md), because every value then keeps its source. To type everything yourself, open Components and choose "Enter a part by hand". Your part is stored in your data folder, not in the repository. A rating marked as verified needs a link to its source.
 
 ## Checking the catalogue
 

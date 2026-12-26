@@ -22,7 +22,7 @@ import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
-import { editDossier, FactSchema, Identity, OriginName, review } from '../core/research.ts';
+import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
 import { Pin } from '../core/catalog.ts';
 import { ask, Ollama, propose } from './ollama.ts';
 import { BAUDS, RESET_WARNING, SerialMonitor } from './serial.ts';
@@ -165,7 +165,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/research/:id/text/:id', (c) => { const m = s.dossier(c.p[0]!).doc.documents.find((x) => x.id === c.p[1]); const t = m && desk.text(m.sha256); if (!m || !t) throw new UserError('The text of this document is no longer kept here.', 404); const from = Math.max(0, Number(c.url.searchParams.get('from') ?? 0) || 0); const find = (c.url.searchParams.get('find') ?? '').toLowerCase().slice(0, 80); const list = t.blocks.map((x, i) => ({ i, where: x.where, kind: x.kind, text: x.text.slice(0, 1200) })).filter((x) => !find || x.text.toLowerCase().includes(find) || x.where.toLowerCase() === find); return { title: m.title, total: list.length, blocks: list.slice(from, from + 200) }; });
   on('PUT', '/api/research/:id', async (c) => {
     const b = z.object({ version: z.number().int(), identity: Identity.optional(), summary: z.string().max(400).optional(), decide: z.record(z.string().max(40), z.enum(['approved', 'rejected', 'unreviewed'])).optional(), edit: FactSchema.pick({ id: true, min: true, typ: true, max: true, text: true }).strict().optional(), add: FactSchema.pick({ key: true, min: true, typ: true, max: true, text: true, original: true, where: true, conditions: true, docId: true }).partial({ original: true, where: true, conditions: true, docId: true }).strict().optional(), origin: z.object({ docId: z.string().max(40), origin: OriginName.exclude(['you']) }).strict().optional(), pins: z.object({ like: z.string().max(60).optional(), list: z.array(Pin).max(120).default([]), src: z.string().max(600).optional() }).strict().nullable().optional() }).strict().parse(await c.body());
-    const row = s.dossier(c.p[0]!); const renamed = !!b.identity && b.identity.name !== row.doc.identity.name; s.updateDossier(row.id, b.version, (d) => editDossier(d, b, s.lookup)); if (renamed) desk.reread(row.id, null); return desk.view(row.id);
+    const row = s.dossier(c.p[0]!); await desk.edit(row.id, b.version, b); return desk.view(row.id);
   });
   on('POST', '/api/research/:id/refresh', (c) => job(() => desk.refresh(c.p[0]!)));
   on('POST', '/api/research/:id/suggest', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => desk.suggest(c.p[0]!, b.model, ollama)); });

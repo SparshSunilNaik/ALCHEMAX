@@ -1,9 +1,12 @@
 // Which exact part is meant? Names of electronic parts differ by one letter and mean another board, so nothing here guesses.
 import type { CatalogPart } from './catalog.ts';
 
+/** Names are short. Whatever is longer comes from a page or a file, and only its beginning is looked at, so that nobody can keep the patterns busy. */
+const NAME_MAX = 200; const TEXT_MAX = 800;
+const bare = (w: string) => { let a = 0; let z = w.length; while (a < z && w[a] === '.') a++; while (z > a && w[z - 1] === '.') z--; return w.slice(a, z); };
 /** Splits a name into words that can be compared. "3B+" and "3 Model B Plus" end up alike. */
 export function words(s: string): string[] {
-  return s.toLowerCase().normalize('NFKD').replace(/[®™©]/g, ' ').replace(/([a-z0-9])\s*\+(?![a-z0-9])/g, '$1 plus ').replace(/(\d)[.,](\d)/g, '$1.$2').replace(/\b(\d)([ab])\b/g, '$1 $2').replace(/\besp32[\s-]?([a-z]\d)/g, 'esp32 $1').replace(/(\d)\s*(inch(es)?|")/g, '$1 inch ').replace(/(\d)\s+(v|mm|gb|mb|ma|mhz|ghz)\b/g, '$1$2').replace(/[^a-z0-9.]+/g, ' ').replace(/(^|\s)\.+|\.+(?=\s|$)/g, ' ').split(' ').filter(Boolean).slice(0, 60);
+  return s.slice(0, TEXT_MAX).toLowerCase().normalize('NFKD').slice(0, TEXT_MAX).replace(/[®™©]/g, ' ').replace(/([a-z0-9])\s*\+(?![a-z0-9])/g, '$1 plus ').replace(/(\d)[.,](\d)/g, '$1.$2').replace(/\b(\d)([ab])\b/g, '$1 $2').replace(/\besp32[\s-]?([a-z]\d)/g, 'esp32 $1').replace(/(\d)\s*(inch(es)?|")/g, '$1 inch ').replace(/(\d)\s+(v|mm|gb|mb|ma|mhz|ghz)\b/g, '$1$2').replace(/[^a-z0-9.]+/g, ' ').split(' ').map(bare).filter(Boolean).slice(0, 60);
 }
 const FILLER = new Set(['the', 'a', 'an', 'for', 'with', 'and', 'of', 'buy', 'model', 'board', 'module', 'development', 'dev', 'kit', 'inch', 'new', 'official', 'compatible', 'v', 'low', 'voltage']);
 const GENERIC = new Set(['development', 'dev', 'kit', 'board', 'module', 'compatible']);
@@ -79,6 +82,6 @@ export const VARIANT_FAMILIES: VariantFamily[] = [
     { name: 'Adafruit 326', tell: 'Monochrome 0.96 inch 128x64 OLED by Adafruit. It is in the library.' }, { name: 'Waveshare 0.96inch OLED', tell: 'By Waveshare, several versions with different pin headers.', url: 'https://www.waveshare.com/0.96inch-oled-b.htm' } ] },
 ];
 /** The families a question may refer to, unless it already names one exact member. */
-export function ambiguity(query: string): VariantFamily | null { const f = VARIANT_FAMILIES.find((x) => x.match.test(query.trim())); if (!f) return null; const full = /^\s*pi\b/i.test(query) ? `raspberry ${query.trim()}` : query.replace(/\brpi\b/i, 'raspberry pi'); return f.options.some((o) => names(full, o.name)) ? null : f; }
+export function ambiguity(text: string): VariantFamily | null { const query = text.slice(0, NAME_MAX); const f = VARIANT_FAMILIES.find((x) => x.match.test(query.trim())); if (!f) return null; const full = /^\s*pi\b/i.test(query) ? `raspberry ${query.trim()}` : query.replace(/\brpi\b/i, 'raspberry pi'); return f.options.some((o) => names(full, o.name)) ? null : f; }
 /** The exact family member a question names, if it names one. */
-export function exactVariant(query: string): (Variant & { maker: string }) | null { const full = /^\s*pi\b/i.test(query) ? `raspberry ${query.trim()}` : query.replace(/\brpi\b/i, 'raspberry pi'); for (const f of VARIANT_FAMILIES) if (f.match.test(query.trim())) { const o = [...f.options].sort((a, b) => b.name.length - a.name.length).find((x) => names(full, x.name)); if (o) return { ...o, maker: f.maker }; } return null; }
+export function exactVariant(text: string): (Variant & { maker: string }) | null { const query = text.slice(0, NAME_MAX); const full = /^\s*pi\b/i.test(query) ? `raspberry ${query.trim()}` : query.replace(/\brpi\b/i, 'raspberry pi'); for (const f of VARIANT_FAMILIES) if (f.match.test(query.trim())) { const o = [...f.options].sort((a, b) => b.name.length - a.name.length).find((x) => names(full, x.name)); if (o) return { ...o, maker: f.maker }; } return null; }

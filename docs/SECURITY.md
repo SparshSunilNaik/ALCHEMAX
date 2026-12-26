@@ -21,6 +21,28 @@ ALCHEMAX runs on your computer for one person. It is not built to be a shared or
 | Runaway requests | Limits on writes, jobs, windows and request size |
 | Editing history | The database refuses changes to events, evidence and revisions |
 
+## Reading pages from the web
+
+Since 1.1 ALCHEMAX can open product pages and datasheets. Everything it reads there comes from strangers. All of it goes through one module, `src/server/research/net.ts`.
+
+| Threat | Protection |
+| --- | --- |
+| A page or redirect that leads to your own computer or network | Only `https` on the normal port. Private, local, link-local and cloud metadata addresses are refused in every spelling, for each redirect again |
+| A name that changes its address after the check | The connection goes to the address that was checked |
+| Huge, endless or slow answers | Limits on size after unpacking, on time and on the number of requests |
+| A harmful PDF or page | It is taken apart in a separate process that can read only the program itself. It cannot write, connect or start anything, and it is stopped after 60 s or above 1.2 GB of memory. Nothing that was downloaded is ever run |
+| Text built to keep a pattern busy | Specifications are searched in a separate process with a time limit. Names are cut before they are compared |
+| Script in a page | Only text is kept. It is shown as text, and links must start with `https` or `http` |
+| Instructions to a model hidden in a page | Fixed rules read the page, not a model. A local model may only point at sentences that exist. An AI client cannot approve, save or replace anything |
+| An AI client that is talked into carrying data out | It can open only addresses from the product lists, known maker pages, and links that lead to a known maker or shop and have no query. It can add documents only to its own research, until you begin to review it |
+| A stranger who poses as the maker | Forums, blogs and open wikis on a maker's website do not count as the maker. A maker that also sells other brands counts as a shop, unless the product is clearly its own |
+| A project file that claims checked values | Values of parts it brings along are shown as reported, never as verified |
+| Your private data in a search | Only the words you type are sent, and only when that is switched on. Web and email addresses, paths, network addresses and phone numbers are removed first. A serial number looks like a part number and is not recognised |
+
+**Components, Sources** lists the last 500 requests with site, purpose and result, and has a switch that turns all of them off. Requests carry no name, no project and no key, except the key you entered for a search service, which goes only to that service.
+
+Keys are in `data/provider-keys.json`. Only your user account can read it. They are not in the database or in project files. `npm run backup` leaves them out.
+
 ## Hardware
 
 ALCHEMAX has no code that flashes, erases or drives an output. The device list is read-only.
@@ -66,7 +88,31 @@ A second AI agent, which had not written the code, reviewed it against the threa
 | The trust prompt did not show build files, and hidden folders depended on spelling | Low |
 | Without a sandbox, one compiler accepted untrusted projects | Low |
 
-**No person has audited ALCHEMAX.** This review, like the program, was made by AI. The sandbox was tested with harmless attempts to read, write, connect and signal. Nobody tried to break out of it with real attack code.
+## Review before 1.1
+
+A second AI agent attacked the web research, the project import and the new tools for AI clients, with made-up servers and hostile files. The first round found nothing critical or high. It reported five medium and six low problems, and two remarks.
+
+The same agent then attacked the fixes twice. In the second round it found one high problem that a fix had brought in: a name lookup that failed late ended the whole program. It also found smaller gaps in other fixes, and an older reading error that turned "1 235 mA" into 235 mA. The third round confirmed that the crash and most of the rest were fixed, and named a few remaining forms of the reading error, the labels and the search words. Those were fixed after that round. Tests cover them, but the agent did not look at them again. Every problem has a test in `test/research-security.test.ts` or `test/research.test.ts`.
+
+What stays open, on purpose: a page can state something false, and a rule cannot tell. The label "The maker" is a guess from the address, so check it for values that matter. The memory limit of the document reader is checked every fifth of a second, so a short burst can pass it, and it does not work on Windows.
+
+| Problem | Severity |
+| --- | --- |
+| A small page could freeze the program for many seconds, because its text was searched in the main process | Medium |
+| Forum posts on maker websites, and parts of other brands sold there, counted as the maker's word | Medium |
+| Parts in an imported project arrived as verified | Medium |
+| A parts list with one very long cell could freeze the program | Medium |
+| An AI client could send out data by choosing among links that a hostile page offered | Medium |
+| A local model could quote "5 mA" out of "1235 mA" | Low |
+| Two programs adding at the same moment could give two documents one number | Low |
+| Hostile product lists or search answers could hold up the program for seconds | Low |
+| The process that reads documents had no memory limit | Low |
+| An AI client could fill the research list or add to your own reviews | Low |
+| Looking up a site name ignored the time limit | Low |
+
+What held: every attempt to reach private addresses, redirects, changing names, packed bombs, the separate process, the checks of the local server, the page display and the storage of keys.
+
+**No person has audited ALCHEMAX.** These reviews, like the program, were made by AI. The sandbox was tested with harmless attempts to read, write, connect and signal. Nobody tried to break out of it with real attack code.
 
 Ollama is a separate program with its own network setting. If it listens on more than 127.0.0.1, others on your network can use your models. ALCHEMAX does not change that.
 

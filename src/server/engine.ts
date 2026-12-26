@@ -396,7 +396,7 @@ export class Engine {
   // ---- Workers -----------------------------------------------------------
   async worker<T>(name: string, input: string | Buffer, signal: AbortSignal, timeoutMs: number): Promise<T> {
     // Node's permission model blocks writes, child processes and reads outside the app folder.
-    const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000 });
+    const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000, maxMemMb: 1200 });
     if (r.ended !== 'exit') throw new UserError(describeEnd(r, timeoutMs));
     try { return JSON.parse(r.stdout) as T; } catch { throw new UserError(`The ${name} process ended without a usable result. ${scrub(r.stderr, [ROOT]).split('\n').find((l) => /Error/.test(l))?.slice(0, 200) ?? ''}`.trim()); }
   }

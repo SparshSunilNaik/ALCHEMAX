@@ -44,8 +44,10 @@ const realTransport: Transport = (url, at, o) => new Promise((ok, no) => {
 
 export interface Fetched { url: string; status: number; type: string; body: Buffer; etag: string | null; modified: string | null }
 export interface NetLine { at: string; host: string; path: string; purpose: string; status: number | null; bytes: number; problem: string | null }
-export interface FetchOptions { purpose: string; signal?: AbortSignal | undefined; maxBytes?: number; timeoutMs?: number; accept?: string; types?: RegExp; headers?: Record<string, string>; /** "open": a person asked for this one page. "index": a program works through a list. */ mode?: 'open' | 'index' | 'api'; /** Answers that are not 200 but are still wanted. */ okStatus?: number[] }
+export interface FetchOptions { purpose: string; signal?: AbortSignal | undefined; maxBytes?: number; timeoutMs?: number; accept?: string; types?: RegExp; headers?: Record<string, string>; /** "open": a person asked for this one page. "index": a program works through a list. */ mode?: 'open' | 'index' | 'api'; /** Answers that are not 200 but are still wanted. */ okStatus?: number[]; /** Where a redirect may lead, if not anywhere public. */ follow?: (to: URL) => boolean }
 const HOPS = 5;
+/** Waits for something that cannot be cancelled, but no longer than the signal allows. A failure that comes later is heard and dropped: unheard, it would end the whole program. */
+const until = <T>(p: Promise<T>, signal: AbortSignal) => new Promise<T>((ok, no) => { p.catch(() => {}); const stop = () => no(signal.reason as Error); if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true }); p.then(ok, no).finally(() => signal.removeEventListener('abort', stop)); });
 
 export class Net {
   private resolve: Resolve; private transport: Transport; private log: (l: NetLine) => void; private enabled: () => boolean; private gap: number;
@@ -65,7 +67,7 @@ export class Net {
         if (hop > HOPS) throw new NetError('redirects', 'This address sends the reader in circles.');
         if (o.mode !== 'api' && !(await this.allowed(url, o.mode ?? 'open', signal))) throw new NetError('robots', `${url.hostname} asks programs not to read this page. Open it in your browser, save the document and add the file here.`, 403);
         const r = await this.once(url, o, signal);
-        if ('to' in r) { url = cleanUrl(new URL(r.to, url).href); continue; }
+        if ('to' in r) { url = cleanUrl(new URL(r.to, url).href); if (o.follow && !o.follow(url)) throw new NetError('redirects', `This address leads on to ${url.hostname}, which an AI client may not open. Open it yourself if you trust it.`, 403); continue; }
         return r;
       }
     } catch (e) {
@@ -75,17 +77,17 @@ export class Net {
       const code = (e as NodeJS.ErrnoException).code ?? ''; throw new NetError(/CERT|SSL|TLS|ALTNAME/i.test(code) ? 'address' : 'network', /CERT|SSL|TLS|ALTNAME/i.test(code) ? 'The certificate of this site is not valid, so nothing was read.' : 'The site could not be reached. Check the connection, or try again later.');
     } finally { this.active--; }
   }
-  private async address(url: URL): Promise<{ address: string; family: number }> {
+  private async address(url: URL, signal: AbortSignal): Promise<{ address: string; family: number }> {
     const host = url.hostname.replace(/^\[|\]$/g, ''); if (isIP(host)) return { address: host, family: isIP(host) };
-    let all: { address: string; family: number }[]; try { all = await this.resolve(host); } catch { throw new NetError('dns', `${host} was not found. Check the address and the connection.`); }
+    let all: { address: string; family: number }[]; try { all = await until(this.resolve(host), signal); } catch (e) { if (signal.aborted) throw e; throw new NetError('dns', `${host} was not found. Check the address and the connection.`); }
     // One private address among several is enough to refuse: which one gets used must not be left to chance.
     if (!all.length || all.some((a) => !isPublicAddress(a.address))) throw new NetError('private', `${host} leads to a private network, so it is not opened.`);
     return all.find((a) => a.family === 4) ?? all[0]!;
   }
   private async once(url: URL, o: FetchOptions, signal: AbortSignal): Promise<Fetched | { to: string }> {
-    const line: NetLine = { at: new Date().toISOString(), host: url.hostname, path: url.pathname.slice(0, 200), purpose: o.purpose, status: null, bytes: 0, problem: null }; const max = o.maxBytes ?? 8_000_000;
+    const line: NetLine = { at: new Date().toISOString(), host: url.hostname, path: o.mode === 'api' ? '' : url.pathname.slice(0, 200), purpose: o.purpose, status: null, bytes: 0, problem: null }; const max = o.maxBytes ?? 8_000_000;
     try {
-      const at = await this.address(url); if (url.pathname !== '/robots.txt') await this.wait(url.hostname, signal); this.recent.push(Date.now());
+      const at = await this.address(url, signal); if (url.pathname !== '/robots.txt') await this.wait(url.hostname, signal); this.recent.push(Date.now());
       const res = await this.transport(url, at, { signal, headers: { 'user-agent': AGENT, accept: o.accept ?? '*/*', 'accept-encoding': 'gzip, br, deflate', 'accept-language': 'en', ...o.headers } });
       line.status = res.status;
       if ([301, 302, 303, 307, 308].includes(res.status) && res.headers.location) { res.close(); if (o.headers || o.mode === 'api') throw new NetError('redirects', 'The service moved. Nothing was sent to the new address.'); return { to: res.headers.location }; }

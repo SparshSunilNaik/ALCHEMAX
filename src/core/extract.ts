@@ -25,6 +25,8 @@ export interface Quantity { min?: number; typ?: number; max?: number; unclear?: 
 /** Reads one quantity. "3.3 V to 5 V" is a range, "3.3 V/5 V" is a choice between two and stays unclear. */
 export function readQuantity(text: string, k: Kind): Quantity | null {
   const t = text.replace(/\u2212/g, '-').slice(0, 600); const u = `(${ANY[k]})`;
+  // "1 235 mA" is one number in many countries, and "1,235 mA" is one in others. Read as 235 or 1.235 it would be far too low, so nobody guesses.
+  const split = new RegExp(`(?<![\\w.,])(?:\\d{1,3}(?:[ \\u00a0\\u2007\\u2009\\u202f'’\`´_]\\d{3,})+|[1-9]\\d{0,2}(?:,\\d{3})+|\\d{1,3}(?:\\.\\d{3}){2,})(?:[.,]\\d+)?(?=\\s*(?:${u}|to\\b|and\\b|or\\b|[~～…—–/±-]|\\.{2,3}))[^|;]{0,30}?${u}`, 'i').exec(t); if (split) return { unclear: split[0].trim() };
   const pm = new RegExp(`(${NUM})\\s*${u}?\\s*±\\s*(\\d+(?:\\.\\d+)?)\\s*(%|${ANY[k]})`, 'i').exec(t); if (pm && (pm[2] || pm[4] !== '%')) { const v = num(pm[1]!) * factor(k, pm[2] ?? pm[4]!); const d = pm[4] === '%' ? (v * Number(pm[3])) / 100 : Number(pm[3]) * factor(k, pm[4]!); return { min: round(v - d), typ: round(v), max: round(v + d) }; }
   const range = new RegExp(`(${NUM})\\s*${u}?\\s*(?:to|~|～|\\.{2,3}|…|—|–|-|−|and)\\s*(${NUM})\\s*${u}`, 'i').exec(t);
   if (range) { const f2 = factor(k, range[4]!); const f1 = range[2] ? factor(k, range[2]) : f2; const a = num(range[1]!) * f1; const b = num(range[3]!) * f2; if (a < b) return { min: round(a), max: round(b) }; }
@@ -85,7 +87,7 @@ export function extract(inp: ExtractInput): Extracted {
   };
   const rating = (key: RatingKey, unit: Kind, value: string, b: DocBlock, method: Method, o: { limit?: 'absolute' | 'recommended' | undefined; conditions?: string; original?: string } = {}) => {
     const q = readQuantity(value, unit); if (!q) return; const base = { key, unit: RATING_UNITS[key], method, ...(o.conditions ? { conditions: o.conditions } : {}) };
-    if (q.unclear) return add({ ...base, text: q.unclear, note: 'The document gives a choice, not a range. Decide which one applies to your part.' }, b, o.original);
+    if (q.unclear) return add({ ...base, text: q.unclear, note: 'This can be read in more than one way. Enter the value that applies to your part.' }, b, o.original);
     if (q.min === undefined && q.typ === undefined && q.max === undefined) return; const v = { ...q }; if (key === 'supplyMa' && v.min !== undefined && v.max === undefined && v.typ === undefined) return;
     if ((key === 'outputMaxMa' || key === 'gpioMaxMa' || key === 'usbTotalMa' || key === 'forwardMa') && v.typ !== undefined && v.max === undefined) { v.max = v.typ; delete v.typ; }
     if (key === 'recommendedSupplyMa') { const n = v.typ ?? v.max ?? v.min; if (n === undefined || n < 50) return; delete v.min; delete v.max; v.typ = n; }

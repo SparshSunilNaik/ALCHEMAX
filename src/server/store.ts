@@ -95,23 +95,23 @@ export class Store {
   parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
   lookup: Lookup = (id) => (id ? this.byId.get(id) : undefined);
   isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
-  saveUserPart(raw: unknown, reason = 'Edited'): CatalogPart {
+  saveUserPart(raw: unknown, reason = 'Edited', link = true): CatalogPart {
     const p = CatalogPart.parse(raw);
     if (this.catalog.some((c) => c.id === p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
     return this.db.tx(() => {
       const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
       // An earlier version is kept, because projects may have been checked against it.
       if (old) this.db.run('INSERT INTO part_history(part_id,doc,reason,created) VALUES(?,?,?,?)', p.id, old, reason.slice(0, 300), now());
-      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old) this.linkOwned(p); return p;
+      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old && link) this.linkOwned(p); return p;
     });
   }
   partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
 
   // Components under review
   private ds(r: Record<string, unknown>): DossierRow { return { id: r.id, name: r.name, status: r.status, version: r.version, partId: r.part_id, projectId: r.project_id, created: r.created, updated: r.updated, doc: Dossier.parse(JSON.parse(r.doc as string)) } as DossierRow; }
-  dossiers(limit = 60): DossierRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM dossiers ORDER BY updated DESC, rowid DESC LIMIT ?', limit).map((r) => this.ds(r)); }
+  dossiers(limit = 500): DossierRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM dossiers ORDER BY updated DESC, rowid DESC LIMIT ?', limit).map((r) => this.ds(r)); }
   dossier(id: string): DossierRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM dossiers WHERE id=?', id); if (!r) throw new UserError('That research does not exist', 404); return this.ds(r); }
-  createDossier(doc: Dossier, projectId: string | null = null): DossierRow { if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM dossiers')!.n >= 500) throw new UserError('There are 500 pieces of research. Remove some that you do not need.', 429); const id = newId('rs'); const t = now(); const d = Dossier.parse(doc); this.db.run('INSERT INTO dossiers(id,name,doc,project_id,created,updated) VALUES(?,?,?,?,?,?)', id, d.identity.name || d.query, JSON.stringify(d), projectId, t, t); return this.dossier(id); }
+  createDossier(doc: Dossier, projectId: string | null = null): DossierRow { if (doc.by && this.db.get<{ n: number }>("SELECT COUNT(*) n FROM dossiers WHERE json_extract(doc,'$.by') IS NOT NULL")!.n >= 60) throw new UserError('AI clients have started 60 pieces of research. The owner has to remove some first.', 429); if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM dossiers')!.n >= 500) throw new UserError('There are 500 pieces of research. Remove some that you do not need.', 429); const id = newId('rs'); const t = now(); const d = Dossier.parse(doc); this.db.run('INSERT INTO dossiers(id,name,doc,project_id,created,updated) VALUES(?,?,?,?,?,?)', id, d.identity.name || d.query, JSON.stringify(d), projectId, t, t); return this.dossier(id); }
   updateDossier(id: string, version: number | null, change: (d: Dossier) => Dossier, o: { status?: DossierRow['status']; partId?: string } = {}): DossierRow {
     return this.db.tx(() => { const r = this.dossier(id); if (version !== null && version !== r.version) throw new UserError('This research changed since you opened it. Load it again.', 409); let next: Dossier; try { next = change(structuredClone(r.doc)); } catch (e) { throw e instanceof UserError ? e : new UserError(e instanceof Error ? e.message : 'That did not work'); } const d = Dossier.parse(next); this.db.run('UPDATE dossiers SET doc=?, name=?, status=?, part_id=?, version=version+1, updated=? WHERE id=?', JSON.stringify(d), d.identity.name || d.query, o.status ?? r.status, o.partId ?? r.partId, now(), id); return this.dossier(id); });
   }

@@ -160,7 +160,7 @@ export const CatalogPart = z
     traits: z.partialRecord(z.enum(Object.keys(TRAITS) as [TraitKey, ...TraitKey[]]), Trait).optional(),
     /** Exact models this part is documented for. Absent means that nobody looked it up. */
     fits: z.object({ models: z.array(z.string().min(1).max(120)).min(1).max(40), basis: Basis, src: HttpUrl.optional(), note: z.string().max(300).optional() }).strict().optional(),
-    research: z.object({ dossierId: z.string().max(60).optional(), documents: z.array(z.object({ title: z.string().max(300), url: HttpUrl.optional(), sha256: z.string().length(64), pages: z.number().int().nullable(), origin: Proof.shape.origin, retrieved: z.string().max(40), revision: z.string().max(80).optional() }).strict()).max(20), approved: z.string().max(40), /** What the documents did not say. */ missing: z.array(z.string().max(120)).max(30).default([]) }).strict().optional(),
+    research: z.object({ dossierId: z.string().max(60).optional(), documents: z.array(z.object({ title: z.string().max(300), url: HttpUrl.optional(), sha256: z.string().length(64), pages: z.number().int().nullable(), origin: Proof.shape.origin, retrieved: z.string().max(40), revision: z.string().max(80).optional() }).strict()).max(20), approved: z.string().max(40), /** Came with a project file. Nobody on this computer checked it. */ imported: z.literal(true).optional(), /** What the documents did not say. */ missing: z.array(z.string().max(120)).max(30).default([]) }).strict().optional(),
   })
   .strict()
   .refine((p) => new Set(p.pins.map((x) => x.name)).size === p.pins.length, { message: 'pin names must be unique' })

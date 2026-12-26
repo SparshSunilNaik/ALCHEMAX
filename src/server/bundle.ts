@@ -7,13 +7,13 @@ import type { ProjectRow, Store } from './store.ts';
 
 export const BUNDLE_MAX = 30_000_000;
 /** Version 1 came with 0.9. Version 2 adds the assembly log and the proposals. Both can be imported. */
-export const BUNDLE_VERSION = 2;
+export const BUNDLE_VERSION = 3;
 const FILE_OK = /^(firmware|pcb|artifacts)\/.+/;
 const SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/i;
 const File = z.object({ path: z.string().max(240), sha256: z.string().regex(/^[0-9a-f]{64}$/), base64: z.string().max(28_000_000) }).strict();
 const Rec = z.record(z.string(), z.unknown());
 export const Bundle = z.object({
-  format: z.literal('alchemax-project'), version: z.union([z.literal(1), z.literal(2)]), app: z.string().max(40), exported: z.string().max(40),
+  format: z.literal('alchemax-project'), version: z.union([z.literal(1), z.literal(2), z.literal(3)]), app: z.string().max(40), exported: z.string().max(40),
   project: z.object({ name: z.string().max(200), stage: Stage, doc: z.unknown() }).strict(),
   parts: z.array(CatalogPart).max(200),
   revisions: z.array(z.object({ number: z.number().int().positive(), label: z.string().max(200), note: z.string().max(2000), stage: Stage, created: z.string().max(40), doc: z.unknown() }).strict()).max(500),
@@ -44,6 +44,13 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
 const reopen = (d: ProjectDoc): ProjectDoc => ({ ...d, steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
 /** A review is stored on one computer only, so a link to it would lead nowhere elsewhere. Sources and quotes travel with the part. */
 const portable = (p: CatalogPart): CatalogPart => { if (!p.research?.dossierId) return p; const { dossierId: _d, ...research } = p.research; return { ...p, research }; };
+/** Whoever wrote the file also wrote its checksum, so "verified" is only a claim here, and "you" is somebody else. Values, sources and quotes stay, and the owner can read the documents again. */
+const CLAIMS = new Set(['verified', 'user', 'calculated']);
+const foreign = (raw: CatalogPart): CatalogPart => {
+  const p = structuredClone(portable(raw)); const down = <T extends { basis: string; from?: { reviewed?: string | undefined; origin?: string | undefined } | undefined }>(x: T): T => { if (x.from) delete x.from.reviewed; if (x.from?.origin === 'you') x.from.origin = 'third-party'; return CLAIMS.has(x.basis) ? { ...x, basis: 'reported' } : x; };
+  for (const k of Object.keys(p.ratings) as (keyof typeof p.ratings)[]) p.ratings[k] = down(p.ratings[k]!); if (p.traits) for (const k of Object.keys(p.traits) as (keyof typeof p.traits)[]) p.traits[k] = down(p.traits[k]!);
+  if (p.dims) p.dims = down(p.dims); if (p.fits) p.fits = down(p.fits); if (CLAIMS.has(p.pinsBasis)) p.pinsBasis = 'reported'; delete p.lastVerified; p.research = { documents: [], approved: '', missing: [], ...p.research, imported: true }; return CatalogPart.parse({ ...p, confidence: 'unverified' });
+};
 export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boolean } = {}): ProjectRow {
   const v = raw as { format?: unknown; version?: unknown; project?: { doc?: { schema?: unknown } } } | null;
   if (!v || typeof v !== 'object' || v.format !== 'alchemax-project') throw new UserError('That is not an ALCHEMAX project file');
@@ -61,12 +68,12 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   });
   const dup = s.db.get<{ name: string }>('SELECT name FROM projects WHERE import_hash=?', b.hash);
   if (dup && !o.allowDuplicate) throw new UserError(`This file was already imported as "${dup.name}". Import it again to make a second copy.`, 409);
-  for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(portable(have))) !== JSON.stringify(portable(p))) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
+  for (const p of b.parts) { const have = s.lookup(p.id); const mine = have && JSON.stringify(CatalogPart.parse(portable(have))); if (mine && mine !== JSON.stringify(portable(p)) && mine !== JSON.stringify(foreign(p)) && JSON.stringify(foreign(have)) !== JSON.stringify(foreign(p))) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
   const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
   const clean: ProjectDoc = { ...reopen(doc.data), name };
   return s.db.tx(() => {
-    for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(portable(p), 'Imported with a project');
+    for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(foreign(p), 'Imported with a project', false);
     const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });
     for (const x of revs) s.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${p.id}:${x.number}`).slice(0, 20)}`, p.id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created);
     const root = s.projectDir(p); for (const f of files) writeInside(root, f.path, f.data);

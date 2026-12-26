@@ -15,14 +15,16 @@ You know how to build things that run. Hardware is similar, with three differenc
 | Absolute maximum | Not a limit to aim for. It is where damage starts |
 | Pull-up resistor | A default value for a line that nobody drives |
 
-The **Guide** button explains these and more. Under Settings you choose how much is explained.
+The **Guide** button explains these and more. ALCHEMAX starts in the **Guided** level, which shows the most useful instruments and sections first. **Advanced** shows everything. Both work on the same data, and warnings are never hidden.
+
+**Not sure where something is?** Press `Cmd K` or `Ctrl K` and type what you want to do, in your own words.
 
 ## An hour without any hardware
 
 1. `npm install`, then `npm start`.
 2. **Workbench.** Pull the Cyberdeck apart with the Separation slider. Click a part. The inspector shows its numbers and where each comes from.
 3. **Rules**, below the table. Open one of the six open questions. It says what is missing, why it matters and what to do.
-4. **Invention Studio.** Describe something small, such as "a button that lights an LED on a Raspberry Pi Pico". You get a draft with parts, wiring and open questions.
+4. **New project.** Describe something small, such as "a button that lights an LED on a Raspberry Pi Pico". You get a draft with parts, wiring and open questions.
 5. **Break it on purpose.** In Electronics, connect a 5 V pin to a 3.3 V input and run the checks. Read the finding, then press Undo on the Workbench.
 6. **Experiments, Circuits.** Open the RC filter and change the capacitor. Watch the curve.
 7. **Firmware.** Set up a project and run the logic tests. They run on your computer, not on a board.
@@ -32,7 +34,7 @@ The **Guide** button explains these and more. Under Settings you choose how much
 Choose one board, one LED, one resistor and one button. Power it from USB. Leave batteries, motors and mains voltage for later.
 
 1. **Requirements.** Write down what it should do, in one or two sentences.
-2. **Parts.** Choose exact variants. "ESP32" is a family, not a part. Two boards with that name can have different pins.
+2. **Parts.** Write down what you already have under **Components, What you own**. Choose exact variants. "ESP32" is a family, not a part. Two boards with that name can have different pins. If a part is not in the library, [read its documents](COMPONENT_INTELLIGENCE.md).
 3. **Check.** Errors must be zero. Read each unknown and decide whether it matters.
 4. **Compare what you hold with the project.** Read the printing on the parts.
 5. **Assembly.** Let ALCHEMAX propose steps, and accept the ones you want. Ground comes first, power next, signals last.
