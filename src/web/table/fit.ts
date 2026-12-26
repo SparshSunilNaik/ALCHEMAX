@@ -18,7 +18,7 @@ export const place = (v: View, c: Cam, p: V3): P2 => { const q = project(c, p); 
 export const anchor = (v: View, c: Cam, p: ScenePart, t: number): P2 => place(v, c, middle(p, t));
 
 /** The one view everything on the table shares: the drawing, its labels and the engineers standing on it. */
-export function look(scene: Scene, yaw: number, t: number, box: { w: number; h: number }, zoom: number, on: string | null): { cam: Cam; view: View; t: number; wide: boolean } { const cam = camera(yaw); const wide = box.w >= 860 && zoom <= 1.01; return { cam, t, wide, view: fit(scene, cam, t, { ...box, side: wide ? 176 : 26, top: box.h < 400 ? 62 : wide ? 84 : 104, bottom: box.h < 400 ? 46 : 58 }, zoom, on) }; }
+export function look(scene: Scene, yaw: number, t: number, box: { w: number; h: number }, zoom: number, on: string | null): { cam: Cam; view: View; t: number; wide: boolean; /** Width of a column of names. Slim ones keep the names readable beside an open panel. */ col: number } { const cam = camera(yaw); const col = zoom > 1.01 || box.w < 600 ? 0 : box.w >= 860 ? 162 : 140; const wide = col > 0; return { cam, t, wide, col, view: fit(scene, cam, t, { ...box, side: wide ? col + 14 : 26, top: box.h < 400 ? 62 : box.w >= 860 ? 84 : 104, bottom: box.h < 400 ? 46 : 58 }, zoom, on) }; }
 /** Where a leader line meets a part: near the edge that faces its label, so the line does not run across the drawing. */
 export function edge(v: View, c: Cam, p: ScenePart, t: number, side: 'left' | 'right'): P2 { const m = anchor(v, c, p, t); const xs = partCorners(p, t).map((q) => place(v, c, q)); const e = xs.reduce((a, b) => (side === 'left' ? b.x < a.x : b.x > a.x) ? b : a); return { x: e.x + (m.x - e.x) * 0.3, y: e.y + (m.y - e.y) * 0.3 }; }
 

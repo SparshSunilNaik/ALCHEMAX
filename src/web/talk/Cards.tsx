@@ -5,6 +5,7 @@ import type { RunRow } from '../../server/orchestrator.ts';
 import type { ProjectView } from '../api.ts';
 import { lookFor } from '../errand.ts';
 import { BasisTag, Ext, Status } from '../ui/kit.tsx';
+import { DraftCard } from './Draft.tsx';
 import { Review } from '../ui/Proposals.tsx';
 
 export interface CardProps { v: ProjectView | null; /** Only the newest answer takes answers and presses. */ last: boolean; busy: boolean; onSay: (text: string) => void; onAct: (a: Act) => void; onPart: (ref: string) => void; onEvidence: (id: string) => void }
@@ -24,6 +25,7 @@ export function Card({ b, p }: { b: Block; p: CardProps }): ReactNode {
     case 'changes': return <section className="card"><h3>{b.title}</h3><table className="swap-t"><thead><tr><th>What</th><th>Before</th><th>After</th></tr></thead><tbody>{b.rows.map((r, i) => <tr key={i}><td>{r.title}</td><td><del>{r.was}</del></td><td><ins className={r.tone === 'better' ? 't-pass' : r.tone === 'worse' ? 't-warning' : ''}>{r.now}</ins></td></tr>)}</tbody></table><More n={b.more} note={b.note} /></section>;
     case 'hits': return <section className="card"><h3>{b.title}</h3><ul className="list small">{b.items.map((h) => <li key={h.url}><Ext href={h.url}>{h.title}</Ext><div className="dim">{h.site}, {h.by}{h.exact ? '. The name fits exactly' : ''}</div></li>)}</ul><More note={b.note} />{b.words && <div className="row"><button className="btn sm" onClick={() => lookFor(b.words)}>Read one and check it</button></div>}</section>;
     case 'proposal': { const x = p.v?.proposals.find((q) => q.id === b.id); if (!p.v || !x) return <p className="small soft">{b.title}</p>; const done = x.items.every((i) => x.decisions[i.id]); return done ? <section className="card"><h3>{x.title}</h3><p className="row small"><Status s={Object.values(x.decisions).includes('accepted') ? 'pass' : 'skipped'} label={`${Object.values(x.decisions).filter((d) => d === 'accepted').length} of ${x.items.length} accepted`} /></p></section> : <section className="card" aria-label="Change for your decision"><Review v={p.v} p={x} onPart={p.onPart} told /></section>; }
+    case 'draft': return <DraftCard id={b.id} busy={p.busy} />;
     case 'ask': return <section className="card"><p><strong>{b.text}</strong></p>{b.options.length > 0 && <ul className="choices">{b.options.map((o) => <li key={o.id}><button disabled={!p.last || p.busy} onClick={() => p.onSay(o.name)}>{o.name}{o.note && <span className="small soft">{o.note}</span>}</button></li>)}</ul>}</section>;
     case 'do': return <div className="row acts">{b.buttons.map((x: Button) => <button key={x.label} className={`btn sm${x.main ? ' go' : ''}`} disabled={p.busy || (!p.last && x.do.act !== 'say' && x.do.act !== 'open' && x.do.act !== 'part' && x.do.act !== 'go')} onClick={() => (x.do.act === 'say' ? p.onSay(x.do.text) : p.onAct(x.do))}>{x.label}</button>)}</div>;
     default: return null;

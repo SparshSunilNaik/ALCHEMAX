@@ -190,6 +190,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   const minds = new Minds(e, ollama); 
   // Conversations. An answer is worked out in the background, and open windows are told about every step.
   const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
+  on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));
+  on('POST', '/api/drafts/:id/create', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120) }).strict().parse(await c.body()); return job(() => talk.build(c.p[0]!, b.name)); });
   on('GET', '/api/threads', (c) => { const p = c.url.searchParams.get('project'); return talk.threads.list(p ? s.project(p).id : null); });
   on('POST', '/api/threads', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return talk.view(talk.create(b.project).id); });
   on('GET', '/api/threads/:id', (c) => talk.view(c.p[0]!));

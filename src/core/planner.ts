@@ -2,9 +2,11 @@
 // When something is missing it asks one question. When something is not possible it says what is.
 import type { CatalogPart } from './catalog.ts';
 import type { Finding } from './checks.ts';
-import { names, searchLibrary } from './identity.ts';
+import { identify } from './owned.ts';
+import { ambiguity, names, searchLibrary } from './identity.ts';
 import { brief } from './explain.ts';
 import { findPart } from './find.ts';
+import { draftIdea, setUp } from './idea.ts';
 import { LEARN_IDS, type Intent } from './intent.ts';
 import type { OwnedRow } from './owned.ts';
 import type { PlanInput, PlanStep } from './plan.ts';
@@ -17,7 +19,7 @@ import { tidy, type World } from './wish.ts';
 export interface PlanWorld extends World {
   projectId: string | null; /** Of the design as it is now. */ version: number; said: Said; findings: Finding[]; owned: OwnedRow[];
   revisions: { number: number; label: string }[]; /** The newest revision that differs from the design as it is now. */ before: number | null;
-  undo: string | null; redo: string | null; /** A local model that may answer open questions. */ model: string | null; /** The newest proposal that still waits. */ waiting: { id: string; title: string } | null;
+  undo: string | null; redo: string | null; /** A local model that may answer open questions. */ model: string | null; /** The newest draft of this conversation that is no project yet. */ draft: { id: string; idea: string; board: string | null } | null; /** The newest proposal that still waits. */ waiting: { id: string; title: string } | null;
 }
 /** Answers to earlier questions, by the place they belong to. A project part is kept as its reference, a library part as its id. */
 export type Got = Record<string, string>;
@@ -51,7 +53,7 @@ export function readSimulation(text: string): { model: (typeof SIM_MODELS)[numbe
 
 /** Puts words that answer an open question into the place that was asked about. */
 export function fulfilled(i: Intent, slot: string, text: string): Intent | null {
-  const t = text.trim().replace(/[.!?]+$/, '').slice(0, 160); if (!t) return null; const k = /^about(\d)$/.exec(slot)?.[1]; if (k !== undefined) { const about = [...i.about]; about[Math.min(Number(k), about.length)] = t; return { ...i, about: about.slice(0, 6) }; } return slot === 'to' ? { ...i, to: t } : null;
+  const t = text.trim().replace(/[.!?]+$/, '').slice(0, 160); if (!t) return null; const k = /^about(\d)$/.exec(slot)?.[1]; if (k !== undefined) { const about = [...i.about]; about[Math.min(Number(k), about.length)] = t; return { ...i, about: about.slice(0, 6) }; } return slot === 'to' ? { ...i, to: t } : slot === 'purpose' && i.text ? { ...i, text: `${i.text.replace(/[\s.]+$/, '')}. It should ${t.replace(/^(?:it (?:should|must|has to) |to )/i, '')}.` } : null;
 }
 
 export class Planner {
@@ -125,7 +127,27 @@ export class Planner {
     }
   }
   /** Requests that later parts of this file add. */
-  protected more(i: Intent): Planned { return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] }; }
+  protected more(i: Intent): Planned {
+    switch (i.kind) {
+      case 'create': return this.create(i.text ?? '');
+      case 'own': return this.own(i.about);
+      case 'add': if (!this.w.doc && this.w.draft) return this.create(`${this.w.draft.idea.replace(/[\s.]+$/, '')}. It has ${and(i.about.map((x) => `a ${x}`))}.`, this.w.draft.board ?? undefined); break;
+      default: if (!this.w.doc && this.w.draft && ['remove', 'replace', 'modify', 'connect', 'disconnect', 'requirement'].includes(i.kind)) return { kind: 'answer', says: '', blocks: say('This is still a draft. Create the project first, then say what to change. Or describe the idea again, and I draft it anew.'), refs: [] };
+    }
+    return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] };
+  }
+  /** An idea becomes a draft. Nothing is asked that the draft can leave open, except for the exact board, because everything else depends on it. */
+  private create(text: string, known?: string): Planned {
+    const w = this.w; const board = this.got.board ?? known; const s = setUp(text, w.parts, w.owned, board ? { board } : {});
+    if (s.which) throw new Ask(`There are several boards called ${s.which.title}. Which one do you have? ${s.which.how}`, 'board', [...s.which.options.map((o) => { const p = w.parts.find((x) => identify(o.name, [x]).kind === 'exact'); return { id: p?.id ?? `name:${o.name}`, name: o.name, note: `${o.tell}${p ? '' : ' Its documents are not in your library yet.'}` }; }), { id: 'open', name: 'I cannot tell yet', note: 'The draft leaves it open. Pins and power stay unknown until you know.' }]);
+    const d = draftIdea(text, w.parts, w.owned, board ? { board } : {}); if (!d.doc.parts.length && !/\. It should /.test(text)) throw new Ask('I do not see yet what it does. What should it show, sense, move or connect to?', 'purpose', []);
+    const input = { text, ...(board ? { board } : {}) }; const look = [...new Set(d.doc.parts.filter((p) => !p.componentId && !/not chosen$/.test(p.name) && !ambiguity(p.name)).map((p) => p.name))].slice(0, 2);
+    return this.plan(`Draft "${d.doc.name}"`, [step('read', 'idea_read', 'Read what it should do and what you have', input), step('draft', 'idea_draft', 'Choose parts and plan the wiring by rules', input, { needs: ['read'] }), step('check', 'draft_check', 'Run the electrical rules on the draft', {}, { needs: ['draft'], essential: false }), ...look.map((n, k) => step(`docs${k}`, 'research_search', `Look for documents of ${n}`, { query: n }, { essential: false }))]);
+  }
+  private own(names: string[]): Planned {
+    const w = this.w; const l = names.map((n) => { const f = findPart(n, w.parts, []); return f.kind === 'part' ? { name: f.part.name, componentId: f.part.id } : { name: n }; }); const news = l.filter((x) => !w.owned.some((o) => ('componentId' in x && x.componentId === o.doc.componentId) || o.doc.name.toLowerCase() === x.name.toLowerCase()));
+    return { kind: 'answer', says: '', blocks: news.length ? say(`${and(news.map((x) => x.name))} ${news.length > 1 ? 'are' : 'is'} not on the list of your parts yet.${news.some((x) => !('componentId' in x)) ? ' Which exact model it is can be settled there later.' : ''}`, { label: 'Write it down', do: { act: 'own', items: news }, main: true }, Q('What can I build with my parts?')) : say(`${and(l.map((x) => x.name))} ${l.length > 1 ? 'are' : 'is'} on the list of your parts already.`, Q('What can I build with my parts?')), refs: [] };
+  }
   private compareWith(project: string, n: number): Planned { return this.plan(`Compare the design with revision ${n}`, [step('compare', 'revision_compare', `Compare revision ${n} with now`, { project, from: n })]); }
   protected mentioned(t: string): string[] { if (!this.w.doc) return []; const m = /\b((?:this|that|the|my)\s+(?!warning|error|finding|project|design)[\w-]+(?:\s+(?:one|display|board|sensor|component|part|module|encoder|supply|cooler))?|[A-Z]{1,4}\d{1,3})\b/.exec(t); if (!m) return []; const f = refer(m[1]!, this.w, this.w.said); return f.kind === 'parts' ? f.refs : []; }
 

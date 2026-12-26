@@ -9,7 +9,7 @@ import { newId } from './store.ts';
 
 export interface RunRow { id: string; threadId: string | null; projectId: string | null; goal: string; status: RunState; says: string; steps: StepRecord[]; docVersion: number | null; created: string; finished: string | null }
 export interface RunResult { run: RunRow; results: Map<string, unknown>; blocks: { step: string; blocks: Block[] }[] }
-export interface RunOptions { projectId: string | null; threadId?: string | null; extra: Extra; signal?: AbortSignal; onChange?: (r: RunRow) => void; totalMs?: number; pressed?: string }
+export interface RunOptions { projectId: string | null; threadId?: string | null; extra: Extra; signal?: AbortSignal; onChange?: (r: RunRow, /** Results of the steps that are done, in order. */ done: RunResult['blocks']) => void; totalMs?: number; pressed?: string }
 const now = () => new Date().toISOString(); const clean = (e: unknown) => (e instanceof UserError || e instanceof PlanError ? e.message : 'ALCHEMAX hit an internal error in this step.');
 
 export class Orchestrator {
@@ -30,9 +30,10 @@ export class Orchestrator {
     const project = o.projectId ? store.project(o.projectId) : null; const id = newId('run'); const steps: StepRecord[] = plan.steps.map((s) => ({ id: s.id, tool: s.tool, title: s.title, class: entries.get(s.id)!.class, state: 'waiting', says: '', tries: 0, ms: 0, essential: s.essential, tasks: [], evidence: [] }));
     const row: RunRow = { id, threadId: o.threadId ?? null, projectId: project?.id ?? null, goal: plan.goal, status: 'running', says: '', steps, docVersion: project?.version ?? null, created: now(), finished: null };
     store.db.run('INSERT INTO runs(id,thread_id,project_id,goal,status,steps,doc_version,pid,created) VALUES(?,?,?,?,?,?,?,?,?)', id, row.threadId, row.projectId, row.goal, 'running', JSON.stringify(steps), row.docVersion, process.pid, row.created);
-    const save = () => { store.db.run('UPDATE runs SET status=?, says=?, steps=?, finished=? WHERE id=?', row.status, row.says, JSON.stringify(steps), row.finished, id); try { o.onChange?.(structuredClone(row)); } catch { /* somebody watching must not stop the work */ } };
+    const blocks: RunResult['blocks'] = []; const order = new Map(plan.steps.map((s, i) => [s.id, i])); const sorted = () => [...blocks].sort((a, b) => order.get(a.step)! - order.get(b.step)!);
+    const save = () => { store.db.run('UPDATE runs SET status=?, says=?, steps=?, finished=? WHERE id=?', row.status, row.says, JSON.stringify(steps), row.finished, id); try { o.onChange?.(structuredClone(row), sorted()); } catch { /* somebody watching must not stop the work */ } };
     const stop = new AbortController(); this.live.set(id, stop); let late = false; const clock = setTimeout(() => { late = true; stop.abort(); }, o.totalMs ?? RUN_MS); const outer = () => stop.abort(); if (o.signal?.aborted) outer(); else o.signal?.addEventListener('abort', outer, { once: true });
-    const results = new Map<string, unknown>(); const blocks: RunResult['blocks'] = []; const rec = (sid: string) => steps.find((s) => s.id === sid)!;
+    const results = new Map<string, unknown>(); const rec = (sid: string) => steps.find((s) => s.id === sid)!;
 
     const one = async (sid: string) => {
       const s = plan.steps.find((x) => x.id === sid)!; const r = rec(sid); const e = entries.get(sid)!; const t0 = performance.now(); r.state = 'running'; save();
@@ -61,6 +62,6 @@ export class Orchestrator {
       }
       row.status = outcome(steps, stop.signal.aborted); const bad = steps.find((s) => s.essential && s.state === 'failed'); row.says = row.status === 'cancelled' ? (late ? 'It took too long and was stopped. Nothing was changed.' : 'Cancelled. Nothing was changed.') : row.status === 'failed' ? `${bad?.title ?? 'A step'}: ${bad?.says ?? 'it did not work'}` : row.status === 'partial' ? steps.filter((s) => s.state !== 'done').map((s) => `${s.title}: ${s.says}`).join(' ').slice(0, 600) : '';
     } finally { clearTimeout(clock); o.signal?.removeEventListener('abort', outer); this.live.delete(id); row.finished = now(); save(); }
-    const order = new Map(plan.steps.map((s, i) => [s.id, i])); blocks.sort((a, b) => order.get(a.step)! - order.get(b.step)!); return { run: structuredClone(row), results, blocks };
+    return { run: structuredClone(row), results, blocks: sorted() };
   }
 }
