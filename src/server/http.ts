@@ -24,8 +24,12 @@ import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
 import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
 import { Pin } from '../core/catalog.ts';
+import type { Act } from '../core/talk.ts';
+import { labRegistry } from './labtools.ts';
 import { Minds } from './minds.ts';
 import { ask, Ollama, propose } from './ollama.ts';
+import { Orchestrator } from './orchestrator.ts';
+import { Talk } from './talk.ts';
 import { BAUDS, RESET_WARNING, SerialMonitor } from './serial.ts';
 import type { ToolId } from './tools.ts';
 
@@ -183,7 +187,18 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
-  const minds = new Minds(e, ollama); on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
+  const minds = new Minds(e, ollama); 
+  // Conversations. An answer is worked out in the background, and open windows are told about every step.
+  const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
+  on('GET', '/api/threads', (c) => { const p = c.url.searchParams.get('project'); return talk.threads.list(p ? s.project(p).id : null); });
+  on('POST', '/api/threads', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return talk.view(talk.create(b.project).id); });
+  on('GET', '/api/threads/:id', (c) => talk.view(c.p[0]!));
+  on('POST', '/api/threads/:id/messages', async (c) => { const b = z.object({ text: z.string().max(2000), selected: Pick }).strict().parse(await c.body()); return job(() => talk.send(c.p[0]!, b.text, b.selected)); });
+  on('POST', '/api/threads/:id/press', async (c) => { const b = z.object({ message: z.string().max(60), do: z.object({ act: z.string().max(20) }).loose() }).strict().parse(await c.body()); return job(() => talk.press(c.p[0]!, b.message, b.do as Act)); });
+  on('POST', '/api/threads/:id/cancel', (c) => talk.cancel(c.p[0]!));
+  on('POST', '/api/threads/:id/clear', async (c) => { await talk.clear(c.p[0]!); return talk.view(c.p[0]!); });
+  on('DELETE', '/api/threads/:id', async (c) => { await talk.remove(c.p[0]!); return {}; });
+  on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });
   on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1'), harnesses: await harnesses.status() }));
@@ -217,6 +232,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   let told = s.lastSeq();
   const onStored = () => { flush(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(ev); } };
   s.bus.on('event', onStored);
+  // What is said goes to open windows only. It has no number, so it never moves the place in the event log.
+  talk.on((n) => { const t = `event: talk\ndata: ${JSON.stringify(n)}\n\n`; for (const st of streams) st.res.write(t); });
   // Another process (the MCP server) writes to the same database; data_version tells us cheaply when it has.
   const poll = setInterval(() => { if (!streams.size && !harnesses.size) return; const v = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version; if (v !== version) { version = v; onStored(); } }, 400);
   const beat = setInterval(() => { for (const st of streams) st.res.write(': beat\n\n'); }, 20_000);
@@ -276,7 +293,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   }
   // Loopback only. There is no option to bind elsewhere.
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(o.port, '127.0.0.1', () => { const a = server.address(); if (a && typeof a === 'object') port = a.port; ok(); }); });
-  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); serial.close('ALCHEMAX stopped.'); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
+  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { talk.close(); clearInterval(poll); clearInterval(beat); serial.close('ALCHEMAX stopped.'); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
 }
 /** First run only: puts the Cyberdeck starter in place so the table is not empty. */
 export function seed(e: Engine) {

@@ -53,3 +53,10 @@ describe('what words point to', () => {
   it('finds the finding that is meant', () => { const f = runChecks(deck, engine().store.lookup).findings.filter((x) => x.severity === 'unknown'); expect(f.length).toBeGreaterThan(1); expect(referFinding('that unknown', f, said({ findings: [f[1]!.id] })).one?.id).toBe(f[1]!.id); expect(referFinding('that unknown', f, said()).one).toBeNull(); });
   it('understands an answer to a question', () => { const o = ['Raspberry Pi 3 Model B', 'Raspberry Pi 3 Model B+', 'Raspberry Pi 3 Model A+'].map((n, i) => ({ id: `o${i}`, name: n })); expect([choose('the second one', o), choose('3 model b', o), choose('Model B+', o), choose('A+', o), choose('something else', o), choose('model', o)]).toEqual(['o1', 'o0', 'o1', 'o2', null, null]); });
 });
+describe('questions typed on the Workbench since the first versions', () => {
+  const kind = (t: string) => readRules(t).intents[0]!;
+  it.each([['Review this power architecture', 'power'], ['Explain the unknown electrical constraints', 'diagnose'], ['Compare these two components', 'compare'], ['Help me design the enclosure', 'dimensions'], ['Generate a firmware proposal', 'firmware'], ['Explain why this validation failed', 'diagnose'], ['What should I test before assembling this?', 'tests'], ['Why does an I2C bus need pull-up resistors?', 'explain'], ['compare u1 with DS1', 'compare'], ['What does this do?', 'explain']])('%s', (t, k) => { expect(kind(t).kind).toBe(k); });
+  it('keeps what says which rules or runs are meant', () => { expect(kind('Explain why this validation failed').topic).toBe('failed'); expect(kind('Show the unknown values').topic).toBe('unknown'); expect(kind('Explain the finding "KB1: supply current is unknown"')).toMatchObject({ kind: 'diagnose', text: 'Explain the finding "KB1: supply current is unknown"' }); });
+  it('does not guess', () => { for (const t of ['hello there', 'in case it rains', 'Tell me a joke']) expect(readRules(t).sure, t).toBe(false); });
+  it('copes with odd input', () => { for (const t of ['', '((((', 'U1'.repeat(1000), '<script>']) expect(() => readRules(t)).not.toThrow(); });
+});

@@ -46,6 +46,8 @@ export const useBox = <T,>(b: Box<T>) => useSyncExternalStore(b.sub, b.get);
 
 export const appState = new Box<AppState | null>(null);
 export const online = new Box(true);
+/** Counts how often the live line was opened. */
+export const opened = new Box(0);
 export const events = new Box<LabEvent[]>([]);
 export const catalog = new Box<{ parts: CatalogPart[]; own: string[] } | null>(null);
 export const toasts = new Box<{ id: number; text: string; kind: 'good' | 'bad' | 'info' }[]>([]);
@@ -60,15 +62,19 @@ export const loadCatalog = async () => { catalog.set(await api('/catalog')); };
 
 const listeners = new Set<(e: LabEvent) => void>();
 export const onEvent = (f: (e: LabEvent) => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+const talkers = new Set<(n: unknown) => void>();
+/** News about conversations. They have no number, so they are not part of the event log. */
+export const onTalk = (f: (n: unknown) => void) => { talkers.add(f); return () => { talkers.delete(f); }; };
 let refresh: ReturnType<typeof setTimeout> | null = null;
 export function connect() {
   let last = appState.v?.seq ?? 0; const es = new EventSource(`/api/stream?after=${last}`);
-  es.onopen = () => online.set(true); es.onerror = () => online.set(false);
+  es.onopen = () => { online.set(true); opened.set(opened.v + 1); }; es.onerror = () => online.set(false);
   es.onmessage = (m) => {
     const e = JSON.parse(m.data as string) as LabEvent; if (e.seq <= last) return; last = e.seq;
     events.set([e, ...events.v].slice(0, 120)); for (const f of listeners) f(e);
     refresh ??= setTimeout(() => { refresh = null; loadState().catch(() => {}); }, 250);
   };
+  es.addEventListener('talk', (m) => { const n: unknown = JSON.parse((m as MessageEvent<string>).data); for (const f of talkers) f(n); });
   return () => es.close();
 }
 

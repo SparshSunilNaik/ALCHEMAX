@@ -97,12 +97,18 @@ Each one names the source of its values: calculated, documented, simulated, meas
 | Compare | Two revisions side by side |
 | Activity | Recorded events, replay and demonstrations |
 
-## Asking questions
+## Conversation
 
-The question line knows the project and the chosen part. It works in two steps.
+One line under the table is always there. Type a question, an idea or a change and press Enter. The conversation opens beside the table, and the line moves into it.
 
-1. `src/core/command.ts` looks for a subject: power, unknowns, failures, tests, firmware, the enclosure, a comparison or a part. The answer is then calculated from the project, without a model.
-2. For anything else it asks a model in Ollama on your computer, if there is one. The answer is marked as an unchecked suggestion and changes nothing.
+- **What it knows.** The open project, the part you picked and what was said before. "This component" is the picked part. "It" is the part you talked about last. When two parts fit, it asks.
+- **What you see.** What was understood, then the answer. The small line with the number of steps opens a list of every tool that ran, how it ended and the evidence it left.
+- **What changes.** Nothing by itself. A change appears as a proposal in the conversation. You tick, accept or reject it there. Undo and going back to a revision need a button as well.
+- **Stop** ends the current request. Nothing is changed by a stopped request.
+- **New** starts another conversation, **Earlier** opens an older one, and an open one can be deleted there. Each project has its own conversations. They stay on this computer, they are part of a backup, and they are left out when you export a project.
+- **Wide** gives the conversation the whole table area. **Hide** closes it. The width can be changed with the mouse or the arrow keys. In a window under 1340 pixels, the conversation and the inspector take turns, so that the table keeps its room.
+
+Fixed rules read each message first. A model in Ollama is asked only when they are not sure, and only if you allow it under Intelligence. How it works inside is described in [WORKFLOWS.md](WORKFLOWS.md).
 
 ## Proposals
 

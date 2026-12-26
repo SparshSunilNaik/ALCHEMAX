@@ -8,14 +8,14 @@ export interface Choice { id: string; name: string; note?: string }
 /** What a button does. A sentence never does any of this by itself. */
 export type Act =
   | { act: 'say'; text: string } | { act: 'part'; ref: string } | { act: 'open'; place: (typeof PLACES)[number]; ref?: string } | { act: 'go'; to: string }
-  | { act: 'undo' } | { act: 'redo' } | { act: 'restore'; revision: number } | { act: 'web'; words: string } | { act: 'job'; job: 'validate' | 'budget' }
+  | { act: 'undo' | 'redo'; /** The design it was offered for. When that has changed, nothing happens. */ version: number } | { act: 'restore'; revision: number } | { act: 'web'; words: string } | { act: 'job'; job: 'validate' | 'budget' }
   | { act: 'reading'; name: string; value: number; unit: string } | { act: 'own'; items: { name: string; componentId?: string }[] } | { act: 'remember'; kind: MemoryKind; text: string };
 export interface Button { label: string; do: Act; main?: boolean }
 export type Block =
   | { t: 'say'; text: string; /** Written by a model. Nobody has checked it. */ model?: string; verify?: string[] }
   | { t: 'facts'; title: string; rows: (Cell & { k: string })[]; note?: string; ref?: string }
   | { t: 'table'; title: string; cols: string[]; rows: { name: string; cells: Cell[] }[]; note?: string }
-  | { t: 'rails'; title: string; rails: { name: string; volts: string; typ: string; peak: string; limit: string; /** Share of the limit that the known peak takes. */ share: number | null; open: string[]; fit: 'over' | 'open' | 'fits' | 'empty'; error?: string }[]; note: string }
+  | { t: 'rails'; title: string; rails: { name: string; volts: string; typ: string; peak: string; limit: string; /** Percent of the limit that the known peak takes. */ share: number | null; open: string[]; fit: 'over' | 'open' | 'fits' | 'empty'; error?: string }[]; note: string }
   | { t: 'findings'; title: string; items: { id: string; severity: Severity; title: string; explain: string; action: string; refs: string[] }[]; more?: number; note?: string }
   | { t: 'list'; title: string; items: { text: string; note?: string; ref?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
   | { t: 'changes'; title: string; rows: { title: string; was: string; now: string; tone?: 'better' | 'worse' | 'neutral' }[]; more?: number; note?: string }
@@ -24,6 +24,7 @@ export type Block =
   | { t: 'draft'; id: string }
   | { t: 'ways'; id: string }
   | { t: 'memory' }
+  | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }
   | { t: 'ask'; text: string; options: Choice[] }
   | { t: 'do'; buttons: Button[] };
 

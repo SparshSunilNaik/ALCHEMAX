@@ -44,6 +44,7 @@ sentence ─► reader ─► intents ─► references ─► plan ─► tools
 - **Registry** (`src/server/registry.ts`). The one list of what a plan may call. It contains the MCP tools and a few more. Each entry states its input, output, side effects, permission, time limit and the evidence it leaves.
 - **Runner** (`src/server/orchestrator.ts`). Runs the plan, checks each input and output, retries only what is safe to repeat, stops at a time limit or when you cancel, and stores the state of every step.
 - **Answers** (`src/core/talk.ts`). An answer is a list of blocks such as a comparison, a budget or a proposal. Sentences are written from results by rules. What a model wrote is always marked.
+- **Conversation** (`src/server/threads.ts`, `src/server/talk.ts`). Keeps messages, plans and what "it" stands for, at most 200 messages in each of 40 conversations per project. It works on one request at a time in a conversation. After a restart, a request that was running is marked as interrupted, and an open question can still be answered. A button does only what its answer offered. An undo that was offered for an older state of the design is refused.
 - **Decisions.** Nothing in a conversation changes a design. It ends in a proposal, a draft or a button, and the change goes through the same transaction as before.
 
 ### Six kinds of step

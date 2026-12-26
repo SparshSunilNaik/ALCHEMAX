@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LabEvent } from '../../core/events.ts';
 import type { Scene } from '../../core/scene.ts';
 import { api, appState, events, fail, job, useBox } from '../api.ts';
 import { describe } from '../ui/describe.ts';
 import { clock, Empty } from '../ui/kit.tsx';
-import { AskBar, AskPanel, context, useAsk } from './Ask.tsx';
 import { detail, setDetail } from '../visit.ts';
 import type { Pick, Seen } from './Inspector.tsx';
 import type { ToolId } from './layout.ts';
@@ -16,12 +15,11 @@ const CORE: ToolId[] = ['power', 'rules', 'pins', 'datasheet', 'build', 'reading
 const Instrument = lazy(() => import('./Instruments.tsx'));
 
 /** The instruments under the table. Closed, only their names and the question line show. */
-export function Dock({ tool, height, onTool, ...p }: ToolProps & { tool: ToolId | null; height: number; onTool: (t: ToolId | null) => void }) {
-  const level = useBox(detail); const open = TOOLS.find(([k]) => k === tool); const ask = useAsk(p); const name = tool === 'ask' ? 'Answers' : tool === 'proposals' ? 'Proposals' : open?.[1]; const waiting = p.s.v.proposals.filter((x) => x.status === 'open').length;
-  const asked = p.s.doing?.then === 'ask' ? p.s.doing.text : undefined; useEffect(() => { if (!asked) return; ask.ask(asked); onTool('ask'); p.s.did(); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+export function Dock({ tool, height, onTool, composer, ...p }: ToolProps & { tool: ToolId | null; height: number; onTool: (t: ToolId | null) => void; /** The line of the conversation, while its panel is closed. */ composer: ReactNode }) {
+  const level = useBox(detail); const open = TOOLS.find(([k]) => k === tool); const name = tool === 'proposals' ? 'Proposals' : open?.[1]; const waiting = p.s.v.proposals.filter((x) => x.status === 'open').length;
   return <section className="dock" aria-label="Instruments"><div className="dockbar"><div className="shelf" role="group" aria-label="Choose an instrument">{TOOLS.filter(([k]) => level === 'advanced' || CORE.includes(k) || k === tool).map(([k, n]) => <button key={k} data-tool={k} aria-pressed={tool === k} onClick={() => onTool(tool === k ? null : k)}>{n}</button>)}<button className="more" title={level === 'guided' ? 'Switch to Advanced, which shows every instrument' : 'Switch to Guided, which shows the most used instruments'} onClick={() => setDetail(level === 'guided' ? 'advanced' : 'guided')}>{level === 'guided' ? 'All instruments' : 'Fewer'}</button></div>
-    <AskBar state={ask} about={context(p)} project="this project" onSent={() => onTool('ask')} /><button className="btn sm answers" data-tool="ask" aria-pressed={tool === 'ask'} onClick={() => onTool(tool === 'ask' ? null : 'ask')}>Answers</button><button className="btn sm answers" data-tool="proposals" aria-pressed={tool === 'proposals'} onClick={() => onTool(tool === 'proposals' ? null : 'proposals')}>Proposals{waiting > 0 && <span className="count"> {waiting}</span>}</button></div>
-    {name && <div className="gear" style={{ height, '--gear': `${height}px` } as CSSProperties} role="region" aria-label={name} tabIndex={0}>{tool === 'ask' ? <AskPanel {...p} state={ask} /> : tool === 'activity' ? <Activity {...p} /> : <Suspense fallback={<p className="soft">Loading...</p>}><Instrument {...p} tool={tool!} /></Suspense>}</div>}</section>;
+    {composer}<button className="btn sm answers" data-tool="proposals" aria-pressed={tool === 'proposals'} onClick={() => onTool(tool === 'proposals' ? null : 'proposals')}>Proposals{waiting > 0 && <span className="count"> {waiting}</span>}</button></div>
+    {name && <div className="gear" style={{ height, '--gear': `${height}px` } as CSSProperties} role="region" aria-label={name} tabIndex={0}>{tool === 'activity' ? <Activity {...p} /> : <Suspense fallback={<p className="soft">Loading...</p>}><Instrument {...p} tool={tool!} /></Suspense>}</div>}</section>;
 }
 function Activity({ onReplay, replaying }: ToolProps) {
   const s = useBox(appState)!; const feed = useBox(events); const [old, setOld] = useState<LabEvent[]>([]); useEffect(() => { api<{ events: LabEvent[] }>('/events').then((r) => setOld(r.events)).catch(fail); }, []);
