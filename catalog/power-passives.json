@@ -1,0 +1,1902 @@
+[
+  {
+    "id": "ams1117-3v3-sot223",
+    "family": "regulator",
+    "name": "AMS1117-3.3 linear regulator (SOT-223)",
+    "manufacturer": "Advanced Monolithic Systems",
+    "mpn": "AMS1117-3.3",
+    "variant": "3.3 V fixed, SOT-223",
+    "summary": "Low-dropout linear regulator, fixed 3.3 V, up to 1 A. Dropout is specified only up to 0.8 A.",
+    "datasheetUrl": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 4.75,
+        "max": 15,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Min: lowest VIN at which the 3.3 V version is specified (load regulation, 0 to 0.8 A). Max: the 15 V ABSOLUTE MAXIMUM input, not a recommended operating point; the datasheet gives no operating-range row."
+      },
+      "outputV": {
+        "min": 3.201,
+        "typ": 3.3,
+        "max": 3.399,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Limits over the full operating temperature range at VIN = 4.8 V, IOUT = 0 mA; 3.251 to 3.349 V at 25 °C."
+      },
+      "outputMaxMa": {
+        "max": 1000,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Headline rating. Regulation and dropout are specified only to 800 mA, and the guaranteed minimum current limit is 900 mA at VIN - VOUT = 1.5 V."
+      },
+      "dropoutV": {
+        "typ": 1.1,
+        "max": 1.3,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "At 0.8 A load. Dropout is higher above 0.8 A."
+      },
+      "supplyMa": {
+        "typ": 5,
+        "max": 11,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Quiescent current at VIN - VOUT = 1.5 V."
+      },
+      "thetaJaCW": {
+        "typ": 90,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "SOT-223. Varies from 46 to more than 90 °C/W depending on mounting and copper area."
+      },
+      "tjMaxC": {
+        "max": 125,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Maximum operating junction temperature."
+      },
+      "powerW": {
+        "max": 1.2,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "SOT-223 dissipation up to which line and load regulation are guaranteed (Note 2)."
+      },
+      "tempC": {
+        "min": -40,
+        "max": 125,
+        "basis": "verified",
+        "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+        "note": "Operating junction temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "GND/ADJ",
+        "role": "ground",
+        "pos": "1",
+        "fns": [],
+        "caution": "Ground on the fixed 3.3 V version; adjust pin on the adjustable version."
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "pos": "2",
+        "fns": [],
+        "volts": 3.3
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "pos": "3",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+    "dims": {
+      "l": 6.71,
+      "w": 3.71,
+      "h": 1.8,
+      "basis": "verified",
+      "src": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+      "note": "Maximum body size. 7.29 mm maximum across tab and leads."
+    },
+    "package": "SOT-223",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "The output capacitor is part of the compensation: the datasheet says 22 µF solid tantalum ensures stability for all operating conditions.",
+      "Minimum load current listed for the AMS1117: 5 mA typical, 10 mA maximum.",
+      "Many other makers sell \"1117\" parts; these values are for the Advanced Monolithic Systems part only."
+    ]
+  },
+  {
+    "id": "mcp1700-3302e-to",
+    "family": "regulator",
+    "name": "MCP1700-3302E/TO low-quiescent LDO (TO-92)",
+    "manufacturer": "Microchip",
+    "mpn": "MCP1700-3302E/TO",
+    "variant": "3.3 V fixed, TO-92, extended temperature",
+    "summary": "Low-dropout linear regulator, fixed 3.3 V, 250 mA, 1.6 µA typical quiescent current.",
+    "datasheetUrl": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 2.3,
+        "max": 6.0,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "VIN must also be at least VOUT + 3 % + dropout. Absolute maximum is 6.5 V."
+      },
+      "outputV": {
+        "typ": 3.3,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "±0.4 % typical and ±2 % maximum at 25 °C; ±3 % over junction temperature."
+      },
+      "outputMaxMa": {
+        "max": 250,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "For output voltages of 2.5 V and above."
+      },
+      "dropoutV": {
+        "typ": 0.178,
+        "max": 0.35,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "At 250 mA load. The maximum applies over junction temperature."
+      },
+      "supplyMa": {
+        "typ": 0.0016,
+        "max": 0.004,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "Input quiescent current at no load: 1.6 µA typical, 4 µA maximum."
+      },
+      "thetaJaCW": {
+        "typ": 92,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "TO-92, EIA/JEDEC JESD51-7, FR-4 4-layer board."
+      },
+      "tjMaxC": {
+        "max": 125,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "Operating limit. The absolute maximum junction temperature is 150 °C."
+      },
+      "tempC": {
+        "min": -40,
+        "max": 125,
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "note": "Operating junction temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "GND",
+        "role": "ground",
+        "pos": "1",
+        "fns": []
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "pos": "2",
+        "fns": []
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "pos": "3",
+        "fns": [],
+        "volts": 3.3
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+    "package": "TO-92 (3-lead)",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Stable with a 1 µF output capacitor (ceramic, tantalum or aluminium electrolytic).",
+      "Pin order differs between the TO-92, SOT-23 and SOT-89 packages.",
+      "TO-92 dimensions are not recorded: they were not read in this session."
+    ]
+  },
+  {
+    "id": "l7805cv",
+    "family": "regulator",
+    "name": "L7805CV linear regulator (TO-220)",
+    "manufacturer": "STMicroelectronics",
+    "mpn": "L7805CV",
+    "variant": "5 V fixed, TO-220, C grade",
+    "summary": "Classic 5 V linear regulator. Needs about 7 V in and a heatsink for higher currents.",
+    "datasheetUrl": "https://www.st.com/resource/en/datasheet/l78.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 7,
+        "max": 25,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "7 to 25 V is the widest range the L7805C is characterised over (line regulation, 25 °C). Absolute maximum is 35 V."
+      },
+      "outputV": {
+        "min": 4.75,
+        "typ": 5,
+        "max": 5.25,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "5 mA to 1 A, VI = 7 to 18 V, TJ 0 to 125 °C."
+      },
+      "outputMaxMa": {
+        "max": 1500,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "\"Up to 1.5 A\" headline; the description says over 1 A only with adequate heat sinking. Output limits are specified to 1 A."
+      },
+      "dropoutV": {
+        "typ": 2,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "At 1 A, 25 °C. Typical only; the datasheet gives no maximum."
+      },
+      "supplyMa": {
+        "max": 8,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "Quiescent current at 25 °C."
+      },
+      "thetaJaCW": {
+        "typ": 50,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "TO-220, no board or heatsink condition stated. Junction-case is 5 °C/W."
+      },
+      "tjMaxC": {
+        "max": 125,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "Operating junction temperature limit for the C grade."
+      },
+      "tempC": {
+        "min": 0,
+        "max": 125,
+        "basis": "verified",
+        "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+        "note": "Operating junction temperature, C grade."
+      }
+    },
+    "pins": [
+      {
+        "name": "INPUT",
+        "role": "power-in",
+        "fns": []
+      },
+      {
+        "name": "GROUND",
+        "role": "ground",
+        "fns": [],
+        "caution": "The metal tab is also ground."
+      },
+      {
+        "name": "OUTPUT",
+        "role": "power-out",
+        "fns": [],
+        "volts": 5
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.st.com/resource/en/datasheet/l78.pdf",
+    "dims": {
+      "l": 15.75,
+      "w": 10.4,
+      "h": 4.6,
+      "basis": "verified",
+      "src": "https://www.st.com/resource/en/datasheet/l78.pdf",
+      "note": "Maximum body and tab size without leads. Leads add 13 to 14 mm."
+    },
+    "package": "TO-220",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Datasheet test circuit uses 0.33 µF at the input and 0.1 µF at the output.",
+      "Minimum load current for regulation is 5 mA.",
+      "The pin figure names the leads but does not number them, so positions are left out: check the figure before wiring."
+    ]
+  },
+  {
+    "id": "pololu-d24v50f5",
+    "family": "regulator",
+    "name": "Pololu 5V, 5A Step-Down Voltage Regulator D24V50F5",
+    "manufacturer": "Pololu",
+    "mpn": "2851",
+    "variant": "D24V50F5, fixed 5 V",
+    "revision": "PCB reg15d",
+    "summary": "Synchronous buck regulator board, 6 to 38 V in, 5 V out at typically up to 5 A.",
+    "sourceUrl": "https://www.pololu.com/product/2851",
+    "ratings": {
+      "supplyV": {
+        "min": 6,
+        "max": 38,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851/specs",
+        "note": "The 6 V minimum is for small loads and rises roughly linearly to around 6.2 V at 5 A."
+      },
+      "outputV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851",
+        "note": "4 % accuracy."
+      },
+      "outputMaxMa": {
+        "max": 5000,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851/specs",
+        "note": "Typical continuous figure; the actual current is limited by thermal dissipation."
+      },
+      "dropoutV": {
+        "min": 0.7,
+        "max": 1.5,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851",
+        "note": "Approximate, linear with load: around 0.7 V at light load to around 1.5 V at high load. The specs tab instead implies about 1.2 V at 5 A."
+      },
+      "efficiencyPct": {
+        "min": 85,
+        "max": 95,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851",
+        "note": "Typical range for most combinations of input voltage and load."
+      },
+      "supplyMa": {
+        "typ": 0.7,
+        "max": 0.8,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2851/specs",
+        "note": "No-load quiescent current. Typical from the product page; max is the \"typical worst case\" with VIN near 6 V."
+      }
+    },
+    "pins": [
+      {
+        "name": "EN",
+        "role": "signal",
+        "dir": "in",
+        "fns": [
+          "enable"
+        ],
+        "caution": "Pulled up to reverse-protected VIN through 100 kΩ, so it sits at the input voltage. Drive below 0.6 V to disable; otherwise leave unconnected."
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "fns": []
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "GND (2)",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "fns": [],
+        "volts": 5
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.pololu.com/product/2851",
+    "dims": {
+      "l": 20.3,
+      "w": 17.8,
+      "h": 8.8,
+      "basis": "verified",
+      "src": "https://www.pololu.com/product/2851",
+      "note": "Without the optional headers."
+    },
+    "package": "Module, 5 × 0.1 in through-holes",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Built-in reverse-voltage, over-current, short-circuit and over-temperature protection.",
+      "Pololu warns that it can get hot enough to burn in normal operation.",
+      "Status on the product page: \"Rationed (Active)\", so stock may be limited.",
+      "The board has two ground connections; the second is named \"GND (2)\" here only to keep names unique. Pin order is not recorded."
+    ]
+  },
+  {
+    "id": "pololu-d24v10f3",
+    "family": "regulator",
+    "name": "Pololu 3.3V, 1A Step-Down Voltage Regulator D24V10F3",
+    "manufacturer": "Pololu",
+    "mpn": "2830",
+    "variant": "D24V10F3, fixed 3.3 V",
+    "revision": "PCB reg17a",
+    "summary": "Small synchronous buck regulator board (Intersil ISL85410), up to 36 V in, 3.3 V out at up to 1 A.",
+    "sourceUrl": "https://www.pololu.com/product/2830",
+    "ratings": {
+      "supplyV": {
+        "min": 3.4,
+        "max": 36,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2830/specs",
+        "note": "The 3.4 V minimum is for small loads and rises roughly linearly to 4.1 V at 1 A."
+      },
+      "outputV": {
+        "typ": 3.3,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2830",
+        "note": "4 % accuracy."
+      },
+      "outputMaxMa": {
+        "max": 1000,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2830/specs",
+        "note": "Achievable continuous current depends on input voltage and is limited by thermal dissipation."
+      },
+      "dropoutV": {
+        "typ": 0.8,
+        "basis": "calculated",
+        "src": "https://www.pololu.com/product/2830/specs",
+        "note": "At 1 A: the stated 4.1 V minimum input minus 3.3 V. Not published as a number."
+      },
+      "efficiencyPct": {
+        "min": 80,
+        "max": 93,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2830",
+        "note": "Typical, for the whole D24V10Fx family. The overview text on the same page says 80 to 95 %."
+      },
+      "supplyMa": {
+        "typ": 0.2,
+        "basis": "verified",
+        "src": "https://www.pololu.com/product/2830",
+        "note": "Typical no-load quiescent current."
+      }
+    },
+    "pins": [
+      {
+        "name": "PG",
+        "role": "signal",
+        "dir": "out",
+        "fns": [
+          "control"
+        ],
+        "caution": "Open drain: needs an external pull-up."
+      },
+      {
+        "name": "SHDN",
+        "role": "signal",
+        "dir": "in",
+        "fns": [
+          "enable"
+        ],
+        "caution": "Active low, pulled up to VIN through 100 kΩ, so it sits at the input voltage. Drive below 0.4 V to shut down; otherwise leave unconnected."
+      },
+      {
+        "name": "VIN",
+        "role": "power-in",
+        "fns": []
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "VOUT",
+        "role": "power-out",
+        "fns": [],
+        "volts": 3.3
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.pololu.com/product/2830",
+    "dims": {
+      "l": 18,
+      "w": 13,
+      "h": 3.5,
+      "basis": "verified",
+      "src": "https://www.pololu.com/product/2830",
+      "note": "Without the optional headers."
+    },
+    "package": "Module, 5 × 0.1 in through-holes",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "No reverse-voltage protection.",
+      "Pololu warns about destructive LC voltage spikes on the input when power is connected.",
+      "Pin order is not recorded."
+    ]
+  },
+  {
+    "id": "rpi-27w-usb-c-psu",
+    "family": "power",
+    "name": "Raspberry Pi 27W USB-C Power Supply",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "SC1149 to SC1158, SC1405, SC1406",
+    "variant": "5.1 V 5 A; PD 9 V 3 A, 12 V 2.25 A, 15 V 1.8 A; plug types A, C, D, G, I; white or black",
+    "summary": "USB PD supply for Raspberry Pi 5: 5.1 V at 5 A, plus 9, 12 and 15 V profiles, limited to 27 W.",
+    "sourceUrl": "https://www.raspberrypi.com/products/27w-power-supply/",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf",
+    "ratings": {
+      "outputV": {
+        "typ": 5.1,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf",
+        "note": "Default profile. Also offers 9 V, 12 V and 15 V when negotiated over USB PD."
+      },
+      "outputMaxMa": {
+        "max": 5000,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf",
+        "note": "At 5.1 V only. 3 A at 9 V, 2.25 A at 12 V, 1.8 A at 15 V."
+      },
+      "powerW": {
+        "max": 27,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf",
+        "note": "Maximum across all profiles. The 5.1 V profile is 25.5 W."
+      },
+      "efficiencyPct": {
+        "typ": 89.0,
+        "basis": "verified",
+        "src": "https://www.raspberrypi.com/products/27w-power-supply/",
+        "note": "Average active efficiency; 87.9 % at 10 % load."
+      }
+    },
+    "interfaces": [
+      "usb"
+    ],
+    "dims": {
+      "l": 52,
+      "w": 52,
+      "h": 36,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf",
+      "note": "Body only, ±1 mm, without mains pins. From the Type A drawing; described as approximate."
+    },
+    "package": "Wall adapter with 1.2 m captive USB-C cable (17 AWG)",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "partial",
+    "notes": [
+      "Mains input 100 to 240 V AC, 50 to 60 Hz.",
+      "Official statement: in production until at least January 2035.",
+      "The part numbers are listed as a group on the Raspberry Pi product portal, without a mapping to plug and colour.",
+      "The brief names the output connector but gives no pin list, so pins are left unknown."
+    ]
+  },
+  {
+    "id": "rpi-15w-usb-c-psu-us",
+    "family": "power",
+    "name": "Raspberry Pi 15W USB-C Power Supply (US plug)",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "KSA-15E-051300HU",
+    "variant": "US Type A plug; SC0445 white, SC0218 black",
+    "summary": "Official 5.1 V, 3 A USB-C supply for Raspberry Pi 4 Model B and Raspberry Pi 400.",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+    "ratings": {
+      "outputV": {
+        "typ": 5.1,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+        "note": "Load regulation ±5 %, line regulation ±2 %, ripple and noise 120 mV p-p."
+      },
+      "outputMaxMa": {
+        "max": 3000,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+        "note": "Nominal load current."
+      },
+      "powerW": {
+        "max": 15,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+        "note": "Maximum power."
+      },
+      "efficiencyPct": {
+        "min": 81,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+        "note": "Minimum efficiency."
+      },
+      "tempC": {
+        "min": 0,
+        "max": 40,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+        "note": "Operating ambient."
+      }
+    },
+    "interfaces": [
+      "usb"
+    ],
+    "dims": {
+      "l": 45,
+      "w": 45,
+      "h": 27,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/power-supply/15w-usb-c-power-supply-product-brief.pdf",
+      "note": "Body only, ±1 mm, without mains pins."
+    },
+    "package": "Wall adapter with 1.5 m captive USB-C cable (18 AWG)",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "partial",
+    "notes": [
+      "Mains input 100 to 240 V AC rated, 0.5 A maximum.",
+      "Other plugs in the same brief: HE Europe, HK UK, HA Australia/New Zealand, HI China and India (KSA-15E-051300xx).",
+      "Short-circuit, over-current and over-temperature protection.",
+      "The brief names the output connector but gives no pin list, so pins are left unknown."
+    ]
+  },
+  {
+    "id": "adafruit-5807-husb238",
+    "family": "power",
+    "name": "Adafruit USB Type C Power Delivery Dummy Breakout - HUSB238",
+    "manufacturer": "Adafruit",
+    "mpn": "5807",
+    "variant": "I2C or jumper-selected 5, 9, 12, 15, 18 or 20 V",
+    "revision": "Rev B (schematic file name)",
+    "summary": "USB-C PD trigger board: requests a voltage from a PD charger by solder jumper or over I2C. It does not regulate.",
+    "sourceUrl": "https://www.adafruit.com/product/5807",
+    "datasheetUrl": "https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf",
+    "ratings": {
+      "supplyV": {
+        "min": 3,
+        "max": 25,
+        "basis": "verified",
+        "src": "https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf",
+        "note": "HUSB238 chip supply range, fed from USB-C VBUS."
+      },
+      "outputV": {
+        "min": 5,
+        "max": 20,
+        "basis": "verified",
+        "src": "https://www.adafruit.com/product/5807",
+        "note": "Selected voltage: 5 V by default, then 9, 12, 15, 18 or 20 V if the charger offers it. VBUS is passed through, not regulated."
+      },
+      "outputMaxMa": {
+        "max": 3000,
+        "basis": "verified",
+        "src": "https://learn.adafruit.com/adafruit-husb238-usb-type-c-power-delivery-breakout/pinouts",
+        "note": "Highest current the jumpers can request (3 A, both amp jumpers open; 1 A by default). The product page also says up to 20 V at 5 A. The real limit is the charger and cable."
+      },
+      "supplyMa": {
+        "typ": 3.1,
+        "basis": "verified",
+        "src": "https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf",
+        "note": "HUSB238 chip supply current at 5 V, CC attached, normal operation."
+      },
+      "ioMaxV": {
+        "max": 5.5,
+        "basis": "verified",
+        "src": "https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf",
+        "note": "Recommended maximum for the I2C lines. Absolute maximum on SDA and SCL is 6 V."
+      }
+    },
+    "interfaces": [
+      "usb",
+      "i2c"
+    ],
+    "i2cAddresses": [
+      8
+    ],
+    "pins": [
+      {
+        "name": "V+",
+        "role": "power-out",
+        "fns": [],
+        "caution": "Can carry up to 20 V. Check the selected voltage before connecting a load."
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "fns": []
+      },
+      {
+        "name": "SCL",
+        "role": "signal",
+        "dir": "in",
+        "fns": [
+          "i2c-scl"
+        ],
+        "caution": "No pull-up on the board: add one to the logic supply."
+      },
+      {
+        "name": "SDA",
+        "role": "signal",
+        "dir": "io",
+        "fns": [
+          "i2c-sda"
+        ],
+        "caution": "No pull-up on the board: add one to the logic supply."
+      },
+      {
+        "name": "D+",
+        "role": "signal",
+        "dir": "io",
+        "fns": [
+          "usb"
+        ]
+      },
+      {
+        "name": "D-",
+        "role": "signal",
+        "dir": "io",
+        "fns": [
+          "usb"
+        ]
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://learn.adafruit.com/adafruit-husb238-usb-type-c-power-delivery-breakout/pinouts",
+    "dims": {
+      "l": 24.5,
+      "w": 20.2,
+      "h": 4.9,
+      "basis": "verified",
+      "src": "https://www.adafruit.com/product/5807",
+      "note": "Product dimensions from the product page."
+    },
+    "package": "Breakout board with 0.1 in pads and 3.5 mm terminal block",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "V+ and GND are also on the terminal block, marked + and -.",
+      "No on-board regulator: the microcontroller needs its own supply or a regulator that accepts the selected voltage.",
+      "To request 20 V, or the highest voltage offered, leave all voltage jumpers open."
+    ]
+  },
+  {
+    "id": "kingbright-wp7113id",
+    "family": "led",
+    "name": "Kingbright WP7113ID 5 mm red LED",
+    "manufacturer": "Kingbright",
+    "mpn": "WP7113ID",
+    "variant": "High efficiency red, red diffused lens, 30° viewing angle",
+    "summary": "5 mm red indicator LED, 1.9 V typical at 10 mA.",
+    "datasheetUrl": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+    "ratings": {
+      "forwardV": {
+        "typ": 1.9,
+        "max": 2.3,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "At 10 mA, 25 °C. Measurement tolerance ±0.1 V."
+      },
+      "forwardMa": {
+        "max": 30,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 160 mA at 1/10 duty, 0.1 ms."
+      },
+      "powerW": {
+        "max": 0.075,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "Absolute maximum power dissipation at 25 °C."
+      },
+      "thetaJaCW": {
+        "typ": 560,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "On FR4 with pads of at least 16 mm² each."
+      },
+      "tjMaxC": {
+        "max": 125,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "Absolute maximum junction temperature."
+      },
+      "tempC": {
+        "min": -40,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "A",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "K",
+        "role": "passive",
+        "fns": [],
+        "caution": "Cathode: the shorter lead in the datasheet drawing."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+    "dims": {
+      "l": 8.6,
+      "w": 5.9,
+      "h": 5.9,
+      "basis": "verified",
+      "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113ID.pdf",
+      "note": "Body length and flange diameter, ±0.25 mm. Dome is 5 mm; leads add at least 27 mm."
+    },
+    "package": "T-1 3/4 (5 mm) through-hole, 2.54 mm lead spacing",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Luminous intensity 25 mcd minimum, 50 mcd typical at 10 mA.",
+      "Reverse voltage absolute maximum is 5 V."
+    ]
+  },
+  {
+    "id": "kingbright-wp7113qbc-d",
+    "family": "led",
+    "name": "Kingbright WP7113QBC/D 5 mm blue LED",
+    "manufacturer": "Kingbright",
+    "mpn": "WP7113QBC/D",
+    "variant": "Blue InGaN, water clear lens, 20° viewing angle",
+    "summary": "5 mm blue LED, 3.3 V typical at 20 mA.",
+    "datasheetUrl": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+    "ratings": {
+      "forwardV": {
+        "typ": 3.3,
+        "max": 4.0,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "At 20 mA, 25 °C. Measurement tolerance ±0.1 V. The 4.0 V maximum exceeds a 3.3 V rail."
+      },
+      "forwardMa": {
+        "max": 30,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "Absolute maximum DC forward current at 25 °C; derate above that. Peak 150 mA at 1/10 duty, 0.1 ms."
+      },
+      "powerW": {
+        "max": 0.12,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "Absolute maximum power dissipation at 25 °C."
+      },
+      "thetaJaCW": {
+        "typ": 610,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "On FR4 with pads of at least 16 mm² each."
+      },
+      "tjMaxC": {
+        "max": 115,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "Absolute maximum junction temperature."
+      },
+      "tempC": {
+        "min": -40,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "A",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "K",
+        "role": "passive",
+        "fns": [],
+        "caution": "Cathode: the shorter lead in the datasheet drawing."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+    "dims": {
+      "l": 8.6,
+      "w": 5.9,
+      "h": 5.9,
+      "basis": "verified",
+      "src": "https://www.kingbrightusa.com/images/catalog/SPEC/WP7113QBC-D.pdf",
+      "note": "Body length and flange diameter, ±0.25 mm. Dome is 5 mm; leads add at least 27 mm."
+    },
+    "package": "T-1 3/4 (5 mm) through-hole, 2.54 mm lead spacing",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Luminous intensity 3100 mcd minimum, 4500 mcd typical at 20 mA.",
+      "Reverse voltage absolute maximum is 5 V.",
+      "Sensitive to electrostatic discharge (250 V HBM): handle with ESD precautions."
+    ]
+  },
+  {
+    "id": "yageo-cfr-25jb-52-330r",
+    "family": "passive",
+    "name": "Yageo CFR-25 330 Ω resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-330R",
+    "variant": "330 Ω, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 330 Ω carbon film through-hole resistor, 1/4 W, ±5 %.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 330,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 9.1 V for this value (calculated as the square root of P × R)."
+    ]
+  },
+  {
+    "id": "yageo-cfr-25jb-52-4k7",
+    "family": "passive",
+    "name": "Yageo CFR-25 4.7 kΩ resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-4K7",
+    "variant": "4.7 kΩ, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 4.7 kΩ carbon film through-hole resistor, 1/4 W, ±5 %.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 4700,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. About 34 V for this value (calculated as the square root of P × R)."
+    ]
+  },
+  {
+    "id": "yageo-cfr-25jb-52-10k",
+    "family": "passive",
+    "name": "Yageo CFR-25 10 kΩ resistor",
+    "manufacturer": "Yageo",
+    "mpn": "CFR-25JB-52-10K",
+    "variant": "10 kΩ, ±5 %, 1/4 W, carbon film, bulk",
+    "summary": "General-purpose 10 kΩ carbon film through-hole resistor, 1/4 W, ±5 %.",
+    "datasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "ratings": {
+      "resistanceOhm": {
+        "typ": 10000,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Value and ±5 % (J) tolerance decoded from the ordering code; E24 values from 1 Ω to 10 MΩ are offered."
+      },
+      "powerW": {
+        "max": 0.25,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "At 70 °C ambient; derate above that, to zero at 155 °C."
+      },
+      "tempC": {
+        "min": -55,
+        "max": 155,
+        "basis": "verified",
+        "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+    "dims": {
+      "l": 6.3,
+      "w": 2.4,
+      "h": 2.4,
+      "basis": "verified",
+      "src": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "note": "Body length ±0.5 mm and diameter ±0.2 mm. Leads are 28 mm long, 0.55 mm diameter."
+    },
+    "package": "Axial through-hole",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Series maximum working voltage is 250 V, but the working voltage is also limited by power. 50 V for this value (calculated as the square root of P × R)."
+    ]
+  },
+  {
+    "id": "kemet-c320c104k5r5ta",
+    "family": "passive",
+    "name": "KEMET C320 100 nF 50 V X7R ceramic capacitor",
+    "manufacturer": "KEMET",
+    "mpn": "C320C104K5R5TA",
+    "variant": "100 nF (0.1 µF), ±10 %, 50 V DC, X7R",
+    "summary": "Radial through-hole ceramic capacitor for decoupling: 100 nF, 50 V, X7R.",
+    "datasheetUrl": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
+    "ratings": {
+      "tempC": {
+        "min": -55,
+        "max": 125,
+        "basis": "verified",
+        "src": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
+        "note": "Operating temperature. Capacitance change within ±15 % over this range at 0 V bias."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
+    "dims": {
+      "l": 5.08,
+      "w": 3.18,
+      "h": 5.84,
+      "basis": "verified",
+      "src": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
+      "note": "Maximum body length, thickness and height."
+    },
+    "package": "Radial through-hole, 2.54 mm lead spacing",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Non-polar. The leads are not numbered in the datasheet; \"1\" and \"2\" are arbitrary.",
+      "Capacitance, tolerance, voltage and dielectric are decoded from the KEMET ordering code; 0.1 µF is offered at 50 V in the C320 style."
+    ]
+  },
+  {
+    "id": "nichicon-uvr1h101mpd",
+    "family": "passive",
+    "name": "Nichicon UVR 100 µF 50 V electrolytic capacitor",
+    "manufacturer": "Nichicon",
+    "mpn": "UVR1H101MPD",
+    "variant": "100 µF, ±20 %, 50 V, aluminium electrolytic",
+    "summary": "Radial aluminium electrolytic capacitor for bulk decoupling: 100 µF, 50 V, 85 °C.",
+    "datasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+    "ratings": {
+      "tempC": {
+        "min": -40,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+        "note": "Category temperature range for 6.3 to 400 V parts."
+      }
+    },
+    "pins": [
+      {
+        "name": "+",
+        "role": "passive",
+        "fns": []
+      },
+      {
+        "name": "-",
+        "role": "passive",
+        "fns": [],
+        "caution": "Polarised: do not reverse."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+    "dims": {
+      "l": 8,
+      "w": 8,
+      "h": 11.5,
+      "basis": "verified",
+      "src": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+      "note": "Nominal case 8 mm diameter × 11.5 mm. Up to 0.5 mm wider and 1.5 mm taller."
+    },
+    "package": "Radial through-hole, 3.5 mm lead spacing",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Rated ripple current 260 mA rms at 85 °C, 120 Hz.",
+      "Endurance: 2000 hours at 85 °C at rated voltage."
+    ]
+  },
+  {
+    "id": "jst-b2b-xh-a",
+    "family": "connector",
+    "name": "JST XH 2-pin header, top entry (B2B-XH-A)",
+    "manufacturer": "JST",
+    "mpn": "B2B-XH-A",
+    "variant": "2 circuits, 2.5 mm pitch, without boss",
+    "summary": "Through-hole 2-pin XH wire-to-board header, often used for battery and power leads.",
+    "datasheetUrl": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+    "ratings": {
+      "outputMaxMa": {
+        "max": 3000,
+        "basis": "verified",
+        "src": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+        "note": "Connector current rating, AC or DC, with AWG 22 wire. Not a supply rating; thinner wire carries less."
+      },
+      "tempC": {
+        "min": -25,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+        "note": "Includes the temperature rise from the applied current."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "pos": "1",
+        "fns": [],
+        "caution": "JST does not define polarity: check which contact is positive on both sides."
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "pos": "2",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+    "dims": {
+      "l": 7.4,
+      "w": 5.75,
+      "h": 7,
+      "basis": "verified",
+      "src": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+      "note": "Housing width, depth and height above the board. Assembled height with the plug is 9.8 mm; posts add 3.4 mm."
+    },
+    "package": "Through-hole, top entry, 2.5 mm pitch",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Voltage rating 250 V AC/DC.",
+      "The pitch is 2.5 mm, not 2.54 mm.",
+      "Wire range AWG 30 to AWG 22."
+    ]
+  },
+  {
+    "id": "jst-sm04b-srss-tb",
+    "family": "connector",
+    "name": "JST SH 4-pin header, side entry (SM04B-SRSS-TB)",
+    "manufacturer": "JST",
+    "mpn": "SM04B-SRSS-TB",
+    "variant": "4 circuits, 1.0 mm pitch, SMT side entry, tape and reel",
+    "summary": "Surface-mount 4-pin SH header, the 1.0 mm JST SH style used by Qwiic and STEMMA QT.",
+    "sourceUrl": "https://learn.adafruit.com/introducing-adafruit-stemma-qt/technical-specs",
+    "datasheetUrl": "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf",
+    "ratings": {
+      "outputMaxMa": {
+        "max": 1000,
+        "basis": "verified",
+        "src": "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf",
+        "note": "Connector current rating, AC or DC, with AWG 28 wire. Not a supply rating."
+      },
+      "tempC": {
+        "min": -25,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf",
+        "note": "Includes the temperature rise from the applied current."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "pos": "1",
+        "fns": []
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "pos": "2",
+        "fns": []
+      },
+      {
+        "name": "3",
+        "role": "passive",
+        "pos": "3",
+        "fns": []
+      },
+      {
+        "name": "4",
+        "role": "passive",
+        "pos": "4",
+        "fns": []
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf",
+    "dims": {
+      "l": 6,
+      "w": 4.25,
+      "h": 2.9,
+      "basis": "verified",
+      "src": "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf",
+      "note": "Housing width, depth and height. Solder tails add 0.7 mm to the depth."
+    },
+    "package": "SMT, side entry, 1.0 mm pitch",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Voltage rating 50 V AC/DC.",
+      "Adafruit lists STEMMA QT (Qwiic convention) wire colours as black GND, red V+, blue SDA, yellow SCL. The page read does not number the contacts, so confirm contact 1 on the board used.",
+      "Wire range AWG 32 to AWG 28."
+    ]
+  },
+  {
+    "id": "same-sky-pj-102ah",
+    "family": "connector",
+    "name": "DC barrel jack PJ-102AH (2.0 mm pin)",
+    "manufacturer": "Same Sky (formerly CUI Devices)",
+    "mpn": "PJ-102AH",
+    "variant": "2.0 mm centre pin, 6.5 mm bore, right angle, 5 A",
+    "revision": "Datasheet rev 1.05",
+    "summary": "Through-hole DC power jack for 5.5 mm barrel plugs, with a switched contact.",
+    "sourceUrl": "https://www.sameskydevices.com/product/interconnect/connectors/dc-power-connectors/jacks/pj-102ah",
+    "datasheetUrl": "https://www.sameskydevices.com/product/resource/pj-102ah.pdf",
+    "ratings": {
+      "outputMaxMa": {
+        "max": 5000,
+        "basis": "verified",
+        "src": "https://www.sameskydevices.com/product/resource/pj-102ah.pdf",
+        "note": "Connector rated input current. Not a supply rating."
+      },
+      "tempC": {
+        "min": -25,
+        "max": 85,
+        "basis": "verified",
+        "src": "https://www.sameskydevices.com/product/resource/pj-102ah.pdf",
+        "note": "Operating temperature."
+      }
+    },
+    "pins": [
+      {
+        "name": "1",
+        "role": "passive",
+        "pos": "1",
+        "fns": [],
+        "caution": "Centre pin."
+      },
+      {
+        "name": "2",
+        "role": "passive",
+        "pos": "2",
+        "fns": [],
+        "caution": "Sleeve contact."
+      },
+      {
+        "name": "3",
+        "role": "passive",
+        "pos": "3",
+        "fns": [],
+        "caution": "Switched contact: touches 2 with no plug inserted, opens when a plug is inserted."
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.sameskydevices.com/product/resource/pj-102ah.pdf",
+    "dims": {
+      "l": 14.4,
+      "w": 9,
+      "h": 11,
+      "basis": "verified",
+      "src": "https://www.sameskydevices.com/product/interconnect/connectors/dc-power-connectors/jacks/pj-102ah",
+      "note": "Body only; the terminals extend 3.5 mm below."
+    },
+    "package": "Through-hole, right angle",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "Voltage rating 24 V DC.",
+      "The datasheet gives a 2.0 mm centre pin and a 5.5 mm mating plug. It does not name a plug inner diameter such as 2.1 mm.",
+      "Polarity is set by the power supply, not the jack: check it before wiring."
+    ]
+  },
+  {
+    "id": "rpi-keyboard-hub",
+    "family": "usb",
+    "name": "Raspberry Pi Keyboard and Hub",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "SC0166 to SC0171, SC0196 to SC0201",
+    "variant": "79-key (78-key US, 83-key Japan); red/white or black/grey",
+    "summary": "Compact wired USB keyboard with a built-in hub: three USB 2.0 Type-A ports.",
+    "sourceUrl": "https://www.raspberrypi.com/products/raspberry-pi-keyboard-and-hub/",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/keyboard-mouse/keyboard-mouse-product-brief.pdf",
+    "ratings": {
+      "supplyV": {
+        "basis": "unknown",
+        "note": "Not published in the product brief or on the product page."
+      },
+      "supplyMa": {
+        "basis": "unknown",
+        "note": "Neither the keyboard draw nor the hub port current limit is published."
+      }
+    },
+    "interfaces": [
+      "usb"
+    ],
+    "dims": {
+      "l": 284.8,
+      "w": 121.61,
+      "h": 20.34,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/keyboard-mouse/keyboard-mouse-product-brief.pdf",
+      "note": "Weight 269 g."
+    },
+    "package": "Desktop keyboard; micro USB port, 1050 mm USB-A to micro-B cable included",
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "partial",
+    "notes": [
+      "The hub ports take their power from the host through the keyboard cable, so budget for everything plugged into them.",
+      "Do not power the Raspberry Pi through the keyboard: the documentation says the keyboard will not work correctly.",
+      "The part numbers are listed as a group on the Raspberry Pi product portal, without a mapping to layout and colour."
+    ]
+  },
+  {
+    "id": "rpi-usb-3-hub",
+    "family": "usb",
+    "name": "Raspberry Pi USB 3 Hub",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "unknown",
+    "variant": "4 × USB 3 Type-A, 5 Gbps, optional USB-C power input",
+    "summary": "Four-port USB 3 hub on a captive USB-A cable, with an optional 5 V 3 A USB-C power input.",
+    "sourceUrl": "https://www.raspberrypi.com/products/usb-3-hub/",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/usb-3-hub/usb-3-hub-product-brief.pdf",
+    "ratings": {
+      "supplyV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/usb-3-hub/usb-3-hub-product-brief.pdf",
+        "note": "Nominal, from the upstream port or the optional USB-C input."
+      },
+      "supplyMa": {
+        "max": 900,
+        "basis": "verified",
+        "src": "https://www.raspberrypi.com/documentation/accessories/usb.html",
+        "note": "Most it can draw from the upstream port when bus-powered, including everything plugged into it."
+      },
+      "outputMaxMa": {
+        "max": 3000,
+        "basis": "verified",
+        "src": "https://www.raspberrypi.com/documentation/accessories/usb.html",
+        "note": "Total across all four ports with the USB-C input powered (15 W). Bus-powered, the total is 900 mA (4.5 W)."
+      }
+    },
+    "interfaces": [
+      "usb"
+    ],
+    "dims": {
+      "l": 57.4,
+      "w": 52.4,
+      "h": 18,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/usb-3-hub/usb-3-hub-product-brief.pdf",
+      "note": "Hub body, approximate. 175 mm long including the captive cable and plug."
+    },
+    "package": "Enclosed hub with 8 cm captive cable",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "partial",
+    "notes": [
+      "Official statement: in production until at least January 2030.",
+      "The USB-C power supply is sold separately.",
+      "No part number is given in the brief or on the product pages read."
+    ]
+  },
+  {
+    "id": "rpi-active-cooler",
+    "family": "fan",
+    "name": "Raspberry Pi Active Cooler for Raspberry Pi 5",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "unknown",
+    "variant": "Clip-on heatsink with PWM blower",
+    "summary": "Aluminium heatsink with a temperature-controlled blower that plugs into the Raspberry Pi 5 fan header.",
+    "sourceUrl": "https://www.raspberrypi.com/products/active-cooler/",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf",
+    "ratings": {
+      "supplyV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf",
+        "note": "From the four-pin fan header on Raspberry Pi 5."
+      },
+      "supplyMa": {
+        "basis": "unknown",
+        "note": "Not published. The 60 mA figure in the documentation is for the official case fan, not this cooler."
+      }
+    },
+    "interfaces": [
+      "pwm"
+    ],
+    "pins": [
+      {
+        "name": "+5V",
+        "role": "power-in",
+        "pos": "1",
+        "fns": [],
+        "volts": 5
+      },
+      {
+        "name": "PWM",
+        "role": "signal",
+        "pos": "2",
+        "dir": "in",
+        "fns": [
+          "pwm"
+        ]
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "pos": "3",
+        "fns": []
+      },
+      {
+        "name": "Tach",
+        "role": "signal",
+        "pos": "4",
+        "dir": "out",
+        "fns": [
+          "control"
+        ]
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "dims": {
+      "l": 63.5,
+      "w": 42.5,
+      "h": 13.7,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf",
+      "note": "Approximate; the height includes the push pins."
+    },
+    "package": "Heatsink and blower with 4-pin 1 mm JST-SH plug",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "partial",
+    "notes": [
+      "Maximum fan speed 8000 RPM ±15 %, maximum airflow 1.09 CFM.",
+      "Pins are those of the Raspberry Pi 5 fan connector that the cooler plugs into. Listed wire colours: red +5V, blue PWM, black GND, yellow Tach.",
+      "The fan shares the current limit of the USB peripherals on Raspberry Pi 5.",
+      "Not meant to be removed once fitted: the push pins and thermal pads degrade.",
+      "Official statement: in production until at least January 2036."
+    ]
+  },
+  {
+    "id": "noctua-nf-a4x10-5v-pwm",
+    "family": "fan",
+    "name": "Noctua NF-A4x10 5V PWM",
+    "manufacturer": "Noctua",
+    "mpn": "NF-A4x10 5V PWM",
+    "variant": "5 V PWM version",
+    "summary": "Small 5 V PWM fan. The official site could not be read automatically, so no values are recorded.",
+    "sourceUrl": "https://noctua.at/en/nf-a4x10-5v-pwm/specification",
+    "ratings": {
+      "supplyV": {
+        "basis": "unknown",
+        "note": "Official page not readable in this session."
+      },
+      "supplyMa": {
+        "basis": "unknown",
+        "note": "Official page not readable in this session."
+      }
+    },
+    "availability": {
+      "status": "unknown"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "unverified",
+    "notes": [
+      "noctua.at answered with a browser check (HTTP 429) on 2026-12-26. Open the linked page in a browser and enter current, dimensions and pinout by hand."
+    ]
+  },
+  {
+    "id": "rpi-m2-hat-plus",
+    "family": "raspberry-pi",
+    "name": "Raspberry Pi M.2 HAT+",
+    "manufacturer": "Raspberry Pi",
+    "mpn": "SC1166",
+    "variant": "Standard, M key, 2230 and 2242",
+    "summary": "Adapter board that connects an NVMe drive or other M.2 M key device to the Raspberry Pi 5 PCIe 2.0 x1 connector.",
+    "sourceUrl": "https://www.raspberrypi.com/products/m2-hat-plus/",
+    "datasheetUrl": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf",
+    "ratings": {
+      "supplyV": {
+        "typ": 5,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-schematics.pdf",
+        "note": "5V net, from the PCIe ribbon cable and the 40-pin header."
+      },
+      "outputV": {
+        "typ": 3.3,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-schematics.pdf",
+        "note": "3V3_M2 rail to the M.2 socket, made from 5 V by an on-board switching regulator. Nominal value from the net name."
+      },
+      "outputMaxMa": {
+        "max": 3000,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf",
+        "note": "Maximum supplied to the connected M.2 device."
+      },
+      "busPullupOhm": {
+        "typ": 3900,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-schematics.pdf",
+        "note": "On ID_SD and ID_SC (HAT identification EEPROM), pulled to 3V3."
+      },
+      "tempC": {
+        "min": 0,
+        "max": 50,
+        "basis": "verified",
+        "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf",
+        "note": "Ambient operating temperature."
+      }
+    },
+    "interfaces": [
+      "pcie"
+    ],
+    "pins": [
+      {
+        "name": "5V",
+        "role": "power-in",
+        "pos": "J2-1",
+        "fns": [],
+        "volts": 5
+      },
+      {
+        "name": "5V (2)",
+        "role": "power-in",
+        "pos": "J2-2",
+        "fns": [],
+        "volts": 5
+      },
+      {
+        "name": "GND",
+        "role": "ground",
+        "pos": "J2-3",
+        "fns": []
+      },
+      {
+        "name": "PCIE_CLK_P",
+        "role": "signal",
+        "pos": "J2-4",
+        "dir": "in",
+        "fns": [
+          "clock"
+        ]
+      },
+      {
+        "name": "PCIE_CLK_N",
+        "role": "signal",
+        "pos": "J2-5",
+        "dir": "in",
+        "fns": [
+          "clock"
+        ]
+      },
+      {
+        "name": "GND (2)",
+        "role": "ground",
+        "pos": "J2-6",
+        "fns": []
+      },
+      {
+        "name": "PCIE_RX_P",
+        "role": "signal",
+        "pos": "J2-7",
+        "dir": "out",
+        "fns": [
+          "data"
+        ]
+      },
+      {
+        "name": "PCIE_RX_N",
+        "role": "signal",
+        "pos": "J2-8",
+        "dir": "out",
+        "fns": [
+          "data"
+        ]
+      },
+      {
+        "name": "GND (3)",
+        "role": "ground",
+        "pos": "J2-9",
+        "fns": []
+      },
+      {
+        "name": "PCIE_TX_P",
+        "role": "signal",
+        "pos": "J2-10",
+        "dir": "in",
+        "fns": [
+          "data"
+        ]
+      },
+      {
+        "name": "PCIE_TX_N",
+        "role": "signal",
+        "pos": "J2-11",
+        "dir": "in",
+        "fns": [
+          "data"
+        ]
+      },
+      {
+        "name": "GND (4)",
+        "role": "ground",
+        "pos": "J2-12",
+        "fns": []
+      },
+      {
+        "name": "PWR_EN",
+        "role": "signal",
+        "pos": "J2-13",
+        "dir": "in",
+        "fns": [
+          "enable"
+        ]
+      },
+      {
+        "name": "DET_WAKE",
+        "role": "signal",
+        "pos": "J2-14",
+        "dir": "io",
+        "fns": [
+          "control"
+        ]
+      },
+      {
+        "name": "PCIE_CLKREQ_N",
+        "role": "signal",
+        "pos": "J2-15",
+        "dir": "io",
+        "fns": [
+          "control"
+        ]
+      },
+      {
+        "name": "PCIE_RST_B",
+        "role": "signal",
+        "pos": "J2-16",
+        "dir": "in",
+        "fns": [
+          "reset"
+        ]
+      },
+      {
+        "name": "3V3 (header)",
+        "role": "power-in",
+        "pos": "J1-1",
+        "fns": [],
+        "volts": 3.3
+      },
+      {
+        "name": "5V (header)",
+        "role": "power-in",
+        "pos": "J1-2",
+        "fns": [],
+        "volts": 5
+      },
+      {
+        "name": "5V (header 2)",
+        "role": "power-in",
+        "pos": "J1-4",
+        "fns": [],
+        "volts": 5
+      },
+      {
+        "name": "GND (header)",
+        "role": "ground",
+        "pos": "J1-6",
+        "fns": []
+      },
+      {
+        "name": "ID_SD",
+        "role": "signal",
+        "pos": "J1-27",
+        "dir": "io",
+        "fns": [
+          "i2c-sda"
+        ]
+      },
+      {
+        "name": "ID_SC",
+        "role": "signal",
+        "pos": "J1-28",
+        "dir": "in",
+        "fns": [
+          "i2c-scl"
+        ]
+      }
+    ],
+    "pinsBasis": "verified",
+    "pinsSrc": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-schematics.pdf",
+    "dims": {
+      "l": 65,
+      "w": 56.5,
+      "basis": "verified",
+      "src": "https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf",
+      "note": "Board outline, approximate. Height is not given."
+    },
+    "package": "HAT+ board with 16-way 0.5 mm FPC connector and 40-pin stacking header",
+    "availability": {
+      "status": "active",
+      "checked": "2026-12-26"
+    },
+    "lastVerified": "2026-12-26",
+    "confidence": "official-docs",
+    "notes": [
+      "J2 is the PCIe ribbon connector and J1 the 40-pin header. Bracketed suffixes only keep repeated net names unique.",
+      "On J1, 17 is also 3V3; 9, 14, 20, 25, 30, 34 and 39 are also GND; all other pins are not connected.",
+      "Signal directions are seen from the HAT and are inferred from the schematic nets. RX and TX are named from the Raspberry Pi side.",
+      "Fits with the Active Cooler in place using the supplied 16 mm stacking header and spacers.",
+      "Official statement: in production until at least January 2032."
+    ]
+  }
+]

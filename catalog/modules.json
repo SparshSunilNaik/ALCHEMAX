@@ -1,0 +1,2187 @@
+[
+ {
+  "id": "adafruit-326",
+  "family": "display",
+  "name": "Adafruit 0.96\" 128x64 OLED (SSD1306, STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "326",
+  "variant": "Monochrome white, I2C by default, SPI by opening jumpers J1 and J2",
+  "revision": "STEMMA QT version (August 2020 or later)",
+  "summary": "Small 128x64 monochrome OLED breakout with regulator, level shifting, automatic reset and two STEMMA QT connectors.",
+  "sourceUrl": "https://www.adafruit.com/product/326",
+  "datasheetUrl": "https://learn.adafruit.com/monochrome-oled-breakouts",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/monochrome-oled-breakouts?view=all",
+    "note": "At VIN. Applies to the STEMMA QT and v2 boards; the oldest 0.96\" board is 3.3 V only."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/326",
+    "note": "Adafruit calls the board completely 5V-ready. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "typ": 20,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/monochrome-oled-breakouts?view=all",
+    "note": "Average, from the 3.3 V supply. Depends on how many pixels are lit; Adafruit advises measuring your own use. No maximum is published."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://github.com/adafruit/Adafruit-128x64-Monochrome-OLED-PCB",
+    "note": "From Adafruit's STEMMA QT board schematic: 10K from Data and Clk to VIN."
+   }
+  },
+  "interfaces": [
+   "i2c",
+   "spi"
+  ],
+  "i2cAddresses": [
+   61,
+   60
+  ],
+  "pins": [
+   {
+    "name": "Data",
+    "pos": "1",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "Clk",
+    "pos": "2",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl",
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "DC",
+    "pos": "3",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "caution": "SPI data/command select. The same pad is also labelled A0: in I2C mode it sets the address, so leave it open for 0x3D."
+   },
+   {
+    "name": "Rst",
+    "pos": "4",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "reset"
+    ],
+    "caution": "Optional on this revision, which has automatic reset."
+   },
+   {
+    "name": "CS",
+    "pos": "5",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "3Vo",
+    "pos": "6",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "Output of the on-board 3.3 V regulator."
+   },
+   {
+    "name": "VIN",
+    "pos": "7",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "GND",
+    "pos": "8",
+    "role": "ground",
+    "fns": []
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.adafruit.com/product/326",
+  "dims": {
+   "l": 29.2,
+   "w": 26.7,
+   "h": 6.2,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/326",
+   "note": "PCB outline and overall thickness."
+  },
+  "package": "Breakout PCB, 1x8 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x3D. Closing the Addr jumper on the back selects 0x3C.",
+   "Pin names and order are read from Adafruit's product photos and its published board schematic.",
+   "Current draw follows lit pixels, and OLED pixels dim after about 1000 hours of use."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "raspberry-pi-touch-display-2-7in",
+  "family": "display",
+  "name": "Raspberry Pi Touch Display 2 (7-inch)",
+  "manufacturer": "Raspberry Pi",
+  "mpn": "Touch Display 2, 7-inch",
+  "variant": "7-inch, 720x1280 native portrait, five-finger touch",
+  "summary": "7-inch 720x1280 multi-touch LCD for Raspberry Pi. One ribbon cable to the DSI port and one power cable to the GPIO header.",
+  "sourceUrl": "https://www.raspberrypi.com/products/touch-display-2/",
+  "datasheetUrl": "https://pip.raspberrypi.com/documents/RP-010429-MM-touch-display-2-7-inch-product-brief.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/accessories/touch-display-2.html",
+    "note": "The red GPIO power wire goes to the 5 V pin. No minimum or maximum is published."
+   },
+   "supplyMa": {
+    "typ": 480,
+    "basis": "calculated",
+    "src": "https://pip.raspberrypi.com/documents/RP-010429-MM-touch-display-2-7-inch-product-brief.pdf",
+    "note": "2.4 W power consumption divided by 5 V. The brief lists 450 mA at 5 V for the backlight and 50 mA at 3.3 V for the panel."
+   },
+   "powerW": {
+    "typ": 2.4,
+    "basis": "verified",
+    "src": "https://pip.raspberrypi.com/documents/RP-010429-MM-touch-display-2-7-inch-product-brief.pdf",
+    "note": "Power consumption."
+   },
+   "tempC": {
+    "min": -20,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://pip.raspberrypi.com/documents/RP-010429-MM-touch-display-2-7-inch-product-brief.pdf"
+   }
+  },
+  "interfaces": [
+   "dsi"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "5 V (red)",
+    "pos": "J1",
+    "role": "power-in",
+    "fns": [],
+    "volts": 5,
+    "caution": "Connects to GPIO header pin 2. Wrong wiring can damage the display."
+   },
+   {
+    "name": "GND (black)",
+    "pos": "J1",
+    "role": "ground",
+    "fns": [],
+    "caution": "Connects to GPIO header pin 6."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.raspberrypi.com/documentation/accessories/touch-display-2.html",
+  "dims": {
+   "l": 189.5,
+   "w": 120,
+   "h": 15,
+   "basis": "verified",
+   "src": "https://www.raspberrypi.com/documentation/accessories/touch-display-2.html",
+   "note": "Documentation page outline and depth. The product brief gives 189.3 x 120.2 mm."
+  },
+  "package": "Panel with driver board, M2.5 standoffs",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Only the two wires of the power cable are listed. Video and touch run over the DSI flat cable, which is not modelled as pins.",
+   "Works with Raspberry Pi 1 Model B+ and later, except the Raspberry Pi Zero series.",
+   "The display end of the cable is 15-way. Raspberry Pi 5 needs the supplied 22-way to 15-way cable.",
+   "The product brief says it stays in production until at least January 2030."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "waveshare-7inch-hdmi-lcd-c",
+  "family": "display",
+  "name": "Waveshare 7inch HDMI LCD (C)",
+  "manufacturer": "Waveshare",
+  "mpn": "7inch HDMI LCD (C)",
+  "variant": "1024x600 IPS, capacitive touch, no case (SKU 11199)",
+  "summary": "7-inch 1024x600 IPS HDMI monitor with USB touch. Useful as a bench display for any HDMI source.",
+  "sourceUrl": "https://www.waveshare.com/7inch-hdmi-lcd-c.htm",
+  "datasheetUrl": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)",
+  "ratings": {
+   "supplyV": {
+    "min": 4.75,
+    "typ": 5,
+    "max": 5.25,
+    "basis": "verified",
+    "src": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)",
+    "note": "At the micro USB port. Waveshare warns that more than the maximum can cause permanent damage."
+   },
+   "supplyMa": {
+    "typ": 500,
+    "basis": "verified",
+    "src": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)",
+    "note": "The supply must give at least 500 mA. The maximum is listed as TBD. The FAQ gives about 490 mA with the backlight on and 90 mA with it off."
+   },
+   "powerW": {
+    "typ": 2.5,
+    "basis": "verified",
+    "src": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)",
+    "note": "Power consumption."
+   },
+   "tempC": {
+    "min": 0,
+    "max": 60,
+    "basis": "verified",
+    "src": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)"
+   }
+  },
+  "interfaces": [
+   "hdmi",
+   "usb"
+  ],
+  "i2cAddresses": [],
+  "pins": [],
+  "pinsBasis": "unknown",
+  "dims": {
+   "l": 164.9,
+   "w": 106.96,
+   "h": 8,
+   "basis": "verified",
+   "src": "https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)",
+   "note": "H x V x D from the specification table."
+  },
+  "package": "Bare panel with driver board",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "partial",
+  "notes": [
+   "Connects by a standard HDMI cable and a micro USB cable. No header pinout is documented, so none is listed.",
+   "The micro USB port carries both power and touch.",
+   "For flicker on a PC USB port, Waveshare advises an external 5 V / 2 A supply."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-4311",
+  "family": "display",
+  "name": "Adafruit 2.0\" 320x240 IPS TFT with microSD (ST7789)",
+  "manufacturer": "Adafruit",
+  "mpn": "4311",
+  "variant": "SPI, microSD socket, EYESPI connector",
+  "revision": "EYESPI version (February 2023 or later)",
+  "summary": "2.0-inch 320x240 colour IPS display on 4-wire SPI, with a microSD socket, regulator and 3 to 5 V level shifting.",
+  "sourceUrl": "https://www.adafruit.com/product/4311",
+  "datasheetUrl": "https://learn.adafruit.com/2-0-inch-320-x-240-color-ips-tft-display",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/2-0-inch-320-x-240-color-ips-tft-display?view=all",
+    "note": "At VIN, which has reverse polarity protection."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/2-0-inch-320-x-240-color-ips-tft-display?view=all",
+    "note": "Level of the only output, MISO: 3.3 V logic out. Inputs accept 3 to 5 V logic."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/2-0-inch-320-x-240-color-ips-tft-display?view=all",
+    "note": "Inputs are documented for 3 to 5 V logic."
+   },
+   "supplyMa": {
+    "basis": "unknown",
+    "note": "Adafruit publishes no current figure for the board or its backlight."
+   }
+  },
+  "interfaces": [
+   "spi",
+   "pwm"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "Output of the on-board 3.3 V regulator. No current limit is given in the guide."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "SCK",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "MISO",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "spi-miso"
+    ],
+    "caution": "Used by the microSD card only. The display is write-only."
+   },
+   {
+    "name": "MOSI",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "CS",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ],
+    "caution": "Chip select of the display. The microSD card has its own, SDCS."
+   },
+   {
+    "name": "RST",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "reset"
+    ]
+   },
+   {
+    "name": "D/C",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ]
+   },
+   {
+    "name": "SDCS",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ],
+    "caution": "Chip select of the microSD card, not the display."
+   },
+   {
+    "name": "BL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm"
+    ],
+    "caution": "Backlight, on by default. Pull low or drive with PWM to dim."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/2-0-inch-320-x-240-color-ips-tft-display?view=all",
+  "dims": {
+   "l": 59.2,
+   "w": 35.5,
+   "h": 3.7,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/4311"
+  },
+  "package": "Breakout PCB, 1x11 0.1\" header pads, 18-pin EYESPI connector",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "partial",
+  "notes": [
+   "Current draw is not published, so the entry is partial. Measure it before sizing a battery.",
+   "Pin names follow the front silkscreen. The back prints longer names such as LCD CS, RESET and BACKLIGHT."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-2652",
+  "family": "sensor",
+  "name": "Adafruit BME280 Temperature, Humidity and Pressure Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "2652",
+  "variant": "I2C or SPI",
+  "revision": "STEMMA QT version (November 2020 or later)",
+  "summary": "Breakout for the Bosch BME280 with regulator and level shifting. Measures temperature, humidity and barometric pressure.",
+  "sourceUrl": "https://www.adafruit.com/product/2652",
+  "datasheetUrl": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout?view=all",
+    "note": "Adafruit documents 3 to 5 V logic. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "max": 0.714,
+    "basis": "verified",
+    "src": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+    "note": "BME280 chip only: peak during a pressure measurement, maximum at -40 C. The board's power LED and regulator add more, which Adafruit does not document."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout?view=all",
+    "note": "From the rev C schematic in the guide: 10K from SCK and SDI to VIN."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+    "note": "BME280 chip only. No range is given for the board."
+   }
+  },
+  "interfaces": [
+   "i2c",
+   "spi"
+  ],
+  "i2cAddresses": [
+   119,
+   118
+  ],
+  "pins": [
+   {
+    "name": "VIN",
+    "pos": "1",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "3Vo",
+    "pos": "2",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "pos": "3",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "SCK",
+    "pos": "4",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl",
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "SDO",
+    "pos": "5",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "spi-miso"
+    ],
+    "caution": "In I2C mode this pin sets the address. Tie it to GND for 0x76, leave it open for 0x77."
+   },
+   {
+    "name": "SDI",
+    "pos": "6",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "CS",
+    "pos": "7",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "spi-cs"
+    ],
+    "caution": "SPI only. Leave it open for I2C."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout?view=all",
+  "dims": {
+   "l": 25.2,
+   "w": 18,
+   "h": 4.6,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/2652"
+  },
+  "package": "Breakout PCB, 1x7 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x77. Closing the Addr jumper selects 0x76.",
+   "Two of these fit on one I2C bus. For more, use SPI with one CS line each.",
+   "Adafruit states accuracy of 3 % humidity, 1 hPa pressure and 1.0 C temperature."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-3886",
+  "family": "sensor",
+  "name": "Adafruit MPU-6050 6-DoF Accelerometer and Gyro (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "3886",
+  "variant": "I2C",
+  "summary": "Breakout for the InvenSense MPU-6050 three-axis accelerometer and three-axis gyroscope, with regulator and level shifting.",
+  "sourceUrl": "https://www.adafruit.com/product/3886",
+  "datasheetUrl": "https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro?view=all",
+    "note": "SCL and SDA only, which are level shifted for 3 to 5 V. AD0, FS, SCE, SDE and CLKIN go straight to the 3.3 V chip."
+   },
+   "supplyMa": {
+    "typ": 3.9,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20221221221935id_/https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
+    "note": "MPU-6050 chip only: gyro, accelerometer and DMP running. The board's power LED and regulator add more, which Adafruit does not document."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro?view=all",
+    "note": "10K on SCL and on SDA."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 105,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20221221221935id_/https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
+    "note": "MPU-6050 chip only, from its absolute maximum table. No range is given for the board."
+   }
+  },
+  "interfaces": [
+   "i2c"
+  ],
+  "i2cAddresses": [
+   104,
+   105
+  ],
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "caution": "Also present on the upper row, on the same net."
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "INT",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ],
+    "caution": "Interrupt output straight from the 3.3 V chip."
+   },
+   {
+    "name": "AD0",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "caution": "Address select. Pull high (3.3 V) for 0x69. Not level shifted."
+   },
+   {
+    "name": "FS",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "caution": "FSYNC input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+   },
+   {
+    "name": "SCE",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "clock"
+    ],
+    "caution": "Clock of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+   },
+   {
+    "name": "SDE",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Data of the chip's second bus for an external sensor. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+   },
+   {
+    "name": "CLKIN",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "clock"
+    ],
+    "caution": "External clock input, tied to GND by a jumper. For advanced use only. Not level shifted: keep it at 3.3 V or below."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro?view=all",
+  "dims": {
+   "l": 26,
+   "w": 17.8,
+   "h": 4.6,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/3886"
+  },
+  "package": "Breakout PCB, two 1x6 0.1\" header rows, two STEMMA QT connectors",
+  "availability": {
+   "status": "unknown",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Default address is 0x68. Closing the AD0 jumper selects 0x69.",
+   "Adafruit's product page showed it out of stock on 2026-12-26, with no word on discontinuation.",
+   "TDK's site refused the datasheet download, so chip figures were read from the Internet Archive copy of TDK's PDF (revision 3.4)."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "ds18b20-to92",
+  "family": "sensor",
+  "name": "DS18B20 1-Wire Digital Thermometer (TO-92)",
+  "manufacturer": "Analog Devices (Maxim Integrated)",
+  "mpn": "DS18B20+",
+  "variant": "TO-92, 3 leads",
+  "revision": "Datasheet 19-7487 Rev 6",
+  "summary": "Digital temperature sensor on a single 1-Wire data line. Several can share one pin because each has a unique 64-bit code.",
+  "sourceUrl": "https://www.analog.com/en/products/ds18b20.html",
+  "datasheetUrl": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+    "note": "Local power at VDD."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "DQ is open drain and never drives high. The line idles at whatever voltage the pull-up goes to."
+   },
+   "ioMaxV": {
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+    "note": "Input high limit with local power is the lower of 5.5 V or VDD + 0.3 V. The absolute maximum on any pin is 6.0 V."
+   },
+   "supplyMa": {
+    "typ": 1,
+    "max": 1.5,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+    "note": "While converting or writing EEPROM, at VDD = 5 V. Standby is typically 750 nA."
+   },
+   "tempC": {
+    "min": -55,
+    "max": 125,
+    "basis": "verified",
+    "src": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf"
+   }
+  },
+  "interfaces": [
+   "1-wire"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "GND",
+    "pos": "1",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "DQ",
+    "pos": "2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Open drain. Needs an external pull-up of about 5 kΩ (4.7 kΩ in the datasheet circuits) to the logic supply."
+   },
+   {
+    "name": "VDD",
+    "pos": "3",
+    "role": "power-in",
+    "fns": [],
+    "caution": "Must be tied to GND when using parasite power."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+  "package": "TO-92 (3 leads)",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Needs an external pull-up resistor of about 5 kΩ on DQ. Nothing works without it.",
+   "A 12-bit conversion takes up to 750 ms.",
+   "Accuracy is ±0.5 C from -10 C to +85 C.",
+   "analog.com did not respond, so values were read from the Internet Archive copy of the Analog Devices PDF. Body dimensions are not in the datasheet."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-4681",
+  "family": "sensor",
+  "name": "Adafruit BH1750 Ambient Light Sensor (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "4681",
+  "variant": "I2C",
+  "summary": "Breakout for the ROHM BH1750 16-bit ambient light sensor, with regulator and level shifting. Reads directly in lux.",
+  "sourceUrl": "https://www.adafruit.com/product/4681",
+  "datasheetUrl": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor?view=all",
+    "note": "Adafruit documents 3 to 5 V logic. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "basis": "unknown",
+    "note": "Not published for the board, and the ROHM chip datasheet could not be opened."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor?view=all",
+    "note": "10K on SCL and on SDA."
+   },
+   "tempC": {
+    "basis": "unknown",
+    "note": "Not published for the board, and the ROHM chip datasheet could not be opened."
+   }
+  },
+  "interfaces": [
+   "i2c"
+  ],
+  "i2cAddresses": [
+   35,
+   92
+  ],
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "ADDR",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "control"
+    ],
+    "caution": "Address select. Pull high for 0x5C, leave it open for 0x23."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor?view=all",
+  "dims": {
+   "l": 25.3,
+   "w": 17.7,
+   "h": 4.5,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/4681"
+  },
+  "package": "Breakout PCB, 1x6 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "partial",
+  "notes": [
+   "Default address is 0x23. Closing the addr jumper on the back selects 0x5C.",
+   "Adafruit states a range of 0 to more than 65,000 lux."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "bourns-pec11r-4215f-s0024",
+  "family": "encoder",
+  "name": "Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch",
+  "manufacturer": "Bourns",
+  "mpn": "PEC11R-4215F-S0024",
+  "variant": "Rear-facing PC pins, 24 detents, 24 pulses per turn, 15 mm flatted shaft, push switch",
+  "revision": "Datasheet REV. 04/26",
+  "summary": "12 mm incremental encoder with 24 detents, 24 quadrature pulses per turn and a momentary push switch.",
+  "sourceUrl": "https://www.bourns.com/products/encoders/contacting-encoders/product/PEC11R",
+  "datasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf",
+  "ratings": {
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf",
+    "note": "Contact rating, 10 mA at 5 VDC, for both the encoder contacts and the switch."
+   },
+   "gpioMaxMa": {
+    "max": 10,
+    "basis": "verified",
+    "src": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf",
+    "note": "Contact rating, 10 mA at 5 VDC, for both the encoder contacts and the switch."
+   },
+   "tempC": {
+    "min": -30,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf"
+   }
+  },
+  "interfaces": [
+   "quadrature",
+   "gpio"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "A",
+    "pos": "A",
+    "role": "passive",
+    "fns": [],
+    "caution": "Channel A. Needs a pull-up."
+   },
+   {
+    "name": "C",
+    "pos": "C",
+    "role": "passive",
+    "fns": [],
+    "caution": "Common of the encoder contacts, normally wired to ground."
+   },
+   {
+    "name": "B",
+    "pos": "B",
+    "role": "passive",
+    "fns": [],
+    "caution": "Channel B. Needs a pull-up."
+   },
+   {
+    "name": "1",
+    "pos": "1",
+    "role": "passive",
+    "fns": [],
+    "caution": "Push switch terminal. Often called D or SW elsewhere; Bourns prints 1."
+   },
+   {
+    "name": "2",
+    "pos": "2",
+    "role": "passive",
+    "fns": [],
+    "caution": "Push switch terminal. Often called E elsewhere; Bourns prints 2."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf",
+  "dims": {
+   "l": 13.4,
+   "w": 12.5,
+   "h": 6.5,
+   "basis": "verified",
+   "src": "https://www.bourns.com/docs/Product-Datasheets/PEC11R.pdf",
+   "note": "Body only. The 15 mm shaft extends beyond the 6.5 mm height."
+  },
+  "package": "12 mm through-hole encoder, M7 x 0.75 bushing, 6 mm shaft",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "The switch terminals are printed 1 and 2 in the datasheet, not D and E.",
+   "Contact bounce is 2.0 ms max at 15 RPM. Bourns suggests 10 kΩ pull-ups with 10 kΩ and 0.01 µF filters.",
+   "24 detents and 24 pulses per turn give one full quadrature cycle per click.",
+   "Rotational life is 30,000 cycles minimum and switch life is 20,000 cycles minimum."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "omron-b3f-1000",
+  "family": "button",
+  "name": "Omron B3F-1000 Tactile Switch",
+  "manufacturer": "Omron",
+  "mpn": "B3F-1000",
+  "variant": "6 x 6 mm, flat plunger, 4.3 mm high, 0.98 N, no ground terminal",
+  "revision": "Datasheet A070-E1-08",
+  "summary": "6 x 6 mm through-hole momentary push button with silver-plated contacts and a 0.98 N click.",
+  "datasheetUrl": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+  "sourceUrl": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+  "ratings": {
+   "ioMaxV": {
+    "min": 3,
+    "max": 24,
+    "basis": "verified",
+    "src": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+    "note": "Contact rating, resistive load: 1 to 50 mA at 3 to 24 VDC."
+   },
+   "gpioMaxMa": {
+    "min": 1,
+    "max": 50,
+    "basis": "verified",
+    "src": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+    "note": "Contact rating, resistive load: 1 to 50 mA at 3 to 24 VDC. Minimum applicable load is given as 10 µA at 1 VDC, for reference."
+   },
+   "tempC": {
+    "min": -25,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+    "note": "At 60 % humidity or less, without icing or condensation."
+   }
+  },
+  "interfaces": [
+   "gpio"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "1",
+    "pos": "1",
+    "role": "passive",
+    "fns": [],
+    "caution": "Permanently joined to terminal 2 inside the switch."
+   },
+   {
+    "name": "2",
+    "pos": "2",
+    "role": "passive",
+    "fns": [],
+    "caution": "Permanently joined to terminal 1 inside the switch."
+   },
+   {
+    "name": "3",
+    "pos": "3",
+    "role": "passive",
+    "fns": [],
+    "caution": "Permanently joined to terminal 4 inside the switch."
+   },
+   {
+    "name": "4",
+    "pos": "4",
+    "role": "passive",
+    "fns": [],
+    "caution": "Permanently joined to terminal 3 inside the switch."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+  "dims": {
+   "l": 6,
+   "w": 6,
+   "h": 4.3,
+   "basis": "verified",
+   "src": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+   "note": "Body and plunger height above the board. The leads span 7.7 mm."
+  },
+  "package": "6 x 6 mm through-hole, 4 leads",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Pressing connects the 1-2 pair to the 3-4 pair. Wire across the pairs, for example 1 and 4.",
+   "Terminal numbers appear only in the datasheet, not on the switch.",
+   "Bounce time is 5 ms max. Durability is 1,000,000 operations minimum."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-4991",
+  "family": "encoder",
+  "name": "Adafruit I2C QT Rotary Encoder with NeoPixel (STEMMA QT)",
+  "manufacturer": "Adafruit",
+  "mpn": "4991",
+  "variant": "No encoder fitted. Product 5880 has one soldered on",
+  "summary": "Breakout that reads a PEC11-style rotary encoder and its push switch over I2C, with an on-board NeoPixel. The encoder is bought separately.",
+  "sourceUrl": "https://www.adafruit.com/product/4991",
+  "datasheetUrl": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder",
+  "ratings": {
+   "supplyV": {
+    "min": 3,
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder?view=all",
+    "note": "At VIN."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "No single nominal level: the I2C lines are level shifted and pulled up to VIN, so they sit at whatever VIN is (3 to 5 V)."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder?view=all",
+    "note": "Adafruit documents 3 to 5 V logic. Match the logic level to VIN."
+   },
+   "supplyMa": {
+    "basis": "unknown",
+    "note": "Adafruit publishes no figure. The NeoPixel makes it vary."
+   },
+   "outputMaxMa": {
+    "max": 100,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder?view=all",
+    "note": "Current available from the 3Vo pin."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder?view=all",
+    "note": "10K on SCL and on SDA."
+   }
+  },
+  "interfaces": [
+   "i2c"
+  ],
+  "i2cAddresses": [
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61
+  ],
+  "pins": [
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": []
+   },
+   {
+    "name": "3Vo",
+    "role": "power-out",
+    "fns": [],
+    "volts": 3.3,
+    "caution": "3.3 V regulator output, up to 100 mA."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "SCL",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "i2c-scl"
+    ]
+   },
+   {
+    "name": "SDA",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "i2c-sda"
+    ]
+   },
+   {
+    "name": "INT",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ],
+    "caution": "Active low, and only when enabled in firmware. The encoder side of the board prints it as !INT."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://learn.adafruit.com/adafruit-i2c-qt-rotary-encoder?view=all",
+  "dims": {
+   "l": 25.6,
+   "w": 25.3,
+   "h": 4.6,
+   "basis": "verified",
+   "src": "https://www.adafruit.com/product/4991",
+   "note": "Without an encoder fitted."
+  },
+  "package": "Breakout PCB, 1x6 0.1\" header pads, two STEMMA QT connectors",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "partial",
+  "notes": [
+   "Default address is 0x36. Jumpers A0, A1 and A2 add 1, 2 and 4.",
+   "At 0x3C or 0x3D it clashes with common OLED displays.",
+   "For hand-turned encoders only. It cannot follow fast motor encoders.",
+   "The encoder solder pads are not labelled on the board, so they are not listed as pins."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "adafruit-757",
+  "family": "level-shifter",
+  "name": "Adafruit 4-channel I2C-safe Bi-directional Logic Level Converter (BSS138)",
+  "manufacturer": "Adafruit",
+  "mpn": "757",
+  "variant": "Four BSS138 channels with 10K pull-ups",
+  "summary": "Four-channel bidirectional level shifter that works with I2C, serial and slow SPI. Direction needs no control.",
+  "sourceUrl": "https://www.adafruit.com/product/757",
+  "ratings": {
+   "supplyV": {
+    "min": 1.8,
+    "max": 10,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/757",
+    "note": "LV works down to 1.8 V and HV up to 10 V. LV must not be higher than HV."
+   },
+   "ioMaxV": {
+    "max": 10,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/757",
+    "note": "HV side only. Signals on the A pins must stay at the LV voltage."
+   },
+   "busPullupOhm": {
+    "typ": 10000,
+    "basis": "verified",
+    "src": "https://www.adafruit.com/product/757",
+    "note": "10K on every channel, on both the LV side and the HV side."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "LV",
+    "role": "power-in",
+    "fns": [],
+    "caution": "Low-side supply, for example 3.3 V. Never above HV."
+   },
+   {
+    "name": "A1",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Low-voltage side. Pulled up to LV through 10K. Pairs with B1."
+   },
+   {
+    "name": "A2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Low-voltage side. Pulled up to LV through 10K. Pairs with B2."
+   },
+   {
+    "name": "A3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Low-voltage side. Pulled up to LV through 10K. Pairs with B3."
+   },
+   {
+    "name": "A4",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "Low-voltage side. Pulled up to LV through 10K. Pairs with B4."
+   },
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "caution": "Printed on both header rows, on the same net."
+   },
+   {
+    "name": "HV",
+    "role": "power-in",
+    "fns": [],
+    "caution": "High-side supply, for example 5 V. Up to 10 V."
+   },
+   {
+    "name": "B1",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "High-voltage side. Pulled up to HV through 10K. Pairs with A1."
+   },
+   {
+    "name": "B2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "High-voltage side. Pulled up to HV through 10K. Pairs with A2."
+   },
+   {
+    "name": "B3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "High-voltage side. Pulled up to HV through 10K. Pairs with A3."
+   },
+   {
+    "name": "B4",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "High-voltage side. Pulled up to HV through 10K. Pairs with A4."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.adafruit.com/product/757",
+  "package": "Breakout PCB, two 1x6 0.1\" header rows",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Adafruit suggests keeping SPI under 2 MHz. The 10K pull-ups make edges slow.",
+   "For logic levels only. It cannot drive loads from the high side.",
+   "Pin names are read from Adafruit's product photos. The shared GND comes from its schematic at https://github.com/adafruit/4-Channel-Level-Shifter-PCB.",
+   "Adafruit does not publish the board size."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "ti-txb0104pwr",
+  "family": "level-shifter",
+  "name": "TI TXB0104 4-bit Bidirectional Level Translator",
+  "manufacturer": "Texas Instruments",
+  "mpn": "TXB0104PWR",
+  "variant": "TSSOP-14 (PW)",
+  "revision": "Datasheet SCES650K",
+  "summary": "Four-bit push-pull level translator with automatic direction sensing. A side 1.2 to 3.6 V, B side 1.65 to 5.5 V.",
+  "sourceUrl": "https://www.ti.com/product/TXB0104",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 1.65,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+    "note": "VCCB only. VCCA is limited to 1.2 to 3.6 V and must not be higher than VCCB."
+   },
+   "ioMaxV": {
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+    "note": "B port and OE only. The A port is limited to 3.6 V recommended, 4.6 V absolute maximum."
+   },
+   "supplyMa": {
+    "max": 0.01,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+    "note": "Combined VCCA and VCCB static current, no load, VCCA 1.4 to 3.6 V."
+   },
+   "thetaJaCW": {
+    "typ": 121,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+    "note": "PW package."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf"
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "spi",
+   "uart"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "VCCA",
+    "pos": "1",
+    "role": "power-in",
+    "fns": [],
+    "caution": "A-side supply, 1.2 to 3.6 V. Never connect it to 5 V, and keep it at or below VCCB."
+   },
+   {
+    "name": "A1",
+    "pos": "2",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+   },
+   {
+    "name": "A2",
+    "pos": "3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+   },
+   {
+    "name": "A3",
+    "pos": "4",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+   },
+   {
+    "name": "A4",
+    "pos": "5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "A port, referenced to VCCA. 3.6 V maximum."
+   },
+   {
+    "name": "NC",
+    "pos": "6, 9",
+    "role": "nc",
+    "fns": [],
+    "caution": "Pins 6 and 9. No internal connection."
+   },
+   {
+    "name": "GND",
+    "pos": "7",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "OE",
+    "pos": "8",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Output enable, referenced to VCCA. Low puts all outputs in high impedance. Pull down to GND during power-up."
+   },
+   {
+    "name": "B4",
+    "pos": "10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "B port, referenced to VCCB. 5.5 V maximum."
+   },
+   {
+    "name": "B3",
+    "pos": "11",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "B port, referenced to VCCB. 5.5 V maximum."
+   },
+   {
+    "name": "B2",
+    "pos": "12",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "B port, referenced to VCCB. 5.5 V maximum."
+   },
+   {
+    "name": "B1",
+    "pos": "13",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "data"
+    ],
+    "caution": "B port, referenced to VCCB. 5.5 V maximum."
+   },
+   {
+    "name": "VCCB",
+    "pos": "14",
+    "role": "power-in",
+    "fns": [],
+    "caution": "B-side supply, 1.65 to 5.5 V."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+  "dims": {
+   "l": 5.1,
+   "w": 6.6,
+   "h": 1.2,
+   "basis": "verified",
+   "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+   "note": "Maximum figures of the PW package. Width is across the leads."
+  },
+  "package": "TSSOP-14 (PW)",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Not for I2C or other open-drain signals. TI points to its TXS010X parts for those.",
+   "Any external pull-up or pull-down must be larger than 50 kΩ.",
+   "Outputs are weak: levels are specified at only 20 µA, so it cannot drive LEDs or long cables.",
+   "Pins 6 and 9 are both NC and share one entry here."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "ti-sn74ahct125n",
+  "family": "level-shifter",
+  "name": "TI SN74AHCT125N Quad Bus Buffer",
+  "manufacturer": "Texas Instruments",
+  "mpn": "SN74AHCT125N",
+  "variant": "PDIP-14 (N)",
+  "revision": "Datasheet SCLS264R",
+  "summary": "Four 5 V buffers whose TTL-compatible inputs read 3.3 V logic as high. Used to send 3.3 V signals to 5 V parts.",
+  "sourceUrl": "https://www.ti.com/product/SN74AHCT125",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 4.5,
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf"
+   },
+   "logicV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "Output level at a 5 V supply. Outputs swing to VCC. Inputs switch at TTL levels, see notes."
+   },
+   "ioMaxV": {
+    "max": 5.5,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "Recommended maximum on the inputs. The absolute maximum is 7 V."
+   },
+   "supplyMa": {
+    "max": 0.02,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "Static, no load, inputs at VCC or GND. Each input held at 3.4 V adds up to 1.5 mA."
+   },
+   "gpioMaxMa": {
+    "max": 8,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "Recommended output current per pin. The absolute maximum is 25 mA."
+   },
+   "thetaJaCW": {
+    "typ": 80,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "N (PDIP) package."
+   },
+   "tempC": {
+    "min": -40,
+    "max": 85,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+    "note": "Recommended operating range. The ordering table lists -40 to 125 C."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "spi",
+   "uart",
+   "pwm"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "1OE",
+    "pos": "1",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Active low (printed with an overbar). Tie to GND to enable the gate, do not leave it floating."
+   },
+   {
+    "name": "1A",
+    "pos": "2",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "data"
+    ],
+    "caution": "Tie unused inputs to VCC or GND."
+   },
+   {
+    "name": "1Y",
+    "pos": "3",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ]
+   },
+   {
+    "name": "2OE",
+    "pos": "4",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Active low (printed with an overbar). Tie to GND to enable the gate, do not leave it floating."
+   },
+   {
+    "name": "2A",
+    "pos": "5",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "data"
+    ],
+    "caution": "Tie unused inputs to VCC or GND."
+   },
+   {
+    "name": "2Y",
+    "pos": "6",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ]
+   },
+   {
+    "name": "GND",
+    "pos": "7",
+    "role": "ground",
+    "fns": []
+   },
+   {
+    "name": "3Y",
+    "pos": "8",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ]
+   },
+   {
+    "name": "3A",
+    "pos": "9",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "data"
+    ],
+    "caution": "Tie unused inputs to VCC or GND."
+   },
+   {
+    "name": "3OE",
+    "pos": "10",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Active low (printed with an overbar). Tie to GND to enable the gate, do not leave it floating."
+   },
+   {
+    "name": "4Y",
+    "pos": "11",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ]
+   },
+   {
+    "name": "4A",
+    "pos": "12",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "data"
+    ],
+    "caution": "Tie unused inputs to VCC or GND."
+   },
+   {
+    "name": "4OE",
+    "pos": "13",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Active low (printed with an overbar). Tie to GND to enable the gate, do not leave it floating."
+   },
+   {
+    "name": "VCC",
+    "pos": "14",
+    "role": "power-in",
+    "fns": []
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+  "dims": {
+   "l": 19.69,
+   "w": 8.26,
+   "h": 5.08,
+   "basis": "verified",
+   "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+   "note": "Maximum figures of the N package. Width is at the lead shoulders; the body is up to 6.60 mm wide."
+  },
+  "package": "PDIP-14 (N), 2.54 mm pitch",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "VIH is 2 V minimum and VIL is 0.8 V maximum, so a 3.3 V output drives it reliably.",
+   "One direction only, A to Y. Do not use it to bring 5 V signals down to 3.3 V, or for I2C."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "pololu-2130",
+  "family": "motor",
+  "name": "Pololu DRV8833 Dual Motor Driver Carrier",
+  "manufacturer": "Pololu",
+  "mpn": "2130",
+  "variant": "Carrier for the TI DRV8833, current limiting off by default",
+  "revision": "md17a",
+  "summary": "Drives two brushed DC motors or one bipolar stepper at 2.7 to 10.8 V, 1.2 A continuous per channel.",
+  "sourceUrl": "https://www.pololu.com/product/2130",
+  "datasheetUrl": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 2.7,
+    "max": 10.8,
+    "basis": "verified",
+    "src": "https://www.pololu.com/product/2130",
+    "note": "Motor supply at VIN. Below 5 V the maximum output current drops slightly."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "The board has no logic supply of its own. Inputs are 3V- and 5V-compatible, and nFAULT is open drain."
+   },
+   "ioMaxV": {
+    "max": 5.75,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+    "note": "DRV8833 chip: recommended maximum on digital inputs. The absolute maximum is 7 V."
+   },
+   "supplyMa": {
+    "typ": 1.7,
+    "max": 3,
+    "basis": "verified",
+    "src": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+    "note": "DRV8833 chip only, at VM = 5 V with the inputs low. Motor current is extra."
+   },
+   "outputMaxMa": {
+    "max": 1200,
+    "basis": "verified",
+    "src": "https://www.pololu.com/product/2130",
+    "note": "Continuous, per channel, at room temperature. Peak is 2 A per channel for a few seconds. Both channels in parallel give 2.4 A."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "pwm"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "caution": "Printed on both header rows."
+   },
+   {
+    "name": "VIN",
+    "role": "power-in",
+    "fns": [],
+    "caution": "Reverse-protected motor supply."
+   },
+   {
+    "name": "VMM",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Motor supply after the reverse protection, at VIN voltage. Not a regulated output. Pololu also allows feeding the board here, without that protection."
+   },
+   {
+    "name": "BOUT1",
+    "role": "passive",
+    "fns": [],
+    "caution": "Motor output. Connect only to a motor winding."
+   },
+   {
+    "name": "BOUT2",
+    "role": "passive",
+    "fns": [],
+    "caution": "Motor output. Connect only to a motor winding."
+   },
+   {
+    "name": "AOUT2",
+    "role": "passive",
+    "fns": [],
+    "caution": "Motor output. Connect only to a motor winding."
+   },
+   {
+    "name": "AOUT1",
+    "role": "passive",
+    "fns": [],
+    "caution": "Motor output. Connect only to a motor winding."
+   },
+   {
+    "name": "AISEN",
+    "role": "passive",
+    "fns": [],
+    "caution": "Current sense of motor A. Tied to GND unless the board is modified."
+   },
+   {
+    "name": "BISEN",
+    "role": "passive",
+    "fns": [],
+    "caution": "Current sense of motor B. Tied to GND unless the board is modified."
+   },
+   {
+    "name": "BIN1",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm",
+     "control"
+    ],
+    "caution": "Low by default. Accepts PWM."
+   },
+   {
+    "name": "BIN2",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm",
+     "control"
+    ],
+    "caution": "Low by default. Accepts PWM."
+   },
+   {
+    "name": "AIN2",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm",
+     "control"
+    ],
+    "caution": "Low by default. Accepts PWM."
+   },
+   {
+    "name": "AIN1",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm",
+     "control"
+    ],
+    "caution": "Low by default. Accepts PWM."
+   },
+   {
+    "name": "nSLEEP",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "enable"
+    ],
+    "caution": "Low puts the driver to sleep. Pulled high on the board. The silkscreen says SLP. The chip needs at least 2.5 V for high here."
+   },
+   {
+    "name": "nFAULT",
+    "role": "signal",
+    "dir": "out",
+    "fns": [
+     "data"
+    ],
+    "caution": "Open drain, low on a fault. Needs a pull-up. The silkscreen says FLT."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.pololu.com/product/2130",
+  "dims": {
+   "l": 20.32,
+   "w": 12.7,
+   "basis": "verified",
+   "src": "https://www.pololu.com/product/2130",
+   "note": "Published as 0.8 x 0.5 inch, converted to mm. Without headers."
+  },
+  "package": "Carrier PCB, two 1x8 0.1\" header rows",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Pick motors whose stall current stays under the 2 A peak, or add sense resistors to enable current limiting.",
+   "Pin names follow Pololu's pinout table. The silkscreen shortens some of them.",
+   "The board can get hot enough to burn you before the chip shuts down."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "feetech-fs90",
+  "family": "motor",
+  "name": "FEETECH FS90 Micro Servo",
+  "manufacturer": "FEETECH",
+  "mpn": "FS90",
+  "variant": "Analog, plastic gears, 120 degrees (datasheet model number FS90-C)",
+  "revision": "Specification V1.0",
+  "summary": "9 g analog micro servo with about 120 degrees of travel for 900 to 2100 µs pulses.",
+  "sourceUrl": "https://www.pololu.com/product/2818",
+  "datasheetUrl": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
+  "ratings": {
+   "supplyV": {
+    "min": 4.8,
+    "max": 6,
+    "basis": "verified",
+    "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
+    "note": "The specification is given at 4.8 V and at 6 V."
+   },
+   "logicV": {
+    "basis": "unknown",
+    "note": "The FEETECH specification gives no signal voltage."
+   },
+   "ioMaxV": {
+    "max": 5,
+    "basis": "assumption",
+    "src": "https://www.pololu.com/product/2818",
+    "note": "Pololu, a reseller, says it works with 5 V and 3.3 V signals. FEETECH gives no limit."
+   },
+   "supplyMa": {
+    "typ": 120,
+    "max": 800,
+    "basis": "verified",
+    "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
+    "note": "At 6 V: typical is running with no load, maximum is stall. At 4.8 V the figures are 100 and 700 mA. Idle is 5 to 6 mA."
+   },
+   "stallMa": {
+    "max": 800,
+    "basis": "verified",
+    "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
+    "note": "At 6 V. 700 mA at 4.8 V. Pololu's own page lists 600 mA at 6 V."
+   },
+   "tempC": {
+    "min": -15,
+    "max": 70,
+    "basis": "verified",
+    "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf"
+   }
+  },
+  "interfaces": [
+   "pwm"
+  ],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "GND",
+    "role": "ground",
+    "fns": [],
+    "caution": "Brown or black wire by common servo convention."
+   },
+   {
+    "name": "Vservo",
+    "role": "power-in",
+    "fns": [],
+    "caution": "Red wire by common servo convention. Do not feed it from a logic regulator."
+   },
+   {
+    "name": "Signal",
+    "role": "signal",
+    "dir": "in",
+    "fns": [
+     "pwm"
+    ],
+    "caution": "Orange, yellow, white or blue wire by common servo convention."
+   }
+  ],
+  "pinsBasis": "assumption",
+  "pinsSrc": "https://www.pololu.com/product/2818/faqs",
+  "dims": {
+   "l": 23.2,
+   "w": 12.5,
+   "h": 22,
+   "basis": "verified",
+   "src": "https://www.pololu.com/file/0J1435/FS90-specs.pdf",
+   "note": "Size table. The mounting ears make it 32.6 mm long, and the drawing shows 27.3 mm of height below the output shaft."
+  },
+  "package": "Servo with 200 mm lead, JR-style 3-way connector",
+  "availability": {
+   "status": "unknown"
+  },
+  "confidence": "partial",
+  "notes": [
+   "The FEETECH specification does not name the wires. The names here are the general servo convention from Pololu's FAQ, so check the colours on your servo.",
+   "Pulse range is 900 to 2100 µs, with the centre at 1500 µs.",
+   "Give it its own supply sized for stall current. Stalling can damage it."
+  ],
+  "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "pololu-992",
+  "family": "motor",
+  "name": "Pololu 100:1 Micro Metal Gearmotor LP 6V",
+  "manufacturer": "Pololu",
+  "mpn": "992",
+  "variant": "Low power 6 V, 100.37:1, no encoder, 3 mm D shaft",
+  "summary": "Small brushed gearmotor: 130 RPM with no load and 0.74 kg·cm extrapolated stall torque at 6 V.",
+  "sourceUrl": "https://www.pololu.com/product/992",
+  "datasheetUrl": "https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 6,
+    "basis": "verified",
+    "src": "https://www.pololu.com/product/992",
+    "note": "Rated voltage. Pololu says it can run above or below, but gives no limits."
+   },
+   "supplyMa": {
+    "typ": 40,
+    "max": 360,
+    "basis": "verified",
+    "src": "https://www.pololu.com/product/992/specs",
+    "note": "At 6 V: typical is free running (±50 %), maximum is stall."
+   },
+   "stallMa": {
+    "typ": 360,
+    "basis": "verified",
+    "src": "https://www.pololu.com/product/992/specs",
+    "note": "At 6 V. Pololu calls this a theoretical value, extrapolated."
+   }
+  },
+  "interfaces": [],
+  "i2cAddresses": [],
+  "pins": [
+   {
+    "name": "+",
+    "role": "passive",
+    "fns": [],
+    "caution": "Terminal marked + on the end cap. Drive it from a motor driver, never from a GPIO pin."
+   },
+   {
+    "name": "Unmarked",
+    "role": "passive",
+    "fns": [],
+    "caution": "The other terminal, which carries no marking. Drive it from a motor driver, never from a GPIO pin."
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf",
+  "dims": {
+   "l": 25.6,
+   "w": 12,
+   "h": 10,
+   "basis": "verified",
+   "src": "https://www.pololu.com/file/0J949/micro-metal-gearmotors-dimensions.pdf",
+   "note": "Maximum overall length without the output shaft, which adds 10 mm. The product page rounds the length to 25 mm."
+  },
+  "package": "Micro metal gearmotor (N20 style), two solder terminals",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-26"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "The + mark is only for identification. Swap polarity to reverse.",
+   "Pololu advises running at 25 % of stall current or less, about 90 mA here.",
+   "Stalling can damage the motor or gearbox within seconds."
+  ],
+  "lastVerified": "2026-12-26"
+ }
+]

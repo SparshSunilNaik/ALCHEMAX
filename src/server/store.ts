@@ -1,0 +1,277 @@
+import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+import { CatalogPart } from '../core/catalog.ts';
+import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
+import { ProjectDoc, Stage, type Level } from '../core/project.ts';
+import type { Lookup } from '../core/wiring.ts';
+import { openDb, type Db } from './db.ts';
+import { sha256, UserError, writeInside } from './files.ts';
+
+export interface ProjectRow { id: string; slug: string; name: string; stage: Stage; version: number; demo: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }
+type RawProject = Omit<ProjectRow, 'doc' | 'demo' | 'trusted' | 'archived'> & { doc: string; demo: number; trusted: number; archived: number };
+export interface Evidence { id: string; projectId: string | null; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; inputs: unknown; outputs: unknown; docVersion: number | null; created: string }
+export interface Artifact { id: string; projectId: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
+export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: string; actor: string; summary: string | null; result: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
+export interface Measurement { id: string; projectId: string; name: string; value: number; unit: string; expected: number | null; tolerance: number | null; instrument: string; conditions: string; verdict: 'pass' | 'fail' | 'recorded'; confirmed: boolean; checkId: string | null; evidenceId: string | null; actor: Actor; created: string }
+
+export const MeasurementInput = z.object({ name: z.string().min(1).max(200), value: z.number().finite(), unit: z.enum(['V', 'mA', 'A', 'Ω', 'W', '°C', 'Hz', 's', 'mm', 'count']), expected: z.number().finite().optional(), tolerance: z.number().finite().min(0).optional(), instrument: z.string().min(1).max(200), conditions: z.string().max(1000).default(''), checkId: z.string().max(60).optional() }).strict();
+
+export const newId = (p: string) => `${p}_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
+const now = () => new Date().toISOString();
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'project';
+
+/** What an AI client may write. Whatever it adds or edits is stored as an unapproved AI suggestion. */
+export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc {
+  const d = structuredClone(after);
+  const mark = <T extends object>(old: T[], list: T[], idOf: (x: T) => string, demote: (x: T, prev: T | undefined) => T): T[] =>
+    list.map((x) => { const prev = old.find((o) => idOf(o) === idOf(x)); return prev && isDeepStrictEqual(prev, x) ? x : demote(x, prev); });
+  const claim = <T extends { id: string; basis: string; status: string; source?: string | undefined }>(o: T[], l: T[]) => mark(o, l, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'proposed' }));
+  d.requirements = claim(before.requirements, d.requirements);
+  d.unknowns = claim(before.unknowns, d.unknowns);
+  for (const k of ['electrical', 'software', 'mechanical'] as const) d.architecture[k] = claim(before.architecture[k], d.architecture[k]);
+  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => ({ ...x, basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa ? 'ai' : x.currentBasis, costBasis: x.unitCost !== p?.unitCost ? 'ai' : x.costBasis }));
+  d.connections = mark(before.connections, d.connections, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'provisional' }));
+  d.rails = mark(before.rails, d.rails, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
+  d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
+  d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
+  d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
+  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
+  d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, done: p?.done ?? false }));
+  d.concepts = mark(before.concepts, d.concepts, (x) => x.id, (x, p) => ({ ...x, status: p?.status ?? 'candidate', parts: x.parts.map((q) => (p?.parts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })), facts: x.facts.map((q) => (p?.facts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })) }));
+  if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: d.enclosure.fitGap === before.enclosure?.fitGap ? d.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
+  return d;
+}
+
+export class Store {
+  db: Db; dir: string; bus = new EventEmitter();
+  private catalog: CatalogPart[] = [];
+  private byId = new Map<string, CatalogPart>();
+  constructor(dir: string, catalogDir: string) {
+    this.dir = dir;
+    this.db = openDb(dir);
+    mkdirSync(join(dir, 'projects'), { recursive: true });
+    this.loadCatalog(catalogDir);
+    this.recover();
+  }
+  close() { this.db.close(); }
+
+  // Catalogue
+  loadCatalog(dir: string) {
+    const parts: CatalogPart[] = [];
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) parts.push(...z.array(CatalogPart).parse(JSON.parse(readFileSync(join(dir, f), 'utf8'))));
+    this.catalog = parts; this.reindex();
+  }
+  private reindex() { this.byId = new Map(this.catalog.map((p) => [p.id, p])); for (const u of this.userParts()) this.byId.set(u.id, u); }
+  userParts(): CatalogPart[] { return this.db.all<{ doc: string }>('SELECT doc FROM user_parts ORDER BY id').map((r) => JSON.parse(r.doc) as CatalogPart); }
+  parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
+  lookup: Lookup = (id) => (id ? this.byId.get(id) : undefined);
+  isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
+  saveUserPart(raw: unknown): CatalogPart {
+    const p = CatalogPart.parse(raw);
+    if (this.catalog.some((c) => c.id === p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
+    this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, JSON.stringify(p), now());
+    this.reindex(); return p;
+  }
+
+  // Events
+  emit<T extends EventType>(type: T, payload: EventPayload<T>, o: { projectId?: string | null; actor?: Actor } = {}): number {
+    const clean = EVENT_PAYLOADS[type].parse(payload);
+    const r = this.db.run('INSERT INTO events(at,project_id,actor,type,payload) VALUES(?,?,?,?,?)', now(), o.projectId ?? null, o.actor ?? 'system', type, JSON.stringify(clean));
+    queueMicrotask(() => this.bus.emit('event'));
+    return Number(r.lastInsertRowid);
+  }
+  events(o: { after?: number; before?: number; projectId?: string; limit?: number; type?: string } = {}): LabEvent[] {
+    const w: string[] = []; const p: (string | number)[] = [];
+    if (o.after !== undefined) { w.push('seq>?'); p.push(o.after); }
+    if (o.before !== undefined) { w.push('seq<?'); p.push(o.before); }
+    if (o.projectId) { w.push('project_id=?'); p.push(o.projectId); }
+    if (o.type) { w.push('type=?'); p.push(o.type); }
+    const asc = o.after !== undefined;
+    const rows = this.db.all<{ seq: number; at: string; project_id: string | null; actor: Actor; type: EventType; payload: string }>(`SELECT * FROM events ${w.length ? `WHERE ${w.join(' AND ')}` : ''} ORDER BY seq ${asc ? 'ASC' : 'DESC'} LIMIT ?`, ...p, Math.min(o.limit ?? 100, 500));
+    return rows.map((r) => ({ seq: r.seq, at: r.at, projectId: r.project_id, actor: r.actor, type: r.type, payload: JSON.parse(r.payload) }) as LabEvent);
+  }
+  lastSeq() { return this.db.get<{ s: number | null }>('SELECT MAX(seq) s FROM events')?.s ?? 0; }
+
+  // Projects
+  private row(r: RawProject): ProjectRow { return { ...r, demo: !!r.demo, trusted: !!r.trusted, archived: !!r.archived, doc: JSON.parse(r.doc) as ProjectDoc }; }
+  private static COLS = 'id,slug,name,stage,doc,version,demo,trusted,archived,created,updated';
+  project(id: string): ProjectRow {
+    const r = this.db.get<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE id=? OR slug=?`, id, id);
+    if (!r) throw new UserError('That project does not exist', 404);
+    return this.row(r);
+  }
+  projects(archived = false) { return this.db.all<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE archived=? ORDER BY updated DESC`, archived ? 1 : 0).map((r) => this.row(r)); }
+  projectDir(p: { slug: string }) { const d = join(this.dir, 'projects', p.slug); mkdirSync(d, { recursive: true }); return d; }
+  createProject(doc: ProjectDoc, o: { origin: string; actor?: Actor; demo?: boolean; trusted?: boolean; stage?: Stage; importHash?: string; slug?: string }): ProjectRow {
+    const clean = ProjectDoc.parse(doc); const id = newId('prj'); const t = now();
+    return this.db.tx(() => {
+      const base = slugify(o.slug ?? clean.name); let slug = base;
+      for (let i = 2; this.db.get('SELECT 1 FROM projects WHERE slug=?', slug) || existsSync(join(this.dir, 'projects', slug)); i++) slug = `${base}-${i}`;
+      this.db.run('INSERT INTO projects(id,slug,name,stage,doc,demo,trusted,import_hash,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)', id, slug, clean.name, o.stage ?? 'idea', JSON.stringify(clean), o.demo ? 1 : 0, o.trusted === false ? 0 : 1, o.importHash ?? null, t, t);
+      this.emit('project.created', { name: clean.name, origin: o.origin }, { projectId: id, actor: o.actor ?? 'owner' });
+      return this.project(id);
+    });
+  }
+  /** Optimistic update: the caller states the version it edited, so two windows cannot overwrite each other. */
+  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner'): ProjectRow {
+    return this.db.tx(() => {
+      const p = this.project(id);
+      if (version !== null && version !== p.version) throw new UserError('This project changed somewhere else since you opened it. Reload to get the current version.', 409);
+      let next = ProjectDoc.parse(change(structuredClone(p.doc)));
+      if (actor === 'mcp' || actor === 'model') next = ProjectDoc.parse(restrainAgent(p.doc, next));
+      this.checkEvidenceLinks(p.id, p.doc, next);
+      if (isDeepStrictEqual(next, p.doc)) return p;
+      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id);
+      this.diffEvents(p.id, p.doc, next, actor);
+      return this.project(p.id);
+    });
+  }
+  private checkEvidenceLinks(id: string, before: ProjectDoc, after: ProjectDoc) {
+    for (const c of after.checks) {
+      if (c.status !== 'pass' || !c.evidenceId || isDeepStrictEqual(before.checks.find((x) => x.id === c.id), c)) continue;
+      const e = this.db.get<{ level: Level; outcome: string }>('SELECT level,outcome FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
+      if (!e) throw new UserError('The linked evidence does not exist in this project');
+      if (e.outcome === 'fail') throw new UserError('That evidence records a failure, so it cannot pass this check');
+      const ok: Record<string, Level[]> = { measurement: ['measured'], tool: ['toolrun', 'hosttest', 'simulator', 'geometry'], simulation: ['simulator', 'simplified'], calculation: ['analytical', 'static', 'simulator'], inspection: [] };
+      if (c.method !== 'inspection' && !ok[c.method]!.includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
+    }
+  }
+  private diffEvents(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor) {
+    const o = { projectId: id, actor };
+    const areas = (Object.keys(b) as (keyof ProjectDoc)[]).filter((k) => !isDeepStrictEqual(a[k], b[k]));
+    for (const p of b.parts) if (!a.parts.some((x) => x.ref === p.ref)) this.emit('component.added', { ref: p.ref, name: p.name, ...(p.componentId ? { componentId: p.componentId } : {}) }, o);
+    for (const p of a.parts) if (!b.parts.some((x) => x.ref === p.ref)) this.emit('component.removed', { ref: p.ref, name: p.name }, o);
+    if (areas.includes('connections')) {
+      const added = b.connections.filter((c) => !a.connections.some((x) => isDeepStrictEqual(x, c))).length;
+      const removed = a.connections.filter((c) => !b.connections.some((x) => isDeepStrictEqual(x, c))).length;
+      this.emit('wiring.changed', { added, removed, total: b.connections.length }, o);
+    }
+    if (areas.includes('requirements')) this.emit('requirements.updated', { total: b.requirements.length, accepted: b.requirements.filter((r) => r.status === 'accepted').length }, o);
+    this.emit('project.updated', { areas }, o);
+  }
+  setStage(id: string, stage: Stage, actor: Actor = 'owner'): ProjectRow {
+    const to = Stage.parse(stage);
+    return this.db.tx(() => {
+      const p = this.project(id);
+      if (p.stage === to) return p;
+      this.createRevision(p.id, `Leaving ${p.stage}`, 'Saved automatically when the stage changed.', actor);
+      this.db.run('UPDATE projects SET stage=?, updated=? WHERE id=?', to, now(), p.id);
+      this.emit('project.stage', { from: p.stage, to }, { projectId: p.id, actor });
+      return this.project(p.id);
+    });
+  }
+  setArchived(id: string, archived: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET archived=?, updated=? WHERE id=?', archived ? 1 : 0, now(), p.id); this.emit('project.archived', { archived }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
+  setTrusted(id: string, trusted: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET trusted=? WHERE id=?', trusted ? 1 : 0, p.id); this.emit('project.trusted', { trusted }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
+  /** Permanent. Only an archived project can be deleted, so it always takes two decisions. */
+  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(join(this.dir, 'projects', p.slug), { recursive: true, force: true }); }
+
+  // Revisions
+  createRevision(id: string, label: string, note = '', actor: Actor = 'owner') {
+    return this.db.tx(() => {
+      const p = this.project(id); const n = (this.db.get<{ n: number | null }>('SELECT MAX(number) n FROM revisions WHERE project_id=?', p.id)?.n ?? 0) + 1;
+      this.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', newId('rev'), p.id, n, label.slice(0, 200), note.slice(0, 2000), p.stage, JSON.stringify(p.doc), now());
+      this.emit('revision.created', { number: n, label: label.slice(0, 200) }, { projectId: p.id, actor });
+      return n;
+    });
+  }
+  revisions(id: string) { return this.db.all<{ number: number; label: string; note: string; stage: string; created: string }>('SELECT number,label,note,stage,created FROM revisions WHERE project_id=? ORDER BY number DESC', this.project(id).id); }
+  revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return JSON.parse(r.doc) as ProjectDoc; }
+  restoreRevision(id: string, n: number) {
+    return this.db.tx(() => {
+      const p = this.project(id); const doc = this.revisionDoc(id, n);
+      this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
+      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(ProjectDoc.parse(doc)), doc.name, now(), p.id);
+      this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
+      return this.project(p.id);
+    });
+  }
+
+  // Evidence, append only
+  addEvidence(e: Omit<Evidence, 'id' | 'created'>): string {
+    const id = newId('ev');
+    this.db.run('INSERT INTO evidence(id,project_id,task_id,kind,level,title,outcome,tool,tool_version,inputs,outputs,doc_version,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, e.projectId, e.taskId, e.kind, e.level, e.title, e.outcome, e.tool, e.toolVersion, JSON.stringify(e.inputs), JSON.stringify(e.outputs), e.docVersion, now());
+    return id;
+  }
+  private ev(r: Record<string, unknown>): Evidence { return { id: r.id, projectId: r.project_id, taskId: r.task_id, kind: r.kind, level: r.level, title: r.title, outcome: r.outcome, tool: r.tool, toolVersion: r.tool_version, inputs: JSON.parse(r.inputs as string), outputs: JSON.parse(r.outputs as string), docVersion: r.doc_version, created: r.created } as Evidence; }
+  evidence(id: string): Evidence { const r = this.db.get<Record<string, unknown>>('SELECT * FROM evidence WHERE id=?', id); if (!r) throw new UserError('That evidence does not exist', 404); return this.ev(r); }
+  evidenceList(projectId: string, o: { kind?: string; limit?: number } = {}) { return this.db.all<Record<string, unknown>>(`SELECT * FROM evidence WHERE project_id=? ${o.kind ? 'AND kind=?' : ''} ORDER BY created DESC, rowid DESC LIMIT ?`, ...(o.kind ? [projectId, o.kind] : [projectId]), o.limit ?? 100).map((r) => this.ev(r)); }
+
+  // Artifacts
+  saveArtifact(p: ProjectRow, rel: string, data: Buffer | string, kind: string, evidenceId: string | null, actor: Actor = 'system'): Artifact {
+    const buf = Buffer.isBuffer(data) ? data : Buffer.from(data); const path = `artifacts/${rel}`;
+    writeInside(this.projectDir(p), path, buf);
+    const a: Artifact = { id: newId('art'), projectId: p.id, evidenceId, path, sha256: sha256(buf), bytes: buf.length, kind, created: now() };
+    this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', a.id, p.id, evidenceId, path, a.sha256, a.bytes, kind, a.created);
+    this.emit('artifact.generated', { artifactId: a.id, path }, { projectId: p.id, actor });
+    return a;
+  }
+  artifacts(projectId: string): Artifact[] { return this.db.all<Record<string, unknown>>('SELECT * FROM artifacts WHERE project_id=? ORDER BY created DESC, rowid DESC LIMIT 200', projectId).map((r) => ({ id: r.id, projectId: r.project_id, evidenceId: r.evidence_id, path: r.path, sha256: r.sha256, bytes: r.bytes, kind: r.kind, created: r.created }) as Artifact); }
+
+  // Measurements and notebook
+  recordMeasurement(id: string, raw: unknown, actor: Actor): Measurement {
+    const m = MeasurementInput.parse(raw); const p = this.project(id);
+    if (m.checkId && !p.doc.checks.some((c) => c.id === m.checkId)) throw new UserError('That check does not exist');
+    const verdict = m.expected === undefined || m.tolerance === undefined ? 'recorded' : Math.abs(m.value - m.expected) <= m.tolerance + Math.abs(m.expected) * 1e-9 ? 'pass' : 'fail';
+    return this.db.tx(() => {
+      const mid = newId('ms');
+      this.db.run('INSERT INTO measurements(id,project_id,name,value,unit,expected,tolerance,instrument,conditions,verdict,confirmed,check_id,actor,created) VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?)', mid, p.id, m.name, m.value, m.unit, m.expected ?? null, m.tolerance ?? null, m.instrument, m.conditions, verdict, m.checkId ?? null, actor, now());
+      // Only the person at the bench can turn a reading into evidence.
+      if (actor === 'owner') this.confirmMeasurement(p.id, mid);
+      this.emit('measurement.recorded', { measurementId: mid, name: m.name, verdict }, { projectId: p.id, actor });
+      return this.measurement(mid);
+    });
+  }
+  confirmMeasurement(projectId: string, mid: string): Measurement {
+    const p = this.project(projectId); const m = this.measurement(mid);
+    if (m.projectId !== p.id) throw new UserError('That measurement belongs to another project', 404);
+    if (m.confirmed) return m;
+    const ev = this.addEvidence({ projectId: p.id, taskId: null, kind: 'measurement', level: 'measured', title: m.name, outcome: m.verdict === 'recorded' ? 'info' : m.verdict, tool: m.instrument, toolVersion: 'operated by hand', inputs: { expected: m.expected, tolerance: m.tolerance, conditions: m.conditions }, outputs: { value: m.value, unit: m.unit }, docVersion: p.version });
+    this.db.run('UPDATE measurements SET confirmed=1, evidence_id=? WHERE id=?', ev, mid);
+    return this.measurement(mid);
+  }
+  private ms(r: Record<string, unknown>): Measurement { return { id: r.id, projectId: r.project_id, name: r.name, value: r.value, unit: r.unit, expected: r.expected, tolerance: r.tolerance, instrument: r.instrument, conditions: r.conditions, verdict: r.verdict, confirmed: !!r.confirmed, checkId: r.check_id, evidenceId: r.evidence_id, actor: r.actor, created: r.created } as Measurement; }
+  measurement(id: string): Measurement { const r = this.db.get<Record<string, unknown>>('SELECT * FROM measurements WHERE id=?', id); if (!r) throw new UserError('That measurement does not exist', 404); return this.ms(r); }
+  measurements(projectId: string) { return this.db.all<Record<string, unknown>>('SELECT * FROM measurements WHERE project_id=? ORDER BY created DESC, rowid DESC', projectId).map((r) => this.ms(r)); }
+  addNote(id: string, n: { kind: 'observation' | 'diagnostic' | 'decision' | 'lesson'; title: string; body: string }, actor: Actor) {
+    const p = this.project(id); const nid = newId('nt');
+    this.db.run('INSERT INTO notes(id,project_id,kind,title,body,actor,created) VALUES(?,?,?,?,?,?,?)', nid, p.id, n.kind, n.title, n.body, actor, now());
+    this.emit('diagnostic.recorded', { title: n.title }, { projectId: p.id, actor });
+    return nid;
+  }
+  notes(projectId: string) { return this.db.all<{ id: string; kind: string; title: string; body: string; actor: Actor; created: string }>('SELECT id,kind,title,body,actor,created FROM notes WHERE project_id=? ORDER BY created DESC, rowid DESC', projectId); }
+
+  // Tasks
+  task(id: string): TaskRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM tasks WHERE id=?', id); if (!r) throw new UserError('That task does not exist', 404); return this.tr(r); }
+  private tr(r: Record<string, unknown>): TaskRow { return { id: r.id, projectId: r.project_id, kind: r.kind, engineer: r.engineer, room: r.room, title: r.title, status: r.status, actor: r.actor, summary: r.summary, result: r.result ? JSON.parse(r.result as string) : null, evidenceId: r.evidence_id, created: r.created, started: r.started, finished: r.finished } as TaskRow; }
+  tasks(o: { projectId?: string; engineer?: string; room?: string; active?: boolean; limit?: number } = {}) {
+    const w: string[] = []; const p: (string | number)[] = [];
+    if (o.projectId) { w.push('project_id=?'); p.push(o.projectId); } if (o.engineer) { w.push('engineer=?'); p.push(o.engineer); } if (o.room) { w.push('room=?'); p.push(o.room); }
+    if (o.active) w.push("status IN ('queued','running')");
+    return this.db.all<Record<string, unknown>>(`SELECT * FROM tasks ${w.length ? `WHERE ${w.join(' AND ')}` : ''} ORDER BY created DESC, rowid DESC LIMIT ?`, ...p, o.limit ?? 30).map((r) => this.tr(r));
+  }
+  engineers() {
+    return ENGINEER_IDS.map((id) => {
+      const pick = (s: string) => { const r = this.db.get<Record<string, unknown>>(`SELECT * FROM tasks WHERE engineer=? AND status IN (${s}) ORDER BY COALESCE(finished,created) DESC, rowid DESC LIMIT 1`, id); return r ? this.tr(r) : null; };
+      return { id, current: pick("'running','queued'"), lastDone: pick("'succeeded'"), lastFailed: pick("'failed'"), counts: Object.fromEntries(this.db.all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM tasks WHERE engineer=? GROUP BY status', id).map((r) => [r.status, r.n])) };
+    });
+  }
+  /** Tasks left open by a process that is gone did not finish. Say so instead of leaving them "running". */
+  recover() {
+    for (const t of this.db.all<{ id: string; pid: number; kind: string; engineer: string; room: string; title: string; project_id: string | null }>("SELECT id,pid,kind,engineer,room,title,project_id FROM tasks WHERE status IN ('queued','running')")) {
+      let alive = false;
+      try { process.kill(t.pid, 0); alive = t.pid !== process.pid; } catch (e) { alive = (e as NodeJS.ErrnoException).code === 'EPERM'; }
+      if (alive) continue;
+      const summary = 'Interrupted: ALCHEMAX stopped before this finished. Nothing was concluded.';
+      this.db.run("UPDATE tasks SET status='cancelled', summary=?, finished=? WHERE id=?", summary, now(), t.id);
+      this.emit('task.cancelled', { taskId: t.id, kind: t.kind, engineer: t.engineer, room: t.room, title: t.title, summary } as EventPayload<'task.cancelled'>, { projectId: t.project_id });
+    }
+  }
+
+  // Settings
+  setting(key: string, def: string) { return this.db.get<{ value: string }>('SELECT value FROM settings WHERE key=?', key)?.value ?? def; }
+  setSetting(key: string, value: string, quiet = false) { this.db.run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', key, value); if (!quiet) this.emit('settings.changed', { key, value }, { actor: 'owner' }); }
+}

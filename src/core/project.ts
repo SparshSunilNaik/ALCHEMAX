@@ -1,0 +1,216 @@
+// The project document: one validated, versioned JSON structure per invention.
+import { z } from 'zod';
+import { Basis, HttpUrl, Pin } from './catalog.ts';
+
+export const DOC_VERSION = 1;
+
+const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/);
+const Text = z.string().max(2000);
+const Short = z.string().min(1).max(200);
+const Mm = z.number().finite().min(0).max(5000);
+
+export const STAGES = ['idea', 'requirements', 'architecture', 'design', 'validation', 'assembly', 'testing', 'revision'] as const;
+export const Stage = z.enum(STAGES);
+export type Stage = z.infer<typeof Stage>;
+
+export const ReviewStatus = z.enum(['proposed', 'accepted', 'rejected']);
+
+const verifiedNeedsSource = <T extends { basis: Basis; source?: string | undefined }>(c: T) => c.basis !== 'verified' || !!c.source;
+const verifiedMsg = { message: 'A verified claim needs a source link', path: ['source'] };
+
+export const Claim = z
+  .object({ id: Id, text: Text.min(1), basis: Basis, status: ReviewStatus.default('proposed'), source: HttpUrl.optional(), note: Text.optional() })
+  .strict()
+  .refine(verifiedNeedsSource, verifiedMsg);
+export type Claim = z.infer<typeof Claim>;
+
+export const Requirement = z
+  .object({
+    id: Id, text: Text.min(1), kind: z.enum(['goal', 'functional', 'electrical', 'mechanical', 'software', 'constraint']),
+    priority: z.enum(['must', 'should', 'could']).default('should'),
+    basis: Basis, status: ReviewStatus.default('proposed'), source: HttpUrl.optional(), note: Text.optional(),
+  })
+  .strict()
+  .refine(verifiedNeedsSource, verifiedMsg);
+export type Requirement = z.infer<typeof Requirement>;
+
+export const PartRef = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/, 'use a reference like U1 or SW2');
+
+export const ProjectPart = z
+  .object({
+    ref: PartRef, name: Short, role: z.string().max(200).default(''),
+    /** Catalogue id of the exact variant. Absent means "not chosen yet", so ratings are unknown. */
+    componentId: z.string().max(64).optional(),
+    qty: z.number().int().min(1).max(999).default(1),
+    /** Rail that feeds this part. */
+    railId: Id.optional(),
+    typMa: z.number().finite().min(0).max(1e6).optional(),
+    peakMa: z.number().finite().min(0).max(1e6).optional(),
+    currentBasis: Basis.default('unknown'),
+    unitCost: z.number().finite().min(0).max(1e7).optional(),
+    costBasis: Basis.default('unknown'),
+    i2cAddress: z.number().int().min(3).max(0x77).optional(),
+    ohms: z.number().finite().positive().max(1e9).optional(),
+    /** Pins entered by the user for a part the catalogue has no documented pins for. */
+    pins: z.array(Pin).max(120).optional(),
+    x: z.number().finite().min(-4000).max(8000).default(0), y: z.number().finite().min(-4000).max(8000).default(0),
+    basis: Basis, status: ReviewStatus.default('proposed'), note: Text.optional(),
+  })
+  .strict()
+  .refine((p) => p.typMa === undefined || p.peakMa === undefined || p.typMa <= p.peakMa, { message: 'Typical current exceeds peak current', path: ['peakMa'] });
+export type ProjectPart = z.infer<typeof ProjectPart>;
+
+export const Rail = z
+  .object({
+    id: Id, name: Short, volts: z.number().finite().min(-60).max(60),
+    /** What the source can deliver. */
+    maxMa: z.number().finite().min(0).max(1e5).optional(),
+    source: z.enum(['external', 'regulator']).default('external'),
+    /** Upstream rail and regulator part when source is "regulator". */
+    inputRailId: Id.optional(), partRef: PartRef.optional(),
+    conversion: z.enum(['none', 'linear', 'switching']).default('none'),
+    efficiencyPct: z.number().finite().min(1).max(100).optional(),
+    basis: Basis, note: Text.optional(),
+  })
+  .strict();
+export type Rail = z.infer<typeof Rail>;
+
+export const PinPoint = z.object({ ref: PartRef, pin: z.string().min(1).max(40) }).strict();
+export type PinPoint = z.infer<typeof PinPoint>;
+export const SIGNALS = ['power', 'ground', 'gpio', 'i2c', 'spi', 'uart', 'analog', 'pwm', 'usb', 'other'] as const;
+export const Connection = z
+  .object({
+    id: Id, from: PinPoint, to: PinPoint, signal: z.enum(SIGNALS), net: z.string().max(40).optional(),
+    status: z.enum(['provisional', 'reviewed']).default('provisional'), basis: Basis, note: Text.optional(),
+  })
+  .strict()
+  .refine((c) => c.from.ref !== c.to.ref || c.from.pin !== c.to.pin, { message: 'A connection needs two different pins' });
+export type Connection = z.infer<typeof Connection>;
+
+export const BLOCK_KINDS = ['compute', 'input', 'display', 'sensor', 'power', 'comms', 'actuator', 'storage', 'mechanical', 'cooling', 'software'] as const;
+export const Block = z
+  .object({ id: Id, label: Short, kind: z.enum(BLOCK_KINDS), x: z.number().finite(), y: z.number().finite(), partRef: PartRef.optional(), basis: Basis.default('assumption'), note: Text.optional() })
+  .strict();
+export type Block = z.infer<typeof Block>;
+export const BlockLink = z.object({ id: Id, from: Id, to: Id, kind: z.enum(['power', 'data', 'mechanical', 'thermal']), label: z.string().max(80).default('') }).strict();
+export type BlockLink = z.infer<typeof BlockLink>;
+
+const Dims = z.object({ l: Mm, w: Mm, h: Mm }).strict();
+export const EnvelopeItem = z
+  .object({ id: Id, item: Short, dims: Dims.partial(), basis: Basis, source: HttpUrl.optional(), measured: Dims.partial().optional(), note: Text.optional() })
+  .strict()
+  .refine(verifiedNeedsSource, verifiedMsg);
+export type EnvelopeItem = z.infer<typeof EnvelopeItem>;
+
+export const SIDES = ['front', 'back', 'left', 'right', 'floor', 'lid'] as const;
+export const Enclosure = z
+  .object({
+    inner: z.object({ l: Mm.min(5), w: Mm.min(5), h: Mm.min(3) }).strict(),
+    wall: z.number().min(0.8).max(20), floor: z.number().min(0.8).max(20), lid: z.number().min(0.8).max(20),
+    /** Gap per side between mating printed parts. */
+    fitGap: z.number().min(0).max(3), fitGapBasis: Basis,
+    boards: z.array(z.object({
+      id: Id, name: Short, l: Mm, w: Mm, x: Mm, y: Mm, standoff: z.number().min(0).max(50),
+      postD: z.number().min(2).max(20), holeD: z.number().min(0).max(10),
+      holes: z.array(z.object({ x: Mm, y: Mm }).strict()).max(12), basis: Basis, source: HttpUrl.optional(),
+    }).strict()).max(12),
+    cutouts: z.array(z.object({
+      id: Id, name: Short, side: z.enum(SIDES), shape: z.enum(['rect', 'round']),
+      /** Centre of the opening, measured from the inner lower-left corner of that face, seen from outside. */
+      x: Mm, y: Mm, w: Mm.min(0.5), h: Mm.min(0.5), basis: Basis,
+    }).strict()).max(60),
+    vents: z.object({ side: z.enum(SIDES), count: z.number().int().min(0).max(40), slotW: z.number().min(0.8).max(20), slotH: z.number().min(2).max(300), pitch: z.number().min(1.6).max(60) }).strict().optional(),
+    basis: Basis, note: Text.optional(),
+  })
+  .strict();
+export type Enclosure = z.infer<typeof Enclosure>;
+
+export const Risk = z
+  .object({ id: Id, title: Short, area: z.enum(['electrical', 'mechanical', 'software', 'thermal', 'safety', 'supply', 'schedule']), likelihood: z.number().int().min(1).max(5), impact: z.number().int().min(1).max(5), mitigation: Text, status: z.enum(['open', 'mitigated', 'accepted', 'closed']), basis: Basis })
+  .strict();
+export type Risk = z.infer<typeof Risk>;
+
+export const CheckItem = z
+  .object({ id: Id, text: Text.min(1), method: z.enum(['inspection', 'calculation', 'simulation', 'tool', 'measurement']), expected: Text.optional(), status: z.enum(['pending', 'pass', 'fail', 'skipped']), evidenceId: z.string().max(60).optional(), note: Text.optional() })
+  .strict()
+  // A physical check cannot be ticked without pointing at the evidence for it.
+  .refine((c) => c.status !== 'pass' || c.method === 'inspection' || !!c.evidenceId, { message: 'A passed check needs linked evidence', path: ['evidenceId'] });
+export type CheckItem = z.infer<typeof CheckItem>;
+
+export const Step = z.object({ id: Id, title: Short, detail: Text, warning: Text.optional(), verify: Text.optional(), done: z.boolean().default(false) }).strict();
+export type Step = z.infer<typeof Step>;
+
+export const Concept = z
+  .object({ id: Id, name: Short, summary: Text, pros: z.array(Text).max(12), cons: z.array(Text).max(12), parts: z.array(z.object({ name: Short, componentId: z.string().max(64).optional(), basis: Basis, note: Text.optional() }).strict()).max(30), facts: z.array(z.object({ label: Short, value: Short, basis: Basis }).strict()).max(16), status: z.enum(['candidate', 'selected', 'set-aside']) })
+  .strict();
+export type Concept = z.infer<typeof Concept>;
+
+export const FRAMEWORKS = ['pio-arduino', 'arduino', 'esp-idf', 'pico-sdk', 'micropython', 'portable-c'] as const;
+export const Framework = z.enum(FRAMEWORKS);
+export type Framework = z.infer<typeof Framework>;
+
+export const ProjectDoc = z
+  .object({
+    schema: z.literal(DOC_VERSION),
+    name: Short, summary: Text, intendedUse: Text,
+    targetHardware: z.string().max(300),
+    budget: z.object({ amount: z.number().finite().min(0).max(1e9).optional(), currency: z.string().regex(/^[A-Z]{3}$/) }).strict(),
+    requirements: z.array(Requirement).max(300),
+    architecture: z.object({ electrical: z.array(Claim).max(100), software: z.array(Claim).max(100), mechanical: z.array(Claim).max(100) }).strict(),
+    unknowns: z.array(Claim).max(100),
+    concepts: z.array(Concept).max(12),
+    blocks: z.array(Block).max(80), links: z.array(BlockLink).max(200),
+    parts: z.array(ProjectPart).max(200), rails: z.array(Rail).max(24), connections: z.array(Connection).max(1000),
+    envelope: z.array(EnvelopeItem).max(80), enclosure: Enclosure.nullable(),
+    firmware: z.object({ framework: Framework, board: z.string().max(80) }).strict().nullable(),
+    risks: z.array(Risk).max(100), checks: z.array(CheckItem).max(200), steps: z.array(Step).max(200),
+    references: z.array(z.object({ id: Id, title: Short, url: HttpUrl, note: Text.optional() }).strict()).max(200),
+  })
+  .strict()
+  .superRefine((d, ctx) => {
+    const dup = (path: string, xs: string[]) => {
+      const seen = new Set<string>();
+      xs.forEach((x, i) => { if (seen.has(x)) ctx.addIssue({ code: 'custom', message: `"${x}" is used twice`, path: [path, i] }); seen.add(x); });
+    };
+    dup('parts', d.parts.map((p) => p.ref));
+    for (const k of ['requirements', 'rails', 'connections', 'blocks', 'links', 'risks', 'checks', 'steps', 'concepts', 'envelope', 'unknowns'] as const) dup(k, d[k].map((x) => x.id));
+    const refs = new Set(d.parts.map((p) => p.ref));
+    d.connections.forEach((c, i) => { for (const e of [c.from, c.to]) if (!refs.has(e.ref)) ctx.addIssue({ code: 'custom', message: `Connection refers to ${e.ref}, which is not in the parts list`, path: ['connections', i] }); });
+    const rails = new Set(d.rails.map((r) => r.id));
+    d.parts.forEach((p, i) => { if (p.railId && !rails.has(p.railId)) ctx.addIssue({ code: 'custom', message: `${p.ref} uses a rail that does not exist`, path: ['parts', i, 'railId'] }); });
+    d.rails.forEach((r, i) => { if (r.inputRailId && (!rails.has(r.inputRailId) || r.inputRailId === r.id)) ctx.addIssue({ code: 'custom', message: `${r.name} has an invalid input rail`, path: ['rails', i, 'inputRailId'] }); });
+    const blocks = new Set(d.blocks.map((b) => b.id));
+    d.links.forEach((l, i) => { if (!blocks.has(l.from) || !blocks.has(l.to)) ctx.addIssue({ code: 'custom', message: 'Link refers to a missing block', path: ['links', i] }); });
+  });
+export type ProjectDoc = z.infer<typeof ProjectDoc>;
+
+export function emptyDoc(name: string, summary = ''): ProjectDoc {
+  return {
+    schema: DOC_VERSION, name, summary, intendedUse: '', targetHardware: '', budget: { currency: 'INR' },
+    requirements: [], architecture: { electrical: [], software: [], mechanical: [] }, unknowns: [], concepts: [],
+    blocks: [], links: [], parts: [], rails: [], connections: [], envelope: [], enclosure: null, firmware: null,
+    risks: [], checks: [], steps: [], references: [],
+  };
+}
+
+/** What kind of proof a piece of evidence is. Ordered from weakest to strongest claim about the physical world. */
+export const LEVELS = {
+  analytical: { label: 'Calculated', says: 'A formula was evaluated. Nothing was built or simulated.' },
+  static: { label: 'Rule check', says: 'Stored design data was checked against rules. Nothing was powered.' },
+  simplified: { label: 'Simplified model', says: 'A reduced model written for ALCHEMAX ran. Real parts will differ.' },
+  simulator: { label: 'Circuit simulator', says: 'A real simulator ran on an idealised circuit. No hardware was involved.' },
+  geometry: { label: 'Geometry export', says: 'A solid model was computed. Fit is unproven until it is printed and measured.' },
+  toolrun: { label: 'Engineering tool', says: 'An external tool ran and this is what it reported.' },
+  hosttest: { label: 'Host test', says: 'Code ran on this computer, not on the target board.' },
+  measured: { label: 'Measured', says: 'A person measured real hardware and recorded the result.' },
+} as const;
+export type Level = keyof typeof LEVELS;
+
+export const BASIS_INFO: Record<Basis, { label: string; says: string }> = {
+  verified: { label: 'Verified spec', says: 'Read from a manufacturer or engineering document that is linked here.' },
+  user: { label: 'Your requirement', says: 'You stated this.' },
+  calculated: { label: 'Calculated', says: 'Computed by ALCHEMAX from other values in this project.' },
+  assumption: { label: 'Assumption', says: 'A default or rule of thumb. Replace it when you know better.' },
+  ai: { label: 'AI suggestion', says: 'Proposed by a language model. Not checked by anyone yet.' },
+  unknown: { label: 'Unknown', says: 'Nobody has established this yet.' },
+};

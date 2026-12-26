@@ -1,0 +1,374 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { railBudgets, bomTotal } from '../core/budget.ts';
+import type { CatalogPart } from '../core/catalog.ts';
+import { runChecks, type CheckReport } from '../core/checks.ts';
+import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
+import { explainDiagnostic, FRAMEWORK_INFO, pinsHeader, scaffold } from '../core/firmware.ts';
+import { draftInvention } from '../core/invention.ts';
+import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
+import { Framework, type Enclosure, type Level } from '../core/project.ts';
+import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
+import { showMa, showV, showW, UnitError } from '../core/units.ts';
+import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
+import { cleanRel, inside, listFiles, readInside, sha256, UserError, writeInside } from './files.ts';
+import { describeEnd, run, sandboxAvailable, scrub, type RunResult } from './runner.ts';
+import { scadSource, stl } from './shapes.ts';
+import { Store, type Evidence, type ProjectRow, type TaskRow, newId } from './store.ts';
+import { Toolbox, type ToolId } from './tools.ts';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const ROOT = join(HERE, '..', '..');
+export const VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version;
+
+export interface TaskCtx { id: string; signal: AbortSignal }
+export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
+const MAX_RUNNING = 2; const MAX_WAITING = 12;
+const FW_DIR = 'firmware'; const FW_SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/;
+const TEXT_EXT = /\.(c|cc|cpp|cxx|h|hpp|ino|py|ini|txt|md|json|cmake|csv|yaml|yml|toml|ld|s)$/i;
+
+export interface Diagnostic { file: string; line: number | null; severity: 'error' | 'warning'; message: string; help: string | null }
+export function parseDiagnostics(text: string): Diagnostic[] {
+  const out: Diagnostic[] = []; const seen = new Set<string>();
+  for (const l of text.split('\n').slice(0, 20_000)) {
+    const m = /^(.{1,300}?):(\d+)(?::(\d+))?:\s*(?:fatal )?(error|warning):\s*(.{1,500})/.exec(l) ?? null;
+    const ld = !m && /^(?:ld|clang|clang\+\+|collect2|.*\/ld):\s*(error|warning)?:?\s*(.*(?:undefined|error|symbol).*)$/i.exec(l);
+    const py = !m && !ld && /^(\w*Error): (.*)$/.exec(l);
+    const d: Diagnostic | null = m ? { file: m[1]!, line: Number(m[2]), severity: m[4] as 'error' | 'warning', message: m[5]!, help: explainDiagnostic(m[5]!) } : ld ? { file: 'linker', line: null, severity: 'error', message: ld[2]!, help: explainDiagnostic(ld[2]!) } : py ? { file: 'python', line: Number(/line (\d+)/.exec(text)?.[1]) || null, severity: 'error', message: l.slice(0, 500), help: explainDiagnostic(l) } : null;
+    if (!d) continue;
+    const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) continue; seen.add(k); out.push(d);
+    if (out.length >= 100) break;
+  }
+  return out;
+}
+
+export class Engine {
+  store: Store; tools: Toolbox;
+  private running = 0; private waiting: (() => void)[] = []; private aborts = new Map<string, AbortController>(); private poll: NodeJS.Timeout | null = null;
+  constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
+    this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog'));
+    this.tools = new Toolbox({ 'ngspice-wasm': `45.2 (eecircuit-engine ${depVersion('eecircuit-engine')})`, manifold: depVersion('manifold-3d') }, o.toolPath);
+  }
+  close() { for (const a of this.aborts.values()) a.abort(); if (this.poll) clearInterval(this.poll); this.store.close(); }
+
+  // ---- Tasks -------------------------------------------------------------
+  /** Runs work as a recorded task. Success is written only after the work has returned. */
+  async task(kind: TaskKind, o: { projectId?: string | null; title: string; actor?: Actor }, work: (ctx: TaskCtx) => Promise<TaskOutcome>): Promise<TaskRow> {
+    const s = this.store; const { engineer, room } = TASK_KINDS[kind];
+    if (this.waiting.length >= MAX_WAITING) throw new UserError('Too many jobs are waiting. Let some finish or cancel them.', 429);
+    const id = newId('task'); const actor = o.actor ?? 'owner'; const projectId = o.projectId ?? null;
+    const base = { taskId: id, kind, engineer, room, title: o.title.slice(0, 300) } as EventPayload<'task.queued'>; const at = { projectId, actor };
+    s.db.tx(() => { s.db.run('INSERT INTO tasks(id,project_id,kind,engineer,room,title,status,actor,pid,created) VALUES(?,?,?,?,?,?,?,?,?,?)', id, projectId, kind, engineer, room, base.title, 'queued', actor, process.pid, new Date().toISOString()); s.emit('task.queued', base, at); });
+    const ac = new AbortController(); this.aborts.set(id, ac); this.watchCancels();
+    const finish = (status: 'succeeded' | 'failed' | 'cancelled', r: { summary: string; evidenceId?: string | undefined; result?: unknown }) => {
+      const summary = r.summary.slice(0, 600);
+      s.db.tx(() => { s.db.run('UPDATE tasks SET status=?, summary=?, result=?, evidence_id=?, finished=? WHERE id=?', status, summary, r.result === undefined ? null : JSON.stringify(r.result), r.evidenceId ?? null, new Date().toISOString(), id); s.emit(`task.${status}`, { ...base, summary }, at); });
+      return s.task(id);
+    };
+    try {
+      if (this.running >= MAX_RUNNING) await new Promise<void>((res) => { this.waiting.push(res); ac.signal.addEventListener('abort', () => { const i = this.waiting.indexOf(res); if (i >= 0) { this.waiting.splice(i, 1); res(); } }, { once: true }); });
+      if (ac.signal.aborted) return finish('cancelled', { summary: 'Cancelled before it started.' });
+      this.running++;
+      try {
+        s.db.tx(() => { s.db.run("UPDATE tasks SET status='running', started=? WHERE id=?", new Date().toISOString(), id); s.emit('task.running', base, at); });
+        const r = await work({ id, signal: ac.signal });
+        if (ac.signal.aborted) return finish('cancelled', { summary: 'Cancelled. No result was recorded.' });
+        return finish(r.ok ? 'succeeded' : 'failed', r);
+      } catch (e) {
+        if (ac.signal.aborted) return finish('cancelled', { summary: 'Cancelled. No result was recorded.' });
+        const msg = e instanceof UserError || e instanceof UnitError ? e.message : e instanceof z.ZodError ? e.issues.map((i) => i.message).join('. ') : 'ALCHEMAX hit an internal error during this job.';
+        if (!(e instanceof UserError || e instanceof UnitError || e instanceof z.ZodError)) console.error(e);
+        return finish('failed', { summary: msg });
+      } finally { this.running--; this.waiting.shift()?.(); }
+    } finally { this.aborts.delete(id); if (!this.aborts.size && this.poll) { clearInterval(this.poll); this.poll = null; } }
+  }
+  /** Works across processes: the process that owns the task notices the flag. */
+  cancel(taskId: string) { const t = this.store.task(taskId); if (!['queued', 'running'].includes(t.status)) return t; this.store.db.run('UPDATE tasks SET cancel_requested=1 WHERE id=?', taskId); this.aborts.get(taskId)?.abort(); return this.store.task(taskId); }
+  private watchCancels() { this.poll ??= setInterval(() => { for (const r of this.store.db.all<{ id: string }>("SELECT id FROM tasks WHERE cancel_requested=1 AND status IN ('queued','running')")) this.aborts.get(r.id)?.abort(); }, 400); }
+
+  private proof(p: ProjectRow | null, ctx: TaskCtx, e: { kind: string; level: Level; title: string; outcome: Evidence['outcome']; tool: string; toolVersion: string; inputs: unknown; outputs: unknown }) { return this.store.addEvidence({ projectId: p?.id ?? null, taskId: ctx.id, docVersion: p?.version ?? null, ...e }); }
+  private requireTrust(p: ProjectRow) { if (!p.trusted) throw new UserError('This project was imported. Building it can run code that came with it. Look through its files, then mark it as trusted.', 403); }
+
+  // ---- Projects ----------------------------------------------------------
+  createProject(name: string, summary: string, actor: Actor = 'owner') { return this.task('project.create', { title: `Open a file for ${name}`, actor }, async () => { const { emptyDoc } = await import('../core/project.ts'); const p = this.store.createProject(emptyDoc(name, summary), { origin: 'blank', actor }); return { ok: true, summary: `${p.name} is ready.`, result: { projectId: p.id, slug: p.slug } }; }); }
+  draft(idea: string, name: string | undefined, actor: Actor = 'owner') {
+    if (idea.trim().length < 8) throw new UserError('Describe the idea in a sentence or two');
+    return this.task('invention.draft', { title: `Draft: ${idea.trim().slice(0, 80)}`, actor }, async () => { const d = draftInvention(idea, this.store.parts(), name ? { name } : {}); return { ok: true, summary: `Drafted ${d.doc.requirements.length} requirements and ${d.doc.parts.length} parts for you to review.`, result: d }; });
+  }
+  revision(id: string, label: string, note: string, actor: Actor = 'owner') { const p = this.store.project(id); return this.task('revision.create', { projectId: p.id, title: `Seal revision: ${label}`, actor }, async () => { const n = this.store.createRevision(p.id, label, note, actor); return { ok: true, summary: `Revision ${n} is stored.`, result: { number: n } }; }); }
+
+  // ---- Electrical --------------------------------------------------------
+  validate(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id);
+    return this.task('validation.run', { projectId: p.id, title: `Check ${p.name}`, actor }, async (ctx) => {
+      const r: CheckReport = runChecks(p.doc, this.store.lookup); const { error, warning, unknown } = r.counts;
+      const ev = this.proof(p, ctx, { kind: 'validation', level: 'static', title: 'Electrical rule check', outcome: error ? 'fail' : warning || unknown ? 'info' : 'pass', tool: 'ALCHEMAX rules', toolVersion: r.engine, inputs: { docVersion: p.version, parts: p.doc.parts.length, connections: p.doc.connections.length }, outputs: r });
+      this.store.emit('validation.warning', { errors: error, warnings: warning, unknowns: unknown, evidenceId: ev }, { projectId: p.id, actor });
+      // The task fails when the design has errors, so Volt never celebrates a broken circuit.
+      const n = (c: number, w: string) => `${c} ${w}${c === 1 ? '' : 's'}`;
+      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
+    });
+  }
+  budget(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id);
+    return this.task('power.budget', { projectId: p.id, title: `Power budget for ${p.name}`, actor }, async (ctx) => {
+      if (!p.doc.rails.length) { this.store.emit('calculation.failed', { what: 'Power budget', reason: 'No supply rails are defined.' }, { projectId: p.id, actor }); throw new UserError('Add a supply rail first'); }
+      const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0)); const unk = [...new Set(b.flatMap((x) => x.unknown))];
+      const rows = b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown }));
+      const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows } });
+      this.store.emit('calculation.completed', { what: 'Power budget', evidenceId: ev }, { projectId: p.id, actor });
+      return { ok: over.length === 0, evidenceId: ev, summary: over.length ? `Overloaded: ${over.map((x) => x.rail.name).join(', ')}.` : unk.length ? `Fits so far, but ${unk.join(', ')} ${unk.length > 1 ? 'have' : 'has'} no current figure.` : 'Every rail fits its source.', result: { rows } };
+    });
+  }
+  exportDesign(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id); const s = this.store; const base = fileName(p.name);
+    const steps = assemblySteps(p.doc, s.lookup).map((x, i) => `## ${i + 1}. ${x.title}\n\n${x.detail}\n\n${x.warning ? `**Careful:** ${x.warning}\n\n` : ''}**Check:** ${x.verify}\n`).join('\n'); const bom = bomTotal(p.doc);
+    const files = [s.saveArtifact(p, `${base}-connections.csv`, connectionCsv(p.doc, s.lookup), 'connections', null, actor), s.saveArtifact(p, `${base}-bom.csv`, bomCsv(p.doc, s.lookup), 'bom', null, actor), s.saveArtifact(p, `${base}-assembly.md`, `# Wiring ${p.name}\n\nGenerated from design version ${p.version}. Planned connections, not a tested build.\n\n${steps}`, 'assembly', null, actor)];
+    return { files, bomMissingPrices: bom.missing };
+  }
+
+  // ---- Firmware ----------------------------------------------------------
+  fwRoot(p: ProjectRow) { const d = join(this.store.projectDir(p), FW_DIR); mkdirSync(d, { recursive: true }); return d; }
+  fwFiles(id: string) { return listFiles(this.fwRoot(this.store.project(id)), FW_SKIP).slice(0, 500); }
+  fwRead(id: string, rel: string) { const b = readInside(this.fwRoot(this.store.project(id)), rel); if (b.length > 400_000) throw new UserError('That file is too large for the editor'); if (b.includes(0)) throw new UserError('That is not a text file'); return { path: rel, text: b.toString('utf8'), sha256: sha256(b) }; }
+  fwWrite(id: string, rel: string, text: string, expected: string | null, actor: Actor = 'owner') {
+    const p = this.store.project(id); const root = this.fwRoot(p); const path = cleanRel(rel);
+    if (FW_SKIP.test(path)) throw new UserError('That folder belongs to the build tool');
+    if (!TEXT_EXT.test(path)) throw new UserError('Only source, configuration and text files can be edited here');
+    if (Buffer.byteLength(text) > 400_000) throw new UserError('That file is too large');
+    const f = inside(root, path); const cur = existsSync(f) ? sha256(readFileSync(f)) : null;
+    if (cur !== expected) throw new UserError(cur === null ? 'That file was deleted meanwhile' : expected === null ? 'A file with this name already exists' : 'This file changed on disk since you opened it. Reload it first.', 409);
+    writeInside(root, path, text); this.store.emit('firmware.files.changed', { path }, { projectId: p.id, actor });
+    return { path, sha256: sha256(text) };
+  }
+  fwDelete(id: string, rel: string) { const p = this.store.project(id); const f = inside(this.fwRoot(p), rel); if (!existsSync(f)) throw new UserError('That file does not exist', 404); rmSync(f); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor: 'owner' }); }
+  fwCreate(id: string, fw: Framework, actor: Actor = 'owner') {
+    const p = this.store.project(id); const framework = Framework.parse(fw);
+    return this.task('firmware.create', { projectId: p.id, title: `Set up ${FRAMEWORK_INFO[framework].name}`, actor }, async () => {
+      const root = this.fwRoot(p); const files = scaffold(p.doc, this.store.lookup, framework); const kept: string[] = []; const made: string[] = [];
+      for (const [rel, text] of Object.entries(files)) { if (existsSync(inside(root, rel))) { kept.push(rel); continue; } writeInside(root, rel, text); made.push(rel); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor }); }
+      const mcu = p.doc.parts.find((x) => ['esp32-board', 'arduino-board', 'rp2-board'].includes(this.store.lookup(x.componentId)?.family ?? ''));
+      this.store.updateDoc(p.id, null, (d) => ({ ...d, firmware: { framework, board: mcu?.componentId ?? '' } }), actor);
+      return { ok: true, summary: `Wrote ${made.length} file${made.length === 1 ? '' : 's'}${kept.length ? ` and left ${kept.length} existing one${kept.length === 1 ? '' : 's'} alone` : ''}. Nothing has been compiled.`, result: { made, kept } };
+    });
+  }
+  fwPins(id: string, actor: Actor = 'owner') { const p = this.store.project(id); const root = this.fwRoot(p); const rel = p.doc.firmware?.framework === 'arduino' ? 'firmware/pins.h' : 'src/pins.h'; writeInside(root, rel, pinsHeader(p.doc, this.store.lookup)); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor }); return { path: rel }; }
+
+  private sources(root: string) {
+    const all = listFiles(root, FW_SKIP).filter((f) => /\.(c|cc|cpp|cxx)$/i.test(f.path)); const board = /#\s*include\s*[<"](?:Arduino\.h|pico\/|hardware\/|freertos\/|esp_|driver\/|avr\/|Wire\.h|SPI\.h|WiFi\.h)/;
+    const src = all.filter((f) => !f.path.startsWith('test/')); const portable = src.filter((f) => !board.test(readInside(root, f.path).toString('utf8')));
+    return { portable: portable.map((f) => f.path), boardOnly: src.filter((f) => !portable.includes(f)).map((f) => f.path), tests: all.filter((f) => f.path.startsWith('test/')).map((f) => f.path) };
+  }
+  /** Compiles for real with whichever tool was asked for. Output, exit code and tool version are kept as evidence. */
+  build(id: string, tool: ToolId, o: { allowDownloads?: boolean; fqbn?: string | undefined } = {}, actor: Actor = 'owner') {
+    const p = this.store.project(id); const hostTest = tool === 'host-cc';
+    if (!['host-cc', 'clang-cortexm', 'python-syntax', 'platformio', 'arduino-cli', 'esp-idf'].includes(tool)) throw new UserError('That is not a firmware tool');
+    const names: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests on this computer', 'clang-cortexm': 'Cortex-M0+ object compile', 'python-syntax': 'MicroPython syntax check', platformio: 'PlatformIO build', 'arduino-cli': 'Arduino CLI build', 'esp-idf': 'ESP-IDF build' };
+    return this.task(hostTest ? 'firmware.hosttest' : 'firmware.build', { projectId: p.id, title: names[tool]!, actor }, async (ctx) => {
+      const { s: st, bin } = await this.tools.status(tool);
+      const fail = (reason: string): never => { this.store.emit('firmware.build.failed', { tool: st.name, reason }, { projectId: p.id, actor }); throw new UserError(reason); };
+      if (!bin) fail(`${st.name} is not available. ${st.detail} ${st.install}`.trim());
+      if (tool !== 'python-syntax' && tool !== 'clang-cortexm') { try { this.requireTrust(p); } catch (e) { fail((e as Error).message); } }
+      const root = this.fwRoot(p); const files = listFiles(root, FW_SKIP);
+      if (!files.length) fail('There is no firmware yet. Set up a project first.');
+      const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = [];
+      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string> } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), tmp, realpathSync(tmp)])); return last; };
+      this.store.emit('firmware.build.started', { tool: st.name }, { projectId: p.id, actor });
+      try {
+        if (tool === 'host-cc') {
+          if (!src.tests.length) fail('There are no tests. Add a .cpp file with a main() in the test folder.');
+          const out = join(tmp, process.platform === 'win32' ? 'test.exe' : 'test');
+          const c = await go(bin!, ['-std=c++17', '-Wall', '-Wextra', '-O1', '-g0', '-o', out, ...[...src.portable, ...src.tests].map((f) => inside(root, f))], tmp, 60_000);
+          if (c.ended === 'exit' && c.code === 0) { const r = await go(out, [], tmp, 10_000, { sandboxDir: tmp }); ok = r.ended === 'exit' && r.code === 0; }
+        } else if (tool === 'clang-cortexm') {
+          if (!src.portable.length) fail('No board-independent source files were found.');
+          ok = true;
+          for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(root, f), '-o', o1], tmp, 60_000); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readFileSync(o1), kind: 'object' }); }
+        } else if (tool === 'python-syntax') {
+          const py = files.filter((f) => f.path.endsWith('.py')); if (!py.length) fail('There are no Python files.');
+          ok = true;
+          for (const f of py) { const r = await go(bin!, ['-I', '-c', 'import ast,sys\nast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])\nprint("ok", sys.argv[1])', inside(root, f.path)], tmp, 20_000); if (r.code !== 0 || r.ended !== 'exit') { ok = false; break; } }
+        } else if (tool === 'platformio') {
+          if (!files.some((f) => f.path === 'platformio.ini')) fail('There is no platformio.ini. Set up a PlatformIO project first.');
+          if (!o.allowDownloads) fail('PlatformIO may download several hundred MB of toolchains. Allow downloads for this build to continue.');
+          const r = await go(bin!, ['run', '-d', root], root, 900_000); ok = r.ended === 'exit' && r.code === 0;
+          if (ok) for (const f of listFiles(join(root, '.pio', 'build')).filter((x) => /firmware\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `platformio/${f.path.replaceAll('/', '-')}`, data: readFileSync(join(root, '.pio', 'build', f.path)), kind: 'firmware' });
+        } else if (tool === 'arduino-cli') {
+          if (!o.fqbn || !/^[\w.-]+:[\w.-]+:[\w.-]+$/.test(o.fqbn)) fail('Give the board as vendor:arch:board, for example arduino:avr:uno.');
+          const sk = files.find((f) => f.path.endsWith('.ino')); if (!sk) fail('There is no .ino sketch.');
+          const r = await go(bin!, ['compile', '--fqbn', o.fqbn!, '--output-dir', tmp, dirname(inside(root, sk!.path))], tmp, 600_000); ok = r.ended === 'exit' && r.code === 0;
+          if (ok) for (const f of listFiles(tmp).filter((x) => /\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `arduino/${basename(f.path)}`, data: readFileSync(join(tmp, f.path)), kind: 'firmware' });
+        } else {
+          const r = await go(bin!, ['-C', root, '-B', join(root, 'build'), 'build'], root, 900_000, process.env.IDF_PATH ? { env: { IDF_PATH: process.env.IDF_PATH } } : {}); ok = r.ended === 'exit' && r.code === 0;
+          if (ok) for (const f of listFiles(join(root, 'build')).filter((x) => /^[^/]+\.(bin|elf)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `esp-idf/${f.path}`, data: readFileSync(join(root, 'build', f.path)), kind: 'firmware' });
+        }
+        if (ctx.signal.aborted) { this.store.emit('firmware.build.failed', { tool: st.name, reason: 'Cancelled' }, { projectId: p.id, actor }); return { ok: false, summary: 'Cancelled' }; }
+        // A tool that claims success without producing its artifact has not succeeded.
+        if (ok && ['platformio', 'arduino-cli', 'esp-idf', 'clang-cortexm'].includes(tool) && !outputs.some((x) => x.data.length > 0)) { ok = false; logs.push('ALCHEMAX: the tool reported success but left no build output.'); }
+        const log = logs.join('\n').slice(0, 200_000); const diags = parseDiagnostics(log); const r = last as RunResult | null; const failedTests = hostTest ? (log.match(/^FAIL .*/gm) ?? []) : [];
+        const ev = this.proof(p, ctx, { kind: hostTest ? 'host-test' : tool === 'python-syntax' ? 'syntax-check' : tool === 'clang-cortexm' ? 'object-compile' : 'firmware-build', level: hostTest ? 'hosttest' : 'toolrun', title: names[tool]!, outcome: ok ? 'pass' : 'fail', tool: st.name, toolVersion: st.version ?? 'unknown', inputs: { commands: cmds, sources: files.filter((f) => TEXT_EXT.test(f.path)).slice(0, 200).map((f) => ({ path: f.path, sha256: sha256(readInside(root, f.path)) })), sandboxed: hostTest && sandboxAvailable() }, outputs: { exitCode: r?.code ?? null, ended: r?.ended ?? null, diagnostics: diags, log, skipped: hostTest || tool === 'clang-cortexm' ? src.boardOnly : [], artifacts: outputs.map((x) => ({ name: x.name, bytes: x.data.length, sha256: sha256(x.data) })) } });
+        for (const x of outputs) this.store.saveArtifact(p, x.name, x.data, x.kind, ev, actor);
+        const errs = diags.filter((d) => d.severity === 'error').length;
+        if (ok) this.store.emit('firmware.build.succeeded', { tool: st.name, evidenceId: ev }, { projectId: p.id, actor }); else this.store.emit('firmware.build.failed', { tool: st.name, evidenceId: ev, reason: errs ? `${errs} compiler errors` : failedTests.length ? 'Tests failed' : describeEnd(r!, timeout) }, { projectId: p.id, actor });
+        const good: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests passed on this computer. Nothing ran on a board.', 'clang-cortexm': `${outputs.length} object file${outputs.length === 1 ? '' : 's'} compiled for Cortex-M0+. Not linked, so this is not a firmware image.`, 'python-syntax': 'Python can parse every file. Behaviour on the board is untested.' };
+        return { ok, evidenceId: ev, summary: ok ? (good[tool] ?? 'Compiled. The firmware has not been flashed or tested on hardware.') : errs ? `${errs} error${errs === 1 ? '' : 's'}. First: ${diags.find((d) => d.severity === 'error')!.message}`.slice(0, 500) : failedTests.length ? `${failedTests.length} test${failedTests.length === 1 ? '' : 's'} failed: ${failedTests[0]!.slice(5)}` : `${describeEnd(r!, timeout)}.` };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    });
+  }
+  /** Each stage is proven on its own. None of them implies the next. */
+  async fwStages(id: string) {
+    const p = this.store.project(id); const ev = this.store.evidenceList(p.id, { limit: 300 }); const files = this.fwFiles(p.id);
+    const latest = (k: string) => ev.find((e) => e.kind === k);
+    const cur = (e: Evidence | undefined) => { if (!e) return null; const src = (e.inputs as { sources?: { path: string; sha256: string }[] }).sources ?? []; const root = this.fwRoot(p); const now = files.filter((f) => TEXT_EXT.test(f.path)); const same = src.length === Math.min(now.length, 200) && src.every((s) => { try { return sha256(readInside(root, s.path)) === s.sha256; } catch { return false; } }); return { evidenceId: e.id, outcome: e.outcome, stale: !same, at: e.created, tool: `${e.tool} ${e.toolVersion}` }; };
+    const need = p.doc.firmware ? FRAMEWORK_INFO[p.doc.firmware.framework].tools : []; const tools = await Promise.all(need.map(async (t) => (await this.tools.status(t as ToolId)).s));
+    return { tools, configured: !!p.doc.firmware, sourceFiles: files.length, hostTest: cur(latest('host-test')), objectCompile: cur(latest('object-compile')), syntax: cur(latest('syntax-check')), compiled: cur(latest('firmware-build')), simulated: null, flashed: null, hardwareTested: this.store.measurements(p.id).filter((m) => m.confirmed).length };
+  }
+
+  // ---- PCB ---------------------------------------------------------------
+  pcbRoot(p: ProjectRow) { const d = join(this.store.projectDir(p), 'pcb'); mkdirSync(d, { recursive: true }); return d; }
+  pcbFiles(id: string) { return listFiles(this.pcbRoot(this.store.project(id))); }
+  pcbGenerate(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id);
+    return this.task('pcb.generate', { projectId: p.id, title: 'Write a KiCad schematic', actor }, async (ctx) => {
+      if (!p.doc.parts.length) throw new UserError('Add parts first');
+      const base = fileName(p.name); const sch = kicadSchematic(p.doc, this.store.lookup); const net = kicadNetlist(p.doc, this.store.lookup); parseSexp(sch); parseSexp(net);
+      const root = this.pcbRoot(p);
+      const existing = existsSync(join(root, `${base}.kicad_sch`)) ? readFileSync(join(root, `${base}.kicad_sch`), 'utf8') : null;
+      // Hand-edited schematics are never overwritten.
+      const target = existing && !existing.includes('(generator "alchemax")') ? `${base}-generated` : base;
+      writeInside(root, `${target}.kicad_sch`, sch); writeInside(root, `${target}.net`, net);
+      if (!existsSync(join(root, `${target}.kicad_pro`))) writeInside(root, `${target}.kicad_pro`, JSON.stringify({ meta: { filename: `${target}.kicad_pro`, version: 1 } }, null, 2));
+      const ev = this.proof(p, ctx, { kind: 'pcb-files', level: 'static', title: 'KiCad schematic written', outcome: 'info', tool: 'ALCHEMAX KiCad writer', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { files: [`${target}.kicad_sch`, `${target}.net`], sha256: sha256(sch), openedInKicad: false } });
+      this.store.saveArtifact(p, `kicad/${target}.kicad_sch`, sch, 'schematic', ev, actor);
+      return { ok: true, evidenceId: ev, summary: 'Schematic and netlist written. KiCad has not opened or checked them yet.', result: { schematic: `${target}.kicad_sch` } };
+    });
+  }
+  pcbImport(id: string, name: string, text: string) {
+    const p = this.store.project(id); const rel = cleanRel(name);
+    if (!/^[^/]+\.(kicad_sch|kicad_pcb|kicad_pro|net)$/.test(rel)) throw new UserError('Only .kicad_sch, .kicad_pcb, .kicad_pro and .net files can be added');
+    if (/\.kicad_pro$/.test(rel)) { try { JSON.parse(text); } catch { throw new UserError('That project file is not valid JSON'); } } else { try { const t = parseSexp(text, 200); if (!Array.isArray(t) || !['kicad_sch', 'kicad_pcb', 'export'].includes(String(t[0]))) throw new Error('unknown type'); } catch (e) { throw new UserError(`That is not a readable KiCad file: ${(e as Error).message}`); } }
+    if (existsSync(inside(this.pcbRoot(p), rel))) throw new UserError('A file with this name already exists. Rename yours first.', 409);
+    writeInside(this.pcbRoot(p), rel, text); this.store.emit('project.updated', { areas: ['pcb'] }, { projectId: p.id, actor: 'owner' });
+  }
+  pcbCheck(id: string, file: string, actor: Actor = 'owner') {
+    const p = this.store.project(id); const erc = file.endsWith('.kicad_sch');
+    if (!erc && !file.endsWith('.kicad_pcb')) throw new UserError('Choose a .kicad_sch or .kicad_pcb file');
+    return this.task('pcb.check', { projectId: p.id, title: erc ? 'KiCad electrical rules check' : 'KiCad design rules check', actor }, async (ctx) => {
+      const { s: st, bin } = await this.tools.status('kicad');
+      if (!bin) throw new UserError(`KiCad is not available, so ${erc ? 'ERC' : 'DRC'} is still pending. ${st.install}`);
+      const f = inside(this.pcbRoot(p), file); if (!existsSync(f)) throw new UserError('That file does not exist', 404);
+      const tmp = mkdtempSync(join(tmpdir(), 'alchemax-pcb-')); const out = join(tmp, 'report.json');
+      try {
+        const r = await run(bin, [...(erc ? ['sch', 'erc'] : ['pcb', 'drc']), '--format', 'json', '--severity-all', '--output', out, f], { cwd: tmp, timeoutMs: 180_000, signal: ctx.signal });
+        if (r.ended !== 'exit' || r.code !== 0 || !existsSync(out)) throw new UserError(`KiCad gave no report. ${describeEnd(r, 180_000)}. ${scrub(r.stderr, [dirname(f), tmp]).slice(0, 300)}`);
+        const V = z.object({ type: z.string(), severity: z.string(), description: z.string() }); const R = z.object({ kicad_version: z.string().optional(), violations: z.array(V).optional(), unconnected_items: z.array(V).optional(), sheets: z.array(z.object({ violations: z.array(V) })).optional() });
+        let rep; try { rep = R.parse(JSON.parse(readFileSync(out, 'utf8'))); } catch { throw new UserError('KiCad wrote a report that could not be read, so there is no result.'); }
+        if (erc ? !rep.sheets : !rep.violations) throw new UserError('KiCad wrote a report without the expected sections, so there is no result.');
+        const v = [...(rep.sheets?.flatMap((s) => s.violations) ?? []), ...(rep.violations ?? []), ...(rep.unconnected_items ?? [])]; const errors = v.filter((x) => x.severity === 'error').length;
+        const ev = this.proof(p, ctx, { kind: erc ? 'erc' : 'drc', level: 'toolrun', title: erc ? 'KiCad ERC' : 'KiCad DRC', outcome: errors ? 'fail' : v.length ? 'info' : 'pass', tool: 'KiCad', toolVersion: st.version ?? 'unknown', inputs: { file, sha256: sha256(readFileSync(f)) }, outputs: { errors, total: v.length, violations: v.slice(0, 200) } });
+        this.store.emit('pcb.check.completed', { check: erc ? 'ERC' : 'DRC', violations: v.length, evidenceId: ev }, { projectId: p.id, actor });
+        return { ok: errors === 0, evidenceId: ev, summary: v.length ? `KiCad reported ${errors} errors and ${v.length - errors} other notes.` : 'KiCad found no rule violations. That does not prove the board works or can be made.' };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    });
+  }
+  pcbExport(id: string, file: string, actor: Actor = 'owner') {
+    const p = this.store.project(id); if (!file.endsWith('.kicad_pcb')) throw new UserError('Gerbers come from a .kicad_pcb file');
+    return this.task('pcb.export', { projectId: p.id, title: 'Export Gerber files', actor }, async (ctx) => {
+      const { s: st, bin } = await this.tools.status('kicad'); if (!bin) throw new UserError(`KiCad is not available. ${st.install}`);
+      const f = inside(this.pcbRoot(p), file); if (!existsSync(f)) throw new UserError('That file does not exist', 404); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-gbr-'));
+      try {
+        const r = await run(bin, ['pcb', 'export', 'gerbers', '--output', tmp + '/', f], { cwd: tmp, timeoutMs: 180_000, signal: ctx.signal }); const made = listFiles(tmp).filter((x) => x.bytes > 0 && x.bytes < 30e6);
+        if (r.ended !== 'exit' || r.code !== 0 || !made.length) throw new UserError(`KiCad did not export Gerbers. ${describeEnd(r, 180_000)}.`);
+        const ev = this.proof(p, ctx, { kind: 'gerber', level: 'toolrun', title: 'Gerber export', outcome: 'info', tool: 'KiCad', toolVersion: st.version ?? 'unknown', inputs: { file, sha256: sha256(readFileSync(f)) }, outputs: { files: made } });
+        for (const m of made) this.store.saveArtifact(p, `gerber/${m.path}`, readFileSync(join(tmp, m.path)), 'gerber', ev, actor);
+        return { ok: true, evidenceId: ev, summary: `Exported ${made.length} files. Inspect them in a Gerber viewer before ordering anything.` };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    });
+  }
+
+  // ---- Workers -----------------------------------------------------------
+  private async worker<T>(name: string, input: string, signal: AbortSignal, timeoutMs: number): Promise<T> {
+    // Node's permission model blocks writes, child processes and reads outside the app folder.
+    const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000 });
+    if (r.ended !== 'exit') throw new UserError(describeEnd(r, timeoutMs));
+    try { return JSON.parse(r.stdout) as T; } catch { throw new UserError(`The ${name} process ended without a usable result. ${scrub(r.stderr, [ROOT]).split('\n').find((l) => /Error/.test(l))?.slice(0, 200) ?? ''}`.trim()); }
+  }
+
+  // ---- Mechanical --------------------------------------------------------
+  static enclosureIssues(e: Enclosure): string[] {
+    const out: string[] = []; const { l, w, h } = e.inner;
+    for (const b of e.boards) {
+      if (b.x + b.l > l || b.y + b.w > w) out.push(`${b.name} does not fit inside the floor area`);
+      if (b.standoff >= h) out.push(`${b.name} standoffs are taller than the enclosure`);
+      if (b.holeD > 0 && b.postD - b.holeD < 2) out.push(`${b.name} posts have walls thinner than 1 mm around the screw hole`);
+      for (const o of b.holes) if (o.x > b.l || o.y > b.w) out.push(`${b.name} has a mounting hole outside its outline`);
+    }
+    for (const c of e.cutouts) { const [W, H] = c.side === 'front' || c.side === 'back' ? [l, h] : c.side === 'left' || c.side === 'right' ? [w, h] : [l, w]; if (c.x - c.w / 2 < 0 || c.x + c.w / 2 > W || c.y - c.h / 2 < 0 || c.y + c.h / 2 > H) out.push(`Opening "${c.name}" runs past the edge of the ${c.side} face`); }
+    if (e.vents && e.vents.count > 1 && e.vents.pitch - e.vents.slotW < 1) out.push('Vent slots leave less than 1 mm of material between them');
+    if (e.wall < 1.2) out.push('Walls under 1.2 mm are fragile when printed');
+    if (e.fitGap < 0.15) out.push('A fit gap under 0.15 mm usually binds on a home printer');
+    return out;
+  }
+  enclosure(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id);
+    return this.task('enclosure.export', { projectId: p.id, title: `Build the enclosure for ${p.name}`, actor }, async (ctx) => {
+      const e = p.doc.enclosure; if (!e) throw new UserError('Define an enclosure first');
+      const m = await this.worker<Record<'base' | 'lid', { status: string; bodies: number; volumeMm3: number; size: number[]; positions: number[]; triangles: number[] }>>('geometry', JSON.stringify(e), ctx.signal, 60_000);
+      const bad = (['base', 'lid'] as const).filter((k) => m[k].status !== 'NoError' || m[k].volumeMm3 <= 0); if (bad.length) throw new UserError(`The ${bad.join(' and ')} did not come out as a valid solid. Check the dimensions.`);
+      const issues = Engine.enclosureIssues(e); for (const k of ['base', 'lid'] as const) if (m[k].bodies > 1) issues.push(`The ${k} falls apart into ${m[k].bodies} separate pieces`);
+      const guess = [e.basis, e.fitGapBasis, ...e.boards.map((b) => b.basis), ...e.cutouts.map((c) => c.basis)].filter((b) => b === 'assumption' || b === 'ai' || b === 'unknown').length; const base = fileName(p.name);
+      const info = (k: 'base' | 'lid') => ({ sizeMm: m[k].size.map((x) => Math.round(x * 100) / 100), volumeCm3: Math.round(m[k].volumeMm3 / 10) / 100, triangles: m[k].triangles.length / 3 });
+      const ev = this.proof(p, ctx, { kind: 'enclosure', level: 'geometry', title: 'Enclosure model', outcome: issues.length ? 'info' : 'pass', tool: 'Manifold', toolVersion: depVersion('manifold-3d'), inputs: { docVersion: p.version, enclosure: e }, outputs: { base: info('base'), lid: info('lid'), issues, unconfirmedValues: guess } });
+      const arts = [this.store.saveArtifact(p, `enclosure/${base}-base.stl`, stl(m.base), 'mesh', ev, actor), this.store.saveArtifact(p, `enclosure/${base}-lid.stl`, stl(m.lid), 'mesh', ev, actor), this.store.saveArtifact(p, `enclosure/${base}.scad`, scadSource(e, p.name), 'openscad', ev, actor)];
+      this.store.emit('enclosure.exported', { artifactId: arts[0]!.id, evidenceId: ev }, { projectId: p.id, actor });
+      return { ok: true, evidenceId: ev, summary: `Base and lid are watertight solids.${issues.length ? ` ${issues.length} thing${issues.length === 1 ? '' : 's'} to look at.` : ''} ${guess ? `${guess} dimensions are still guesses.` : ''} Fit is unproven.`.replace(/\s+/g, ' ') };
+    });
+  }
+  /** Independent second opinion: re-renders the .scad source in OpenSCAD when it is installed. */
+  scadRender(id: string, actor: Actor = 'owner') {
+    const p = this.store.project(id);
+    return this.task('enclosure.export', { projectId: p.id, title: 'Render the enclosure in OpenSCAD', actor }, async (ctx) => {
+      if (!p.doc.enclosure) throw new UserError('Define an enclosure first'); const { s: st, bin } = await this.tools.status('openscad'); if (!bin) throw new UserError(`OpenSCAD is not available. ${st.install}`);
+      const tmp = mkdtempSync(join(tmpdir(), 'alchemax-scad-'));
+      try {
+        const src = scadSource(p.doc.enclosure, p.name); writeInside(tmp, 'model.scad', src); const r = await run(bin, ['-o', join(tmp, 'model.stl'), join(tmp, 'model.scad')], { cwd: tmp, timeoutMs: 300_000, signal: ctx.signal }); const f = join(tmp, 'model.stl');
+        if (r.ended !== 'exit' || r.code !== 0 || !existsSync(f) || readFileSync(f).length < 84) throw new UserError(`OpenSCAD did not produce a model. ${describeEnd(r, 300_000)}. ${scrub(r.stderr, [tmp]).slice(0, 300)}`);
+        const ev = this.proof(p, ctx, { kind: 'openscad', level: 'toolrun', title: 'OpenSCAD render', outcome: 'pass', tool: 'OpenSCAD', toolVersion: st.version ?? 'unknown', inputs: { sha256: sha256(src) }, outputs: { log: scrub(r.stderr, [tmp]).slice(0, 20_000) } });
+        this.store.saveArtifact(p, `enclosure/${fileName(p.name)}-openscad.stl`, readFileSync(f), 'mesh', ev, actor); return { ok: true, evidenceId: ev, summary: 'OpenSCAD rendered the model.' };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    });
+  }
+
+  // ---- Simulation --------------------------------------------------------
+  simulate(projectId: string | null, modelId: string, engine: SimEngine, params: Record<string, unknown>, text: string, actor: Actor = 'owner') {
+    const m = simModel(modelId); if (!m) throw new UserError('That model does not exist', 404); if (!m.engines.includes(engine)) throw new UserError(`${m.name} cannot run with ${engine}`);
+    const p = projectId ? this.store.project(projectId) : null; const clean = checkParams(m, params); const script = text.slice(0, 2000);
+    return this.task('simulation.run', { projectId: p?.id ?? null, title: `${m.name}, ${engine === 'ngspice' ? 'in ngspice' : engine}`, actor }, async (ctx) => {
+      let r: SimResult; let tool = 'ALCHEMAX models'; let version = VERSION; let netlist: string | undefined;
+      if (engine === 'ngspice') {
+        netlist = m.netlist!(clean); const o = await this.worker<{ ok: boolean; version?: string; points?: number; data?: Record<string, (number | null)[]>; errors: string[] }>('spice', netlist, ctx.signal, 30_000);
+        if (!o.ok || !o.data || !o.points) { this.store.emit('calculation.failed', { what: m.name, reason: (o.errors[0] ?? 'ngspice returned no data').slice(0, 500) }, { projectId: p?.id ?? null, actor }); throw new UserError(`ngspice did not solve this circuit. ${o.errors[0] ?? ''}`.trim()); }
+        const data = Object.fromEntries(Object.entries(o.data).map(([k, v]) => [k, v.map((x) => x ?? NaN)])); r = m.fromSpice!(clean, data); tool = 'ngspice'; version = o.version ?? 'unknown';
+        if (r.series.some((s) => !s.points.length || s.points.some(([a, b]) => !Number.isFinite(a) || !Number.isFinite(b)))) throw new UserError('ngspice returned incomplete data, so there is no result.');
+      } else r = m.run(clean, script, engine);
+      const thin = { ...r, series: r.series.map((s) => ({ ...s, points: s.points.length > 1500 ? s.points.filter((_, i) => i % Math.ceil(s.points.length / 1500) === 0) : s.points })) };
+      const ev = this.proof(p, ctx, { kind: 'simulation', level: ENGINE_LEVEL[engine], title: m.name, outcome: 'info', tool, toolVersion: version, inputs: { model: m.id, engine, params: clean, ...(m.text ? { text: script } : {}), ...(netlist ? { netlist } : {}) }, outputs: thin });
+      this.store.emit('simulation.completed', { model: m.name, engine, evidenceId: ev }, { projectId: p?.id ?? null, actor });
+      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...thin, level: ENGINE_LEVEL[engine], tool, version } };
+    });
+  }
+
+  // ---- Components --------------------------------------------------------
+  searchParts(q: string, family?: string): CatalogPart[] {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+    return this.store.parts().filter((p) => (!family || p.family === family) && words.every((w) => `${p.name} ${p.mpn} ${p.manufacturer} ${p.family} ${p.summary} ${p.interfaces.join(' ')} ${p.variant}`.toLowerCase().includes(w)));
+  }
+  /** Honest demonstration: a real recorded task that only waits, in the demo project. */
+  demo(pass: boolean) { return this.task(pass ? 'demo.pass' : 'demo.fail', { title: pass ? 'Demonstration: a job that succeeds' : 'Demonstration: a job that fails' }, async (ctx) => { await new Promise<void>((r) => { const t = setTimeout(r, 2500); ctx.signal.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); }); return { ok: pass, summary: pass ? 'Demonstration finished. No engineering was done.' : 'Demonstration failure. Nothing is actually broken.' }; }); }
+  static token() { return randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', ''); }
+}

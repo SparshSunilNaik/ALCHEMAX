@@ -1,0 +1,61 @@
+import { spawn } from 'node:child_process';
+import { existsSync, realpathSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+
+export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'spawn-error' }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** Confine on macOS: no network, writes only inside this folder, no reads elsewhere in the home folder. */ sandboxDir?: string }
+
+const SANDBOX = '/usr/bin/sandbox-exec';
+export const sandboxAvailable = () => process.platform === 'darwin' && existsSync(SANDBOX);
+const quote = (s: string) => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+
+/** Runs one program without a shell. Callers pass an absolute path from the tool registry and arguments they built themselves. */
+export function run(file: string, args: string[], o: RunOptions): Promise<RunResult> {
+  const max = o.maxOutput ?? 1_000_000; const t0 = Date.now();
+  let cmd = file; let argv = args;
+  if (o.sandboxDir && sandboxAvailable()) {
+    const work = quote(realpathSync(o.sandboxDir));
+    const profile = `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath ${work}) (literal "/dev/null"))(deny file-read* (subpath ${quote(realpathSync(homedir()))}))(allow file-read* (subpath ${work}))(allow file-read-metadata)`;
+    argv = ['-p', profile, file, ...args]; cmd = SANDBOX;
+  }
+  return new Promise((resolve) => {
+    if (o.signal?.aborted) return resolve({ code: null, stdout: '', stderr: '', ms: 0, ended: 'cancelled' });
+    const env: Record<string, string> = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: homedir(), TMPDIR: tmpdir(), LANG: 'en_US.UTF-8', ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot ?? '', PATHEXT: process.env.PATHEXT ?? '' } : {}), ...o.env };
+    const posix = process.platform !== 'win32';
+    const child = spawn(cmd, argv, { cwd: o.cwd, env, shell: false, detached: posix, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    let ended: RunResult['ended'] = 'exit'; let size = 0; const out: Buffer[] = []; const err: Buffer[] = []; let done = false;
+    const kill = (why: RunResult['ended']) => {
+      if (ended !== 'exit') return;
+      ended = why;
+      // The whole process group, so compilers started by a build tool die too.
+      try { if (posix && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { /* already gone */ }
+    };
+    const timer = setTimeout(() => kill('timeout'), o.timeoutMs);
+    const abort = () => kill('cancelled');
+    o.signal?.addEventListener('abort', abort, { once: true });
+    const take = (to: Buffer[]) => (b: Buffer) => { const room = max - size; if (room > 0) to.push(b.length > room ? b.subarray(0, room) : b); size += b.length; if (size > max) kill('output-limit'); };
+    child.stdout.on('data', take(out)); child.stderr.on('data', take(err));
+    const finish = (code: number | null) => { if (done) return; done = true; clearTimeout(timer); o.signal?.removeEventListener('abort', abort); resolve({ code, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8'), ms: Date.now() - t0, ended }); };
+    child.on('error', (e) => { ended = 'spawn-error'; err.push(Buffer.from(e.message)); finish(null); });
+    child.on('close', finish);
+    child.stdin.on('error', () => { /* the program closed its input early */ });
+    child.stdin.end(o.stdin ?? '');
+  });
+}
+
+export function describeEnd(r: RunResult, timeoutMs: number): string {
+  switch (r.ended) {
+    case 'timeout': return `Stopped after ${Math.round(timeoutMs / 1000)} s without finishing`;
+    case 'cancelled': return 'Cancelled';
+    case 'output-limit': return 'Stopped because it printed too much output';
+    case 'spawn-error': return `Could not start: ${r.stderr.slice(0, 200)}`;
+    default: return `Exit code ${r.code}`;
+  }
+}
+/** Removes personal paths before output is stored, shown or handed to a model. */
+export function scrub(text: string, dirs: string[] = []): string {
+  let t = text;
+  for (const d of [...dirs].sort((a, b) => b.length - a.length)) t = t.replaceAll(d + '/', '').replaceAll(d, '.');
+  // eslint-disable-next-line no-control-regex
+  return t.replaceAll(homedir(), '~').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+}
