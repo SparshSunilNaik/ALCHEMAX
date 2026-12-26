@@ -29,6 +29,7 @@ describe('running programs', () => {
   it('says so when a program cannot start', async () => expect((await run('/nope/tool', [], { cwd: '/', timeoutMs: 1000 })).ended).toBe('spawn-error'));
   it('does not pass on secrets from the environment', async () => { process.env.SECRET_TOKEN_X = 'abc'; const r = await node('console.log(JSON.stringify(process.env))'); delete process.env.SECRET_TOKEN_X; expect(r.stdout).not.toContain('SECRET_TOKEN_X'); });
   it('hides the home folder in stored output', () => expect(scrub(`${homedir()}/x \u001b[31mred\u001b[0m /w/a.c`, ['/w'])).toBe('~/x red a.c'));
+  it('hides the other name macOS gives a temporary folder', () => expect(scrub('cc /private/var/t1/src/a.cpp /var/t1/b.c', ['/var/t1'])).toBe('cc src/a.cpp b.c'));
   it.runIf(sandboxAvailable())('confines tests: no network, no writes outside, no private files', async () => {
     const d = tmp(); const c = join(d, 't.py'); const home = join(homedir(), `.alchemax-sandbox-probe-${process.pid}`);
     writeFileSync(c, `import os,socket\ndef t(n,f):\n  try: f(); print(n,"allowed")\n  except Exception as e: print(n,"blocked")\nt("net",lambda: socket.create_connection(("127.0.0.1",9),1).close() )\nt("write",lambda: open(${JSON.stringify(home)},"w"))\nt("home",lambda: os.listdir(${JSON.stringify(homedir())}))\nt("own",lambda: open(${JSON.stringify(join(d, 'ok'))},"w"))\ns=socket.socket()\ntry: s.bind(("127.0.0.1",0)); print("bind allowed")\nexcept Exception: print("bind blocked")\n`);

@@ -23,10 +23,12 @@ export function Crew({ box, ground, scene, project, quiet, picked, onPick, repla
   const stage = useMemo<Stage>(() => {
     /** Diagrams are ordinary elements, so their places are read from the page. */
     const from = (sel: string, n: boolean): Point | null => { const host = layer.current?.parentElement; const el = host?.querySelector(sel); if (!host || !el) return null; const [h, r] = [host.getBoundingClientRect(), el.getBoundingClientRect()]; const p = { x: r.left - h.left + r.width * (n ? 0.88 : 0.62), y: r.top - h.top + 2 }; return r.width && p.x > 10 && p.x < h.width - 10 && p.y > 50 && p.y < h.height + 60 ? p : null; };
+    /** The controls in the corner are not covered: whoever would stand in front of them stands on top of them. */
+    const floor = (x: number, h: number): number => { const host = layer.current?.parentElement; const el = host?.querySelector('.foot'); if (!host || !el) return h; const [a, r] = [host.getBoundingClientRect(), el.getBoundingClientRect()]; return x < r.right - a.left + 26 && x > r.left - a.left - 26 ? r.top - a.top - 2 : h; };
     const at = (s: Spot): Point | null => {
       const { box: b, ground: g } = now.current; const [kind, id, second] = s.split(':') as [string, string, string?];
-      if (kind === 'edge') { const span = Math.min(420, b.w * 0.5); return { x: b.w - 34 - span + (Number(id) * span) / 5.4, y: b.h }; }
-      if (kind === 'tool') { const host = layer.current?.parentElement; const el = document.querySelector(`[data-tool=${id}]`); if (!host || !el) return null; const [h, r] = [host.getBoundingClientRect(), el.getBoundingClientRect()]; const x = r.left - h.left + r.width / 2; return x > 14 && x < b.w - 14 ? { x, y: b.h } : null; }
+      if (kind === 'edge') { const span = Math.min(420, b.w * 0.5); const x = b.w - 34 - span + (Number(id) * span) / 5.4; return { x, y: floor(x, b.h) }; }
+      if (kind === 'tool') { const host = layer.current?.parentElement; const el = document.querySelector(`[data-tool=${id}]`); if (!host || !el) return null; const [h, r] = [host.getBoundingClientRect(), el.getBoundingClientRect()]; const x = r.left - h.left + r.width / 2; return x > 14 && x < b.w - 14 ? { x, y: floor(x, b.h) } : null; }
       if (g) { if (id === TRAY) { const z = g.scene.tray; return z ? place(g.view, g.cam, { x: z.size.l * 0.68, y: 0, z: z.size.h }) : null; } const p = g.scene.parts.find((q) => q.id === id); if (!p) return null; const o = standing(p, second ? 1 : 0).at; return place(g.view, g.cam, { x: o.x + p.apart.x * g.t, y: o.y + p.apart.y * g.t, z: o.z + p.apart.z * g.t }); }
       return from(`[data-spot="${CSS.escape(id)}"]`, !!second);
     };

@@ -1,7 +1,7 @@
 // How the workspace is arranged. Kept in this browser, separately for each project. Anything unreadable falls back to the default.
 export const VIEWS = [['assembly', 'Assembly'], ['exploded', 'Exploded'], ['architecture', 'Architecture'], ['electrical', 'Electrical'], ['fabrication', 'Fabrication'], ['diagnostics', 'Diagnostics']] as const;
 export type ViewId = (typeof VIEWS)[number][0];
-export const TOOLS = ['power', 'volts', 'pins', 'scope', 'serial', 'compiler', 'parts', 'datasheet', 'size', 'waves', 'rules', 'notes', 'activity'] as const;
+export const TOOLS = ['ask', 'power', 'volts', 'pins', 'scope', 'serial', 'compiler', 'parts', 'datasheet', 'size', 'waves', 'rules', 'notes', 'activity'] as const;
 export type ToolId = (typeof TOOLS)[number];
 export interface Layout { view: ViewId; t: number; yaw: number; side: boolean; sideW: number; tool: ToolId | null; toolH: number }
 export type Mode = 'living' | 'focus';

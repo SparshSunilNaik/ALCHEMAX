@@ -1,0 +1,38 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './kit.ts';
+
+const open = async (p: Page, tool: string, name: string) => { await p.locator(`.shelf [data-tool=${tool}]`).click(); const r = p.getByRole('region', { name, exact: true }); await expect(r).toBeVisible(); return r; };
+const pick = (p: Page, id: string) => p.locator(`[data-call=${id}]`).click();
+test('instruments that calculate show real figures and what they leave out', async ({ page }) => {
+  let r = await open(page, 'power', 'Power'); await expect(r).toContainText('Calculated.'); await expect(r).toContainText('of 5 A'); await expect(r).toContainText('KB1, FAN1. The real load is higher');
+  r = await open(page, 'volts', 'Voltages'); await expect(r.locator('tr', { hasText: '3V3_AUX' })).toContainText('3.3 V'); await expect(r).toContainText('No voltage has been recorded');
+  r = await open(page, 'size', 'Dimensions'); await expect(r.locator('tr', { hasText: 'DS1' })).toContainText('189.5'); await expect(r.locator('tr', { hasText: 'U1 Raspberry' })).toContainText('unknown'); await expect(r).toContainText('216 × 146 × 51 mm');
+});
+test('instruments follow the part picked on the table', async ({ page }) => {
+  await pick(page, 'U2'); await page.getByRole('complementary', { name: 'Inspector' }).getByRole('button', { name: 'Pins' }).click(); let r = page.getByRole('region', { name: 'Pinout', exact: true }); await expect(r.locator('tr', { hasText: 'IO25' }).first()).toBeVisible(); await expect(r.locator('tr', { hasText: 'J2-1' }).first()).toContainText('DS2 VIN');
+  await r.getByLabel('Part').selectOption('DS2'); await expect(page.locator('.tpart[data-part=DS2]')).toHaveAttribute('aria-pressed', 'true');
+  r = await open(page, 'datasheet', 'Datasheet'); await expect(r.getByRole('link', { name: 'Source' }).first()).toHaveAttribute('href', /^https:/);
+  r = await open(page, 'parts', 'Catalogue'); await r.getByLabel('Search the catalogue').fill('pico 2'); await r.getByRole('button', { name: /Pico 2/ }).first().click(); await expect(r.locator('th')).toHaveCount(3);
+});
+test('no signal is drawn before one is recorded, and then it says it is simulated', async ({ page, lab }) => {
+  let r = await open(page, 'scope', 'Scope'); await expect(r).toContainText('No signal has been recorded'); await expect(r.locator('svg')).toHaveCount(0); await expect((await open(page, 'waves', 'Simulations')).locator('svg')).toHaveCount(0);
+  const id = (await lab.get('/state')).projects[0].id; expect((await lab.post('/simulate', { projectId: id, model: 'rc', engine: 'analytical', params: {} })).status).toBe('succeeded');
+  r = await open(page, 'scope', 'Scope'); await expect(r.getByRole('img', { name: /simulated voltage over time/ })).toBeVisible(); await expect(r).toContainText('Not a capture from a real circuit'); const before = await r.locator('svg path[stroke]').first().getAttribute('d'); await r.getByLabel('Volts per square').selectOption({ label: '5 V' }); expect(await r.locator('svg path[stroke]').first().getAttribute('d')).not.toBe(before);
+  const at = r.locator('dl dd').first(); const was = await at.textContent(); await r.getByLabel('Cursor').focus(); await page.keyboard.press('ArrowRight'); await expect(at).not.toHaveText(was!); r = await open(page, 'waves', 'Simulations'); await expect(r).toContainText('What it leaves out');
+});
+test('rules, compiler, serial and notebook keep their promises', async ({ page }) => {
+  let r = await open(page, 'rules', 'Rules'); await expect(r).toContainText('22 rules'); await expect(r).toContainText('Never recorded as evidence'); await r.getByRole('button', { name: 'Run and record' }).click(); await expect(r).toContainText('Last recorded just now', { timeout: 15_000 });
+  r = await open(page, 'compiler', 'Compiler'); await expect(r).toContainText('no firmware yet'); r = await open(page, 'serial', 'Serial'); await expect(r).toContainText('does not open them');
+  r = await open(page, 'notes', 'Notebook'); await r.getByLabel('Title').fill('Knob feels loose'); await r.getByRole('button', { name: 'Write it down' }).click(); await expect(r.locator('ul.list')).toContainText('Knob feels loose');
+});
+test('a question the project can answer is calculated without any model', async ({ page }) => {
+  let models = 0; await page.route('**/api/ask', (r) => { models++; return r.abort(); }); const ask = async (q: string) => { await page.getByRole('search').getByRole('textbox').fill(q); await page.keyboard.press('Enter'); }; const r = page.getByRole('region', { name: 'Answers', exact: true }); const last = r.locator('.turn').first();
+  await ask('Review this power architecture'); await expect(last).toContainText('Not stored and not measured'); await expect(last).toContainText('5.1 V main'); await ask('Explain why this validation failed'); await expect(last).toContainText('No rule is broken'); await expect(last).toContainText('No failed run is recorded'); await ask('What should I test before assembling this?'); await expect(last).toContainText('still open');
+  await ask('Compare U1 and U2'); await expect(last.locator('th')).toHaveCount(3); await pick(page, 'DS2'); await expect(page.getByRole('search').getByRole('textbox')).toHaveAttribute('placeholder', /DS2 Status display/); await ask('What does this do?'); await expect(last).toContainText('Asked with DS2'); expect(models).toBe(0);
+});
+test('words from a model are marked as an unchecked suggestion', async ({ page, lab }) => {
+  await page.route('**/api/models', (r) => r.fulfill({ json: { running: true, models: [{ name: 'test-model', size: '1B', chat: true }] } })); let sent = ''; await page.route('**/api/ask', (r) => { sent = r.request().postData() ?? ''; return r.fulfill({ json: { id: 't', status: 'succeeded', summary: '', result: { answer: '<b>Pull-ups</b> hold the line high.', verify: ['The bus voltage'], model: 'test-model' } } }); });
+  const before = (await lab.get('/state')).projects[0].updated; await pick(page, 'DS2'); await page.getByRole('search').getByRole('textbox').fill('Why are pull-ups needed?'); await page.keyboard.press('Enter'); const t = page.locator('.turn').first(); await expect(t).toContainText('Suggested by test-model. Nobody has checked it.'); await expect(t).toContainText('<b>Pull-ups</b>'); await expect(t).toContainText('Check this yourself'); expect(sent).toContain('About DS2'); expect((await lab.get('/state')).projects[0].updated).toBe(before);
+});
+test('the panel resizes, closes and is remembered', async ({ page }) => { await open(page, 'power', 'Power'); const g = page.getByRole('separator', { name: 'Instrument panel height' }); await g.focus(); await page.keyboard.press('ArrowUp'); await expect(g).toHaveAttribute('aria-valuenow', '274'); await page.waitForTimeout(400); await page.reload(); await expect(page.getByRole('region', { name: 'Power', exact: true })).toBeVisible(); await page.locator('.shelf [data-tool=power]').click(); await expect(g).toHaveCount(0); });
+test('nobody stands on the controls or the caption', async ({ page, lab }) => { const id = (await lab.get('/state')).projects[0].id; await lab.post(`/projects/${id}/validate`); await expect(page.locator('.who[data-engineer=volt]')).toHaveAttribute('data-spot', /tool:rules/, { timeout: 12_000 }); await expect(page.locator('.who[data-mood=success]')).toHaveCount(1, { timeout: 12_000 }); const hit = await page.evaluate(() => { const v = document.querySelector('.who[data-engineer=volt] canvas')!.getBoundingClientRect(); return ['.lens', '.honest'].filter((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return v.left < r.right && v.right > r.left && v.top < r.bottom - 6 && v.bottom > r.top + 6; }); }); expect(hit).toEqual([]); });

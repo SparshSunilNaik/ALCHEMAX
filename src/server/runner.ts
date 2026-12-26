@@ -55,7 +55,8 @@ export function describeEnd(r: RunResult, timeoutMs: number): string {
 /** Removes personal paths before output is stored, shown or handed to a model. */
 export function scrub(text: string, dirs: string[] = []): string {
   let t = text;
-  for (const d of [...dirs].sort((a, b) => b.length - a.length)) t = t.replaceAll(d + '/', '').replaceAll(d, '.');
+  // macOS shows temporary folders under /private as well.
+  for (const d of dirs.flatMap((x) => [x, `/private${x}`]).sort((a, b) => b.length - a.length)) t = t.replaceAll(d + '/', '').replaceAll(d, '.');
   // eslint-disable-next-line no-control-regex
   return t.replaceAll(homedir(), '~').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
 }
