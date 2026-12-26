@@ -9,6 +9,8 @@ Version 0.9.0 missed a supply wired straight to a signal pin. Before 1.0, every 
 3. Correct the rules. One test turned out to be wrong and was corrected: an LED whose resistor was rejected is an open circuit, not an error.
 4. Write a second, much simpler model without looking at the rules, and compare both on 8,000 random designs. Half use the real catalogue. Both agree on every pin that a supply drives above its limit, and on every supply shorted to ground.
 
+5. Store limits for single pins, so that a board with one 5 V-tolerant pin is not judged by one number.
+
 The tests are in `test/audit.test.ts`.
 
 ## What was wrong

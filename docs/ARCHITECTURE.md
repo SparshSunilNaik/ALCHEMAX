@@ -22,7 +22,7 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 | `src/web` | The React interface. `table` is the invention table with its inspector and instruments, `crew` the engineers, `pages` the workbench pages, `ui` shared parts |
 | `catalog` | The component catalogue as JSON |
 | `starters` | The Cyberdeck starter project and two fictional samples |
-| `scripts` | Start, development, catalogue check, scan for private data |
+| `scripts` | Start, development, backup and restore, optional tools, catalogue check, measurements, endurance and local model tests, scan for private data |
 | `test`, `e2e` | Unit and integration tests, browser tests |
 | `data` | Your work. Ignored by git |
 
@@ -36,6 +36,10 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 - **Files stay files.** Firmware, KiCad files and artifacts are ordinary files under `data/projects`. The database stores their checksums.
 - **Money and electrical values are integers** in minor units and micro-units, so sums are exact.
 - **The database upgrades itself.** Migrations are ordered. A copy of the database is made before an upgrade. A database from a newer version is refused, not damaged.
+
+- **Changes can be proposed, undone and compared.** A proposal is a list of typed operations that are applied in one transaction. Undo stores the document before and after each edit. Neither touches evidence, readings or the bench log.
+- **Outside programs run closed.** On macOS, compilers and OpenSCAD work on copies in a sandbox that refuses everything it does not name. See [SECURITY.md](SECURITY.md).
+- **Backups are checked copies**, taken while the program runs. See [PORTABILITY.md](PORTABILITY.md).
 
 ## Events
 

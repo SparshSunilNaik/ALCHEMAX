@@ -2,8 +2,10 @@ import type { CheckReport, Finding, RuleState } from '../../core/checks.ts';
 import { RULES } from '../../core/checks.ts';
 import { BasisTag, Status } from './kit.tsx';
 
+/** Always in the same order: what was found, why it matters, what it rests on, what to do, and what stays unknown. */
 export function FindingBody({ f }: { f: Finding }) {
-  return <div className="stack tight small"><p>{f.explain}</p>{f.calc && <p><code>{f.calc}</code></p>}{f.inputs.length > 0 && <dl className="facts small">{f.inputs.map((i, k) => <div key={k} style={{ display: 'contents' }}><dt>{i.label}</dt><dd className="row" style={{ gap: 8 }}>{i.value} <BasisTag b={i.basis} /></dd></div>)}</dl>}{f.assumptions.length > 0 && <p className="soft">Assumes: {f.assumptions.join(' ')}</p>}<p><strong>Do this: </strong>{f.action}</p><p className="dim">Rule: {RULES[f.rule]?.name}. {RULES[f.rule]?.how} {RULES[f.rule]?.blind}</p></div>;
+  const r = RULES[f.rule];
+  return <div className="stack tight small"><p>{f.explain}</p>{r && <p><strong>Why it matters: </strong>{r.why}</p>}{(f.calc || f.inputs.length > 0) && <div><strong>Based on</strong>{f.calc && <p><code>{f.calc}</code></p>}{f.inputs.length > 0 && <dl className="facts small">{f.inputs.map((i, k) => <div key={k} style={{ display: 'contents' }}><dt>{i.label}</dt><dd className="row" style={{ gap: 8 }}>{i.value} <BasisTag b={i.basis} /></dd></div>)}</dl>}</div>}{f.assumptions.length > 0 && <p className="soft">Assumes: {f.assumptions.join(' ')}</p>}<p><strong>Do this: </strong>{f.action}</p>{r && <p className="dim"><strong>What this rule cannot tell: </strong>{r.blind} <span title={r.how}>Rule: {r.name}.</span></p>}</div>;
 }
 const SAYS: Record<RuleState, string> = { error: 'Error', warning: 'Warning', unknown: 'Unknown', passed: 'Passed', 'not checked': 'Not checked', 'not applicable': 'Nothing to check' };
 /** What became of every rule, so that silence is never mistaken for a pass. */

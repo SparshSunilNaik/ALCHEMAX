@@ -1,21 +1,25 @@
 # Roadmap
 
-## Before 1.0
+## Needs you, or real hardware
 
-- Open the generated schematic in KiCad, assign footprints, and run ERC and DRC
-- Build one real firmware image with PlatformIO
+- Build the Cyberdeck bench prototype and record the first real readings
+- Flash one firmware image by hand and compare the board with the logic tests
+- Listen to one real board with the serial monitor
 - Print one enclosure corner and compare it with the model
-- Build the Cyberdeck front panel, then enter the first real measurements
-- Try ALCHEMAX on Linux and Windows
 - Have someone with electronics experience review the rules and the catalogue
-- Complete a task through the MCP tools with Claude Code, or with a larger local model
+- Have a person review the security
+- Install KiCad (1.5 GB), open the generated schematic, and run ERC and DRC
+- Try ALCHEMAX with a screen reader, and on Linux and Windows
+- Complete a task through Claude Code or Codex
 
 ## Later
 
-- A public showcase with sample data only. It was postponed
-- Flashing a board, with a separate confirmation for each one
-- A serial monitor, and import of oscilloscope captures
+- Footprints and board layout support in KiCad
+- PlatformIO, Arduino CLI and ESP-IDF builds with the real tools
+- Import of oscilloscope captures
 - Real CAD models on the table in place of the illustrations
-- Circuit simulation from the wiring graph
-- More parts, and prices with a date and a source
-- Adapters for other agent systems
+- A circuit simulation taken from the wiring graph
+- Flashing a board, with a separate confirmation for each one
+- More parts
+- Adapters for other agent systems. The interface exists, and no adapter does
+- A public showcase with sample data only

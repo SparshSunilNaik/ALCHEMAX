@@ -44,7 +44,7 @@ Target, sizes, checksums and log are kept as evidence. The image talks over the 
 
 ## Limits on builds
 
-- Logic tests run in a temporary folder. On macOS the system sandbox blocks the network, writing elsewhere and reading the rest of your home folder. **On Linux and Windows there is no such sandbox**, and tests run with your normal rights.
+- Logic tests run in a temporary folder. On macOS a closed sandbox lets them read system folders and their own folder only, and blocks the network and other programs. **On Linux and Windows there is no such sandbox**, and tests run with your normal rights.
 - PlatformIO, Arduino CLI and ESP-IDF run with your normal rights, because they need their toolchains.
 - PlatformIO can download several hundred MB. A build is refused until you allow downloads for that build.
 - An imported project cannot be built until you mark it as trusted. Building can run code that came with it.

@@ -1,14 +1,31 @@
 # Components
 
-The catalogue holds 49 exact parts in 17 families. It includes no prices and no stock levels, because none were checked.
+The catalogue holds 67 exact parts in 17 families. It includes no prices and no stock levels, because none were checked.
 
 | Confidence | Parts | Meaning |
 | --- | --- | --- |
-| Official docs | 34 | The main ratings were read from manufacturer documents |
-| Partial | 14 | Some values are documented, others are assumptions or unknown |
+| Official docs | 51 | The main ratings were read from manufacturer documents |
+| Partial | 15 | Some values are documented, others are assumptions or unknown |
 | Unverified | 1 | Identity only, no ratings (the Noctua fan) |
 
 Each rating has its own origin, so a part marked "official docs" can still contain an unknown.
+
+## What kind of number it is
+
+| Shown as | Meaning |
+| --- | --- |
+| Recommended range | The manufacturer wants the part to run here |
+| Typical, not a limit | One value for normal use. The peak can be higher |
+| Damage limit | The absolute maximum. Damage may start here, so it is never a value to design for |
+| Unknown | No figure was found. No rule passes because of it |
+
+Of 335 ratings, 35 are stored as unknown. The comparison of parts shows the same labels.
+
+Before 1.0, the ratings of the first 49 parts were read again in their documents by a separate AI research run. Of 221 entries, 204 were right and 13 were not: 12 were the wrong kind of number, such as a typical value used as a limit, and 1 had a better value. All 13 were corrected, some with limits for single pins. The other 4 could not be checked, because their documents could not be opened: the Noctua fan, both JST connectors and one Arduino UNO R3 value. The chip data for the BH1750 board could not be opened either. No person has checked the catalogue.
+
+## Sourcing
+
+The catalogue has no prices. Under **Sourcing** in a project you enter what a supplier quoted: price, currency, date and link. ALCHEMAX looks nothing up and converts no currency. You choose which quote counts, and you can save the list as CSV.
 
 ## Known gaps
 

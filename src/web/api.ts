@@ -69,28 +69,40 @@ const views = new Map<string, Box<{ view: ProjectView | null; error: string | nu
 /** A project can be named by its id or by the name in its address. Both lead to one record, so a save is never lost between two copies. */
 const keyOf = (id: string) => appState.v?.projects.find((p) => p.slug === id)?.id ?? id;
 const boxFor = (name: string) => { const id = keyOf(name); let b = views.get(id); if (!b) { b = new Box<{ view: ProjectView | null; error: string | null }>({ view: null, error: null }); views.set(id, b); } return b; };
-export async function loadProject(id: string) { const b = boxFor(id); try { b.set({ view: await api<ProjectView>(`/projects/${id}`), error: null }); } catch (e) { b.set({ view: b.v.view, error: (e as Error).message }); } }
+/** Counts the changes made in this window. An answer that was asked for before a change and arrives after it is old, and showing it would let the next save bring the old state back. */
+const changes = new Map<string, number>();
+const changed = (id: string) => changes.set(keyOf(id), (changes.get(keyOf(id)) ?? 0) + 1);
+export async function loadProject(id: string, inSave = false): Promise<void> {
+  const b = boxFor(id); const k = keyOf(id);
+  for (;;) {
+    if (!inSave) await saving.get(k)?.catch(() => {});
+    const before = changes.get(k); let next: { view: ProjectView | null; error: string | null };
+    try { next = { view: await api<ProjectView>(`/projects/${id}`), error: null }; } catch (e) { next = { view: b.v.view, error: (e as Error).message }; }
+    if (!inSave && (changes.get(k) !== before || saving.has(k))) continue;
+    return b.set(next);
+  }
+}
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 export function useProject(id: string) {
   const key = keyOf(id); const s = useBox(boxFor(key));
-  useEffect(() => { void loadProject(id); return onEvent((e) => { const p = boxFor(id).v.view?.project; if (!p || e.projectId !== p.id || saving.has(p.id)) return; clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => void loadProject(id), 200)); }); }, [id, key]);
+  useEffect(() => { void loadProject(id); return onEvent((e) => { const p = boxFor(id).v.view?.project; if (!p || e.projectId !== p.id) return; clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => void loadProject(id), 200)); }); }, [id, key]);
   return s;
 }
 const saving = new Map<string, Promise<unknown>>();
 /** Applies a change at once on screen, then stores it. Saves for one project run strictly one after another. */
 export function editProject(id: string, change: (d: ProjectDoc) => void): Promise<boolean> {
   const b = boxFor(id); const v = b.v.view; if (!v) { fail(new Error('The project is not loaded yet. Nothing was changed.')); return Promise.resolve(false); }
-  const doc = structuredClone(v.project.doc); change(doc); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
+  const doc = structuredClone(v.project.doc); change(doc); changed(id); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
   const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => {
     const now = b.v.view!;
     try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo'] }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); return true; }
-    catch (e) { fail(e); await loadProject(id); return false; }
+    catch (e) { fail(e); await loadProject(id, true); return false; }
   });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
 }
 /** Takes back the last change to the design, or does it again. Waits until earlier saves have landed. */
 export function stepBack(id: string, redo = false): Promise<boolean> {
-  const b = boxFor(id); const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => { try { b.set({ view: await post<ProjectView>(`/projects/${id}/${redo ? 'redo' : 'undo'}`, { version: b.v.view!.project.version }), error: null }); return true; } catch (e) { fail(e); await loadProject(id); return false; } });
+  const b = boxFor(id); changed(id); const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => { try { b.set({ view: await post<ProjectView>(`/projects/${id}/${redo ? 'redo' : 'undo'}`, { version: b.v.view!.project.version }), error: null }); return true; } catch (e) { fail(e); await loadProject(id, true); return false; } });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
 }
 /** Runs a server job and reports how it ended, in the words the server recorded. */

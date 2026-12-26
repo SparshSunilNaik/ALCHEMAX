@@ -1,6 +1,6 @@
 # The Workbench
 
-The home page puts the active invention on a table. Six perspectives show the same project, thirteen instruments below the table show its numbers, and six engineers live on it.
+The home page puts the active invention on a table. Six perspectives show the same project, sixteen instruments below the table show its numbers, and six engineers live on it.
 
 ## What the drawing means
 
@@ -36,11 +36,19 @@ Each part in a scene has:
 | `at`, `apart` | The assembled position, and the way it moves when the invention is pulled apart |
 | `zone` | Back, inside, side, panel or front. Sets the drawing order |
 
-A part without a published size gets a dashed stand-in outline. More than 60 parts are not drawn, and the page says how many are missing.
+A part without a published size gets a dashed stand-in outline. At most 120 parts are drawn. The page says how many are missing, and the lists still show all of them.
 
 The projection has no perspective distortion. Pulling the invention apart therefore only moves finished drawings, which keeps it smooth without a 3D engine.
 
 **To add a shape:** add its name to `SHAPES`, choose it in `shapeOf()`, and draw it in `Art.tsx`. Real CAD models can later replace a drawing, because everything else refers to the part's `id`.
+
+## Arranging and annotating
+
+- **Arrange** lets you move and turn a drawing, with the mouse or the arrow keys. This changes the picture only. Positions are stored apart from every dimension, and no rule or enclosure reads them.
+- Hide a part, show it alone, or switch whole **layers** such as names, connections and engineers.
+- **Pinned notes** belong to a part, a connection, the enclosure or the project. They are kept with the project and travel with it.
+- **Undo and Redo** cover every change to the design. Evidence, readings and the bench log are never undone.
+- **Compare** shows what changed between two revisions, and which rule findings are new or gone.
 
 ## The engineers
 
@@ -86,6 +94,7 @@ Each one names the source of its values: calculated, documented, simulated, meas
 | Assembly | The bench steps, one at a time. Only you can finish a step |
 | Readings | What you measured, with tolerance and uncertainty |
 | Notes | Your notes |
+| Compare | Two revisions side by side |
 | Activity | Recorded events, replay and demonstrations |
 
 ## Asking questions
@@ -94,6 +103,10 @@ The question line knows the project and the chosen part. It works in two steps.
 
 1. `src/core/command.ts` looks for a subject: power, unknowns, failures, tests, firmware, the enclosure, a comparison or a part. The answer is then calculated from the project, without a model.
 2. For anything else it asks a model in Ollama on your computer, if there is one. The answer is marked as an unchecked suggestion and changes nothing.
+
+## Proposals
+
+A proposal is a list of changes with a reason for each. Rules write them (repairs, measurements, assembly, stages, firmware), and so can a local model or an AI client. You see what each item would change, including new or solved rule findings, and accept or reject it by itself. Accepted items are applied together or not at all, after a revision has been saved.
 
 ## Layout
 

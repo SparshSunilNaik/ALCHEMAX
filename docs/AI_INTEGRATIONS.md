@@ -9,12 +9,12 @@ ALCHEMAX works without any model. AI can read projects and make suggestions, and
 | Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
 | --- | --- | --- | --- | --- |
 | 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
-| 2. The client finds the tools | Not tested | Yes, 39 | Yes, 39 | Through a script |
+| 2. The client finds the tools | Not tested | Yes, 39 | It connects. It does not show how many it found | Through a script |
 | 3. A tool runs over the protocol | Script only | Script only | Script only | Yes |
 | 4. A model chooses and calls a tool | Not tested | Not tested | **Failed** | Yes |
 | 5. A model finishes a small task | Not tested | Not tested | **Failed** | Yes, 3 of 3 |
 
-Claude Code would have needed a nested session, and a question to Codex could have been billed, so neither was asked anything. Level 3 was tested with a scripted client that starts the real server as a separate program.
+Claude Code would have needed a nested session, and a question to Codex could have been billed, so neither was asked anything. Level 3 was tested with a scripted client that starts the real server as a separate program. The OpenCode task was tried with 0.9 and not repeated. If `opencode mcp list` says that no server is configured, ask again a few seconds later: the first answer comes before the server has started.
 
 ### The local model
 

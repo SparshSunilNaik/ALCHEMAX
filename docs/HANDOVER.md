@@ -54,7 +54,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - Before first power: with the supply unplugged, check that 5 V and ground are not shorted. Then use a current-limited supply if you can.
 - Compare each part in your hand with its datasheet. Boards with the same name can have different pins.
 - Do not run a motor, servo or fan from a GPIO pin.
-- Five values in the Cyberdeck are unknown. See [CYBERDECK.md](CYBERDECK.md#the-five-unknowns).
+- Six values in the Cyberdeck are unknown. See [CYBERDECK.md](CYBERDECK.md#the-six-unknowns).
 
 ## Decisions made for you
 
@@ -64,6 +64,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - No prices in the catalogue, because none were checked
 - The Cyberdeck starts without a battery, and its front panel uses USB only
 - The front panel uses an ESP32-DevKitC V4
+- The Pico firmware image is built twice, and never flashed
 - Schematics are written in KiCad format, but board layout stays in KiCad
 - The public showcase was postponed
 - The table is an SVG illustration, not a 3D engine, so it stays light and can be used with a keyboard
@@ -71,6 +72,19 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - Typed questions are first answered by calculation. A model is asked only when that is not possible, or when you press the button
 - A supply wired straight to a signal pin is now an error
 
-## Before 1.0
+- The serial monitor can only listen
+- AI clients propose changes, and cannot write files that steer a build
+- Restoring a backup never overwrites anything by itself
 
-See [ROADMAP.md](ROADMAP.md) and [RELEASE_READINESS.md](RELEASE_READINESS.md).
+## Your first steps with real hardware
+
+1. Open the Cyberdeck, then **Requirements**. Accept, change or reject each one.
+2. Choose a concept under **Architecture**.
+3. Get prices and enter them under **Sourcing**. Start with the Pi, its supply, the cooler and a multimeter.
+4. Follow **Assembly** from step 2. Boot the Pi alone, with nothing else connected.
+5. Record the four baseline readings of step 3. They are the first real evidence in the project.
+6. Only then add the display.
+
+## What is still open
+
+See [RELEASE_READINESS.md](RELEASE_READINESS.md) and [ROADMAP.md](ROADMAP.md).
