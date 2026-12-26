@@ -4,7 +4,7 @@ Write the way you would tell a friend who is good at electronics. You do not hav
 
 ## Where to write
 
-Open ALCHEMAX. The line **Ask about this project, or say what to change** is at the bottom left. Press Enter to send. With no project open, the same line takes an idea.
+Open ALCHEMAX. The line **Ask about this project, or say what to change** is at the bottom of the window. Press Enter to send. With no project open, the same line takes an idea.
 
 ## Start with an idea
 
