@@ -192,3 +192,10 @@ describe('the seventh round', () => {
   });
   it.each(['Предохранитель 3 A', 'फ्यूज 3 A'])('reads a note in any script as a note: %s', (note) => { const d = deck(); d.parts.find((p) => p.ref === 'PS1')!.componentId = 'rpi-15w-usb-c-psu-us'; Object.assign(d.rails[0]!, { maxMa: 3000, note }); expect(applyItems(d, replaceReport(d, 'PS1', 'rpi-27w-usb-c-psu', look).items, look, 'calculated', AT).doc.rails[0]!.maxMa).toBe(3000); });
 });
+
+describe('a sentence that says both', () => {
+  const kinds = (r: { intents: { kind: string; topic?: string | undefined; about: string[] }[] } | null) => r?.intents.map((i) => `${i.kind} ${i.topic ?? ''} ${i.about.join('+')}`.replace(/ +/g, ' ').trim());
+  const w = { doc: deck(), parts, owned: [] } as unknown as World;
+  it('is put to the owner when a model sees only one half', () => { for (const t of ['throw the fan out but make sure the fan stays in, it has to be cool', 'the fan should leave us, but keep the fan']) expect(kinds(fromSorted({ wishes: [{ start: '', kind: 'remove', parts: ['FAN1'], new_part: '' }] }, t, w, said))).toEqual(['drop unsure FAN1']); });
+  it.each(['remove the fan but keep the fan', 'remove the fan but make sure the fan stays', 'take out the encoder but leave the encoder in', 'remove the fan. The fan has to stay.', 'ditch the fan, the fan stays'])('never prepares the removal: %s', (t) => { const r = readPlain(t, w, said); expect(r.intents.some((i) => i.kind === 'remove'), JSON.stringify(kinds(r))).toBe(false); });
+});
