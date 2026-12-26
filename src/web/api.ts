@@ -96,6 +96,8 @@ export async function loadProject(id: string, inSave = false): Promise<void> {
     return b.set(next);
   }
 }
+/** The project as it is known now, fetched first if a button was quicker than the page. */
+export async function projectNow(id: string): Promise<ProjectView | null> { if (!boxFor(id).v.view) await loadProject(id); const b = boxFor(id).v; if (!b.view) fail(new Error(b.error ?? 'The project could not be loaded. Nothing was changed.')); return b.view; }
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 export function useProject(id: string) {
   const key = keyOf(id); const s = useBox(boxFor(key));

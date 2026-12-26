@@ -15,6 +15,22 @@
 - Try general web search with a key of your own. Without one it hardly answers
 - Watch somebody who is new to hardware use ALCHEMAX for half an hour
 
+## Places where the next parts fit in
+
+None of these exist yet. The table says where each one would connect, so that it does not need a rebuild.
+
+| Not built | Where it would connect |
+| --- | --- |
+| Drawing and moving wires in a schematic | The wiring graph in the project, and `change_propose`, which already prepares wires for approval |
+| Pin tables read from datasheets | The research review, where each statement keeps its page and waits for approval |
+| Simulation of the whole circuit | The simulation tools, with the wiring graph as input |
+| Parametric mechanical parts, enclosures and placing parts in space | The fabrication records and the sizes in the library |
+| Finding connected boards | The list of serial ports, which is read only when you ask |
+| Reading instruments directly, and changing a design after a reading | The readings, which today are typed in by a person |
+| Flashing with a confirmation for each board | The firmware builds. It needs a permission of its own |
+| Longer workflows | The tool registry and the plan runner in [WORKFLOWS.md](WORKFLOWS.md), which limit the number of steps today |
+| Other agent systems | The MCP server and the adapter interface in [HARNESS_INTEGRATIONS.md](HARNESS_INTEGRATIONS.md) |
+
 ## Later
 
 - Pin tables and package drawings read from datasheets

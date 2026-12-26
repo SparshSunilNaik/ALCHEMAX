@@ -1,4 +1,6 @@
-# Usability audit for version 1.1
+# Usability audit
+
+The first part is the audit for version 1.1. [Version 1.2](#version-12-working-in-your-own-words) has its own part at the end.
 
 This audit was made before any work on version 1.1 began, on version 1.0.0 (`f98d39f`), in a real browser with throwaway data. It was done by the developer of the software, by walking through the interface and by reading its source. It is a design review. Nobody was observed while using ALCHEMAX, so nothing here is user research.
 
@@ -94,8 +96,34 @@ Of fourteen medium problems, these are fixed too: labels that called everything 
 What stays open:
 
 - Adding the same owned part twice makes two entries. Raise the quantity instead.
-- In a narrow window, the names beside the drawing are left out. The parts can still be picked, and the panel names them.
 - A part that is added later is not drawn in the project map until somebody adds a block for it.
 - Settings shows two separate controls, one for explanations and one for how much is shown, and both have a level called "Advanced".
 - "Maker" is worked out from the address of a page. Read the page for values that matter.
 - The walkthrough did not cover screen readers, touch, firmware, fabrication or the local model.
+
+## Version 1.2: working in your own words
+
+Version 1.2 adds one line for everything. The question for this audit was whether somebody can get something done without knowing which tool does it. It was tried in three ways: about 110 sentences a beginner might write were sorted by the rules and read one by one, the nineteen demonstrations in [NATURAL_LANGUAGE.md](NATURAL_LANGUAGE.md) were run from the sentence to the record, and pages were looked at in a browser at 1920, 1440, 1024 and 800 pixels. This is a review by the AI that wrote the program. No person has used this version yet.
+
+What was wrong, and is fixed:
+
+1. **A noun decided instead of the verb.** "Research the INA219 current sensor" and "Add a power switch" were answered with the power budget. The verb at the beginning now decides. A test holds the sentences.
+2. **Six of sixteen everyday requests got the answer to another question.** Among them were the bill of materials, the requirements and the evidence. They have answers of their own now.
+3. **A replacement gave numbers instead of names.** It said that two things cannot come along. It now says which, and what has to be changed or looked at.
+4. **"Work it out again" was squeezed to one letter in each line.**
+5. **Requests that cannot be done got a vague answer.** Ordering, prices, flashing, renaming and deleting now get a plain no and the nearest thing that exists.
+6. **"Why does the LED need a resistor?" had no answer without a model.** There are two new lessons.
+7. **The web search was built, but no answer offered it.** After the product lists there is now a button, with the exact words that would be sent.
+8. **Names beside the drawing were left out in a narrow window.** They now stay down to a drawing 600 pixels wide.
+9. **With the keyboard, the line was 73 presses of Tab away.** A second skip link leads there in two.
+10. **After Undo, the keyboard position was lost.** When a button switches itself off, its neighbour now takes over.
+11. **"Add to" a project could do nothing.** On a busy computer the button was there before the project was loaded, and a press was lost without a word. It now waits. This was older than 1.2.
+
+What stays open:
+
+- The rules know many ways of saying something, not all. A sentence that begins with the verb works best.
+- In a window 800 pixels wide, the conversation covers the drawing until it is hidden.
+- "Add a servo" also offers a motor driver and a gear motor, because their records mention servos.
+- An engineer is drawn at a part of the kind that fits the job, not always at the very part.
+- Everything is in English.
+- Screen readers and touch have not been tried by hand.

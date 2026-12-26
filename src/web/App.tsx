@@ -26,6 +26,7 @@ export function App() {
   };
   return <>
     <a className="skip" href="#main">Skip to content</a>
+    {base === '/' && <a className="skip" href="#ask" onClick={(e) => { e.preventDefault(); document.getElementById('ask')?.focus(); }}>Skip to the conversation</a>}
     <header className="bar"><A to="/" className="brand"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#9da6bc" d="M5 2h6v1h-1v4h1v1h1v2h1v3h-1v1H4v-1H3v-3h1V8h1V7h1V3H5z" /><path fill="#10141e" d="M7 3h2v5h1v1h1v1H5V9h1V8h1z" /><path fill="#72d6e8" d="M5 10h6v1h1v2H4v-2h1z" /><path fill="#d59ac6" d="M6 11h1v1H6zM9 12h1v1H9z" /></svg><span>ALCHEMAX</span></A>
       <nav className="nav" aria-label="Main">{NAV.map(([p, l]) => <A key={p} to={p}><Current on={p === base}>{l}</Current></A>)}</nav>
       {s.projects.length > 0 && <select className="which-project" aria-label="Current project" style={{ width: 190 }} value={project?.id ?? ''} onChange={(e) => { setCurrent(e.target.value); if (slug) go(`/projects/${s.projects.find((p) => p.id === e.target.value)!.slug}`); }}>{s.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}

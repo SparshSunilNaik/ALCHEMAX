@@ -1,0 +1,105 @@
+# Working in your own words
+
+You can tell ALCHEMAX what you want in one line at the bottom of the workbench. You do not need to know which tool does it. This page shows what works, what a sentence can and cannot do, and what to do when it is misunderstood.
+
+## Begin
+
+1. Open ALCHEMAX and click the line **Ask about this project, or say what to change**. Press Enter to send. With the keyboard, press Tab twice and choose **Skip to the conversation**.
+2. Try **What should I do next?** It reads the records of the open project and lists the next steps.
+3. Click a part on the table and write **Explain this component**. "This" is whatever is picked.
+4. Write **Remove the NVMe storage**. You get the design now and with the change, and a proposal. Nothing has changed yet.
+5. Press **Reject all**, or press **Accept all** and then **Undo**. The design from before an accepted change is always stored as a revision.
+
+Without an open project the same line takes an idea: **I want to build a small desk clock that shows the room temperature, runs from USB and has a knob.** You get a draft with requirements, parts, planned wires and open questions. It becomes a project when you press **Create this project**.
+
+## Three rules
+
+- **Words never change a design.** A sentence ends in an answer, a draft, a proposal or a button. Only you press the button.
+- **What is not known stays unknown.** ALCHEMAX does not fill a gap with a likely number. An answer such as "at least 1.68 A" means that something is missing from the sum.
+- **No error is not the same as safe.** Rules compare what is documented. Safety also takes the documents, a look at the real wiring and readings with a meter. ALCHEMAX never says that something is safe, and it never marks a check as passed by itself.
+
+## What you can say
+
+| You want to | For example | What you get |
+| --- | --- | --- |
+| Start something | I want to build a weather station with a small display | A draft with open questions |
+| Compare ways to build it | What other ways are there to build this? | Up to four ways side by side. You choose |
+| Understand | Explain this component. Why does the LED need a resistor? What does "unknown" mean? | Records of your project and a short lesson. **Explain more** goes deeper |
+| Look at power, wires and sizes | Explain the current power budget. How do I wire the knob? How large is the display? | Values with their sources |
+| Read the records | Show the bill of materials. Show the requirements. Show the assembly steps. What evidence do we have? | The lists as they are written down |
+| Check | Check the design. Is this component safe? Explain that warning | Findings, the most serious first |
+| Change | Add a rotary encoder. Remove the NVMe storage. Connect the knob to the Raspberry Pi 5. Make the enclosure smaller | The design before and after, and a proposal |
+| Replace | Replace this Raspberry Pi 5 with my Raspberry Pi 3. What if I use a Raspberry Pi Zero 2 W instead? | What cannot come along, what has to change, what nobody knows, and a proposal |
+| Follow a goal | Reduce the estimated power consumption. Use a smaller display. Make it simpler | What takes the most, and parts that would help |
+| Write down a wish | It must run for 8 hours on a battery. Make it portable | A requirement in your own words, as a proposal |
+| Plan | Plan the assembly. Plan the firmware. What should I test before assembling this? | Steps, a pin map or checks, as a proposal |
+| Look a part up | Research the INA219 current sensor. Compare the BME280 and the SHT45 | Pages to read, or documented values side by side |
+| Try a circuit | Simulate an LED with 330 ohm at 3.3 V | A small model with its assumptions |
+| Go back | Undo the last change. Compare this design with the previous revision. Restore revision 2 | A comparison, and a button |
+| Be reminded | Remember that I prefer parts without soldering. What do you remember? | A line that you can change and delete |
+| Go somewhere | Open the power tool. Show the datasheet of the ESP32 | The page or the instrument |
+
+Several requests can be in one sentence: **Remove the fan, then check the design.**
+
+**Referring to things.** "This component" is what is picked on the table. "It" and "that warning" are what was talked about last. "The part I just added" is what came in with the last accepted change. "The second one" and "the smaller one" are places in the list that was shown last. "My Raspberry Pi" is looked up in the list of parts you own. When two things fit, ALCHEMAX asks one short question.
+
+## What it does not do
+
+It says so, and shows the nearest thing that exists.
+
+- It orders nothing and knows no prices, so it cannot name "the cheaper one".
+- It switches, flashes and measures nothing on real hardware. It never enters a reading for you.
+- It does not delete, rename or export a project from a sentence. That happens on the page of the project.
+- "Yes" in the line is not an approval. Approval is a button, so that a misread word cannot change anything.
+- It runs no commands on your computer.
+
+## How a sentence is understood
+
+Fixed rules read it first. They take a fraction of a second, need no language model, and give the same result every time. Only when no rule fits, a local model may sort the sentence into one of the known kinds of request, if you have one. Its answer has to fit a strict form, and it may only name parts that you wrote yourself. It cannot choose a tool, approve a proposal or write into a project. With no model everything in the table above still works.
+
+Under every answer there is a line such as "2 steps, under a second". Open it to see which tools ran, how they ended, and what they left as evidence. [WORKFLOWS.md](WORKFLOWS.md) explains the parts inside.
+
+An open question that no rule can answer goes to the local model, if there is one. The answer is marked **Suggested by**, with a list of what to check yourself. Nothing from it is stored in the design.
+
+## When it goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| It answered something else | Begin with the verb: "Add ...", "Remove ...", "Compare ...", "Explain ..." |
+| "This design has no part that is called ..." | Pick the part on the table and write "this" |
+| "Your library has no documents of ..." | Press the button to look for the documents. Read and approve what they say, then ask again |
+| "No outside source answered" | Your library still works. Try later, or add a datasheet from a file |
+| "The design has changed since this was worked out" | Press **Work it out again**. The old proposal cannot be accepted any more |
+| "1,000 can be read in two ways" | Press the number you mean, or write 1000 |
+| It takes too long | Press **Stop**. Nothing is changed by a request that was stopped |
+| The model was wrong | Switch it off under Intelligence. The rules stay |
+
+## What is stored, and where
+
+Conversations and what you told ALCHEMAX stay in the database on this computer. They belong to one project, never appear in another one, and are left out when a project is exported. **Earlier** opens an old conversation, and you can delete it there. The activity log keeps which kind of work was done, without your words. Deleting a conversation does not delete proposals and revisions that came out of it. A proposal is a record of the project. When you dictate a requirement, its words are in the proposal, also after you reject it, and an export of the project contains them.
+
+A request such as "Research the INA219" first looks in your library and in copies of product lists. Those copies are fetched whole from makers and shops, so nobody there learns what you look for. Only when you press **Search the web for this**, the words shown above the button are sent to search services. Web addresses, email addresses, phone numbers and paths are taken out first. The project and the rest of the conversation are never sent. **Allow outside sources** under Components, Sources switches all of this off. See [RESEARCH_PROVIDERS.md](RESEARCH_PROVIDERS.md).
+
+## The demonstrations
+
+`test/demonstrations.test.ts` runs each of these from the sentence to the record, on made-up projects.
+
+| | Demonstration | Done with |
+| --- | --- | --- |
+| A | An invention from a sentence | Rules |
+| B | A project from the parts somebody owns | Rules |
+| C | Looking up an unknown part | Rules and made-up lists in the test. Real product lists by hand on 26 December 2026: "Research the INA219 current sensor" gave 3 pages of shops in 18 seconds, most of it for fetching the lists the first time. The button for the web search then brought pages from Stack Exchange and GitHub in 1.3 seconds. The other services gave nothing |
+| D | Two documented parts compared | Rules and the library |
+| E, F, G | Raspberry Pi 5 replaced by a chosen Raspberry Pi 3 Model B: the power afterwards, and what no longer fits | Rules. The record of the board was entered for the test |
+| H | One more part | Rules |
+| I | A warning explained | Rules |
+| J, K | An assembly plan, rejected | Rules |
+| L, M | A change accepted, a new revision, and undo | Rules |
+| N | No search service answers | A switched-off network in the test |
+| O | A model that writes nonsense | A stand-in for the model |
+| P | A request stopped while it runs | A stand-in that never answers |
+| Q | Everything without a model | Rules |
+| R | A conversation goes on after a restart | Rules |
+| S | A proposal from before another change is refused | Rules |
+
+The real local model `qwen3:4b` was also tried on 26 December 2026. It sorted 3 of 4 unclear sentences correctly, in 1.5 to 2.5 seconds each. "Is there enough juice for all of it?" led to the power budget. It is a small model, and it is only used where the rules give up.

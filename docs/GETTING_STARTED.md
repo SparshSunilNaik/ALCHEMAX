@@ -19,6 +19,19 @@ The **Guide** button explains these and more. ALCHEMAX starts in the **Guided** 
 
 **Not sure where something is?** Press `Cmd K` or `Ctrl K` and type what you want to do, in your own words.
 
+## Begin with a sentence
+
+You do not have to learn the tools first. At the bottom of the workbench there is one line. Try these, one after the other:
+
+1. **What should I do next?**
+2. **Explain the current power budget.** Then press **Explain more**.
+3. Click the small display on the table and write **Explain this component**.
+4. **Why does the LED need a resistor?**
+5. **Add a rotary encoder.** It asks which one. Choose, and you see the design before and after. Press **Reject all**. Nothing has changed.
+6. **What should I test before assembling this?**
+
+A sentence never changes a design by itself. [NATURAL_LANGUAGE.md](NATURAL_LANGUAGE.md) lists what works and what does not.
+
 ## An hour without any hardware
 
 1. `npm install`, then `npm start`.

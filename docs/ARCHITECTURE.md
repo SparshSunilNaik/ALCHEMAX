@@ -15,7 +15,7 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 | Folder | What it holds |
 | --- | --- |
-| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions, the scene on the table, the reader for typed questions, reading specifications from text, telling models apart, comparing parts, readiness |
+| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions, the scene on the table, the reader for sentences, the planner, reading specifications from text, telling models apart, comparing parts, readiness |
 | `src/server` | HTTP server, database, project files, job engine, tool detection, process runner, device listing, Ollama, import and export |
 | `src/server/research` | Search services, guarded web requests, the copy of read documents, and parts under review |
 | `src/server/workers` | ngspice, Manifold, and the readers for documents and product lists, each run in a short-lived child process |
@@ -42,6 +42,10 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 - **Outside programs run closed.** On macOS, compilers and OpenSCAD work on copies in a sandbox that refuses everything it does not name. See [SECURITY.md](SECURITY.md).
 - **Reading the web is a separate, narrow path.** One module makes every outside request, checks the address after the name is looked up, and limits size and time. A closed process turns a page into text. Rules then find statements, and a person approves them. Nothing from a page is run or shown as a page.
 - **Backups are checked copies**, taken while the program runs. See [PORTABILITY.md](PORTABILITY.md).
+
+## From a sentence to a decision
+
+A sentence is read by rules, turned into a plan of known tools, run with limits, and answered with blocks that the interface draws. A change ends in a proposal. The parts are `intent.ts`, `refer.ts`, `planner.ts` and `talk.ts` in `src/core`, and `registry.ts`, `orchestrator.ts`, `minds.ts` and `talk.ts` in `src/server`. [WORKFLOWS.md](WORKFLOWS.md) describes them. AI clients do not use this path. They call the 48 tools directly, under the same rules for changes.
 
 ## Events
 

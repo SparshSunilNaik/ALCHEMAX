@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FAMILIES, isController, type CatalogPart, type Family } from '../../core/catalog.ts';
 import type { ProjectPart } from '../../core/project.ts';
 import { ambiguity, names, searchLibrary } from '../../core/identity.ts';
-import { appState, catalog, editProject, fail, go, loadCatalog, loadProject, partQuery, post, toast, useBox, useProject, useRoute, type ProjectCard } from '../api.ts';
+import { appState, catalog, editProject, fail, go, loadCatalog, loadProject, projectNow, partQuery, post, toast, useBox, useProject, useRoute, type ProjectCard } from '../api.ts';
 import { A, Dialog, Empty, PageHead, Status } from '../ui/kit.tsx';
 import { Compare, Documents, Missing, Pins, Ratings, Traits } from '../ui/PartFacts.tsx';
 import { errand, searchNow, setErrand } from '../errand.ts';
@@ -71,7 +71,7 @@ function Begin({ project }: { project: ProjectCard | null }) {
     <div className="stack tight"><h2>Use what you have</h2><p className="soft">Write down the parts you own. Then every design shows what is missing, and what you could use instead.</p><div><A to="/components/owned" className="btn sm">Open your parts</A></div></div></section>;
 }
 function useAdd(p: CatalogPart, project: ProjectCard | null) {
-  const { view: v } = useProject(project?.id ?? '-'); const add = async (): Promise<string | null> => { if (!v || !project) return null; const d = v.project.doc; const pre = isController(p) || !PREFIX[p.family] ? 'U' : p.family === 'passive' && /capacitor/i.test(p.name + p.summary) ? 'C' : PREFIX[p.family]!; let n = 1; while (d.parts.some((x) => x.ref === `${pre}${n}`)) n++; const ref = `${pre}${n}`; const low = Math.max(0, ...d.parts.map((x) => x.y)) + (d.parts.length ? 170 : 40);
+  useProject(project?.id ?? '-'); const add = async (): Promise<string | null> => { if (!project) return null; const v = await projectNow(project.id); if (!v) return null; const d = v.project.doc; const pre = isController(p) || !PREFIX[p.family] ? 'U' : p.family === 'passive' && /capacitor/i.test(p.name + p.summary) ? 'C' : PREFIX[p.family]!; let n = 1; while (d.parts.some((x) => x.ref === `${pre}${n}`)) n++; const ref = `${pre}${n}`; const low = Math.max(0, ...d.parts.map((x) => x.y)) + (d.parts.length ? 170 : 40);
     const part: ProjectPart = { ref, name: `${p.name.toLowerCase().startsWith(p.manufacturer.toLowerCase()) ? '' : `${p.manufacturer} `}${p.name}`.slice(0, 200), role: '', componentId: p.id, qty: 1, currentBasis: 'unknown', costBasis: 'unknown', x: 0, y: low, basis: 'user', status: 'accepted', ...(p.ratings.resistanceOhm?.typ ? { ohms: p.ratings.resistanceOhm.typ } : {}), ...(p.i2cAddresses[0] !== undefined ? { i2cAddress: p.i2cAddresses[0] } : {}) }; if (await editProject(project.id, (x) => { x.parts.push(part); })) { toast(`Added as ${ref}.`, 'good'); void loadProject(project.slug); return ref; } return null; };
   return add;
 }

@@ -19,7 +19,7 @@ export function Composer({ project, part, about, onSent, onUnpick, busy = false,
   const name = project ? `Ask about ${about ?? 'this project'}, or say what to change` : 'Describe what you want to build, or ask something';
   return <form className={`composer${big ? ' big' : ''}`} aria-label="Conversation" onSubmit={(e) => { e.preventDefault(); void send(); }}>
     {big && about && <p className="chip small"><span>About {about}</span>{onUnpick && <button type="button" className="link" onClick={onUnpick}>Not about this</button>}</p>}
-    <textarea ref={ref} rows={1} aria-label={name} placeholder={name} maxLength={2000} value={q} onChange={(e) => box.set(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } if (e.key === 'Escape') e.currentTarget.blur(); }} />
+    <textarea ref={ref} id="ask" rows={1} aria-label={name} placeholder={name} maxLength={2000} value={q} onChange={(e) => box.set(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } if (e.key === 'Escape') e.currentTarget.blur(); }} />
     {busy ? <button type="button" className="btn sm" onClick={() => void cancel(project?.id ?? null)}>Stop</button> : <button className="btn sm go" disabled={!q.trim()}>Send</button>}</form>;
 }
 
