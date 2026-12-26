@@ -86,6 +86,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - A sentence never approves anything, not even "yes". Approval is a button
 - Fixed rules read a sentence before any model does, so the same words lead to the same result
 - When it is not clear whether a part should go or stay, ALCHEMAX asks and prepares nothing
+- A message that asks for a change and forbids it as well prepares nothing
 - Changes from one message become one proposal, and you can accept a part of it
 - What belongs together in a proposal can only be accepted together
 - If you have a model in Ollama, it is used for unclear sentences and open questions. One setting under Intelligence turns that off

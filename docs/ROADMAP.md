@@ -13,6 +13,7 @@
 - Complete a task through Claude Code. [Five minutes, step by step](AI_INTEGRATIONS.md#try-claude-code-yourself)
 - Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck
 - Try general web search with a key of your own. Without one it hardly answers
+- Write a new held-out set for the language benchmark, best with sentences that real people typed. The present one has been read
 - Watch somebody who is new to hardware use ALCHEMAX for half an hour, and write down the sentences that were misunderstood. They are worth more than any benchmark
 
 ## Places where the next parts fit in

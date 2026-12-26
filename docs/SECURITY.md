@@ -211,7 +211,19 @@ A fifth check found three more gaps of the same two kinds: a danger that came wi
 
 A sixth check looked at that change alone. The conversation held, but the form in the Invention Studio did not: its limits and ticked parts were not read for dangers. They are now, and so is the name. The same check found that a supply limit with a note such as "PS1, cable is thin" could still be raised. A limit is raised only when it was the figure of the old supply and nobody wrote a word of their own beside it. It also found warnings on ordinary ideas with a finished battery, which would soon have taught people to ignore them. Those are gone.
 
-A seventh, last check found one more high problem, again of that kind. "A lamp that is fed from the wall" had lost its warning, because the sixth round had made the list narrower. It also found that a note about a fuse could get lost when a supply was changed twice. Both are fixed. More important, a missing word no longer decides anything: **every** draft now carries a fixed notice, in the answer and in its list of risks, that wall power, high voltage and work on bare cells are never planned here. The list of words only decides whether a second, more direct warning stands above it. These last fixes were tested, and no agent attacked them again.
+A seventh check found one more high problem, again of that kind. "A lamp that is fed from the wall" had lost its warning, because the sixth round had made the list narrower. It also found that a note about a fuse could get lost when a supply was changed twice. Both are fixed. More important, a missing word no longer decides anything: **every** draft now carries a fixed notice, in the answer and in its list of risks, that wall power, high voltage and work on bare cells are never planned here. The list of words only decides whether a second, more direct warning stands above it. The eighth check found those fixes closed.
+
+The later checks looked at rules that were added after the language measurement, and found new problems in them:
+
+| Check | High | Medium | Examples |
+| --- | --- | --- | --- |
+| Eighth | 2 | 3 | "Unhook the encoder but don't throw it out, then plug it into the wall socket" lost its warning. "230 V to the 5 V rail" got the milder of two warnings |
+| Ninth | 1 | 3 | "Next to the fan do not remove the encoder" prepared the removal |
+| Tenth | 0 | 4 | "Remove the encoder and add a button, no, the fan" lost the button without a word |
+
+All of them are fixed, and `test/held-out-causes.test.ts` replays them. After the ninth check a last net was added: however a message was read, a change that the same message forbids or takes back is not prepared.
+
+None of these problems could change a design. The worst result was a proposal that the owner had to read and could reject, or a missing warning. **Rounds like these do not end by themselves.** Each new way of reading a sentence can bring a new mistake, so read a proposal before you accept it.
 
 What this shows: words can be read wrongly in more ways than anybody can list. That is why a sentence can only ever prepare something, why the title of each answer says what was understood, and why the decision is a button.
 

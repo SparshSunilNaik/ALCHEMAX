@@ -26,7 +26,7 @@ Changed:
 
 Fixed:
 
-- Twenty high problems, found in seven rounds of review by separate AI agents. Several of them came from the fixes of the round before. No person has audited the program. [What they were](docs/SECURITY.md#review-before-120-rc2)
+- Twenty-three high problems, found in ten rounds of review by separate AI agents. Several of them came from the fixes of the round before. No person has audited the program. [What they were](docs/SECURITY.md#review-before-120-rc2)
 - "I wouldn't remove the fan" no longer prepares the removal
 - A weaker supply no longer keeps the limit of the old one
 - "Is the voltage at the Pi 5 V?" is no longer read as 0 V
