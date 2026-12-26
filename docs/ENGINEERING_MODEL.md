@@ -1,0 +1,66 @@
+# Engineering model
+
+## Where a claim comes from
+
+Every requirement, rating, rail and risk carries its origin.
+
+| Label | Meaning |
+| --- | --- |
+| Verified spec | Read from a manufacturer or engineering document that is linked |
+| Your requirement | You stated it |
+| Calculated | Computed from other values in the project |
+| Assumption | A default or rule of thumb |
+| AI suggestion | Written by a language model and checked by nobody |
+| Unknown | Not established yet |
+
+An AI client cannot store anything as verified. Whatever it writes becomes an AI suggestion that waits for you.
+
+## What a piece of evidence proves
+
+| Label | What happened |
+| --- | --- |
+| Calculated | A formula was evaluated |
+| Rule check | Stored design data was compared with rules |
+| Simplified model | A small model written for ALCHEMAX ran |
+| Circuit simulator | ngspice ran on an idealised circuit |
+| Geometry export | A solid model was computed |
+| Engineering tool | An outside tool ran, and this is its report |
+| Host test | Code ran on this computer, not on the board |
+| Measured | A person measured real hardware |
+
+A check in the test plan can be passed only by evidence of a fitting kind. A measurement needs a measurement. A simulation never settles it.
+
+## Stages
+
+Idea, requirements, architecture, design, validation, assembly, testing, revision. You can move forwards and back. Sealing a revision stores a snapshot you can restore.
+
+## Power budget
+
+For each rail, ALCHEMAX adds typical and peak current of every part on it.
+
+- Load that arrives through a regulator is passed on to the rail that feeds it. A linear regulator draws the same current. A switching regulator is calculated from its efficiency, or 85 % when none is known, marked as an assumption.
+- Typical load should stay under 80 % of the source rating.
+- If one part has no known current, the total is labelled incomplete. A missing number is never counted as zero.
+
+## Electrical rules
+
+Twenty-two rules run over the parts and connections. Each finding shows its inputs, their origin, the calculation, the assumptions and what to do.
+
+| Area | Rules |
+| --- | --- |
+| Parts and pins | exact part chosen, pin exists, pin used twice, boot and reserved pins, signal direction, connector pinout |
+| Power | supply range, shorted nets, rail current, regulator headroom, regulator heat, power pins connected, common ground |
+| Signals | logic levels, analog and digital, I2C addresses, I2C pull-ups, I2C line order, SPI chip select, UART crossover |
+| Loads | GPIO load, LED series resistor |
+
+A finding is an error, a warning, an unknown or a note. "Unknown" means data is missing. It is not a pass.
+
+### What the rules cannot see
+
+- Wire gauge, connector ratings, contact resistance and voltage drop along a cable
+- Inrush current, ripple, stability, electromagnetic noise and signal integrity
+- Batteries, chargers, mains voltage and anything above the listed ratings
+- Mistakes in the physical build
+- Parts without documented pins or ratings
+
+A clean report means that no rule was broken. It does not mean that the circuit is safe.

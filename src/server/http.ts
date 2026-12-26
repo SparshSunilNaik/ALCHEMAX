@@ -157,7 +157,8 @@ export async function startApp(o: AppOptions): Promise<App> {
       if (method !== 'GET') { if (req.headers['x-alchemax'] !== '1') return send(res, 403, { error: 'Missing request marker.' }); if (!writes.take()) return send(res, 429, { error: 'Too many requests. Wait a moment.' }); }
       if (method === 'GET' && url.pathname === '/api/stream') {
         if (streams.size >= 12) return send(res, 429, { error: 'Too many open windows.' });
-        const from = Number(req.headers['last-event-id'] ?? url.searchParams.get('after')); const st = { res, seq: Number.isInteger(from) && from >= 0 ? from : s.lastSeq() };
+        const from = Number(req.headers['last-event-id'] ?? url.searchParams.get('after') ?? NaN); // no start point means from now on, not from the beginning
+        const st = { res, seq: Number.isInteger(from) && from >= 0 ? from : s.lastSeq() };
         res.writeHead(200, { ...HEAD, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write('retry: 1500\n\n'); streams.add(st); req.on('close', () => streams.delete(st)); return flush();
       }
       for (const [m, re, h] of routes) {

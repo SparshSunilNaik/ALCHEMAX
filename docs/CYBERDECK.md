@@ -1,0 +1,45 @@
+# CYBERDECK, Prototype Zero
+
+The starter project is there on first start. It is a normal project: change or delete anything. To add a fresh copy, use Projects.
+
+## What it is
+
+A self-contained computer made from documented modules. It stays on the bench and runs from a wall supply. **It has no battery on purpose.**
+
+| Subsystem | Part |
+| --- | --- |
+| Computer | Raspberry Pi 5, 8 GB, with Active Cooler |
+| Power | Raspberry Pi 27 W USB-C supply |
+| Screen | Raspberry Pi Touch Display 2, 7 inch |
+| Input | Raspberry Pi keyboard with USB hub |
+| Storage | M.2 HAT+. You choose the drive |
+| Front panel | ESP32-DevKitC V4, small OLED, rotary encoder, two keys, one LED with a 330 Ω resistor |
+
+The ESP32 connects to the Pi by USB only. That keeps 5 V away from the Pi's GPIO pins.
+
+## A walk through it
+
+1. **Facility.** Click an engineer or a room.
+2. **Projects, Cyberdeck.** Click a block in the diagram to see its parts, links and unknowns. Then read the concepts, requirements and risks.
+3. **Electronics.** Look at the wiring and run the checks. The starter gives 0 errors, 0 warnings and 5 unknowns.
+4. **Firmware.** Set up a project and run the logic tests on this computer.
+5. **Fabrication.** Build the enclosure model and turn it around.
+6. **Experiments.** Run "Button debounce" and see why the front panel needs it.
+7. **Projects, test plan.** Nothing is passed yet. The measurements need real hardware.
+
+## The five unknowns
+
+- The ESP32 board's 3.3 V output has no published limit here.
+- The dropout voltage of its regulator is unknown.
+- Totals for the main 5.1 V rail and for the Pi's USB rail are incomplete, because the current of the keyboard and the cooler is not published.
+- The keyboard's supply range is unknown.
+
+You can settle them by measuring, or accept them on purpose.
+
+## Still open
+
+Which NVMe drive to use, peak current under your workload, temperature in a closed case, reading angle of the screen, your budget and local prices.
+
+## Before you buy or build
+
+Read the warnings in [HANDOVER.md](HANDOVER.md#before-you-build-anything).
