@@ -33,7 +33,7 @@ Run on 26 December 2026 on macOS, Apple M4, Node 26.15.1.
 | `npm audit` | 0 vulnerabilities |
 | Scan for private data, all commits | Nothing found |
 
-The accessibility and page width tests run in Chromium only. Nine of the unit tests use the real Pico SDK and OpenSCAD. Without those tools they are skipped.
+The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 422 passed and 7 skipped.
 
 ## Half an hour of use
 
