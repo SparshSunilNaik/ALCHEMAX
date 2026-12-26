@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { copyFileSync, symlinkSync } from 'node:fs';
+import { readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { advise, assemblyPlan } from '../src/core/advise.ts';
 import { Circuit, circuitIssues, circuitNetlist, DIODES, solveLinear, type Element } from '../src/core/circuit.ts';
@@ -105,7 +106,7 @@ describe('comparison', () => {
 
 describe('older data', () => {
   it.each(['0.9.0', '0.9.1'])('opens a database written by version %s and keeps everything', (v) => {
-    const dir = tmp(); copyFileSync(join(import.meta.dirname, 'fixtures', `data-${v}.db`), join(dir, 'alchemax.db')); const raw = openDb(dir); const m = raw.all<Record<string, unknown>>('SELECT * FROM measurements'); const n = (t: string) => raw.get<{ n: number }>(`SELECT COUNT(*) n FROM ${t}`)!.n; const counts = [n('projects'), n('revisions'), n('evidence'), n('measurements'), n('notes')]; expect(counts).toEqual([1, 2, 2, 1, 1]); expect(m[0]).toMatchObject({ name: 'Rail', value: 5.02, unit: 'V', quantity: 'voltage', source: 'reported', confirmed: 1, withdrawn: null }); expect(raw.get('PRAGMA integrity_check')).toEqual({ integrity_check: 'ok' }); raw.close();
+    const dir = tmp(); const old = new DatabaseSync(join(dir, 'alchemax.db')); old.exec(readFileSync(join(import.meta.dirname, 'fixtures', `data-${v}.sql`), 'utf8')); old.close(); const raw = openDb(dir); const m = raw.all<Record<string, unknown>>('SELECT * FROM measurements'); const n = (t: string) => raw.get<{ n: number }>(`SELECT COUNT(*) n FROM ${t}`)!.n; const counts = [n('projects'), n('revisions'), n('evidence'), n('measurements'), n('notes')]; expect(counts).toEqual([1, 2, 2, 1, 1]); expect(m[0]).toMatchObject({ name: 'Rail', value: 5.02, unit: 'V', quantity: 'voltage', source: 'reported', confirmed: 1, withdrawn: null }); expect(raw.get('PRAGMA integrity_check')).toEqual({ integrity_check: 'ok' }); raw.close();
     const e = engine({ dir }); const p = e.store.projects()[0]!; expect(p.doc.placement).toEqual([]); expect(e.store.updateDoc(p.id, p.version, (d) => ({ ...d, summary: 'still editable' })).doc.summary).toBe('still editable'); expect(e.compare(p.id, 1, 2).changes.length).toBeGreaterThan(0); e.store.restoreRevision(p.id, 1);
   });
 });

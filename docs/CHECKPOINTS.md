@@ -8,7 +8,7 @@ Each checkpoint is tested, committed and pushed before the next one starts.
 | --- | --- | --- | --- | --- |
 | 1 | Baseline: repository, tag and project data verified, database backed up and compared | `5a2b67f` | 265 unit tests, 168 browser tests in three engines | KiCad, PlatformIO, Arduino CLI, ESP-IDF, OpenSCAD and FreeCAD are not installed. Rosetta is missing, so Intel-only toolchains cannot run |
 | 2 | Electrical audit: 29 rules, coverage of every rule, limits stated, [findings](ELECTRICAL_AUDIT.md) | `c65ed58` | 313 unit tests including 8,000 random designs compared with a second model, 168 browser tests in three engines | Not reviewed by an electrical engineer |
-| 3 | Data foundation: undo, proposals, assembly log, notebook, comparison, circuits, serial monitor, limits per pin, 18 new parts | NEXT | 377 unit tests, databases from 0.9.0 and 0.9.1 upgraded, circuits compared with hand calculations, serial read from a virtual port | No interface for these yet |
+| 3 | Data foundation: undo, proposals, assembly log, notebook, comparison, circuits, serial monitor, limits per pin, 18 new parts | `ef7a344` | 377 unit tests, databases from 0.9.0 and 0.9.1 upgraded, circuits compared with hand calculations, serial read from a virtual port | No interface for these yet |
 
 ## 0.9.1
 
