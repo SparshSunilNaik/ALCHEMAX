@@ -127,11 +127,15 @@ export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
 /** Everything that has to be accepted together with this item. */
 export function needsOf(p: { source: string; items: ProposalItem[] }, id: string): string[] { const out = new Set<string>(); const go = (x: string) => { for (const n of [leadFor(p, x), ...(p.items.find((i) => i.id === x)?.needs ?? [])]) if (n && n !== id && !out.has(n)) { out.add(n); go(n); } }; go(id); return [...out]; }
+/** Whether what an accepted item did is still in the design. Going back to an older revision takes it out again. */
+export function holds(doc: ProjectDoc, op: Op): boolean {
+  switch (op.op) { case 'connection.remove': return !doc.connections.some((c) => c.id === op.id); case 'part.reject': return doc.parts.find((p) => p.ref === op.ref)?.status === 'rejected' || !doc.parts.some((p) => p.ref === op.ref); case 'part.replace': return doc.parts.find((p) => p.ref === op.ref)?.componentId === op.componentId; case 'rail.set': { const r = doc.rails.find((x) => x.id === op.id); return !!r && (op.maxMa === undefined || (op.maxMa ?? undefined) === r.maxMa); } case 'part.add': return doc.parts.some((p) => p.ref === op.ref && p.status !== 'rejected'); default: return true; }
+}
 /** The ticked items after one is ticked or taken away. What it needs comes along, and what needs it goes. */
 export function tick(p: { source: string; items: ProposalItem[]; decisions: Record<string, unknown> }, on: Set<string>, ids: string[], yes: boolean): Set<string> { const n = new Set(on); if (yes) for (const id of ids) for (const x of [id, ...needsOf(p, id)]) { if (!p.decisions[x]) n.add(x); } else { for (const id of ids) n.delete(id); for (const x of p.items) if (needsOf(p, x.id).some((q) => ids.includes(q))) n.delete(x.id); } return n; }
 /** One click, with a memory: what only went because of another item comes back with it, and what the owner took away stays away. */
 export function click(p: Parameters<typeof tick>[0], on: Set<string>, fell: Set<string>, ids: string[], yes: boolean): { on: Set<string>; fell: Set<string> } {
-  const n = tick(p, on, ids, yes); const f = new Set(fell); for (const id of ids) f.delete(id); if (!yes) { for (const id of on) if (!n.has(id) && !ids.includes(id)) f.add(id); return { on: n, fell: f }; }
+  const n = tick(p, on, ids, yes); const f = new Set(fell); for (const id of ids) f.delete(id); if (!yes) { /* When a part stays after all, the wires that only went with it stay too. */ for (const id of ids) { const i = p.items.find((x) => x.id === id); if (i?.op.op === 'part.reject' && p.source === 'rules') for (const q of i.needs ?? []) if (![...n].some((o) => o !== q && needsOf(p, o).includes(q))) n.delete(q); } for (const id of on) if (!n.has(id) && !ids.includes(id) && needsOf(p, id).some((q) => !n.has(q))) f.add(id); return { on: n, fell: f }; }
   for (let more = true; more; ) { more = false; for (const id of f) if (n.has(id) || needsOf(p, id).every((q) => n.has(q) || p.decisions[q] === 'accepted')) { n.add(id); f.delete(id); more = true; } }
   return { on: n, fell: f };
 }

@@ -174,7 +174,50 @@ They found nothing critical, seven high, fifteen medium and twenty low problems.
 
 All high and medium problems are fixed, and most of the low ones. `test/review-rc2-words.test.ts` and `test/review-rc2-outside.test.ts` replay them.
 
+A third agent then attacked these fixes. It found nothing critical, five high, twelve medium and eleven low problems. Several fixes had been too narrow, and a few had broken something else.
+
+| Problem in the second round | Severity |
+| --- | --- |
+| A tampered backup still kept its permissions, through a rule with the name of an internal table, or an index that did not match its table | High |
+| "230 volts" was missed where "230 V" was seen | High |
+| A weaker power supply kept the limit of the old one, so the budget said "fits" | High |
+| "Remove the encoder, not the fan" and "Remove everything but the fan" still prepared the wrong part | High |
+| "Under no circumstances remove the fan" and other ways to say no still prepared the removal | High |
+| Real wishes were taken for a refusal, and harmless ideas got only a warning | Medium |
+| A new board could be accepted with the limits of the old one, and going back to an older revision fooled the check for changes that belong together | Medium |
+| An LED moved to another board stayed wired to the first one through its resistor | Medium |
+| A failed import made a part disappear from the next good one | Medium |
+| "Cannot run without a battery" was read as "no battery" | Medium |
+| A project called "Clock" blocked every search for a clock | Medium |
+
+These are fixed as well, and this time in another way. A backup is no longer accepted as a file: its rows are copied into a new database that ALCHEMAX makes itself. And a sentence about removing something that holds a "no" which is not understood for certain leads to a question, not to a proposal. `test/review-rc2-again.test.ts` replays all of it.
+
+A third, narrower round attacked those fixes. Nothing critical, one high, five medium, ten low:
+
+| Problem in the third round | Severity |
+| --- | --- |
+| "A lamp without a transformer on 230 V" lost its warning, because "without" was taken to mean the voltage. This came from a fix of the second round | High |
+| A new power supply raised the limit of rails it does not feed | Medium |
+| An LED behind a resistor that other parts use too still ended up on two boards | Medium |
+| "Without a battery, an ESP32 or a Pico is fine" banned both boards | Medium |
+| Common part numbers were taken for bank accounts and vanished from a search | Medium |
+| "Remove the fan? Bad idea" still prepared the removal | Medium |
+
+The high and medium ones are fixed, and most of the low ones. A draft now gets its warning wherever it comes from, also when a language model has read the sentence.
+
+A fourth, short check looked only at those fixes and found two more high problems. "No battery, mains only" gave no warning, because the "no" was carried on to the mains. And when the notes of a rail named a second supply, a weaker supply could keep the limit of the old one without a word. Both are fixed: a "no" now covers one thing only, and the figure of the old supply is always lowered. In doubt there is a warning too many, not one too few.
+
+A fifth check found three more gaps of the same two kinds: a danger that came with a later sentence ("it should switch my kettle") made a new draft without a warning, some names of dangers were still missing, and a supply limit could stay too high unseen. Adding more words was no answer any more, so the way it works was changed. The warning now stands on the draft itself, whichever way the draft was made. Every draft says that the rules cannot judge whether the idea is safe. And a limit that stays above what the new supply can deliver is always named.
+
+A sixth check looked at that change alone. The conversation held, but the form in the Invention Studio did not: its limits and ticked parts were not read for dangers. They are now, and so is the name. The same check found that a supply limit with a note such as "PS1, cable is thin" could still be raised. A limit is raised only when it was the figure of the old supply and nobody wrote a word of their own beside it. It also found warnings on ordinary ideas with a finished battery, which would soon have taught people to ignore them. Those are gone.
+
+A seventh, last check found one more high problem, again of that kind. "A lamp that is fed from the wall" had lost its warning, because the sixth round had made the list narrower. It also found that a note about a fuse could get lost when a supply was changed twice. Both are fixed. More important, a missing word no longer decides anything: **every** draft now carries a fixed notice, in the answer and in its list of risks, that wall power, high voltage and work on bare cells are never planned here. The list of words only decides whether a second, more direct warning stands above it. These last fixes were tested, and no agent attacked them again.
+
+What this shows: words can be read wrongly in more ways than anybody can list. That is why a sentence can only ever prepare something, why the title of each answer says what was understood, and why the decision is a button.
+
 Low problems that stay:
+
+- A compiler or CAD program that takes special steps to leave its group can outlive its run. The sandbox still holds it
 
 - A search that needs the lists of makers and shops fetches these lists first when there is no copy. Your words are not part of that. The switch for outside sources stops it
 - The session cookie is valid for this computer, not for one port. Another program on this computer that you open in the same browser could receive it. It cannot be read by web pages

@@ -11,6 +11,7 @@ export const BUNDLE_MAX = 30_000_000;
 export const BUNDLE_VERSION = 3;
 const FILE_OK = /^(firmware|pcb|artifacts)\/.+/;
 const SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/i;
+const HISTORY = 'artifacts/imported-history.json';
 const File = z.object({ path: z.string().max(240), sha256: z.string().regex(/^[0-9a-f]{64}$/), base64: z.string().max(28_000_000) }).strict();
 const Rec = z.record(z.string(), z.unknown());
 export const Bundle = z.object({
@@ -43,7 +44,7 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
 
 /** "Verified" was true for somebody else. The values stay, and say that they were reported. What a person stated about parts, rails, wires and sizes counts as reported too. Wishes keep their words and their mark. */
 function lower<T>(v: T, person = false): T { if (Array.isArray(v)) return v.map((x) => lower(x, person)) as T; if (!v || typeof v !== 'object') return v; return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:basis|\w+Basis)$/.test(k) ? (x === 'verified' || x === 'calculated' || person && x === 'user' ? 'reported' : x) : lower(x, person)])) as T; }
-const claims = (d: ProjectDoc): ProjectDoc => ({ ...lower(d), parts: lower(d.parts, true), rails: lower(d.rails, true), connections: lower(d.connections, true), envelope: lower(d.envelope, true) });
+const claims = (d: ProjectDoc): ProjectDoc => ({ ...lower(d), parts: lower(d.parts, true), rails: lower(d.rails, true), connections: lower(d.connections, true), envelope: lower(d.envelope, true), architecture: lower(d.architecture, true), concepts: lower(d.concepts, true), blocks: lower(d.blocks, true), risks: lower(d.risks, true), steps: lower(d.steps, true), ...(d.enclosure ? { enclosure: lower(d.enclosure, true) } : {}) });
 /** Results from another computer are open questions here. This holds for old revisions too, or going back to one would bring them in. */
 const reopen = (d: ProjectDoc): ProjectDoc => claims({ ...d, envelope: d.envelope.map(({ measured: _m, ...x }) => x), steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
 /** A review is stored on one computer only, so a link to it would lead nowhere elsewhere. Sources and quotes travel with the part. */
@@ -70,6 +71,7 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
     const path = cleanRel(f.path); if (seen.has(path.toLowerCase())) throw new UserError(`The project file lists ${path} twice`); seen.add(path.toLowerCase());
     const data = Buffer.from(f.base64, 'base64'); if (sha256(data) !== f.sha256) throw new UserError(`${path} is damaged`); return { path, data };
   });
+  for (const f of files) if (f.path.toLowerCase().startsWith(`${HISTORY}/`)) throw new UserError(`The project file contains a file in an unexpected place: ${f.path.slice(0, 60)}`);
   for (const f of files) if (files.some((g) => g !== f && g.path.toLowerCase().startsWith(`${f.path.toLowerCase()}/`))) throw new UserError(`The project file uses ${f.path} as a file and as a folder`);
   const dup = s.db.get<{ name: string }>('SELECT name FROM projects WHERE import_hash=?', b.hash);
   if (dup && !o.allowDuplicate) throw new UserError(`This file was already imported as "${dup.name}". Import it again to make a second copy.`, 409);
@@ -87,6 +89,6 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
     if (b.history.evidence.length || b.history.measurements.length || b.history.assembly?.length || b.history.proposals?.length) { writeInside(root, 'artifacts/imported-history.json', JSON.stringify(b.history, null, 2)); s.addNote(p.id, { kind: 'observation', title: 'History from the original project', body: `${b.history.evidence.length} evidence records, ${b.history.measurements.length} measurements, ${b.history.assembly?.length ?? 0} assembly entries and ${b.history.proposals?.length ?? 0} proposals came with this file. They are kept in artifacts/imported-history.json for reading and do not count as evidence on this computer. Checks, assembly steps and stages were set back to open. To move your own work with everything counted, use a backup instead.` }, 'system'); }
     s.emit('project.imported', { name: p.name, files: files.length }, { projectId: p.id, actor: 'owner' });
     return s.project(p.id);
-  }); } catch (e) { /* The database is back to what it was, and the new folder goes with it. */ if (made) rmSync(made, { recursive: true, force: true }); throw e; }
+  }); } catch (e) { /* The database is back to what it was, and the new folder goes with it. */ if (made) rmSync(made, { recursive: true, force: true }); /* Parts that were part of the failed import are forgotten as well. */ s.forgetParts(); if (e instanceof UserError || !(e as NodeJS.ErrnoException).code) throw e; throw new UserError('The files of this project could not be written, so nothing was imported'); }
 }
 export { DOC_VERSION };

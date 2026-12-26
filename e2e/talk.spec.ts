@@ -4,7 +4,7 @@ import { DECK, expect, test } from './kit.ts';
 
 const line = (p: Page) => p.getByRole('textbox', { name: /^(Ask about|Describe what)/ }); const panel = (p: Page) => p.getByRole('region', { name: 'Conversation', exact: true }); const answer = (p: Page) => panel(p).locator('.answer').last();
 /** Types a message with the keyboard and waits until the answer is complete. */
-const say = async (p: Page, t: string) => { if (await panel(p).count()) await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); const n = await p.locator('.mine').count(); await line(p).fill(t); await line(p).press('Enter'); await expect(p.locator('.mine')).toHaveCount(n + 1); await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); return answer(p); };
+const say = async (p: Page, t: string) => { if (await panel(p).count()) await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); const n = await p.locator('.mine').count(); await line(p).fill(t); /* Says at once when the browser lost what was typed. */ await expect(line(p)).toHaveValue(t); await line(p).press('Enter'); await expect(p.locator('.mine')).toHaveCount(n + 1); await expect(panel(p).getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 }); return answer(p); };
 /** Waits for the table and opens the conversation if it is closed. */
 const opened = async (p: Page) => { const b = p.getByRole('button', { name: 'Conversation', exact: true }); await expect(panel(p).or(b).first()).toBeVisible(); if (!(await panel(p).count())) await b.click(); };
 const P = '/projects/cyberdeck-prototype-zero'; const doc = async (lab: { get: (p: string) => Promise<any> }) => (await lab.get(P)).project;

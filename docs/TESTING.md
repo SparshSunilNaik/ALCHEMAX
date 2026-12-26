@@ -13,6 +13,9 @@
 | `npm run local-model` | Gives a model in Ollama three small tasks on a fictional project |
 | `npm run tools -- pico openscad` | Fetches optional tools, so that their tests run too |
 | `npm audit` | Looks for known vulnerabilities |
+| `node bench/run.ts bench/dev.json` | Holds the conversations of the language benchmark and scores them. `--model qwen3:4b` adds a local model. [Method and results](LANGUAGE_BENCHMARK.md) |
+| `node bench/workflows.ts` | Runs 24 whole workflows with a real local model on made-up projects |
+| `node bench/research.ts` | Asks real sources for 25 parts. This one uses the network |
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
@@ -63,13 +66,17 @@ The longer run was made with 1.0.0. A script used a fresh clone for 31 minutes w
 - **Web safety**: private addresses, changing names, redirects, sizes, time limits, packed bombs, scripts in pages, addresses offered to AI clients
 - **Sentences**: more than 200 with their meaning, unclear references, several requests in one sentence, numbers with two meanings, questions about safety
 - **Conversation**: one question at a time, restart, cancelling, buttons, memory, isolation between projects, nineteen demonstrations from the sentence to the record
+- **Several wishes at once**: contradictions, partial failure, accepting one wish of three, words that were not understood
+- **Refusals and exceptions**: more than a hundred ways to say that a part should stay, go or be asked about
+- **Limits**: met, not met and unknown, with missing sizes and prices
 - **Plans**: forbidden tools, hanging tools, limits, foreign projects, wrong answers of a model
 - **Out of date**: a proposal after every kind of change below it
 - **Replacement**: every kind of consequence, partial acceptance, undo, old results
 - **Owned parts, guided start, next steps, search by task**
 - **Walkthrough**: one test for each serious problem that the usability walkthrough found
-- **Backup**: a full cycle with every kind of record, damaged and tampered backups, data from 0.9.0, 0.9.1 and 1.0.0
+- **Backup**: a full cycle with every kind of record, damaged backups, backups that were changed to deceive, data from 0.9.0, 0.9.1 and 1.0.0
 - **Serial monitor**: a virtual port, never a board
+- **Failures**: a process killed while it decides, a locked database, broken and endless model answers, six approvals at once, a refresh and a change of project during work
 - **Durability**: restart, interrupted jobs, conflicting edits, migrations, export and import, damaged files
 - **Tools**: missing, outdated, broken, slow, too much output, cancelled
 - **Real programs**: clang logic tests, Cortex-M objects, the macOS sandbox, ngspice, Manifold

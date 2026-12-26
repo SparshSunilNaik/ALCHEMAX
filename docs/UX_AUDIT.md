@@ -127,3 +127,27 @@ What stays open:
 - An engineer is drawn at a part of the kind that fits the job, not always at the very part.
 - Everything is in English.
 - Screen readers and touch have not been tried by hand.
+
+## Second candidate of 1.2: ordinary words
+
+The question this time was whether somebody has to think like ALCHEMAX to be understood. It was measured with conversations that others wrote ([LANGUAGE_BENCHMARK.md](LANGUAGE_BENCHMARK.md)), and looked at in a browser at 1440, 1280 and 390 pixels. This too is a review by the AI that wrote the program. Nobody who is new to hardware has used it.
+
+What was wrong, and is fixed:
+
+1. **A sentence had to begin with the verb.** "The little screen is boring, what else is there?" now leads to other displays.
+2. **The first suggestions were the same for every project.** They now come from the open project, and a test holds that each of them is understood.
+3. **A mistyped message had to be written again.** **Change it** brings it back into the line.
+4. **Nobody could see what "it" meant.** The line **In mind** says so.
+5. **A part of a message could vanish without a word.** Every piece is now answered or named.
+6. **The page with the origin of values looked empty.** The values were there and could not be seen. A picture showed it, no test had.
+7. **Captions of two engineers side by side covered each other.**
+8. **Leaving out one wire of a removal and taking it back left the removal unticked.** The list now remembers what only went along, and says how many items that are.
+9. **The parts page named two services and asked four.** It now names every one that receives the words.
+
+What stays open:
+
+- The rules alone understand less than half of the sentences that others wrote. With a small local model it is clearly more, and each such answer takes a second or more.
+- A sentence can be understood wrongly without any sign of doubt. The title of each answer says what was understood, so read it before you accept anything.
+- In a window 800 pixels wide, the conversation covers the drawing until it is hidden.
+- Everything is in English.
+- Screen readers and touch have not been tried by hand.

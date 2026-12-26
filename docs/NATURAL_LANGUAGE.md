@@ -1,6 +1,6 @@
 # Working in your own words
 
-You can tell ALCHEMAX what you want in one line at the bottom of the workbench. You do not need to know which tool does it. This page shows what works, what a sentence can and cannot do, and what to do when it is misunderstood.
+You can tell ALCHEMAX what you want in one line at the bottom of the workbench. You do not need to know which tool does it, and you do not have to begin with a verb. New to it? Read [Building with ALCHEMAX using your own words](OWN_WORDS.md) first. This page shows what works, what a sentence can and cannot do, and what to do when it is misunderstood.
 
 ## Begin
 
@@ -38,8 +38,10 @@ Without an open project the same line takes an idea: **I want to build a small d
 | Go back | Undo the last change. Compare this design with the previous revision. Restore revision 2 | A comparison, and a button |
 | Be reminded | Remember that I prefer parts without soldering. What do you remember? | A line that you can change and delete |
 | Go somewhere | Open the power tool. Show the datasheet of the ESP32 | The page or the instrument |
+| Set limits | Nothing longer than 25 cm. No soldering. Are we inside those limits? | For each limit: met, not met, or cannot be said, with the reason |
+| Get ideas | I have an ESP32 and two buttons. What could I make? | A few ideas from what you have. No project is made |
 
-Several requests can be in one sentence: **Remove the fan, then check the design.**
+Several requests can be in one message: **lose the fan, a second knob would be nice too, and what does all that do to the power?** Changes that belong to one message become one proposal, and the list **What became of your request** names every piece.
 
 **Referring to things.** "This component" is what is picked on the table. "It" and "that warning" are what was talked about last. "The part I just added" is what came in with the last accepted change. "The second one" and "the smaller one" are places in the list that was shown last. "My Raspberry Pi" is looked up in the list of parts you own. When two things fit, ALCHEMAX asks one short question.
 
@@ -55,7 +57,15 @@ It says so, and shows the nearest thing that exists.
 
 ## How a sentence is understood
 
-Fixed rules read it first. They take a fraction of a second, need no language model, and give the same result every time. Only when no rule fits, a local model may sort the sentence into one of the known kinds of request, if you have one. Its answer has to fit a strict form, and it may only name parts that you wrote yourself. It cannot choose a tool, approve a proposal or write into a project. With no model everything in the table above still works.
+1. **Slips are mended.** "vlots" becomes "volts". Under your sentence you see what was changed, and **Change it** lets you say it again.
+2. **The message is taken apart.** Each piece is a request, belongs to one, or is listed as not understood. At most six requests are worked on at once. The rest is named, so that you can say it again.
+3. **Fixed rules read each piece.** They need no language model, take a fraction of a second, and give the same result every time.
+4. **A local model helps when the rules are not sure**, if you have one. It fills in a short form: which kind of request, which parts, which new part. Its answer has to fit that form exactly, and it may only name parts that exist or that you wrote yourself. It cannot choose a tool, approve a proposal or write into a project. An answer that does not fit is asked for once more, and then dropped.
+5. **A "no" that is not clear leads to a question.** "I would hate to remove the fan" keeps the fan. When ALCHEMAX cannot tell whether a part should go or stay, it prepares nothing and asks.
+
+With no model, everything in the table above still works. How often each way was right was measured, with the failures: [LANGUAGE_BENCHMARK.md](LANGUAGE_BENCHMARK.md).
+
+**What it keeps in mind.** Above the line you see what "it" stands for, the list that was shown last and the proposal that waits. Open it to look, or press **Let go of this**. Nothing of it reaches another project, and a proposal from before a change is marked as out of date.
 
 Under every answer there is a line such as "2 steps, under a second". Open it to see which tools ran, how they ended, and what they left as evidence. [WORKFLOWS.md](WORKFLOWS.md) explains the parts inside.
 
@@ -65,7 +75,7 @@ An open question that no rule can answer goes to the local model, if there is on
 
 | What you see | What to do |
 | --- | --- |
-| It answered something else | Begin with the verb: "Add ...", "Remove ...", "Compare ...", "Explain ..." |
+| It answered something else | Press **Change it** beside your sentence. One wish per message is the safest, such as "Add ..." or "Compare ..." |
 | "This design has no part that is called ..." | Pick the part on the table and write "this" |
 | "Your library has no documents of ..." | Press the button to look for the documents. Read and approve what they say, then ask again |
 | "No outside source answered" | Your library still works. Try later, or add a datasheet from a file |

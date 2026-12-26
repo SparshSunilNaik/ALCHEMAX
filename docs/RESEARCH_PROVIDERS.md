@@ -45,7 +45,7 @@ Brave Search and SearXNG are tested with made-up answers only, because no key or
 ## Your control
 
 - Searching outside is off for each search until you ask for it. In a conversation, ALCHEMAX shows the exact words first, together with the services that would receive them. **You can change the words.** They go out after you press the button.
-- Words that contain the name of your project are refused.
+- Words that contain the name of one of your projects are refused, also on the parts page. A name that says nothing about you, such as "Clock" or "ESP32 display", is no obstacle.
 - Each answer says how far the source reaches, and whether it was asked just now or a stored answer was used.
 - Email addresses, web addresses, paths, network addresses, phone numbers and long codes are taken out of the words. A name or a serial number cannot be recognised for certain, so read the words before you send them.
 - Projects are never sent.

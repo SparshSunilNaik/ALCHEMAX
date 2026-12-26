@@ -168,11 +168,11 @@ export function sentences(text: string): string[] {
   const t = text.replace(/\s+/g, ' ').replace(/[’`]/g, "'").trim().slice(0, 2000);
   // What stands in quotes is a name or a title, never a request of its own. After a digit the sign means inches.
   const kept: string[] = []; const open = t.replace(/(?<!\d)"[^"]*"/g, (q) => `"\u0001${kept.push(q) - 1}"`); const back = (x: string) => x.replace(/"\u0001(\d+)"/g, (_, n: string) => kept[Number(n)] ?? '');
-  return open.split(/(?<=[a-z0-9)%"'][.?!])\s+(?=\S)|;\s+/i).flatMap((s) => s.split(new RegExp(`,?\\s+(?:and then|then|and|but)\\s+(?=(?:please )?(?:${VERB})\\b(?!\\s+(?:it|them)$))`, 'i'))).map((s) => back(s).trim()).filter((s) => s.length > 1).slice(0, 12);
+  return open.split(/(?<=[a-z0-9)%"'][.?!])\s+(?=\S)|;\s+/i).flatMap((s) => s.split(new RegExp(`,?\\s+(?:and then|then|and|but)\\s+(?=(?:please )?(?:${VERB})\\b(?!\\s+(?:it|them)$))`, 'i'))).map((s) => back(s).trim()).filter((s) => s.length > 1).slice(0, 40);
 }
 export function readRules(text: string): Reading {
   // Long runs of dots or question marks say nothing more, and make the patterns below slow.
-  const all = sentences(text.replace(/([.!?]{3})[.!?]+/g, '$1')); if (!all.length) return { intents: [], by: 'rules', sure: false }; const whole = all.join(' ');
+  const all = sentences(text.replace(/([.!?]{3})[.!?]+/g, '$1')).slice(0, 12); if (!all.length) return { intents: [], by: 'rules', sure: false }; const whole = all.join(' ');
   const got: Intent[] = []; const loose: string[] = [];
   for (const s of all) { const t = s.replace(POLITE, '').trim() || s; const low = t.toLowerCase().replace(/[.!]+$/, ''); let hit: Intent | null = null; for (const rule of RULES) { /* A rule that finds no usable name in the sentence has not understood it. */ const r: Rule = (x, y) => { try { return rule(x, y); } catch (e) { if (e instanceof z.ZodError) return null; throw e; } }; hit = r(t, low) ?? (rule === CREATE && t !== s ? r(s, s.toLowerCase()) : null); if (hit) break; } if (hit) { if (!got.some((g) => JSON.stringify(g) === JSON.stringify(hit))) got.push(hit); } else loose.push(s); }
   // An idea is read as a whole. What is owned, limits and wishes around it belong to it.

@@ -11,7 +11,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 
 ## Your first hour
 
-1. On the Workbench, click the line at the bottom and write **What should I do next?** [What else you can say](NATURAL_LANGUAGE.md).
+1. On the Workbench, click the line at the bottom and write **What should I do next?** Half a sentence is enough, and several wishes fit in one message. [A short guide](OWN_WORDS.md).
 2. Open **Settings** and choose how detailed the explanations should be.
 3. Follow [the walk through the Cyberdeck](CYBERDECK.md).
 4. On the Workbench, pull the Cyberdeck apart, pick a part, and open **Rules** below the table.
@@ -37,7 +37,10 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Engineers | `src/web/crew/` |
 | Table layout | In your browser, for each project |
 | Conversations, memory, drafts | `data/alchemax.db` |
-| Rules that read a sentence | `src/core/intent.ts` |
+| Rules that read a sentence | `src/core/plain.ts`, `src/core/intent.ts` |
+| Words that say no | `src/core/forbid.ts` |
+| The form a local model fills in | `src/core/sort.ts` |
+| Language benchmark and its results | `bench/` |
 | Plans, tools and their limits | `src/core/planner.ts`, `src/server/registry.ts` |
 
 **Back up:** `npm run backup`, or Settings. [Restore](PORTABILITY.md). **Start over:** stop it and move `data/` somewhere else.
@@ -50,7 +53,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | "ALCHEMAX is locked" | Open the link from the terminal once in this browser |
 | A tool is missing after you installed it | Settings, then "Look again". Restart ALCHEMAX if it was added to `PATH` |
 | "This data was written by a newer ALCHEMAX" | Update the program. Your data is unchanged |
-| A sentence was misunderstood | Begin with the verb, and name one part. [More](NATURAL_LANGUAGE.md#when-it-goes-wrong) |
+| A sentence was misunderstood | Press **Change it** and say it another way, with one wish per message. [More](NATURAL_LANGUAGE.md#when-it-goes-wrong) |
+| "It" means the wrong part | Open **In mind** above the line and press **Let go of this** |
+| ALCHEMAX does not start after an update of Node | It needs Node.js 25 or newer |
 | "The design has changed since this was worked out" | Press **Work it out again** |
 | The table looks wrong or a panel is lost | **Layout, Reset the layout** |
 | An AI client finds no tools | Start it inside the ALCHEMAX folder, or use the full path to `src/mcp/server.ts` |
@@ -80,6 +85,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - The public showcase was postponed
 - A sentence never approves anything, not even "yes". Approval is a button
 - Fixed rules read a sentence before any model does, so the same words lead to the same result
+- When it is not clear whether a part should go or stay, ALCHEMAX asks and prepares nothing
+- Changes from one message become one proposal, and you can accept a part of it
+- What belongs together in a proposal can only be accepted together
 - If you have a model in Ollama, it is used for unclear sentences and open questions. One setting under Intelligence turns that off
 - A web search from the conversation needs a press on a button that shows the words
 - Conversations stay on this computer and are left out of exported projects

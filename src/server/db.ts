@@ -1,5 +1,5 @@
-import { chmodSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 /** Ordered, append-only. Never edit a migration that has shipped; add a new one. */
@@ -98,21 +98,38 @@ export class Db {
   tx<T>(fn: () => T): T {
     if (this.depth) return fn();
     this.raw.exec('BEGIN IMMEDIATE'); this.depth++;
-    try { const r = fn(); this.raw.exec('COMMIT'); return r; } catch (e) { this.raw.exec('ROLLBACK'); throw e; } finally { this.depth--; }
+    try { const r = fn(); this.raw.exec('COMMIT'); return r; } catch (e) { /* SQLite has rolled back by itself after some errors. The first error is the one that says what happened. */ if (this.raw.isTransaction) this.raw.exec('ROLLBACK'); throw e; } finally { this.depth--; }
   }
   close() { this.raw.close(); }
 }
 
+/** What ANALYZE writes, word for word. Anything else under these names is not SQLite's own. */
+const STATS: Record<string, string> = { sqlite_stat1: 'CREATE TABLE sqlite_stat1(tbl,idx,stat)', sqlite_stat4: 'CREATE TABLE sqlite_stat4(tbl,idx,neq,nlt,ndlt,sample)' };
 /** Every table, index, trigger and view, as one line each. Two databases of the same version have the same lines. */
-export const layoutOf = (db: DatabaseSync): string[] => (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as { type: string; name: string; tbl_name: string; sql: string | null }[]).filter((r) => r.name !== 'sqlite_stat1' && r.name !== 'sqlite_stat4').map((r) => JSON.stringify([r.type, r.name, r.tbl_name, (r.sql ?? '').replace(/\s+/g, ' ').trim()])).sort();
+export const layoutOf = (db: DatabaseSync): string[] => (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as { type: string; name: string; tbl_name: string; sql: string | null }[]).filter((r) => !(r.type === 'table' && r.sql === STATS[r.name] && r.tbl_name === r.name)).map((r) => JSON.stringify([r.type, r.name, r.tbl_name, (r.sql ?? '').replace(/\s+/g, ' ').trim()])).sort();
 
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
 /** A copy from one consistent moment, checked before it gets its name. An earlier copy is never overwritten. */
 function keepCopy(file: string, to: number, have: number) {
-  const part = `${file}.copy-${process.pid}`; rmSync(part, { force: true }); const db = new DatabaseSync(file, { readOnly: true }); try { db.exec('PRAGMA busy_timeout=5000'); db.prepare('VACUUM INTO ?').run(part); } finally { db.close(); }
+  // Copies that a start without space left behind. Only those whose program is gone.
+  for (const n of readdirSync(dirname(file))) { const pid = Number(new RegExp(`^${basename(file).replace('.', '\\.')}\\.copy-(\\d+)(?:-journal|-wal|-shm)?$`).exec(n)?.[1]); if (pid && pid !== process.pid && !alive(pid)) rmSync(join(dirname(file), n), { force: true }); }
+  const part = `${file}.copy-${process.pid}`; const drop = () => { for (const x of ['', '-journal', '-wal', '-shm']) rmSync(part + x, { force: true }); }; drop(); try { const db = new DatabaseSync(file, { readOnly: true }); try { db.exec('PRAGMA busy_timeout=5000'); db.prepare('VACUUM INTO ?').run(part); } finally { db.close(); }
   const c = new DatabaseSync(part, { readOnly: true }); let v: number; let ok: boolean; try { v = (c.prepare('PRAGMA user_version').get() as { user_version: number }).user_version; ok = (c.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check === 'ok'; } finally { c.close(); }
   // Another process has brought it forward in the meantime, and made its own copy before that.
-  if (v !== have) { rmSync(part, { force: true }); return; } if (!ok) { rmSync(part, { force: true }); throw new Error('The safety copy of the database is damaged, so it was not upgraded.'); }
-  chmodSync(part, 0o600); let name = `${file}.before-v${to}`; for (let i = 2; existsSync(name); i++) name = `${file}.before-v${to}-${i}`; renameSync(part, name);
+  if (v !== have) return; if (!ok) throw new Error('The safety copy of the database is damaged, so it was not upgraded.');
+  chmodSync(part, 0o600); let name = `${file}.before-v${to}`; for (let i = 2; existsSync(name); i++) name = `${file}.before-v${to}-${i}`; renameSync(part, name); } finally { drop(); }
+}
+
+/** Copies the rows of a database that somebody else may have made into a new one that ALCHEMAX makes itself. Tables are read row by row and never through an index, which could tell another story than its table. */
+export function rebuild(from: string, to: string, version: number): void {
+  const src = new DatabaseSync(from, { readOnly: true }); const out = new DatabaseSync(to); try {
+    if ((src.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check !== 'ok') throw new Error('damaged');
+    out.exec('PRAGMA foreign_keys=OFF'); for (const m of MIGRATIONS.slice(0, version)) out.exec(m.sql); const tables = (out.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all() as { name: string }[]).map((t) => t.name);
+    out.exec('BEGIN'); for (const t of tables) { out.exec(`DELETE FROM "${t}"`); const cols = (out.prepare(`PRAGMA table_info("${t}")`).all() as { name: string }[]).map((c) => `"${c.name}"`); const put = out.prepare(`INSERT INTO "${t}"(rowid,${cols.join(',')}) VALUES(${['?', ...cols.map(() => '?')].join(',')})`); const all = src.prepare(`SELECT rowid AS "rowid ",${cols.join(',')} FROM "${t}" NOT INDEXED ORDER BY rowid`); all.setReadBigInts(true); for (const r of all.iterate() as Iterable<Record<string, SQLInputValue>>) { const v = Object.values(r); if (typeof v[0] === 'bigint' && (v[0] < 0n || v[0] > 1_000_000_000_000n)) throw new Error('row numbers'); put.run(...v); } }
+    // A number that was used once is not used again, but nobody can set the counter to its end.
+    for (const q of src.prepare('SELECT name, seq FROM sqlite_sequence').all() as { name: string; seq: unknown }[]) if (tables.includes(q.name) && Number.isInteger(q.seq) && (q.seq as number) > 0 && (q.seq as number) <= 1_000_000_000_000) { if (!out.prepare('UPDATE sqlite_sequence SET seq=max(seq, ?) WHERE name=?').run(q.seq as number, q.name).changes) out.prepare('INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)').run(q.name, q.seq as number); }
+    out.exec('COMMIT'); if (out.prepare('PRAGMA foreign_key_check').all().length) throw new Error('rows without their project'); out.exec(`PRAGMA user_version=${version}`); if ((out.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check !== 'ok') throw new Error('damaged');
+  } finally { src.close(); out.close(); }
 }
 
 export function openDb(dir: string, migrations = MIGRATIONS): Db {

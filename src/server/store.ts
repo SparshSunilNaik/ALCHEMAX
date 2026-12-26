@@ -12,7 +12,7 @@ import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
 import { basisOf, outdated, outdatedText, type ProposalBasis } from '../core/basis.ts';
-import { applyItems, leadFor, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
+import { applyItems, holds, leadFor, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
@@ -91,6 +91,8 @@ export class Store {
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) parts.push(...z.array(CatalogPart).parse(JSON.parse(readFileSync(join(dir, f), 'utf8'))));
     this.catalog = parts; this.reindex();
   }
+  /** After a transaction that was taken back, the parts in memory are read again. */
+  forgetParts() { this.reindex(); }
   private reindex() { this.byId = new Map(this.catalog.map((p) => [p.id, p])); for (const u of this.userParts()) this.byId.set(u.id, u); }
   userParts(): CatalogPart[] { return this.db.all<{ doc: string }>('SELECT doc FROM user_parts ORDER BY id').map((r) => JSON.parse(r.doc) as CatalogPart); }
   parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
@@ -274,7 +276,7 @@ export class Store {
       const all = [...accept, ...reject]; if (!all.length) throw new UserError('Choose at least one item'); if (new Set(all).size !== all.length) throw new UserError('An item cannot be accepted and rejected at once');
       for (const x of all) { if (!pr.items.some((i) => i.id === x)) throw new UserError(`This proposal has no item "${x.slice(0, 40)}"`); if (pr.decisions[x]) throw new UserError(`"${x}" is already decided`, 409); }
       if (accept.some((x) => { const l = leadFor(pr, x); return l && !accept.includes(l) && pr.decisions[l] !== 'accepted'; })) throw new UserError('These changes only make sense together with the replacement itself. Accept it as well.');
-      for (const x of accept) { const l = needsOf(pr, x).filter((n) => !accept.includes(n) && pr.decisions[n] !== 'accepted'); if (l.length) { const it = pr.items.find((i) => i.id === x)!; throw new UserError(`${OP_NAMES[it.op.op]} "${x}" only makes sense together with ${l.length === 1 ? 'one other change' : `${l.length} other changes`} of this proposal. Otherwise the design would hold something that is not true. Accept ${l.length === 1 ? 'it' : 'them'} as well.`); } }
+      for (const x of accept) { const op = (n: string) => pr.items.find((i) => i.id === n)?.op; const l = needsOf(pr, x).filter((n) => !accept.includes(n) && !(pr.decisions[n] === 'accepted' && (!op(n) || holds(p.doc, op(n)!)))); if (l.some((n) => pr.decisions[n])) throw new UserError(`"${x}" only makes sense together with "${l.find((n) => pr.decisions[n])!}", and that was ${pr.decisions[l.find((n) => pr.decisions[n])!] === 'rejected' ? 'rejected' : 'taken out of the design again'}. Nothing was changed. Reject the rest and ask for the change again.`, 409); if (l.length) { const it = pr.items.find((i) => i.id === x)!; throw new UserError(`${OP_NAMES[it.op.op]} "${x}" only makes sense together with ${l.length === 1 ? 'one other change' : `${l.length} other changes`} of this proposal. ${pr.source === 'client' || pr.source === 'model' ? 'That is what its author states.' : 'Otherwise the design would hold something that is not true.'} Accept ${l.length === 1 ? 'it' : 'them'} as well.`); } }
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null; const old = this.outdated(p, pr); const late = items.find((i) => old.has(i.id)); if (late) throw new UserError(`${outdatedText(old.get(late.id)!)} Nothing was changed.`, 409);
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, originOf(pr.source), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }

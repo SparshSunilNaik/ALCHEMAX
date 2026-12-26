@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.2.0-rc.2, 27 December 2026
+
+The second candidate. You no longer have to begin with a verb or say one thing at a time. The table, the six engineers, your projects and the 48 tools for AI clients stay as they are.
+
+New:
+
+- **Ordinary sentences.** Half sentences, slips of the keyboard and everyday words such as "the knob" or "my old pi". [A short guide](docs/OWN_WORDS.md)
+- **Several wishes in one message.** Changes become one proposal that you decide wish by wish. A list says what became of each wish, also of those that were not understood
+- **Talking on.** "Use the second one", "actually, keep the original resolution", "how does that affect power?". One line shows what the conversation has in mind, and lets go of it
+- **Limits.** "Nothing longer than 25 cm" is checked against the records and answered with met, not met or cannot be said. A missing value never counts as met
+- **"Where does that number come from?"** is answered for each value, with document and date
+- **The local model fills in a short form** where the rules are not sure. What it may say is checked field by field
+- **The KiCad symbol list** with about 14,500 part names is searched on your computer
+- **Before a web search** you see and edit the words, and see who would receive them
+- `npm run clients` shows which AI programs on your computer can connect, without a login and without a model
+- A benchmark for the language, with its failures. [Results](docs/LANGUAGE_BENCHMARK.md)
+
+Changed:
+
+- **Node.js 25 or newer is needed.** The separate process that reads documents can only be cut off from the network from that version on
+- Restoring a backup copies its records into a new database, so nothing hidden in the file comes along
+- "Verified" in a project file from somebody else becomes "reported"
+- What belongs together in a proposal is accepted together. A part cannot leave while its wires stay
+
+Fixed:
+
+- Twenty high problems, found in seven rounds of review by separate AI agents. Several of them came from the fixes of the round before. No person has audited the program. [What they were](docs/SECURITY.md#review-before-120-rc2)
+- "I wouldn't remove the fan" no longer prepares the removal
+- A weaker supply no longer keeps the limit of the old one
+- "Is the voltage at the Pi 5 V?" is no longer read as 0 V
+- Identical requests make one proposal, and a new project no longer takes the place of the one on the table
+
 ## 1.2.0-rc.1, 26 December 2026
 
 A candidate, not the final version. You can now work in your own words. The table, the six engineers, your projects, all instruments and the 48 tools for AI clients stay.
