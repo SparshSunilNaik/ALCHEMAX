@@ -1,5 +1,14 @@
 # Checkpoints
 
+## 1.2.0, second candidate
+
+This work makes ALCHEMAX understand ordinary language better, tests that against requests nobody tuned for, and looks again at research and safety.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline of 1.2.0-rc.1 measured again: repository, tag, releases, tests, data. A new backup and a list of what the owner's project contains | NEXT | 1,012 unit tests and 397 browser tests pass on the tagged commit. The data is the same as before 1.2 |  |
+| 2 | A language benchmark with 125 development conversations and 120 held-out ones, which a separate agent wrote without seeing the program. The runner holds each conversation for real and scores what happened | NEXT | Version 1.2.0-rc.1 without a model: 30 % of the development and 20 % of the held-out conversations right | The held-out items stay unread until the end |
+
 ## 1.2.0
 
 Engineering in your own words. Each checkpoint is tested, committed and pushed before the next one starts.
