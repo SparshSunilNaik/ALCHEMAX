@@ -82,8 +82,10 @@ Each one names the source of its values: calculated, documented, simulated, meas
 | Scope | Recorded simulated voltages over time. It cannot read a real oscilloscope |
 | Simulations | Full results of recorded simulations |
 | Compiler | Logs of recorded builds and tests |
-| Serial | A simulated dialogue, and a list of connected devices. It does not open ports |
-| Notebook | Your notes |
+| Serial | What a board prints on a port you choose. It listens only, and it warns that opening a port can restart the board. Simulated dialogues are kept apart |
+| Assembly | The bench steps, one at a time. Only you can finish a step |
+| Readings | What you measured, with tolerance and uncertainty |
+| Notes | Your notes |
 | Activity | Recorded events, replay and demonstrations |
 
 ## Asking questions

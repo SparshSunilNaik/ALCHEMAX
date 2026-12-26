@@ -10,7 +10,8 @@ Each checkpoint is tested, committed and pushed before the next one starts.
 | 2 | Electrical audit: 29 rules, coverage of every rule, limits stated, [findings](ELECTRICAL_AUDIT.md) | `c65ed58` | 313 unit tests including 8,000 random designs compared with a second model, 168 browser tests in three engines | Not reviewed by an electrical engineer |
 | 3 | Data foundation: undo, proposals, assembly log, notebook, comparison, circuits, serial monitor, limits per pin, 18 new parts | `ef7a344` | 377 unit tests, databases from 0.9.0 and 0.9.1 upgraded, circuits compared with hand calculations, serial read from a virtual port | No interface for these yet |
 | 4 | Invention Table: arrange and turn drawings, hide and isolate, layers, pinned notes, dimensions, undo, comparison of revisions | `0fde47a` | Browser tests in three engines, unit tests | Positions are illustrations and are stored apart from every dimension |
-| 5 | Drawings and engineers: new part drawings, contact shadows, 120 parts, visits, reactions to recorded events, pace control | NEXT | Browser tests in three engines, screenshots inspected | A part without a drawing stays a dashed box |
+| 5 | Drawings and engineers: new part drawings, contact shadows, 120 parts, visits, reactions to recorded events, pace control | `7111515` | Browser tests in three engines, screenshots inspected | A part without a drawing stays a dashed box |
+| 6 | Work surfaces: review of proposals item by item with a preview, an assembly guide only the owner can tick, a measurement notebook with uncertainty and striking out, a serial monitor that only listens, a circuit builder. Shared by the table and the pages | NEXT | 384 unit tests; 8 new browser tests, and the table, tools, work and look tests, in three engines | The serial monitor was tested with a virtual port, never with a board |
 
 ## 0.9.1
 

@@ -1,7 +1,7 @@
 // How the workspace is arranged. Kept in this browser, separately for each project. Anything unreadable falls back to the default.
 export const VIEWS = [['assembly', 'Assembly'], ['exploded', 'Exploded'], ['architecture', 'Architecture'], ['electrical', 'Electrical'], ['fabrication', 'Fabrication'], ['diagnostics', 'Diagnostics']] as const;
 export type ViewId = (typeof VIEWS)[number][0];
-export const TOOLS = ['ask', 'power', 'volts', 'pins', 'scope', 'serial', 'compiler', 'parts', 'datasheet', 'size', 'waves', 'rules', 'notes', 'compare', 'activity'] as const;
+export const TOOLS = ['ask', 'power', 'volts', 'pins', 'scope', 'serial', 'compiler', 'parts', 'datasheet', 'size', 'waves', 'rules', 'notes', 'compare', 'activity', 'build', 'readings', 'proposals'] as const;
 export type ToolId = (typeof TOOLS)[number];
 /** What the table shows besides the parts. Only relationships that the project really has are ever drawn. */
 export const LAYERS = [['labels', 'Names'], ['notes', 'Pinned notes'], ['size', 'Dimensions'], ['power', 'Power'], ['data', 'Data'], ['mech', 'Mechanical'], ['marks', 'Findings'], ['crew', 'Engineers']] as const;

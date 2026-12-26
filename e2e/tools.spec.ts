@@ -22,8 +22,8 @@ test('no signal is drawn before one is recorded, and then it says it is simulate
 });
 test('rules, compiler, serial and notebook keep their promises', async ({ page }) => {
   let r = await open(page, 'rules', 'Rules'); await expect(r).toContainText('29 rules'); await expect(r).toContainText('Never recorded as evidence'); await r.getByRole('button', { name: 'Run and record' }).click(); await expect(r).toContainText('Last recorded just now', { timeout: 15_000 });
-  r = await open(page, 'compiler', 'Compiler'); await expect(r).toContainText('no firmware yet'); r = await open(page, 'serial', 'Serial'); await expect(r).toContainText('does not open them');
-  r = await open(page, 'notes', 'Notebook'); await r.getByLabel('Title').fill('Knob feels loose'); await r.getByRole('button', { name: 'Write it down' }).click(); await expect(r.locator('ul.list')).toContainText('Knob feels loose');
+  r = await open(page, 'compiler', 'Compiler'); await expect(r).toContainText('no firmware yet'); r = await open(page, 'serial', 'Serial'); await expect(r).toContainText('No port has been opened');
+  r = await open(page, 'notes', 'Notes'); await r.getByLabel('Title').fill('Knob feels loose'); await r.getByRole('button', { name: 'Write it down' }).click(); await expect(r.locator('ul.list')).toContainText('Knob feels loose');
 });
 test('a question the project can answer is calculated without any model', async ({ page }) => {
   let models = 0; await page.route('**/api/ask', (r) => { models++; return r.abort(); }); const ask = async (q: string) => { await page.getByRole('search').getByRole('textbox').fill(q); await page.keyboard.press('Enter'); }; const r = page.getByRole('region', { name: 'Answers', exact: true }); const last = r.locator('.turn').first();

@@ -11,7 +11,11 @@ import { A, BasisTag, Empty, Source, Status, useBusy, when } from '../ui/kit.tsx
 import { NoteForm, NoteList } from '../ui/Notes.tsx';
 import { Compare, Documents, Pins, Ratings } from '../ui/PartFacts.tsx';
 import { Plot } from '../ui/Plot.tsx';
+import { Assembly } from '../ui/Assembly.tsx';
+import { Proposals } from '../ui/Proposals.tsx';
+import { Readings } from '../ui/Readings.tsx';
 import { Revisions } from '../ui/Revisions.tsx';
+import { SerialPort } from '../ui/SerialPort.tsx';
 import type { ToolProps } from './Dock.tsx';
 import type { ToolId } from './layout.ts';
 
@@ -91,14 +95,11 @@ function Compiler({ s, onEvidence }: ToolProps) {
   return <div className="stack"><div className="row">{list.length > 0 && <Records list={list} id={id} onPick={set} label="Recorded build" />}{!!files && <Run path={`/projects/${pid}/firmware/build`} body={{ tool: 'host-cc' }} label="Run the logic tests here" />}<A to="/firmware" className="btn sm">Open Firmware</A>{e && <button className="btn sm" onClick={() => onEvidence(e.id)}>Open evidence</button>}</div>
     {e ? <><Source kind="Recorded">{e.title}, {e.tool} {e.toolVersion}. {LEVELS[e.level].says}</Source><p className="row small"><Status s={e.outcome} />{out?.exitCode !== undefined && out.exitCode !== null && <span className="dim">exit code {out.exitCode}</span>}</p><pre className="log">{out?.log || 'The tool printed nothing.'}</pre></> : <Empty>{files ? 'Nothing has been compiled or tested yet.' : 'This project has no firmware yet. Set it up under Firmware.'}</Empty>}</div>;
 }
-interface Scan { ports: { path: string; hint: string }[]; usb: { name: string; vendor: string; likely: string | null }[]; note: string }
 function Serial({ s, onEvidence }: ToolProps) {
-  const [r, set] = useState<Scan | null>(null); const [busy, run] = useBusy(); const list = s.v.evidence.filter((e) => e.kind === 'simulation' && e.title === 'Serial command dialogue'); const [e, id, pick] = useRecord(list); const sim = e?.outputs as unknown as SimResult | undefined;
-  const scan = () => run(async () => { try { const x = await post<{ scan: Scan }>('/devices/scan'); set(x.scan); toast('Listed. Nothing was opened.', 'good'); } catch (x) { fail(x); } });
-  return <div className="cols gearing"><div className="stack"><Source kind="Simulated">A pretend device that answers commands. No board is involved.</Source>{sim && e ? <><div className="row"><Records list={list} id={id} onPick={pick} label="Recorded dialogue" /><button className="btn sm" onClick={() => onEvidence(e.id)}>Open evidence</button></div><div className="term" role="region" aria-label="Simulated dialogue" tabIndex={0}>{sim.table.map((t, i) => <p key={i}><span className="dim">{t.label}</span> {t.value}</p>)}</div></> : <Empty action={<A to="/experiments" className="btn sm">Simulate a dialogue</A>}>No dialogue has been simulated for this project.</Empty>}</div>
-    <div className="stack"><Source kind="Recorded">Devices on this computer. ALCHEMAX lists ports but does not open them, so it cannot show live serial output yet.</Source><button className="btn sm" disabled={busy} onClick={scan}>{busy ? 'Looking...' : 'List connected devices'}</button>{r && <ul className="list small">{[...r.ports.map((x) => [x.path, x.hint]), ...r.usb.map((x) => [x.name, x.likely ?? x.vendor])].map(([a, b], i) => <li key={i}><strong>{a}</strong><div className="dim">{b}</div></li>)}{!r.ports.length && !r.usb.length && <li>{r.note || 'Nothing is connected.'}</li>}</ul>}</div></div>;
+  const list = s.v.evidence.filter((e) => e.kind === 'simulation' && e.title === 'Serial command dialogue'); const [e, id, pick] = useRecord(list); const sim = e?.outputs as unknown as SimResult | undefined;
+  return <div className="stack"><SerialPort />{list.length > 0 && <details><summary>Simulated dialogue, without a board</summary><div className="stack" style={{ paddingTop: 10 }}><Source kind="Simulated">A pretend device that answers commands. No board is involved.</Source>{sim && e && <><div className="row"><Records list={list} id={id} onPick={pick} label="Recorded dialogue" /><button className="btn sm" onClick={() => onEvidence(e.id)}>Open evidence</button></div><div className="term" role="region" aria-label="Simulated dialogue" tabIndex={0}>{sim.table.map((t, i) => <p key={i}><span className="dim">{t.label}</span> {t.value}</p>)}</div></>}</div></details>}</div>;
 }
 
-const ALL: Partial<Record<ToolId, (p: ToolProps) => ReactNode>> = { power: Power, volts: Volts, pins: Pinout, datasheet: Datasheet, parts: Catalogue, size: Size, rules: Rules, scope: Scope, waves: Waves, compiler: Compiler, serial: Serial, notes: Notes, compare: ({ s, pick }) => <Revisions v={s.v} onPart={(id) => pick({ kind: 'part', id })} /> };
+const ALL: Partial<Record<ToolId, (p: ToolProps) => ReactNode>> = { power: Power, volts: Volts, pins: Pinout, datasheet: Datasheet, parts: Catalogue, size: Size, rules: Rules, scope: Scope, waves: Waves, compiler: Compiler, serial: Serial, notes: Notes, build: ({ s, pick }) => <Assembly v={s.v} onPart={(id) => pick({ kind: 'part', id })} />, readings: ({ s, part, pick }) => <Readings key={part ?? ''} v={s.v} part={part} onPart={(id) => pick({ kind: 'part', id })} />, proposals: ({ s, pick }) => <Proposals v={s.v} onPart={(id) => pick({ kind: 'part', id })} />, compare: ({ s, pick }) => <Revisions v={s.v} onPart={(id) => pick({ kind: 'part', id })} /> };
 /** One instrument by name. Loaded the first time an instrument is opened. */
 export default function Instrument({ tool, ...p }: ToolProps & { tool: ToolId }) { const T = ALL[tool]; return T ? <T key={tool} {...p} /> : null; }
