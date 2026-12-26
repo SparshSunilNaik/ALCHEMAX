@@ -4,7 +4,7 @@ import { expect, test } from './kit.ts';
 const open = async (p: Page, tool: string, name: string) => { await p.locator(`.shelf [data-tool=${tool}]`).click(); const r = p.getByRole('region', { name, exact: true }); await expect(r).toBeVisible(); return r; };
 const pick = (p: Page, id: string) => p.locator(`[data-call=${id}]`).click();
 test('instruments that calculate show real figures and what they leave out', async ({ page }) => {
-  let r = await open(page, 'power', 'Power'); await expect(r).toContainText('Calculated.'); await expect(r).toContainText('of 5 A'); await expect(r).toContainText('KB1, FAN1. The real load is higher');
+  let r = await open(page, 'power', 'Power'); await expect(r).toContainText('Calculated.'); await expect(r).toContainText('peak at least 4.479 A, limit 5 A'); await expect(r).toContainText('Cannot be judged yet.'); await expect(r).toContainText('No current is known for KB1, FAN1');
   r = await open(page, 'volts', 'Voltages'); await expect(r.locator('tr', { hasText: '3V3_AUX' })).toContainText('3.3 V'); await expect(r).toContainText('No voltage has been recorded');
   r = await open(page, 'size', 'Dimensions'); await expect(r.locator('tr', { hasText: 'DS1' })).toContainText('189.5'); await expect(r.locator('tr', { hasText: 'U1 Raspberry' })).toContainText('unknown'); await expect(r).toContainText('216 × 146 × 51 mm');
 });

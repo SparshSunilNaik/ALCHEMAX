@@ -1,7 +1,7 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
 import { isController, type Basis, type Rating, type RatingKey } from './catalog.ts';
 import { names, plugsIn } from './identity.ts';
-import { partCurrent, railBudgets, DERATE_PCT, efficiency } from './budget.ts';
+import { partCurrent, railBudgets, DERATE_PCT, efficiency, peakText } from './budget.ts';
 import type { ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
@@ -465,7 +465,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     if (none.length || half.length) push({ rule: 'power.budget', severity: 'unknown', refs: [...none, ...half], title: `${r.name} total is incomplete`, explain: [none.length ? `No current figure for ${none.join(', ')}. The totals leave them out, so the real load is higher.` : '', half.length ? `Only a typical current is known for ${half.join(', ')}. The peak total counts that, so the real peak can be higher.` : ''].filter(Boolean).join(' '), action: 'Add typical and peak current from the datasheet, or measure them.' });
     const inputs: Input[] = [{ label: 'Typical load', value: showMa(b.typ), basis: 'calculated' }, { label: 'Peak load', value: showMa(b.peak), basis: 'calculated' }];
     if (b.capacity === null) {
-      if (b.loads.length) push({ rule: 'power.budget', severity: 'unknown', refs, title: `${r.name} has no source rating`, explain: `The rail needs ${showMa(b.peak)} at peak, but its supply limit is not recorded.`, inputs, action: 'Enter what the supply can deliver.' });
+      if (b.loads.length) push({ rule: 'power.budget', severity: 'unknown', refs, title: `${r.name} has no source rating`, explain: `The rail needs ${peakText(b) === 'unknown' ? 'an unknown current' : peakText(b)} at peak, but its supply limit is not recorded.`, inputs, action: 'Enter what the supply can deliver.' });
     } else {
       inputs.push({ label: 'Source rating', value: showMa(b.capacity), basis: r.basis });
       const limit = mulDiv(b.capacity, DERATE_PCT, 100);

@@ -5,8 +5,7 @@ import type { RailBudget } from '../core/budget.ts';
 import type { LabEvent } from '../core/events.ts';
 import type { LearnLevel } from '../core/learn.ts';
 import type { Effects } from '../core/effects.ts';
-import type { Change } from '../core/diff.ts';
-import type { Finding } from '../core/checks.ts';
+import type { Change, FindingDiff } from '../core/diff.ts';
 import type { Level, ProjectDoc, Stage } from '../core/project.ts';
 import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
 
@@ -19,7 +18,7 @@ export interface EvidenceFull extends EvidenceRow { projectId: string | null; in
 export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
 export type MeasurementRow = Measurement;
 export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; proposals: Proposal[]; assembly: AssemblyEntry[]; undo: { undo: string | null; redo: string | null }; tasks: TaskRow[]; parts: CatalogPart[] }
-export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; kept: number }; effects: Effects; limits: string }
+export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: FindingDiff; effects: Effects; limits: string }
 export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
 
 export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
@@ -115,7 +114,8 @@ export function stepBack(id: string, redo = false): Promise<boolean> {
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
 }
 /** Runs a server job and reports how it ended, in the words the server recorded. */
-export async function job(path: string, body: unknown = {}): Promise<TaskRow | null> { try { const t = await post<TaskRow>(path, body); toast(t.summary ?? t.status, t.status === 'succeeded' ? 'good' : t.status === 'failed' ? 'bad' : 'info'); return t; } catch (e) { fail(e); return null; } }
+/** `quiet` is for a result that appears right where the person is looking. A failure is always said. */
+export async function job(path: string, body: unknown = {}, quiet = false): Promise<TaskRow | null> { try { const t = await post<TaskRow>(path, body); if (!quiet || t.status !== 'succeeded') toast(t.summary ?? t.status, t.status === 'succeeded' ? 'good' : t.status === 'failed' ? 'bad' : 'info'); return t; } catch (e) { fail(e); return null; } }
 
 // Routing
 export const route = new Box(location.pathname);

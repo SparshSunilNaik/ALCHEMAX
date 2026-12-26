@@ -8,7 +8,7 @@ import { bounds, camera, corners, cornersOf, frame, hull, local, mix, onTable, p
 import type { Layers } from './layout.ts';
 
 export const STATE_INK: Record<PartState, string> = { error: '#e47882', warning: '#e8b96f', unknown: '#a899ef', clear: '#5b6785' };
-const STATE_SAYS: Record<PartState, string> = { error: 'error', warning: 'warning', unknown: 'open question', clear: 'no finding' };
+const STATE_SAYS: Record<PartState, string> = { error: 'error', warning: 'warning', unknown: 'open question', clear: 'nothing found' };
 export interface TableProps {
   scene: Scene; t: number; yaw: number; zoom: number; w: number; h: number; picked: string | null; onPick: (id: string | null) => void; onTurn: (yaw: number) => void; states?: Map<string, PartState>; layers: Layers; enclosure?: Enclosure;
   /** Notes pinned to each part, by reference, and to each connection. */

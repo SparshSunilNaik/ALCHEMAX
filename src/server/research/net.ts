@@ -56,7 +56,7 @@ export class Net {
 
   /** One polite, bounded request. Follows redirects itself, because each new address has to pass the same checks. */
   async get(raw: string, o: FetchOptions): Promise<Fetched> {
-    if (!this.enabled()) throw new NetError('off', 'Outside sources are switched off in Settings.', 403);
+    if (!this.enabled()) throw new NetError('off', 'Outside sources are switched off. You can change that under Components, Sources.', 403);
     if (this.active >= 6) throw new NetError('busy', 'Too many pages are being read at once. Wait a moment.', 429);
     const t = Date.now(); this.recent = this.recent.filter((x) => t - x < 60_000); if (this.recent.length >= 90) throw new NetError('busy', 'That was a lot of requests within a minute. Wait a moment.', 429);
     const timeout = AbortSignal.timeout(o.timeoutMs ?? 25_000); const signal = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;

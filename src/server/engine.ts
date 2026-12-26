@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { budgetRows, railBudgets, bomTotal } from '../core/budget.ts';
+import { budgetRows, budgetSays, railBudgets, bomTotal } from '../core/budget.ts';
 import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
@@ -126,7 +126,7 @@ export class Engine {
   /** Is a recorded calculation still what the design gives today? Only the two that can be worked out at once are compared. */
   recheck(doc: ProjectDoc, e: { kind: string; outputs: unknown }): 'same' | 'changed' | null {
     if (e.kind === 'power-budget') return JSON.stringify(budgetRows(railBudgets(doc, this.store.lookup))) === JSON.stringify((e.outputs as { rows?: unknown }).rows) ? 'same' : 'changed';
-    if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.resolved.length ? 'changed' : 'same';
+    if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.gone.length || d.still.length ? 'changed' : 'same';
   }
   /** Evidence with its standing today: made for a part that is gone, or a calculation that would now give something else. */
   evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
@@ -200,11 +200,11 @@ export class Engine {
     const p = this.store.project(id);
     return this.task('power.budget', { projectId: p.id, title: `Power budget for ${p.name}`, actor }, async (ctx) => {
       if (!p.doc.rails.length) { this.store.emit('calculation.failed', { what: 'Power budget', reason: 'No supply rails are defined.' }, { projectId: p.id, actor }); throw new UserError('Add a supply rail first'); }
-      const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0)); const unk = [...new Set(b.flatMap((x) => x.unknown))]; const half = [...new Set(b.flatMap((x) => x.typOnly))];
+      const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0));
       const rows = budgetRows(b);
       const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows } });
       this.store.emit('calculation.completed', { what: 'Power budget', evidenceId: ev }, { projectId: p.id, actor });
-      return { ok: over.length === 0, evidenceId: ev, summary: over.length ? `Overloaded: ${over.map((x) => x.rail.name).join(', ')}.` : unk.length ? `Fits so far, but ${unk.join(', ')} ${unk.length > 1 ? 'have' : 'has'} no current figure.` : half.length ? `Fits so far, but only a typical current is known for ${half.join(', ')}.` : 'Every rail fits its source.', result: { rows } };
+      return { ok: over.length === 0, evidenceId: ev, summary: budgetSays(b), result: { rows } };
     });
   }
   exportDesign(id: string, actor: Actor = 'owner') {

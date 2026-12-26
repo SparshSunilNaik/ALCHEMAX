@@ -99,6 +99,22 @@ export function efficiency(rail: Rail, lookup: Lookup, doc: ProjectDoc): { pct: 
   return { pct: DEFAULT_EFFICIENCY_PCT, basis: 'assumption' };
 }
 
+/** Loads whose peak is not known, so the sum is only a lower bound. */
+export const openLoads = (b: RailBudget): string[] => [...new Set([...b.unknown, ...b.typOnly])];
+/** What may be said about a rail. It "fits" only when its limit and the peak of everything on it are known. */
+export type Fit = 'over' | 'open' | 'fits' | 'empty';
+export const railFit = (b: RailBudget): Fit => (b.error || (b.headroom !== null && b.headroom < 0) ? 'over' : !b.loads.length ? 'empty' : b.capacity === null || openLoads(b).length ? 'open' : 'fits');
+const atLeast = (sum: MicroA, gaps: boolean) => (!gaps ? showMa(sum) : sum > 0 ? `at least ${showMa(sum)}` : 'unknown');
+export const typText = (b: RailBudget) => atLeast(b.typ, b.unknown.length > 0);
+export const peakText = (b: RailBudget) => atLeast(b.peak, openLoads(b).length > 0);
+/** One sentence about all rails, for messages. */
+export function budgetSays(all: RailBudget[]): string {
+  const over = all.filter((b) => railFit(b) === 'over'); if (over.length) return `Overloaded: ${over.map((b) => b.rail.name).join(', ')}.`;
+  const open = all.filter((b) => railFit(b) === 'open'); const peaks = [...new Set(open.flatMap(openLoads))]; const limits = open.filter((b) => b.capacity === null).map((b) => b.rail.name);
+  if (open.length) return `Cannot be judged yet. ${[peaks.length ? `the peak current of ${peaks.join(', ')}` : '', limits.length ? `the limit of ${limits.join(', ')}` : ''].filter(Boolean).join(' and ').replace(/^t/, 'T')} ${peaks.length + limits.length > 1 && (limits.length > 0 && peaks.length > 0) ? 'are' : 'is'} unknown.`;
+  return all.some((b) => railFit(b) === 'fits') ? 'By these figures, every rail stays within its limit.' : 'Nothing draws current yet.';
+}
+
 /** The budget in words, as it is stored with the evidence. */
 export const budgetRows = (b: RailBudget[]) => b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown, typicalOnly: x.typOnly }));
 

@@ -6,8 +6,8 @@ Every requirement, rating, rail and risk carries its origin.
 
 | Label | Meaning |
 | --- | --- |
-| Verified spec | Read from a manufacturer or engineering document that is linked |
-| Your requirement | You stated it |
+| Verified spec | Read from a manufacturer or engineering document that is linked. Nobody measured it. For a part that you took over from documents, this reads "Maker says, approved by you" |
+| Your requirement | You stated it. On a part this reads "On your word", because no document was read for it |
 | Calculated | Computed from other values in the project |
 | Assumption | A default or rule of thumb |
 | AI suggestion | Written by a language model and checked by nobody |

@@ -48,15 +48,13 @@ Each statement shows its value, the exact words, the page or table, the document
 | Missing | No document says it. It stays unknown, and rules that need it stay open |
 | Pointed at by a local model | The quote stands in the document. Whether it means what the model thinks is for you to see. In a real run, `qwen3:4b` read a supply voltage as a logic voltage as well |
 
-Approve, correct or reject each one. **Approve the clear statements** takes only statements without a contradiction. Then confirm that this is exactly your part and save it.
+Approve, change or reject each one. **Approve the clear statements** takes only statements without a contradiction. Then confirm that this is exactly your part and save it.
 
 | Origin after saving | When |
 | --- | --- |
-| Verified spec | You approved it, and the maker's own page says it |
+| Maker says, approved by you | You approved it, and it stands on the maker's own page. Nobody measured it |
 | Reported | You approved it, and somebody else says it |
-| Entered by you | You corrected or typed it, or it came from a file on your disk |
-
-"Verified" means that the document says it and you agreed. It does not mean that anybody measured it.
+| On your word | You changed or typed it, or it came from a file on your disk |
 
 Pins need care: they are taken over from a similar part in the library or typed in, never read from a picture.
 

@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import type { Lookup } from './wiring.ts';
 import { pinsOf } from './wiring.ts';
-import { runChecks, type Finding } from './checks.ts';
-import { diffDocs, diffFindings, type Change } from './diff.ts';
+import { runChecks } from './checks.ts';
+import { diffDocs, diffFindings, type Change, type FindingDiff } from './diff.ts';
 import { Annotation, CheckItem, Connection, Milestone, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
 
 const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const T = (n: number) => z.string().min(1).max(n);
@@ -46,10 +46,12 @@ export type ProposalSource = 'rules' | 'model' | 'client' | 'owner';
 export type ItemState = 'open' | 'accepted' | 'rejected';
 
 export const OP_NAMES: Record<Op['op'], string> = { 'requirement.add': 'New requirement', 'requirement.edit': 'Changed requirement', 'part.add': 'New part', 'part.set': 'Changed part', 'part.reject': 'Part to leave out', 'part.replace': 'Replacement', 'rail.set': 'Changed supply rail', 'envelope.part': 'Dimensions', 'enclosure.board': 'Board mount', 'block.set': 'Name in the architecture', 'link.remove': 'Line to remove', 'check.reopen': 'Check to repeat', 'step.reopen': 'Step to read again', 'firmware.set': 'Firmware board', 'connection.add': 'New connection', 'connection.remove': 'Connection to remove', 'rail.add': 'New supply rail', 'check.add': 'New check', 'step.add': 'New assembly step', 'stage.add': 'New stage', 'risk.add': 'New risk', 'question.add': 'Open question', 'assumption.add': 'Assumption', 'reference.add': 'Reference', 'note.add': 'Note', 'enclosure.set': 'Enclosure dimensions', 'firmware.file': 'Firmware file' };
-export function opTitle(o: Op, nameOf: (componentId: string) => string = (x) => x): string {
+/** With the design at hand, an item is named after what it changes and not after its number. */
+export function opTitle(o: Op, nameOf: (componentId: string) => string = (x) => x, doc?: ProjectDoc): string {
+  const rail = (id: string) => doc?.rails.find((r) => r.id === id)?.name ?? id; const block = (id: string) => doc?.blocks.find((b) => b.id === id)?.label ?? id; const line = doc && o.op === 'link.remove' ? doc.links.find((l) => l.id === o.id) : undefined; const wire = doc && o.op === 'connection.remove' ? doc.connections.find((c) => c.id === o.id) : undefined;
   switch (o.op) {
-    case 'part.add': return `${o.ref}: ${nameOf(o.componentId)}${o.qty > 1 ? ` × ${o.qty}` : ''}`; case 'part.set': return `${o.ref}: ${[o.componentId && nameOf(o.componentId), o.railId === null ? 'no rail' : o.railId ? `rail ${o.railId}` : '', o.qty ? `quantity ${o.qty}` : ''].filter(Boolean).join(', ')}`; case 'part.reject': return o.ref; case 'part.replace': return `${o.ref} becomes ${nameOf(o.componentId)}${o.keep.length ? `, ${o.keep.length} ${o.keep.length === 1 ? 'wire comes' : 'wires come'} along` : ''}${o.drop.length ? `, ${o.drop.length} ${o.drop.length === 1 ? 'wire is' : 'wires are'} removed` : ''}`; case 'rail.set': return `${o.id}: ${o.maxMa === null ? 'limit unknown' : `limit ${o.maxMa} mA`}`; case 'envelope.part': return o.item; case 'enclosure.board': return `${o.id} takes the outline of ${nameOf(o.componentId)}`; case 'block.set': return o.label; case 'link.remove': case 'check.reopen': case 'step.reopen': return o.id; case 'firmware.set': return o.board;
-    case 'connection.add': return `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}, ${o.signal}`; case 'connection.remove': return `Connection ${o.id}`; case 'rail.add': return `${o.name}, ${o.volts} V`; case 'step.add': return o.step.title; case 'stage.add': return o.stage.title; case 'risk.add': case 'reference.add': return o.title; case 'firmware.file': return o.path;
+    case 'part.add': return `${o.ref}: ${nameOf(o.componentId)}${o.qty > 1 ? ` × ${o.qty}` : ''}`; case 'part.set': return `${o.ref}: ${[o.componentId && nameOf(o.componentId), o.railId === null ? 'no rail' : o.railId ? `on ${rail(o.railId)}` : '', o.qty ? `quantity ${o.qty}` : ''].filter(Boolean).join(', ')}`; case 'part.reject': { const p = doc?.parts.find((x) => x.ref === o.ref); return p ? `${o.ref}, ${p.name}` : o.ref; } case 'part.replace': return `${o.ref} becomes ${nameOf(o.componentId)}${o.keep.length ? `, ${o.keep.length} ${o.keep.length === 1 ? 'wire comes' : 'wires come'} along` : ''}${o.drop.length ? `, ${o.drop.length} ${o.drop.length === 1 ? 'wire is' : 'wires are'} removed` : ''}`; case 'rail.set': return `${rail(o.id)}: ${o.maxMa === null ? 'limit unknown' : `limit ${o.maxMa} mA`}`; case 'envelope.part': return o.item; case 'enclosure.board': return `${doc?.enclosure?.boards.find((b) => b.id === o.id)?.name ?? o.id} takes the outline of ${nameOf(o.componentId)}`; case 'block.set': return o.label; case 'link.remove': return line ? `${block(line.from)} to ${block(line.to)}${line.label ? `, ${line.label}` : ''}` : o.id; case 'check.reopen': return doc?.checks.find((c) => c.id === o.id)?.text ?? o.id; case 'step.reopen': return doc?.steps.find((x) => x.id === o.id)?.title ?? o.id; case 'firmware.set': return o.board;
+    case 'connection.add': return `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}, ${o.signal}`; case 'connection.remove': return wire ? `${wire.from.ref} ${wire.from.pin} to ${wire.to.ref} ${wire.to.pin}` : `Connection ${o.id}`; case 'rail.add': return `${o.name}, ${o.volts} V`; case 'step.add': return o.step.title; case 'stage.add': return o.stage.title; case 'risk.add': case 'reference.add': return o.title; case 'firmware.file': return o.path;
     case 'enclosure.set': return Object.entries(o).filter(([k, v]) => k !== 'op' && v !== undefined).map(([k, v]) => `${k} ${String(v)} mm`).join(', '); default: return o.text;
   }
 }
@@ -57,6 +59,8 @@ export class ProposalError extends Error {}
 const no = (m: string): never => { throw new ProposalError(m); };
 
 /** Applies one operation to a copy. Whatever a proposal claims, its content arrives marked as a suggestion. */
+/** Naming the exact part answers the question which one it is. The question stays in the record with its answer. */
+function settle(d: ProjectDoc, was: string, now: string, basis: 'ai' | 'calculated') { for (const u of d.unknowns) if (u.basis === 'unknown' && (u.text.startsWith(`Which ${was} it is:`) || u.text.startsWith(`Pins, power needs and size of the ${was}.`))) { u.basis = basis; u.note = `Settled. It is ${now}.`; } }
 function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' | 'calculated', at: string): void {
   const part = (ref: string) => d.parts.find((p) => p.ref === ref) ?? no(`${ref} is not in the project. Accept the item that adds it as well.`); const spec = (c: string) => lookup(c) ?? no(`The catalogue has no part "${c}"`);
   const free = (list: { id: string }[]) => { let x = id; for (let i = 2; list.some((q) => q.id === x); i++) x = `${id.slice(0, 44)}-${i}`; return x; };
@@ -64,7 +68,7 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' 
     case 'requirement.add': if (d.requirements.some((r) => r.text.toLowerCase() === o.text.toLowerCase())) no('This requirement is already there'); d.requirements.push({ id: free(d.requirements), text: o.text, kind: o.kind, priority: o.priority, basis, status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;
     case 'requirement.edit': { const r = d.requirements.find((x) => x.id === o.id) ?? no('That requirement no longer exists'); Object.assign(r, { text: o.text, basis, status: 'accepted' }); delete (r as { source?: string }).source; break; }
     case 'part.add': { if (d.parts.some((p) => p.ref === o.ref)) no(`${o.ref} is already used`); const s = spec(o.componentId); if (o.railId && !d.rails.some((r) => r.id === o.railId)) no(`There is no rail "${o.railId}"`); d.parts.push({ ref: o.ref, name: s.name, role: o.role, componentId: s.id, qty: o.qty, currentBasis: 'unknown', costBasis: 'unknown', basis, status: 'accepted', x: 0, y: 40 + d.parts.length * 60, ...(o.railId ? { railId: o.railId } : {}) }); break; }
-    case 'part.set': { const p = part(o.ref); if (o.componentId) { const s = spec(o.componentId); p.componentId = s.id; p.name = s.name; delete p.pins; delete p.typMa; delete p.peakMa; p.currentBasis = 'unknown'; delete p.unitCost; delete p.quotes; p.costBasis = 'unknown'; } if (o.railId === null) delete p.railId; else if (o.railId) { if (!d.rails.some((r) => r.id === o.railId)) no(`There is no rail "${o.railId}"`); p.railId = o.railId; } if (o.qty) p.qty = o.qty; p.basis = basis; break; }
+    case 'part.set': { const p = part(o.ref); if (o.componentId) { const s = spec(o.componentId); settle(d, p.name, s.name, basis); p.componentId = s.id; p.name = s.name; delete p.pins; delete p.typMa; delete p.peakMa; p.currentBasis = 'unknown'; delete p.unitCost; delete p.quotes; p.costBasis = 'unknown'; } if (o.railId === null) delete p.railId; else if (o.railId) { if (!d.rails.some((r) => r.id === o.railId)) no(`There is no rail "${o.railId}"`); p.railId = o.railId; } if (o.qty) p.qty = o.qty; p.basis = basis; break; }
     case 'part.reject': part(o.ref).status = 'rejected'; break;
     case 'part.replace': {
       const p = part(o.ref); const s = spec(o.componentId); if (p.componentId === s.id) no(`${o.ref} already is ${s.name}`); const pinned = s.pins.map((x) => x.name);
@@ -74,7 +78,7 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' 
       d.connections = d.connections.filter((c) => !o.drop.includes(c.id)); for (const x of d.steps) if (x.connections) x.connections = x.connections.filter((c) => !o.drop.includes(c));
       const { componentId, name, typMa, peakMa, unitCost, note } = p; d.replacements.push({ id: free(d.replacements), ref: o.ref, at, from: Object.fromEntries(Object.entries({ componentId, name, typMa, peakMa, unitCost, note }).filter(([, v]) => v !== undefined)) as { name: string }, to: { componentId: s.id, name: s.name }, moved, dropped });
       // Nothing that was entered for the old part may describe the new one.
-      for (const k of ['pins', 'typMa', 'peakMa', 'unitCost', 'quotes', 'note', 'ohms'] as const) delete p[k]; Object.assign(p, { componentId: s.id, name: s.name, currentBasis: 'unknown', costBasis: 'unknown', basis }); break;
+      settle(d, name, s.name, basis); for (const k of ['pins', 'typMa', 'peakMa', 'unitCost', 'quotes', 'note', 'ohms'] as const) delete p[k]; Object.assign(p, { componentId: s.id, name: s.name, currentBasis: 'unknown', costBasis: 'unknown', basis }); break;
     }
     case 'rail.set': { const r = d.rails.find((x) => x.id === o.id) ?? no(`There is no rail "${o.id}"`); if (o.maxMa === null) delete r.maxMa; else r.maxMa = o.maxMa; r.basis = basis; if (o.note) r.note = o.note; break; }
     case 'envelope.part': {
@@ -106,6 +110,8 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' 
     case 'firmware.file': break; // files are checked and written by the engine
   }
 }
+/** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. */
+export const leadItem = (p: { source: string; items: ProposalItem[] }): string | null => (p.source === 'rules' ? p.items.find((i) => i.op.op === 'part.replace')?.id ?? null : null);
 export interface ItemResult { id: string; ok: boolean; error: string | null }
 /** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
 export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: 'ai' | 'calculated', at: string): { doc: ProjectDoc; results: ItemResult[] } {
@@ -117,6 +123,6 @@ export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Looku
   }
   return { doc: cur, results };
 }
-export interface Preview { results: ItemResult[]; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; kept: number } }
+export interface Preview { results: ItemResult[]; changes: Change[]; findings: FindingDiff }
 /** What would happen. Nothing is stored. */
 export function previewItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: 'ai' | 'calculated', at: string): Preview { const r = applyItems(doc, items, lookup, basis, at); return { results: r.results, changes: diffDocs(doc, r.doc), findings: diffFindings(runChecks(doc, lookup).findings, runChecks(r.doc, lookup).findings) }; }

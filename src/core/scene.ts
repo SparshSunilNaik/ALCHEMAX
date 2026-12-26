@@ -55,7 +55,7 @@ export function shapeOf(p: ProjectPart, spec: CatalogPart | undefined, blockKind
   const words = `${spec?.name ?? p.name} ${p.role}`;
   if (!spec) return /breadboard/i.test(words) ? 'breadboard' : /perfboard|carrier board|protoboard|\bpcb\b|circuit board/i.test(words) ? 'board' : /resistor/i.test(words) ? 'resistor' : /capacitor/i.test(words) ? 'capacitor' : /keyboard/i.test(words) ? 'keyboard' : (blockKind && BLOCK_SHAPE[blockKind]) ?? 'generic';
   if (spec.family === 'passive') return p.ohms !== undefined || spec.ratings.resistanceOhm || /resistor/i.test(words) ? 'resistor' : 'capacitor';
-  if (spec.family === 'raspberry-pi') return blockKind === 'storage' || !isController(spec) || /hat/i.test(spec.name) ? 'storage' : 'sbc';
+  if (spec.family === 'raspberry-pi') return blockKind === 'storage' || /hat/i.test(spec.name) || !(isController(spec) || /^raspberry pi (?:\d{1,3}\b(?! ?w)|zero\b)/i.test(spec.name)) ? 'storage' : 'sbc';
   if (spec.family === 'usb') return /keyboard/i.test(words) ? 'keyboard' : 'hub';
   if (spec.family === 'fan') return /cooler|heatsink/i.test(words) ? 'cooler' : 'fan';
   if (/TO-?92|SOT-?(23|223|89)|TO-?220/i.test(`${spec.id} ${spec.name} ${spec.mpn}`)) return 'package';

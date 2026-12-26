@@ -55,4 +55,47 @@ The table, its views and annotations. The six engineers. Findings that explain t
 | N | Do a full task with the keyboard | works | Search and commands, parts, dialogs |
 | O | Work in a smaller window | works | The navigation scrolls sideways |
 
-The same table with the results of version 1.1 is at the end of this document once they have been measured.
+## Journeys after the changes
+
+The steps were counted by a script that clicks through the finished pages. It uses a made-up internet, so that waiting for a real site does not matter. H, J and N were also walked by hand or by a test, as described below the table.
+
+| | Journey | 1.0.0 | 1.1 | What it takes now |
+| --- | --- | --- | --- | --- |
+| A | Create a project from an idea | 4 | 4 | The purpose names the project, an unknown sensor becomes an open part, and a board called "my old Raspberry Pi" stays open instead of becoming the newest model |
+| B | Search a part that is not in the library | dead end | 3 | Results from makers and shops, with their publisher |
+| C | Identify the exact variant | not possible | 3 | The question which model it is, with ways to tell them apart |
+| D | Review its documents and specifications | not possible | 4 | Read two documents, approve the clear statements, confirm the part. Pins take 2 more, a disagreement between documents 1 more |
+| E | Bring in a part that is not listed | 13 | 8 from the start, 1 after D | Every number keeps its page and its wording |
+| F | Add it to the owned parts | not possible | 5 | Works with an unknown model |
+| G | Add it to a project, with its supply | 7 | 4 | All on one page |
+| H | Replace a part of the project | 12, then every wire again | 5 to the list of changes, 6 with accepting, 7 with undoing | For a part that is in the library |
+| I | See what a change affects | not possible | 0 | It is the comparison itself |
+| J | Understand a warning | 2 | 2 on the table, 1 on Electronics | |
+| K | Recover from a failed search | no search | 1 after the message | The page offers fewer words, an address, a file or entering the part by hand |
+| L | Work without any outside service | 0 | 0, or 6 to switch the sources off and search the lists kept here | |
+| M | Come back and find the next action | 5 or more | 0 | "What to do next" is on the table |
+| N | Do a full task with the keyboard | works | works | From the search to the comparison, a test checks that the focus is never lost |
+| O | Work in a smaller window | works | works | At 390 and 1024 px wide, a test checks the replacement for sideways scrolling |
+
+## The walkthrough
+
+Before the release, a separate AI agent played a software engineer who is new to hardware and owns "a Raspberry Pi 3". It used the program in a browser, reached every goal at least in part and wrote down what stood in its way. This is an expert review by a machine. It is not research with people, and nobody new to hardware has used version 1.1 yet.
+
+It found five serious problems. All of them are fixed:
+
+1. **An unknown peak current was shown as a number, and the budget said "Fits".** It now says "at least" or "unknown", and "Cannot be judged yet" while a peak or a limit is missing.
+2. **A finding on the Electronics page opened only on the second click.** One click is enough.
+3. **An undone proposal still said "Accepted".** It is open again after the undo.
+4. **"Settled" stood next to things that were not.** A finding that only changed is called "Still open", and a project without a connected pin no longer counts as done.
+5. **The keyboard lost its place after almost every action.** It now stays in the row or goes to the heading of the section, and a list of results is one stop with arrow keys inside.
+
+Of fourteen medium problems, these are fixed too: labels that called everything "Verified spec", a missed power socket, the lost purpose of an idea, a search that forgot the name, a step bar that ran ahead, no way from a new part to its supply, changes that made no sense alone, a warning that stayed after the decision, the button "Correct", phrases that promised too much, searching with the sources off, "ESP32" accepted as one exact part, sideways scrolling, and confirmations that pushed people to vouch for things they cannot judge.
+
+What stays open:
+
+- Adding the same owned part twice makes two entries. Raise the quantity instead.
+- In a narrow window, the names beside the drawing are left out. The parts can still be picked, and the panel names them.
+- A part that is added later is not drawn in the project map until somebody adds a block for it.
+- Settings shows two separate controls, one for explanations and one for how much is shown, and both have a level called "Advanced".
+- "Maker" is worked out from the address of a page. Read the page for values that matter.
+- The walkthrough did not cover screen readers, touch, firmware, fabrication or the local model.

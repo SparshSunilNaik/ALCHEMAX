@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LEARN_LEVELS, TOPICS, type LearnLevel } from '../core/learn.ts';
 import { appState, connect, current, fail, go, loadCatalog, loadState, online, post, setCurrent, toasts, useBox, useRoute } from './api.ts';
+import { keepFocus } from './focus.ts';
 import { Palette } from './Palette.tsx';
 import Workbench from './pages/Workbench.tsx';
 import { A, Empty } from './ui/kit.tsx';
@@ -13,6 +14,7 @@ export function App() {
   const s = useBox(appState); const path = useRoute(); const live = useBox(online); const cur = useBox(current); const [err, setErr] = useState<string | null>(null); const [guide, setGuide] = useState<string | null>(null); const openGuide = useCallback((t: string) => setGuide(t), []); const [palette, setPalette] = useState(false);
   useEffect(() => { let off = () => {}; Promise.all([loadState(), loadCatalog()]).then(() => { off = connect(); }).catch((e: Error) => setErr(e.message)); return () => off(); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((x) => !x); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => keepFocus(document.getElementById('root') ?? document.body), []);
   const base = `/${path.split('/')[1] ?? ''}`; const label = NAV.find(([p]) => p === base)?.[1] ?? 'Not found'; useEffect(() => { document.title = `${label} | ALCHEMAX`; }, [label]);
   if (err) return <Empty action={<button className="btn go" onClick={() => location.reload()}>Try again</button>}>{err}</Empty>;
   if (!s) return <Empty>Opening ALCHEMAX...</Empty>;
@@ -26,8 +28,8 @@ export function App() {
     <a className="skip" href="#main">Skip to content</a>
     <header className="bar"><A to="/" className="brand"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#9da6bc" d="M5 2h6v1h-1v4h1v1h1v2h1v3h-1v1H4v-1H3v-3h1V8h1V7h1V3H5z" /><path fill="#10141e" d="M7 3h2v5h1v1h1v1H5V9h1V8h1z" /><path fill="#72d6e8" d="M5 10h6v1h1v2H4v-2h1z" /><path fill="#d59ac6" d="M6 11h1v1H6zM9 12h1v1H9z" /></svg><span>ALCHEMAX</span></A>
       <nav className="nav" aria-label="Main">{NAV.map(([p, l]) => <A key={p} to={p}><Current on={p === base}>{l}</Current></A>)}</nav>
-      {s.projects.length > 0 && <select className="hide-s" aria-label="Current project" style={{ width: 190 }} value={project?.id ?? ''} onChange={(e) => { setCurrent(e.target.value); if (slug) go(`/projects/${s.projects.find((p) => p.id === e.target.value)!.slug}`); }}>{s.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
-      <button className="btn sm" onClick={() => setPalette(true)} aria-label="Search and commands" title="Search, or say what you want to do (Command or Control and K)"><svg width="14" height="14" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h3v1h1v1h1v3H7v1h1v1h1v1h1v1h1v2H9v-1H8V9H7V8H6V7H3V6H2V5H1V2h1V1h1zM3 2v3h3V2z" /></svg></button>
+      {s.projects.length > 0 && <select className="which-project" aria-label="Current project" style={{ width: 190 }} value={project?.id ?? ''} onChange={(e) => { setCurrent(e.target.value); if (slug) go(`/projects/${s.projects.find((p) => p.id === e.target.value)!.slug}`); }}>{s.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
+      <button className="btn sm" onClick={() => setPalette(true)} aria-label="Search and commands" title="Search, or say what you want to do (Command or Control and K)"><svg width="14" height="14" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h3v1h1v1h1v3H7v1h1v1h1v1h1v1h1v2H9v-1H8V9H7V8H6V7H3V6H2V5H1V2h1V1h1zM3 2v3h3V2z" /></svg><span className="only-wide">Search</span></button>
       <button className="btn sm" onClick={() => setGuide('')}>Guide</button></header>
     {!live && <div className="note bad" role="status"><p>Connection lost. Trying again. If this stays, check the terminal where ALCHEMAX runs.</p></div>}
     <main id="main" tabIndex={-1} style={{ outline: 'none' }}><Boundary key={path}><Suspense fallback={<div className="page soft">Loading...</div>}>{page()}</Suspense></Boundary></main>

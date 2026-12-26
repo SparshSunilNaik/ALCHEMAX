@@ -11,7 +11,7 @@ import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/pr
 import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
-import { applyItems, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
+import { applyItems, leadItem, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
@@ -182,7 +182,7 @@ export class Store {
     });
   }
   /** Optimistic update: the caller states the version it edited, so two windows cannot overwrite each other. */
-  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean } = {}): ProjectRow {
+  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean; /** The proposal this edit came from and the items it applied. */ from?: { id: string; items: string[] } } = {}): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id);
       if (version !== null && version !== p.version) throw new UserError('This project changed somewhere else since you opened it. Reload to get the current version.', 409);
@@ -191,7 +191,7 @@ export class Store {
       this.checkEvidenceLinks(p.id, p.doc, next);
       if (isDeepStrictEqual(next, p.doc)) return p;
       this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id);
-      if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label);
+      if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label, o.from);
       this.diffEvents(p.id, p.doc, next, actor);
       return this.project(p.id);
     });
@@ -201,23 +201,30 @@ export class Store {
   private static UNDO = 40;
   /** What a person did at the bench is not a design decision, so it is left out of undo. */
   private static built = (d: ProjectDoc) => ({ ...d, steps: d.steps.map((s) => ({ ...s, done: false })) });
-  private remember(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor, label?: string) {
+  private remember(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor, label?: string, from?: { id: string; items: string[] }) {
     const [x, y] = [Store.built(a), Store.built(b)]; const keys = (Object.keys(y) as (keyof ProjectDoc)[]).filter((k) => !isDeepStrictEqual(x[k], y[k])); if (!keys.length) return;
     const pick = (d: ProjectDoc) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, d[k]])));
     this.db.run('DELETE FROM edits WHERE project_id=? AND undone=1', id);
     // Nudging a drawing with the arrow keys is one change, not twenty.
     if (keys.length === 1 && keys[0] === 'placement') { const last = this.db.get<{ id: number; after: string; created: string }>('SELECT id, after, created FROM edits WHERE project_id=? ORDER BY id DESC LIMIT 1', id); if (last && Object.keys(JSON.parse(last.after) as object).join() === 'placement' && Date.now() - Date.parse(last.created) < 1500) { this.db.run('UPDATE edits SET after=?, created=? WHERE id=?', pick(b), now(), last.id); return; } }
-    this.db.run('INSERT INTO edits(project_id,label,actor,before,after,created) VALUES(?,?,?,?,?,?)', id, (label ?? keys.map((k) => AREA_NAMES[k] ?? k).join(', ')).slice(0, 200), actor, pick(a), pick(b), now());
+    this.db.run('INSERT INTO edits(project_id,label,actor,before,after,created,proposal) VALUES(?,?,?,?,?,?,?)', id, (label ?? keys.map((k) => AREA_NAMES[k] ?? k).join(', ')).slice(0, 200), actor, pick(a), pick(b), now(), from ? JSON.stringify(from) : null);
     this.db.run('DELETE FROM edits WHERE project_id=? AND id NOT IN (SELECT id FROM edits WHERE project_id=? ORDER BY id DESC LIMIT ?)', id, id, Store.UNDO);
   }
-  private nextEdit(id: string, redo: boolean) { return this.db.get<{ id: number; label: string; before: string; after: string }>(redo ? 'SELECT * FROM edits WHERE project_id=? AND undone=1 ORDER BY id LIMIT 1' : 'SELECT * FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT 1', id); }
+  private nextEdit(id: string, redo: boolean) { return this.db.get<{ id: number; label: string; before: string; after: string; proposal: string | null }>(redo ? 'SELECT * FROM edits WHERE project_id=? AND undone=1 ORDER BY id LIMIT 1' : 'SELECT * FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT 1', id); }
   undoState(id: string) { const p = this.project(id); return { undo: this.nextEdit(p.id, false)?.label ?? null, redo: this.nextEdit(p.id, true)?.label ?? null }; }
   undo(id: string, version: number | null, redo = false): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id); const e = this.nextEdit(p.id, redo); if (!e) throw new UserError(redo ? 'There is nothing to do again' : 'There is nothing to undo');
       const next = this.updateDoc(p.id, version, (d) => { const back = JSON.parse(redo ? e.after : e.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false });
-      this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
+      this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); if (e.proposal) this.reopenItems(p.id, JSON.parse(e.proposal) as { id: string; items: string[] }, redo); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
     });
+  }
+
+  /** An undone proposal waits for a decision again. Files it wrote are not part of undo, so those items stay accepted. */
+  private reopenItems(projectId: string, from: { id: string; items: string[] }, redo: boolean) {
+    const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); if (!r) return; const pr = this.pr(r); const decisions = { ...pr.decisions };
+    for (const x of from.items) if (redo) decisions[x] = 'accepted'; else if (pr.items.find((i) => i.id === x)?.op.op !== 'firmware.file') delete decisions[x]; const left = pr.items.some((i) => !decisions[i.id]);
+    this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pr.id);
   }
 
   // Assembly. The log cannot be edited afterwards, and only the owner writes it.
@@ -259,10 +266,11 @@ export class Store {
       if (version !== p.version) throw new UserError('The project changed since you opened this proposal. Look at the preview again.', 409);
       const all = [...accept, ...reject]; if (!all.length) throw new UserError('Choose at least one item'); if (new Set(all).size !== all.length) throw new UserError('An item cannot be accepted and rejected at once');
       for (const x of all) { if (!pr.items.some((i) => i.id === x)) throw new UserError(`This proposal has no item "${x.slice(0, 40)}"`); if (pr.decisions[x]) throw new UserError(`"${x}" is already decided`, 409); }
+      const lead = leadItem(pr); if (lead && accept.some((x) => x !== lead) && !accept.includes(lead) && pr.decisions[lead] !== 'accepted') throw new UserError('These changes only make sense together with the replacement itself. Accept it as well.');
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null;
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, pr.source === 'rules' ? 'calculated' : 'ai', now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
-        revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}` });
+        revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
         const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length, touches: [...(isDeepStrictEqual(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null, this.lookup(r.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null) ? [] : ['size' as const]), ...(p.doc.firmware && isController(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)) ? ['firmware' as const] : [])] }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }
       }

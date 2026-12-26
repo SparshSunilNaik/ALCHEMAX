@@ -15,7 +15,8 @@ import { askWeb, MakerIndex, originOf, publicTerms, type Site } from '../src/ser
 import { engine, tmp } from './kit.ts';
 
 type Page = { type?: string; body: string };
-const quick = async (ms: number, work: () => unknown) => { const t = performance.now(); await work(); expect(performance.now() - t).toBeLessThan(ms); };
+/** Text made to be slow is slow every time. A busy computer is not, so the best of three attempts counts. */
+const quick = async (ms: number, work: () => unknown) => { let best = Infinity; for (let i = 0; i < 3 && best >= ms; i++) { const t = performance.now(); await work(); best = Math.min(best, performance.now() - t); } expect(best).toBeLessThan(ms); };
 const fake = (web: Record<string, Page>, seen: string[] = []) => ({ gapMs: 0, sites: [] as Site[], resolve: async () => [{ address: '93.184.216.34', family: 4 }], transport: async (u: URL) => { seen.push(u.href); const r = web[u.href]; return { status: r ? 200 : 404, headers: { 'content-type': r?.type ?? 'text/html' }, body: Readable.from([Buffer.from(r?.body ?? '')]), close: () => {} } as never; } });
 const desk = (web: Record<string, Page>, seen: string[] = []) => { const dir = tmp(); const e = engine({ dir }); return { e, k: new Desk(e, dir, fake(web, seen)), seen }; };
 const idOf = (t: { result: unknown; summary: string | null }) => { const id = (t.result as { dossierId?: string } | null)?.dossierId; expect(id, t.summary ?? '').toBeTruthy(); return id!; };

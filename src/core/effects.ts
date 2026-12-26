@@ -1,6 +1,6 @@
 // What an edit did to everything that is worked out from the design. Only results that really changed are listed.
 // Values that a person entered or measured are never recalculated. They are listed as kept, so that nobody takes them for new.
-import { bomTotal, railBudgets, type RailBudget } from './budget.ts';
+import { bomTotal, peakText, railBudgets, typText, type RailBudget } from './budget.ts';
 import type { Basis } from './catalog.ts';
 import { runChecks } from './checks.ts';
 import { diffFindings } from './diff.ts';
@@ -15,7 +15,7 @@ export interface Effects { list: Effect[]; /** Values that a person entered or m
 
 const cap = (b: RailBudget) => (b.capacity === null ? 'unknown' : showMa(b.capacity));
 const gaps = (b: RailBudget) => (b.unknown.length ? `, without ${b.unknown.join(', ')}` : b.typOnly.length ? `, peak of ${b.typOnly.join(', ')} unknown` : '');
-const load = (b: RailBudget) => (b.error ? b.error : `typical ${showMa(b.typ)}, peak ${showMa(b.peak)}${gaps(b)}`);
+const load = (b: RailBudget) => (b.error ? b.error : `typical ${typText(b)}, peak ${peakText(b)}${gaps(b)}`);
 const over = (b: RailBudget) => !!b.error || (b.headroom !== null && b.headroom < 0);
 /** Which loads moved the total, and what each figure rests on. */
 function loadInputs(a: RailBudget | undefined, b: RailBudget): Input[] {
@@ -38,7 +38,8 @@ export function effects(a: ProjectDoc, b: ProjectDoc, lookup: Lookup): Effects {
 
   const f = diffFindings(runChecks(a, lookup).findings, runChecks(b, lookup).findings);
   for (const x of f.added) put({ id: `new:${x.id}`, area: 'rules', title: x.title, was: 'not found', now: x.severity, tone: x.severity === 'error' || x.severity === 'warning' ? 'worse' : 'neutral', refs: x.refs, inputs: x.inputs.slice(0, 6).map((i) => ({ label: i.label, was: '', now: i.value, basis: i.basis })) });
-  for (const x of f.resolved) put({ id: `gone:${x.id}`, area: 'rules', title: x.title, was: x.severity, now: 'no longer found', tone: x.severity === 'error' || x.severity === 'warning' ? 'better' : 'neutral', refs: x.refs });
+  for (const x of f.still) put({ id: `still:${x.now.id}`, area: 'rules', title: x.now.title, was: `${x.was.severity}${x.was.title === x.now.title ? `, ${x.was.refs.join(', ')}` : `, ${x.was.title}`}`, now: `still open, ${x.now.severity}${x.now.refs.length ? `, ${x.now.refs.join(', ')}` : ''}`, tone: 'neutral', refs: x.now.refs });
+  for (const x of f.gone) put({ id: `gone:${x.id}`, area: 'rules', title: x.title, was: x.severity, now: 'no longer reported', tone: x.severity === 'error' || x.severity === 'warning' ? 'better' : 'neutral', refs: x.refs });
   if (f.kept) same.push(`${f.kept} finding${f.kept === 1 ? '' : 's'}`);
 
   const cost = (d: ProjectDoc) => { const t = bomTotal(d); return `${(t.minor / 100).toFixed(2)}${d.budget ? ` ${d.budget.currency}` : ''}${t.missing.length ? `, ${t.missing.length} without a price` : ''}`; };

@@ -1,7 +1,7 @@
 // What happens when one part takes the place of another. Everything here is worked out from the stored design and the two library records.
 // It changes nothing. The result is a report for reading and a list of proposal items, which the owner accepts or not.
 import { FAMILIES, isController, ratingText, TRAITS, type CatalogPart, type Pin, type RatingKey, type TraitKey } from './catalog.ts';
-import { partCurrent, railBudgets } from './budget.ts';
+import { openLoads, partCurrent, peakText, railBudgets, typText } from './budget.ts';
 import { names, plugsIn, VARIANT_FAMILIES } from './identity.ts';
 import { applyItems, previewItems, type Op, type Preview, type ProposalItem } from './proposal.ts';
 import type { Connection, ProjectDoc, ProjectPart, Replacement } from './project.ts';
@@ -10,7 +10,7 @@ import { pinsOf, type Lookup } from './wiring.ts';
 
 export const VERDICTS = {
   lost: { name: 'Cannot come along', says: 'It does not work with the new part.' },
-  modify: { name: 'Has to be changed', says: 'It works again after a change to the design or to the hardware.' },
+  modify: { name: 'Has to be changed', says: 'It needs a change to the design, the hardware or a text before it can work.' },
   unknown: { name: 'Nobody knows yet', says: 'The documents that were read do not say.' },
   verify: { name: 'Check on the real part', says: 'Only a look, a measurement or a trial can settle it.' },
   changes: { name: 'Different', says: 'The value changes. Calculations use the new one.' },
@@ -86,8 +86,8 @@ export function replaceReport(doc: ProjectDoc, ref: string, componentId: string,
   // Where its power comes from.
   const feeds = doc.links.filter((l) => l.kind === 'power' && block.some((b) => b.id === l.to)).map((l) => doc.blocks.find((b) => b.id === l.from)?.partRef); const supply = alive.find((p) => feeds.includes(p.ref)) ?? alive.find((p) => !p.railId && lookup(p.componentId)?.family === 'power' && !doc.rails.some((r) => r.partRef === p.ref)); const sup = lookup(supply?.componentId);
   if (supply && part.railId) {
-    const input = next.traits?.powerInput; const [a, b] = [plugsIn(`${sup?.name ?? ''} ${sup?.package ?? ''} ${sup?.traits?.powerOutput?.text ?? ''}`), plugsIn(input?.text ?? '')]; const fit = a.length > 0 && b.length > 0 && b.some((x) => a.includes(x));
-    row({ area: 'power', title: `Plug of ${supply.ref}`, was: a.join(' or ') || 'not recorded', now: b.length ? `needs ${b.join(' or ')}` : 'not found', verdict: !a.length || !b.length ? 'unknown' : fit ? 'same' : 'modify', why: !b.length ? `The documents of ${newName} that were read do not name its power socket.` : fit ? 'The same kind of plug.' : `${supply.name} does not plug into ${newName}. It needs a supply with ${b.join(' or ')}.`, ...src(input?.src), refs: [supply.ref] });
+    const input = next.traits?.powerInput; const said = [input && { text: input.text, src: input.src }, ...(['recommendedSupplyMa', 'supplyV'] as const).map((k) => next.ratings[k]).map((r) => r && { text: `${r.note ?? ''} ${r.from?.quote ?? ''}`, src: r.src })].find((x) => x && plugsIn(x.text).length); const [a, b] = [plugsIn(`${sup?.name ?? ''} ${sup?.package ?? ''} ${sup?.traits?.powerOutput?.text ?? ''}`), plugsIn(said?.text ?? '')]; const fit = a.length > 0 && b.length > 0 && b.some((x) => a.includes(x));
+    row({ area: 'power', title: `Plug of ${supply.ref}`, was: a.join(' or ') || 'not recorded', now: b.length ? `needs ${b.join(' or ')}` : 'not found', verdict: !a.length || !b.length ? 'unknown' : fit ? 'same' : 'modify', why: !b.length ? `No power socket was recognised in the documents of ${newName} that were read.` : fit ? 'The same kind of plug.' : `${supply.name} does not plug into ${newName}. It needs a supply with ${b.join(' or ')}.`, ...src(said?.src), refs: [supply.ref] });
     if (!fit && a.length && b.length) item('supply', { op: 'question.add', text: cut(`Which supply with ${b.join(' or ')} will feed ${newName}?`, 300), note: `${supply.ref} (${supply.name}) ends in ${a.join(' or ')}. ${next.ratings.recommendedSupplyMa?.typ ? `The maker of ${newName} recommends a supply of ${next.ratings.recommendedSupplyMa.typ} mA.` : 'How much the supply should deliver is not documented here.'}` }, 'The present supply does not plug in.');
     const want = next.ratings.recommendedSupplyMa?.typ; const has = sup?.ratings.outputMaxMa?.max; const was = old?.ratings.recommendedSupplyMa?.typ; row({ area: 'power', title: `Strength of ${supply.ref}`, was: has === undefined ? 'unknown' : `delivers up to ${has} mA${was ? `, ${was} mA recommended` : ''}`, now: want === undefined ? 'recommendation not found' : `${want} mA recommended`, verdict: want === undefined || has === undefined ? 'unknown' : has >= want ? 'same' : 'modify', why: want === undefined ? '' : 'This is what a supply should be able to deliver. The board itself draws less.', ...src(next.ratings.recommendedSupplyMa?.src), refs: [supply.ref] });
   }
@@ -146,7 +146,7 @@ export function replaceReport(doc: ProjectDoc, ref: string, componentId: string,
   const doc1 = next.datasheetUrl ?? next.sourceUrl; if (doc1 && !doc.references.some((r) => r.url === doc1)) item('source', { op: 'reference.add', title: cut(next.name, 200), url: doc1 }, 'The document behind the new values.');
 
   const order = Object.keys(VERDICTS) as Verdict[]; rows.sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict)); const counts = Object.fromEntries(order.map((v) => [v, rows.filter((r) => r.verdict === v).length])) as Record<Verdict, number>;
-  const preview = previewItems(doc, items, lookup, 'calculated', at); const after = applyItems(doc, items, lookup, 'calculated', at).doc; const show = (x: ProjectDoc) => new Map(railBudgets(x, lookup).map((b) => [b.rail.id, { name: b.rail.name, typ: showMa(b.typ), peak: showMa(b.peak), limit: b.capacity === null ? 'unknown' : showMa(b.capacity), open: [...new Set([...b.unknown, ...b.typOnly.map((r) => `${r} (peak)`)])] }])); const [x, y] = [show(doc), show(after)];
+  const preview = previewItems(doc, items, lookup, 'calculated', at); const after = applyItems(doc, items, lookup, 'calculated', at).doc; const show = (x: ProjectDoc) => new Map(railBudgets(x, lookup).map((b) => [b.rail.id, { name: b.rail.name, typ: typText(b), peak: peakText(b), limit: b.capacity === null ? 'unknown' : showMa(b.capacity), open: [...new Set([...b.unknown, ...b.typOnly.map((r) => `${r} (peak)`)])] }])); const [x, y] = [show(doc), show(after)];
   const rails = [...y].flatMap(([id, now]) => { const was = x.get(id); return was ? [{ id, name: now.name, was, now }] : []; });
   return { ref, from: { id: part.componentId ?? null, name: part.name }, to: { id: next.id, name: next.name }, rows, counts, items, rails, preview };
 }

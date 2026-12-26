@@ -62,6 +62,11 @@ CREATE INDEX owned_log_item ON owned_log(owned_id, id);
 CREATE TABLE net_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, host TEXT NOT NULL, path TEXT NOT NULL, purpose TEXT NOT NULL, status INTEGER, bytes INTEGER NOT NULL, problem TEXT);
 `,
   },
+  {
+    // Which proposal an edit came from, so that undoing the edit also opens the proposal again.
+    name: 'edits know their proposal',
+    sql: 'ALTER TABLE edits ADD COLUMN proposal TEXT;',
+  },
 ];
 
 export class Db {

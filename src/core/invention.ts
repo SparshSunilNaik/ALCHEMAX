@@ -25,6 +25,7 @@ const WANTS: Want[] = [
   { key: 'imu', re: /\b(?:motion|imu|accelerometer|gyro(?:scope)?|tilt|gesture|step counter|mpu-?6050)\b/i, meaning: 'Motion sensing', family: 'sensor', pick: /mpu-?6050/i, ref: 'U', label: 'Motion sensor', block: 'sensor', bus: 'i2c' },
   { key: 'light', re: /\b(?:ambient light|light sensor|brightness|lux)\b/i, meaning: 'Light sensing', family: 'sensor', pick: /bh1750|light/i, ref: 'U', label: 'Light sensor', block: 'sensor', bus: 'i2c' },
   { key: 'probe', re: /\b(?:ds18b20|temperature probe|liquid temperature|waterproof (?:temperature|probe))\b/i, meaning: 'A 1-Wire temperature probe', family: 'sensor', pick: /ds18b20/i, ref: 'U', label: '1-Wire thermometer', block: 'sensor', bus: '1-wire' },
+  { key: 'soil', re: /\b(?:(?:how )?(?:damp|wet|dry|moist)(?:ness)?(?: is| are)?(?: the)?(?: my)? (?:soil|earth|ground|plants?|pots?)|soil(?: moisture| dampness| humidity)?|moisture)\b/i, meaning: 'Sensing how damp the soil is', ref: 'U', label: 'Soil moisture sensor', block: 'sensor' },
   { key: 'distance', re: /\b(?:distance|ultrasonic|range ?finder|obstacle|lidar|proximity)\b/i, meaning: 'Distance sensing', ref: 'U', label: 'Distance sensor', block: 'sensor' },
   { key: 'gps', re: /\b(?:gps|gnss|location tracking)\b/i, meaning: 'Position from satellites', ref: 'U', label: 'GNSS receiver', block: 'sensor' },
   { key: 'mic', re: /\b(?:microphone|voice|listen)\b/i, meaning: 'Sound input', ref: 'MK', label: 'Microphone', block: 'sensor' },
@@ -69,11 +70,11 @@ function boardFamily(text: string, catalog: CatalogPart[]): { name: string; spec
 }
 const runsLinux = (p: CatalogPart) => p.family === 'raspberry-pi' || p.family === 'computer';
 /** Main boards from the library against what the idea needs. Facts only: radio, operating system, analog inputs, pins, and whether it is on the shelf. */
-function boardsFor(idea: string, heavy: boolean, radio: boolean, catalog: CatalogPart[], chosen: string | undefined, own: Set<string>, addons: CatalogPart[]): Board[] {
+function boardsFor(idea: string, heavy: boolean, radio: boolean, catalog: CatalogPart[], chosen: string | undefined, linuxNamed: boolean, own: Set<string>, addons: CatalogPart[]): Board[] {
   const analog = /\b(?:analog|potentiometers?|soil|moisture|joystick)\b/i.test(idea);
   const all = catalog.filter(isController).map((p) => {
     const has = (i: string) => p.interfaces.includes(i as never); const linux = runsLinux(p); const pro: string[] = []; const con: string[] = [];
-    for (const x of addons) if (x.fits && linux && !x.fits.models.some((m) => names(p.name, m))) con.push(`${x.name} is not made for it`); if (linux) (heavy ? pro : con).push(heavy ? 'Runs Linux, which this needs' : 'Runs Linux, so it starts slowly and has to be shut down'); else if (heavy) con.push('Runs no desktop, browser or large screen'); else pro.push('Starts at once and does one job');
+    for (const x of addons) if (x.fits && linux && !x.fits.models.some((m) => names(p.name, m))) con.push(`${x.name} is not made for it`); if (linux) (heavy ? pro : con).push(heavy ? (linuxNamed ? 'Runs Linux, like the board you named' : 'Runs Linux, which a screen with a desktop, a browser or video needs') : 'Runs Linux, so it starts slowly and has to be shut down'); else if (heavy) con.push('Runs no desktop, browser or large screen'); else pro.push('Starts at once and does one job');
     if (radio) (has('wifi') || has('bluetooth') ? pro : con).push(has('wifi') || has('bluetooth') ? 'Radio on the board' : 'No radio on the board'); if (analog) (has('analog') ? pro : con).push(has('analog') ? 'Has analog inputs' : 'No analog inputs'); if (!p.pins.length) con.push('Its pins are not in the library');
     return { b: { id: p.id, name: p.name, chosen: p.id === chosen, owned: own.has(p.id), pro, con }, rank: (p.id === chosen ? 100 : 0) + (own.has(p.id) ? 10 : 0) + pro.length - 3 * con.length, family: p.family };
   }).sort((a, b) => b.rank - a.rank || a.b.name.localeCompare(b.b.name));
@@ -149,16 +150,19 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   // Compute
   const comms = COMMS.filter((c) => c.re.test(idea));
   for (const c of comms) { const p = c.re.exec(idea)![0]; heard.push({ phrase: p, meaning: `Connectivity over ${c.label}` }); req(`Connects over ${c.label}.`, 'functional', 'user'); }
-  const kin = boardFamily(idea, catalog); const named = COMPUTE.find((c) => c.re.test(idea)); const picked = opts.board ? catalog.find((c) => c.id === opts.board && isController(c)) : undefined; const mine = (opts.own ?? []).map((o) => catalog.find((c) => c.id === o.componentId)).find((c) => c && isController(c));
-  const grasped = !!named || comms.length > 0 || SCREEN.test(idea) || WANTS.some((w) => w.re.test(idea) || w.alt?.test(idea)) || /\b(?:cyberdeck|computer|robot|rover|clock|lamp|console|controller|terminal|firmware|microcontroller)\b/i.test(idea);
+  const kin = boardFamily(idea, catalog); const asked = COMPUTE.find((c) => c.re.test(idea)); const picked = opts.board ? catalog.find((c) => c.id === opts.board && isController(c)) : undefined; const boards = (opts.own ?? []).map((o) => catalog.find((c) => c.id === o.componentId)).filter((c): c is CatalogPart => !!c && isController(c));
+  // "My old Raspberry Pi" with one on the shelf means that one, not the newest model.
+  const anyPi = !!asked && asked.pick.test('Raspberry Pi 5') && !/\bpi ?5\b/i.test(idea) && !kin; const shelfPi = anyPi ? boards.find((c) => c.family === 'raspberry-pi') : undefined; const named = anyPi && (shelfPi || (opts.own ?? []).some((o) => !o.componentId && /raspberry pi (?!pico)/i.test(o.name))) ? undefined : asked; const mine = shelfPi ?? (anyPi && !named ? undefined : boards[0]);
+  const senses = /\b(?:measures?|measuring|senses?|sensing|detects?|detecting|monitors?|monitoring|tracks?|tracking|watch(?:es)?|notices?)\b/i.exec(idea);
+  const grasped = !!asked || comms.length > 0 || SCREEN.test(idea) || WANTS.some((w) => w.re.test(idea) || w.alt?.test(idea)) || /\b(?:cyberdeck|computer|robot|rover|clock|lamp|console|controller|terminal|firmware|microcontroller)\b/i.test(idea);
   const heavy = /\b(?:linux|desktop os|browser|camera|computer|cyberdeck|machine learning|video|terminal)\b/i.test(idea);
-  let mcu: CatalogPart | undefined; let open: string | undefined; const unsettled = (opts.own ?? []).find((o) => !o.componentId && boardFamily(o.name, catalog)); const either = kin ?? (!named && !picked && !mine && unsettled ? boardFamily(unsettled.name, catalog) : null);
+  let mcu: CatalogPart | undefined; let open: string | undefined; const unsettled = (opts.own ?? []).find((o) => !o.componentId && boardFamily(o.name, catalog)); const anyOwn = anyPi && !shelfPi && !unsettled && /\b(?:my|old|spare|existing|own|lying around)\b[^.;,]{0,24}\braspberry pi\b/i.test(idea) ? { name: 'Raspberry Pi', spec: undefined, options: ['Raspberry Pi 5', 'Raspberry Pi 4', 'Raspberry Pi 3', 'Raspberry Pi Zero'] } : null; const either = kin ?? (!named && !picked && !mine && unsettled ? boardFamily(unsettled.name, catalog) : null) ?? anyOwn;
   if (picked) { mcu = picked; decisions.push(`You chose ${mcu.name} as the main board.`); req(`Built around ${mcu.name}.`, 'electrical', 'user');
-  } else if (either && (either.spec || !either.options.length || !catalog.some((c) => isController(c) && either.options.some((o) => names(c.name, o))))) {
+  } else if (either && (either.spec || !either.options.length || either === anyOwn || !catalog.some((c) => isController(c) && either.options.some((o) => names(c.name, o))))) {
     // The exact board is known by name, or nobody can say which member of the family it is. Another board never takes its place.
     mcu = either.spec; heard.push({ phrase: either.name, meaning: either.options.length ? 'The main board, model not settled' : `Built around a ${either.name}` }); req(`Built around a ${either.name}.`, 'electrical', 'user');
     if (!mcu) { open = either.name; decisions.push(either.options.length ? `You named a ${either.name}. There are several, so none was chosen for you.` : `You named the ${either.name}. Your library has no documents of it yet, so its pins and power needs are left open.`); claim(doc.unknowns, either.options.length ? `Which ${either.name} it is: ${either.options.join(', ')}.` : `Pins, power needs and size of the ${either.name}. Its documents have not been read yet.`, 'unknown'); }
-  } else if (mine && !named) { mcu = mine; decisions.push(`${mcu.name} is the main board, because you have one.`);
+  } else if (mine && !named) { mcu = mine; if (shelfPi) heard.push({ phrase: /\braspberry pi\b/i.exec(idea)?.[0] ?? 'Raspberry Pi', meaning: `The ${mcu.name} you own` }); decisions.push(`${mcu.name} is the main board, because you have one.`);
   } else if (named) {
     mcu = catalog.find((c) => isController(c) && named.pick.test(`${c.name} ${c.mpn}`));
     heard.push({ phrase: named.re.exec(idea)![0], meaning: `Built around ${named.label}` });
@@ -332,16 +336,19 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   doc.intendedUse = FORMS.filter((f) => f.re.test(idea)).map((f) => f.label).join('. ');
   for (const p of parts) { const s = catalog.find((c) => c.id === p.componentId); const url = s?.datasheetUrl ?? s?.sourceUrl; if (url && !doc.references.some((r) => r.url === url)) doc.references.push({ id: `f${doc.references.length + 1}`, title: `${s!.name} documentation`, url }); }
   const notUnderstood = leftovers(spell(goal), heard);
-  if (notUnderstood.length) claim(doc.unknowns, `What these words mean for the design: ${notUnderstood.join(', ')}.`, 'unknown');
-  return { doc, heard, notUnderstood, decisions, boards: grasped || picked || mine ? boardsFor(idea, heavy || isPi || /\b(?:touch ?(?:screen|display)|hdmi|keyboards?|kiosk|media player|desktop)\b/i.test(idea), comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth'), catalog, mcu?.id, shelf, [...new Set(items.flatMap((i) => (i.spec ? [i.spec] : [])))]) : [] };
+  // What a device should measure is its purpose. If no sensor came out of that, it is the first thing to settle, not a footnote.
+  if (senses && !items.some((i) => i.want.block === 'sensor')) claim(doc.unknowns, `What exactly it should measure, and with which sensor.${notUnderstood.length ? ` These words were not recognised: ${notUnderstood.join(', ')}.` : ''}`, 'unknown'); else  if (notUnderstood.length) claim(doc.unknowns, `What these words mean for the design: ${notUnderstood.join(', ')}.`, 'unknown');
+  return { doc, heard, notUnderstood, decisions, boards: grasped || picked || mine ? boardsFor(idea, heavy || isPi || /\b(?:touch ?(?:screen|display)|hdmi|keyboards?|kiosk|media player|desktop)\b/i.test(idea), comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth'), catalog, mcu?.id, isPi && !heavy, shelf, [...new Set(items.flatMap((i) => (i.spec ? [i.spec] : [])))]) : [] };
 }
 
-function titleFrom(idea: string) {
+function titleFrom(whole: string) {
+  // "I want to use my old Pi to measure the soil": the purpose names the thing, not the part it is made from.
+  const use = /\b(?:use|using|turn|put|take|reuse)\b[^.;]*?\b(?:to|for|into|as)\s+(?:an?\s+)?([^.;]{4,})/i.exec(whole); const idea = use ? `build ${use[1]!}` : whole;
   const m = /\b(?:want|build|make|need|create|design)\s+(?:an?|the|some|to build an?|to make an?)?\s*([^.,;]+?)(?:\s+(?:with|that|which|for|using|so|to)\b|[.,;]|$)/i.exec(idea);
-  const t = (m?.[1] ?? idea.split(/[.,;\n]| (?:with|that|which|for|using) /)[0] ?? '').trim().replace(/^(?:an?|the)\s+/i, '').split(/\s+/).slice(0, 6).join(' ');
+  const t = (m?.[1] ?? idea.split(/[.,;\n]| (?:with|that|which|for|using) /)[0] ?? '').trim().replace(/^(?:an?|the)\s+/i, '').split(/\s+/).slice(0, 6).join(' ').replace(/(?:\s+(?:of|the|my|our|and|or|is|are|an?|to|in|on|at|with|for|from|how|what))+$/i, '');
   return t ? t[0]!.toUpperCase() + t.slice(1) : 'Untitled invention';
 }
-const COMMON = new Set('front panel portable i want a an the to with and or that which for my it is of on in at by from can so should would like build make create design device gadget thing has have using use some small little simple physical display screen show shows showing display when where into as be me our we this these those using plus also need needs one two three four five six seven eight real time live project machine system sensor sensors robot'.split(' '));
+const COMMON = new Set('measure measures measuring sense senses detect detects monitor monitors track tracks turn old new front panel portable i want a an the to with and or that which for my it is of on in at by from can so should would like build make create design device gadget thing has have using use some small little simple physical display screen show shows showing display when where into as be me our we this these those using plus also need needs one two three four five six seven eight real time live project machine system sensor sensors robot'.split(' '));
 function leftovers(idea: string, heard: Heard[]) {
   const taken = new Set(heard.flatMap((h) => h.phrase.toLowerCase().split(/[^\w-]+/)));
   return [...new Set(idea.toLowerCase().split(/[^\w-]+/).filter((w) => w.length > 3 && !COMMON.has(w) && !taken.has(w)))].slice(0, 10);
