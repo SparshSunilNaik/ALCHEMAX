@@ -11,7 +11,7 @@ import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/pr
 import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
-import { applyItems, leadItem, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
+import { applyItems, leadItem, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
@@ -269,7 +269,7 @@ export class Store {
       const lead = leadItem(pr); if (lead && accept.some((x) => x !== lead) && !accept.includes(lead) && pr.decisions[lead] !== 'accepted') throw new UserError('These changes only make sense together with the replacement itself. Accept it as well.');
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null;
       if (items.length) {
-        const r = applyItems(p.doc, items, this.lookup, pr.source === 'rules' ? 'calculated' : 'ai', now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
+        const r = applyItems(p.doc, items, this.lookup, originOf(pr.source), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
         revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
         const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length, touches: [...(isDeepStrictEqual(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null, this.lookup(r.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null) ? [] : ['size' as const]), ...(p.doc.firmware && isController(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)) ? ['firmware' as const] : [])] }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }

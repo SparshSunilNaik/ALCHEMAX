@@ -1,13 +1,14 @@
 // Turns an intent into a plan. Only this file decides which tools run, and it knows the project, the library and the conversation.
 // When something is missing it asks one question. When something is not possible it says what is.
 import { isController, type CatalogPart } from './catalog.ts';
+import { CannotChange, hostsFor, workOut, type ChangeWish } from './change.ts';
 import type { Finding } from './checks.ts';
 import { identify } from './owned.ts';
 import { ambiguity, names, searchLibrary } from './identity.ts';
 import { brief } from './explain.ts';
 import { findPart } from './find.ts';
 import { draftIdea, setUp } from './idea.ts';
-import { LEARN_IDS, type Intent } from './intent.ts';
+import { AIMS, LEARN_IDS, type Intent } from './intent.ts';
 import type { OwnedRow } from './owned.ts';
 import type { PlanInput, PlanStep } from './plan.ts';
 import { choose, refer, referFinding, type Said } from './refer.ts';
@@ -32,6 +33,7 @@ class Ask extends Error { slot: string; options: Choice[]; constructor(ask: stri
 class Stop extends Error { blocks: Block[]; constructor(blocks: Block[]) { super(''); this.blocks = blocks; } }
 const say = (text: string, ...buttons: Button[]): Block[] => [{ t: 'say', text }, ...(buttons.length ? [{ t: 'do' as const, buttons }] : [])];
 const step = (id: string, tool: string, title: string, input: Record<string, unknown> = {}, x: Partial<PlanStep> = {}): PlanInput['steps'][number] => ({ id, tool, title, input, ...x });
+const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
 const Q = (label: string, text = label): Button => ({ label, do: { act: 'say', text } });
 
 export const EXAMPLES: { title: string; items: string[] }[] = [
@@ -109,6 +111,7 @@ export class Planner {
       case 'check': return this.plan('Check the design with every rule', [step('check', 'validation_run', 'Run every electrical rule', this.project()), step('list', 'findings_look', 'Sort what was found', this.project(), { needs: ['check'] })]);
       case 'diagnose': {
         const t = i.text ?? ''; const named = /^explain the finding "(.+)"$/i.exec(t.trim())?.[1]; if (named) { const f = w.findings.find((x) => x.title.replaceAll('"', '') === named); return f ? this.plan(`Explain "${f.title}"`, [step('finding', 'finding_explain', 'Read the rule and its inputs', { ...this.project(), id: f.id })], f.refs) : { kind: 'answer', says: '', blocks: say('That finding is gone. The design has changed since it was shown.', Q('Check the design')), refs: [] }; }
+        if (i.topic === 'repair') { const p = this.project(); return this.plan('Look for repairs', [step('list', 'findings_look', 'Go through what the rules found', p), step('plan', 'rule_propose', 'Work out repairs that rules can decide', { ...p, topic: 'fixes' })]); }
         if (i.topic === 'failed') return this.plan('Look for what failed', [step('rules', 'findings_look', 'Go through the broken rules', { ...this.project(), severity: 'error' }), step('runs', 'failures_look', 'Read the runs that failed', this.project())]);
         if (i.topic === 'unknown') return this.plan('Look for what is not known', [step('rules', 'findings_look', 'Go through the rules that could not decide', { ...this.project(), severity: 'unknown' })]);
         const refs = this.mentioned(t); if (doc) { const f = referFinding(t, w.findings, w.said, refs); if (f.one && /\b(?:warning|error|finding|unknown|marked|flagged|red)\b/i.test(t)) return this.plan(`Explain "${f.one.title}"`, [step('finding', 'finding_explain', 'Read the rule and its inputs', { ...this.project(), id: f.one.id })], f.one.refs); }
@@ -128,14 +131,39 @@ export class Planner {
   }
   /** Requests that later parts of this file add. */
   protected more(i: Intent): Planned {
+    const w = this.w; const doc = w.doc; if (doc) switch (i.kind) {
+      case 'add': { const items = i.about.slice(0, 4).map((x, k) => { const m = /^(one|two|three|four|five|six|seven|eight|[1-8])\s+(?:more\s+|other\s+)?(.+)$/i.exec(x); const n = m ? NUMBERS[m[1]!.toLowerCase()] ?? Number(m[1]) : 1; const what = m && n > 1 ? m[2]!.replace(/([^s])s$/i, '$1') : m ? m[2]! : x; return { componentId: this.part(`about${k}`, what).id, qty: n }; }); if (!items.length) throw new Stop(say('What should be added? Name a part, for example "Add a rotary encoder".')); return this.change(`Add ${and(items.map((x) => `${x.qty > 1 ? `${x.qty} × ` : ''}${brief(this.w.parts.find((p) => p.id === x.componentId)!.name)}`))}`, { do: 'add', items, ...this.host(items.map((x) => x.componentId)) }); }
+      case 'remove': { const refs = i.about.flatMap((x, k) => this.refs(`about${k}`, x)); const core = refs.find((r) => { const s = this.spec(r); return !!s && isController(s); }); if (core && refs.length === 1 && doc.parts.filter((p) => p.status !== 'rejected' && isController(this.spec(p.ref))).length === 1) throw new Stop(say(`${this.name(core)} is the only board that runs programs here. Without it the rest has nothing to answer to. Replace it instead, and I work out what changes.`, Q('What else could take its place?', `Replace ${core}`))); return this.change(`Leave out ${and(refs)}`, { do: 'remove', refs: refs.slice(0, 6) }, refs); }
+      case 'connect': { if (!i.to) throw new Stop(say('Which two parts should be connected?')); const [a, b] = [this.one('about0', i.about[0]!), this.one('to', i.to)]; return this.change(`Connect ${a} and ${b}`, { do: 'connect', a, b }, [a, b]); }
+      case 'disconnect': { const a = this.one('about0', i.about[0]!); const b = i.to ? this.one('to', i.to) : undefined; return this.change(`Take the wires ${b ? `between ${a} and ${b}` : `of ${a}`} away`, { do: 'disconnect', a, ...(b ? { b } : {}) }, [a, ...(b ? [b] : [])]); }
+      case 'requirement': return this.plan('Write down a requirement', [step('propose', 'change_propose', 'Prepare it in your own words', { ...this.project(), change: { do: 'requirement', text: i.text ?? '' } })]);
+      case 'requirements': return this.change('Look for missing requirements', { do: 'requirements' });
+      case 'modify': return this.towards(i);
+    }
     switch (i.kind) {
+      case 'evidence': return { kind: 'answer', says: '', blocks: doc ? say('A reading becomes evidence when it is stored with the instrument, the points it was taken at and what you expected. The form for that is one click away. I never enter a reading by myself.', { label: 'Enter a reading', do: { act: 'open', place: 'readings' }, main: true }, Q('What should I measure next?')) : say('A reading belongs to a project. Open one first.', { label: 'Open the projects', do: { act: 'open', place: 'projects' } }), refs: [] };
       case 'create': return this.create(i.text ?? '');
       case 'own': return this.own(i.about);
       case 'add': if (!this.w.doc && this.w.draft) return this.create(`${this.w.draft.idea.replace(/[\s.]+$/, '')}. It has ${and(i.about.map((x) => `a ${x}`))}.`, this.w.draft); break;
       case 'architecture': return this.ways(i.to);
       default: if (!this.w.doc && this.w.draft && ['remove', 'replace', 'modify', 'connect', 'disconnect', 'requirement'].includes(i.kind)) return { kind: 'answer', says: '', blocks: say('This is still a draft. Create the project first, then say what to change. Or describe the idea again, and I draft it anew.'), refs: [] };
     }
-    return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] };
+    if (!w.doc) this.project(); return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] };
+  }
+  /** First the comparison, then the proposal. Both work from the same request. */
+  private change(says: string, change: ChangeWish, refs: string[] = []): Planned { const look = (id: string | undefined) => this.w.parts.find((p) => p.id === id); try { workOut(this.w.doc!, change, this.w.parts, look); } catch (e) { if (e instanceof CannotChange) throw new Stop(say(e.message)); throw e; } const input = { ...this.project(), change }; return this.plan(says, [step('compare', 'change_look', 'Compare the design with and without the change', input), step('propose', 'change_propose', 'Prepare the change for your decision', input, { needs: ['compare'] })], refs); }
+  /** The board a new part is wired to. It is only asked for when two boards could do it equally well. */
+  private host(ids: string[]): { host?: string } {
+    const w = this.w; const has = this.got.host; if (has && w.doc!.parts.some((p) => p.ref === has)) return { host: has }; const spec = ids.map((id) => w.parts.find((p) => p.id === id)!).find((s) => hostsFor(w.doc!, s, (id) => w.parts.find((p) => p.id === id)).length); if (!spec) return {}; const l = hostsFor(w.doc!, spec, (id) => w.parts.find((p) => p.id === id)); if (l.length === 1) return { host: l[0]!.ref };
+    throw new Ask(`Which board should ${brief(spec.name)} be wired to?`, 'host', l.map((x) => ({ id: x.ref, name: this.name(x.ref), note: x.why })));
+  }
+  private towards(i: Intent): Planned {
+    const doc = this.w.doc!; const aim = i.aim!; const a = i.about[0]; const f = a && !this.got.about0 ? refer(a, this.w, this.w.said) : null; const whole = !a || f?.kind === 'project'; const p = this.project();
+    if (aim === 'simpler') return this.plan('Look for what could be left out', [step('fewer', 'simpler_look', 'Go through the parts and the requirements', p)]);
+    if (aim === 'less-power' && whole) return this.plan('Look for what takes the most current', [step('savings', 'savings_look', 'Sort the parts by their known current', p)]);
+    if (this.got.about0 === 'enclosure' || f?.kind === 'enclosure' || (whole && aim === 'smaller' && doc.enclosure && !this.got.about0)) return aim === 'smaller' ? this.change('Make the enclosure smaller', { do: 'shrink' }) : { kind: 'answer', says: '', blocks: say(aim === 'larger' ? 'How large it should be is yours to say. Enter the inner size on the fabrication page, and the rules check it.' : 'The enclosure has no price on record. Printing time and material are shown by your slicer.', { label: 'Open the fabrication page', do: { act: 'open', place: 'fabrication' } }), refs: [] };
+    if (whole && !this.got.about0) throw new Ask(`What should ${aim === 'cheaper' ? 'cost less' : `be ${AIMS[aim]}`}?`, 'about0', doc.parts.filter((x) => x.status !== 'rejected' && x.componentId).slice(0, 14).map((x) => ({ id: x.ref, name: this.name(x.ref) })));
+    const ref = this.one('about0', a ?? ''); if (!this.spec(ref)) throw new Stop(say(`${this.name(ref)} is not an exact part yet, so it cannot be compared with others.`)); return this.plan(`Look for something ${aim === 'less-power' ? 'that needs less than' : `${aim} than`} ${ref}`, [step('others', 'towards_look', 'Compare it with parts of the same kind', { ...p, ref, aim })], [ref]);
   }
   /** An idea becomes a draft. Nothing is asked that the draft can leave open, except for the exact board, because everything else depends on it. */
   private create(text: string, known?: { board: string | null; also: string[] | null }): Planned {

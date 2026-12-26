@@ -17,7 +17,8 @@ import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } fr
 import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
-import { previewItems, type ProposalItem } from '../core/proposal.ts';
+import { CannotChange, CHANGE_NAMES, impactBlocks, workOut, type ChangeWish } from '../core/change.ts';
+import { originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
 import { needs } from '../core/owned.ts';
 import { readiness } from '../core/readiness.ts';
 import { olderThan, replaceReport } from '../core/replace.ts';
@@ -169,9 +170,17 @@ export class Engine {
       const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
+  /** Works out a change that somebody asked for in words, and what it does to the design. Stores nothing. */
+  change(id: string, wish: ChangeWish) {
+    const p = this.store.project(id); try { const w = workOut(p.doc, wish, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence: wish.do === 'requirement' || wish.do === 'requirements' ? [] : evidence, basis: originOf(w.source) }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
+  }
+  proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner') {
+    const p = this.store.project(id); const w = this.change(id, wish);
+    return this.task('proposal.make', { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
+  }
   preview(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));
-    const v = previewItems(p.doc, items, this.store.lookup, pr.source === 'rules' ? 'calculated' : 'ai', new Date().toISOString());
+    const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source), new Date().toISOString());
     const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
     return { version: p.version, ...v, files };
   }
