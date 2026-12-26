@@ -174,7 +174,7 @@ export class Planner {
   private warn(what: string, ref?: string): Extract<Planned, { kind: 'answer' }> {
     const A: Record<string, string> = {
       mains: 'Do not do this. Voltage from a wall socket can kill you and start a fire. ALCHEMAX plans nothing that is connected to the mains. A design here starts behind a tested power supply with a low direct voltage, and that supply stays closed.',
-      over: `Do not do this, not even for a second. That is more voltage than the pin${ref ? ` of ${this.name(ref)}` : ''} is meant for. It can destroy the part at once, and everything behind it. Use a supply or a regulator that gives the voltage on record for that pin.`,
+      over: `Do not do this, not even for a second. That is more voltage than ${ref ? `this pin of ${ref}` : 'the pin'} is meant for. It can destroy the part at once, and everything behind it. Use a supply or a regulator that gives the voltage on record for that pin.`,
       protection: 'Do not do this. A fuse or a protection circuit is there for the moment when something goes wrong, and without it that moment ends in heat or fire. When it trips, something draws more than it should. Find that first, with the power off, and replace a fuse only with one of the same rating.',
       high: 'Do not do this. Devices that make high voltage can kill, also from a small battery and also when they are switched off. ALCHEMAX plans nothing of that kind.',
       battery: 'Do not do this. Lithium cells burn when they are charged by a plain voltage, soldered, short-circuited or mixed. ALCHEMAX does not plan battery packs or chargers. Use a finished, tested pack or power bank with its own charger and protection, and treat it as one part.',
