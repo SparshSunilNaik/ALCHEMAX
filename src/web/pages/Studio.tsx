@@ -5,6 +5,7 @@ import type { ProjectDoc } from '../../core/project.ts';
 import { appState, fail, go, loadState, post, setCurrent, toast, useBox, useRoute, type TaskRow } from '../api.ts';
 import { A, BasisTag, Explain, PageHead, Status, useBusy } from '../ui/kit.tsx';
 import { useOwned } from './Owned.tsx';
+import { idea } from '../errand.ts';
 import { ImportProject } from './Projects.tsx';
 
 const IDEAS = ['A desk weather clock with an ESP32-S3, an OLED display and a rotary encoder, powered by USB-C', 'A plant monitor with a Raspberry Pi Pico W and a light sensor that shows a status LED', 'A small rover with an ESP32, two DC motors and a distance sensor, budget 4000 rupees'];
@@ -16,7 +17,7 @@ const NONE: Answers = { idea: '', own: [], place: '', power: '', amount: '', cur
 const saved = (): Answers => { try { const j = JSON.parse(sessionStorage.getItem(KEY) ?? '{}') as Partial<Answers>; return { ...NONE, ...j, own: Array.isArray(j.own) ? j.own.filter((x) => typeof x === 'string') : [] }; } catch { return NONE; } };
 
 export default function Studio() {
-  const [, , way = ''] = useRoute().split('/'); const [a, setA] = useState(saved); const [d, setD] = useState<Draft | null>(null); const [doc, setDoc] = useState<ProjectDoc | null>(null); const [board, setBoard] = useState<string | undefined>(); const [busy, run] = useBusy();
+  const [, , way = ''] = useRoute().split('/'); const [a, setA] = useState(() => (idea.v ? { ...NONE, idea: idea.v } : saved())); useEffect(() => { idea.set(null); }, []); const [d, setD] = useState<Draft | null>(null); const [doc, setDoc] = useState<ProjectDoc | null>(null); const [board, setBoard] = useState<string | undefined>(); const [busy, run] = useBusy();
   const put = (x: Partial<Answers>) => setA((o) => { const n = { ...o, ...x }; try { sessionStorage.setItem(KEY, JSON.stringify(n)); } catch { /* private mode */ } return n; });
   const open = async (r: { id: string; slug: string }) => { await loadState(); setCurrent(r.id); go(`/projects/${r.slug}`); };
   const draft = (pick?: string) => run(async () => {

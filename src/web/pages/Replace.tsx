@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { FAMILIES } from '../../core/catalog.ts';
 import { ambiguity, searchLibrary } from '../../core/identity.ts';
 import { RAREAS, shortName, VERDICTS, type Alternative, type ReplaceReport, type Row, type Verdict } from '../../core/replace.ts';
-import { api, catalog, fail, go, job, partQuery, post, useBox, useProject, type ProjectCard } from '../api.ts';
+import { api, catalog, fail, go, job, post, useBox, useProject, type ProjectCard } from '../api.ts';
 import { PartPic } from '../ui/PartPic.tsx';
 import { Review } from '../ui/Proposals.tsx';
 import { A, Empty, Ext, PageHead, Status, useBusy } from '../ui/kit.tsx';
+import { errand, lookFor, setErrand } from '../errand.ts';
 import { free } from '../../core/owned.ts';
 import { useOwned } from './Owned.tsx';
 import { WhichOne } from './Research.tsx';
@@ -19,8 +20,8 @@ export default function Replace({ project, refId, to }: { project: ProjectCard; 
   return next ? <Report key={`${refId}${next.id}${v.project.version}`} project={project} v={v} refId={refId} to={next.id} /> : <Choose project={project} refId={refId} now={part.name} have={part.componentId} />;
 }
 function Choose({ project, refId, now, have }: { project: ProjectCard; refId: string; now: string; have: string | undefined }) {
-  const cat = useBox(catalog)!; const [items] = useOwned(); const mine = (id: string) => items?.some((i) => i.doc.componentId === id && free(i.doc) > 0); const own = <><br /><Status s="pass" label="You have one" /></>; const [q, setQ] = useState(''); const [alt, setAlt] = useState<Alternative[] | null>(null); useEffect(() => { api<{ alternatives: Alternative[] }>(`/projects/${project.id}/replace/${refId}`).then((r) => setAlt(r.alternatives)).catch(fail); }, [project.id, refId]);
-  const hits = useMemo(() => (q.trim() ? searchLibrary(q, cat.parts, (p) => FAMILIES[p.family]).filter((h) => !h.related && h.part.id !== have).slice(0, 8) : []), [q, cat, have]); const pick = (id: string) => go(`/components/replace/${refId}/${id}`); const outside = (words: string) => { partQuery.set(words); go('/components'); }; const family = q.trim() ? ambiguity(q) : null;
+  const cat = useBox(catalog)!; const [items] = useOwned(); const mine = (id: string) => items?.some((i) => i.doc.componentId === id && free(i.doc) > 0); const own = <><br /><Status s="pass" label="You have one" /></>; const [q, setQ] = useState(() => (errand.v?.ref === refId && errand.v.projectId === project.id ? errand.v.want : '')); const [alt, setAlt] = useState<Alternative[] | null>(null); useEffect(() => { api<{ alternatives: Alternative[] }>(`/projects/${project.id}/replace/${refId}`).then((r) => setAlt(r.alternatives)).catch(fail); }, [project.id, refId]);
+  const hits = useMemo(() => (q.trim() ? searchLibrary(q, cat.parts, (p) => FAMILIES[p.family]).filter((h) => !h.related && h.part.id !== have).slice(0, 8) : []), [q, cat, have]); const pick = (id: string) => go(`/components/replace/${refId}/${id}`); const begun = useBox(errand); const outside = (words: string) => { const mine = begun?.ref === refId && begun.projectId === project.id; setErrand({ projectId: project.id, slug: project.slug, ref: refId, had: have ?? null, name: now, want: words, own: mine && begun.own }); lookFor(words); }; const family = q.trim() ? ambiguity(q) : null;
   return <><PageHead who="scout" title={`Replace ${refId}, ${shortName(now)}`} actions={<A to="/" className="btn plain">Cancel</A>}>Choose what should take its place. You see every consequence first, and nothing changes until you accept it.</PageHead>
     <form className="find" role="search" onSubmit={(e) => { e.preventDefault(); if (hits[0]?.exact) pick(hits[0].part.id); else if (q.trim().length > 1) outside(q.trim()); }}><input type="search" autoFocus aria-label="New part" placeholder="Name or part number of the new part" value={q} onChange={(e) => setQ(e.target.value)} /><button className="btn" disabled={q.trim().length < 2}>Search outside the library</button></form>
     <div style={{ marginTop: 16 }}>{family && <WhichOne family={family} onPick={(n) => { const hit = searchLibrary(n, cat.parts, (p) => FAMILIES[p.family]).find((h) => h.exact); if (hit) pick(hit.part.id); else outside(n); }} />}</div>

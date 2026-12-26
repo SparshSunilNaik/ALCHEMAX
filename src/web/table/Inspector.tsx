@@ -10,11 +10,12 @@ import { A, BasisTag, Ext, Status } from '../ui/kit.tsx';
 import { NextSteps } from '../ui/NextSteps.tsx';
 import { PartActions } from '../ui/PartActions.tsx';
 import type { Readiness } from '../../core/readiness.ts';
+import type { Visit } from '../visit.ts';
 import type { ToolId, ViewId } from './layout.ts';
 import { Pinned } from './Pinned.tsx';
 
 export type Pick = { kind: 'part' | 'block' | 'wire' | 'engineer' | 'unknown'; id: string } | { kind: 'enclosure'; id: 'enclosure' };
-export interface Seen { v: ProjectView; a: Analysis | null; spec: (id: string | undefined) => CatalogPart | undefined; pick: (p: Pick | null) => void; tool: (t: ToolId) => void; onEvidence: (id: string) => void; ready: Readiness | null; /** Guided shows less at once, never fewer findings. */ guided: boolean; /** Somebody asked for the measurement form from elsewhere. */ measure: boolean; measuring: () => void }
+export interface Seen { v: ProjectView; a: Analysis | null; spec: (id: string | undefined) => CatalogPart | undefined; pick: (p: Pick | null) => void; tool: (t: ToolId) => void; onEvidence: (id: string) => void; ready: Readiness | null; /** Guided shows less at once, never fewer findings. */ guided: boolean; /** Something another page asked for: a form, a note or a question. */ doing: Visit | null; did: () => void }
 /** What can be done to a drawing without touching the design behind it. */
 export interface Draw { turn: (id: string) => void; reset: (id?: string) => void; hide: (id: string) => void; solo: (id: string | null) => void; only: string | null }
 

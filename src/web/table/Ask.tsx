@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { readCommand, type Command } from '../../core/command.ts';
-import { api, job, post, type TaskRow } from '../api.ts';
+import { wishes, type Wish } from '../../core/wish.ts';
+import { fulfil } from '../errand.ts';
+import { api, catalog, job, post, type TaskRow } from '../api.ts';
 import { FindingBody } from '../ui/Findings.tsx';
 import { Budget } from '../ui/Budget.tsx';
 import { A, Source, Status, useBusy } from '../ui/kit.tsx';
@@ -9,7 +11,7 @@ import type { ToolProps } from './Dock.tsx';
 import { gapsOf } from './Inspector.tsx';
 
 interface Said { state: 'asking' | 'done' | 'failed'; model: string; answer?: string; verify?: string[]; why?: string }
-export interface Turn { id: number; text: string; about: string | null; cmd: Command; said: Said | null }
+export interface Turn { id: number; text: string; about: string | null; cmd: Command; tasks: Wish[]; said: Said | null }
 export interface LocalModel { name: string; size: string; chat: boolean }
 export interface AskState { turns: Turn[]; ask: (text: string) => void; model: (id: number) => void; models: LocalModel[] | null; running: boolean; pick: string; setPick: (m: string) => void; load: () => void }
 
@@ -24,7 +26,7 @@ export function useAsk(p: Pick<ToolProps, 'scene' | 'part' | 's'>): AskState {
     try { const r = await post<TaskRow>('/ask', { projectId: p.s.v.project.id, model, question: `${t.about ? `About ${t.about}: ` : ''}${t.text}`.slice(0, 1500) }); if (r.status !== 'succeeded') throw new Error(r.summary ?? 'No answer'); const a = r.result as { answer: string; verify: string[]; model: string }; say(t.id, { state: 'done', model: a.model, answer: a.answer, verify: a.verify }); }
     catch (e) { say(t.id, { state: 'failed', model, why: (e as Error).message }); }
   };
-  const ask = (text: string) => { const about = context(p); const t: Turn = { id: Date.now() + Math.random(), text, about, cmd: readCommand(text, doc, doc.parts.some((x) => x.ref === p.part) ? p.part : null, p.scene.parts.map((x) => ({ ref: x.id, label: x.label }))), said: null }; setTurns((l) => [t, ...l].slice(0, 12)); load(); };
+  const ask = (text: string) => { const about = context(p); const t: Turn = { id: Date.now() + Math.random(), text, about, cmd: readCommand(text, doc, doc.parts.some((x) => x.ref === p.part) ? p.part : null, p.scene.parts.map((x) => ({ ref: x.id, label: x.label }))), tasks: wishes(text, { doc, parts: catalog.v?.parts ?? [], labels: p.scene.parts.map((x) => ({ ref: x.id, label: x.label })) }), said: null }; setTurns((l) => [t, ...l].slice(0, 12)); load(); };
   return { turns, ask, model: (id) => { const t = turns.find((x) => x.id === id); if (t && pick) void run(t, pick); }, models: chat, running: !!m?.running, pick, setPick, load };
 }
 export function AskBar({ state, about, project, onSent }: { state: AskState; about: string | null; project: string; onSent: () => void }) {
@@ -35,13 +37,13 @@ const STARTERS = ['Review this power architecture', 'Explain the unknown electri
 export function AskPanel({ state, ...p }: ToolProps & { state: AskState }) {
   useEffect(state.load, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { models } = state;
-  return <div className="cols gearing"><div className="stack loose" aria-live="polite">{state.turns.length ? state.turns.map((t) => <article key={t.id} className="turn stack tight"><h3>{t.text}</h3>{t.about && <p className="small dim">Asked with {t.about} selected</p>}<Answer {...p} cmd={t.cmd} /><Model t={t} state={state} /></article>) : <div className="stack tight"><p className="soft">Ask in your own words. If the project itself can answer, the answer is calculated here without a model.</p><div className="row">{STARTERS.map((x) => <button key={x} className="btn sm" onClick={() => state.ask(x)}>{x}</button>)}</div></div>}</div>
+  return <div className="cols gearing"><div className="stack loose" aria-live="polite">{state.turns.length ? state.turns.map((t) => <article key={t.id} className="turn stack tight"><h3>{t.text}</h3>{t.about && <p className="small dim">Asked with {t.about} selected</p>}{t.tasks.length > 0 && <div className="stack tight"><p className="small soft">You can do this here. Nothing changes until you decide.</p>{t.tasks.map((x) => <div key={x.id} className="row"><button className="btn sm" onClick={() => fulfil(x.do, p.s.v.project)}>{x.label}</button><span className="small dim">{x.hint}</span></div>)}</div>}<Answer {...p} cmd={t.cmd} /><Model t={t} state={state} /></article>) : <div className="stack tight"><p className="soft">Ask in your own words. If the project itself can answer, the answer is calculated here without a model.</p><div className="row">{STARTERS.map((x) => <button key={x} className="btn sm" onClick={() => state.ask(x)}>{x}</button>)}</div></div>}</div>
     <div className="stack small"><h3>Model on this computer</h3>{!models ? <p className="soft">Looking for Ollama...</p> : !state.running ? <p className="soft">Ollama is not running. Calculated answers work without it.</p> : !models.length ? <p className="soft">Ollama has no chat model. ALCHEMAX never downloads one for you.</p> : <><label className="f">Model<select value={state.pick} onChange={(e) => state.setPick(e.target.value)}>{models.map((x) => <option key={x.name} value={x.name}>{x.name}, {x.size}</option>)}</select></label><Suggest id={p.s.v.project.id} model={state.pick} tool={p.s.tool} /></>}<p className="dim">Questions stay on this computer. Claude Code, Codex and OpenCode connect under <A to="/intelligence">Intelligence</A>.</p></div></div>;
 }
 function Suggest({ id, model, tool }: { id: string; model: string; tool: ToolProps['s']['tool'] }) { const [busy, run] = useBusy(); return <div className="row"><button className="btn sm" disabled={busy} onClick={() => run(async () => { await job(`/projects/${id}/propose`, { model, focus: '' }); })}>{busy ? 'Thinking...' : 'Suggest what is missing'}</button><button className="link" onClick={() => tool('proposals')}>Review proposals</button></div>; }
 function Model({ t, state }: { t: Turn; state: AskState }) {
-  const s = t.said; const auto = !t.cmd.topic && !!state.pick && !s; useEffect(() => { if (auto) state.model(t.id); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!s) return state.pick ? (t.cmd.topic ? <div><button className="btn sm" onClick={() => state.model(t.id)}>Ask {state.pick} as well</button></div> : null) : t.cmd.topic ? null : <p className="small soft">{state.models ? 'This question needs a language model, and none is available on this computer. ALCHEMAX can calculate answers about power, open questions, failures, tests, firmware, the enclosure and comparisons.' : 'Looking for a model...'}</p>;
+  const s = t.said; const known = !!t.cmd.topic || t.tasks.length > 0; const auto = !known && !!state.pick && !s; useEffect(() => { if (auto) state.model(t.id); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!s) return state.pick ? (known ? <div><button className="btn sm" onClick={() => state.model(t.id)}>Ask {state.pick} as well</button></div> : null) : known ? null : <p className="small soft">{state.models ? 'This question needs a language model, and none is available on this computer. ALCHEMAX can calculate answers about power, open questions, failures, tests, firmware, the enclosure and comparisons.' : 'Looking for a model...'}</p>;
   if (s.state === 'asking') return <p className="small soft" role="status">{s.model} is thinking. Nothing in the project changes.</p>;
   if (s.state === 'failed') return <div className="row small"><Status s="fail" label={`${s.model} gave no answer.`} /><span className="soft">{s.why}</span><button className="btn sm" onClick={() => state.model(t.id)}>Try again</button></div>;
   return <div className="said stack tight"><p className="source small"><strong>Suggested by {s.model}.</strong> Nobody has checked it. It changed nothing.</p><p style={{ whiteSpace: 'pre-wrap' }}>{s.answer}</p>{!!s.verify?.length && <div className="small"><strong>Check this yourself</strong><ul className="soft">{s.verify.map((v) => <li key={v}>{v}</li>)}</ul></div>}</div>;

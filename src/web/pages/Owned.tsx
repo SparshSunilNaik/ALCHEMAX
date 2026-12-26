@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONDITIONS, familyOf, free, HAVE, identify, used, blankOwned, type Condition, type Have, type Incoming, type Need, type OwnedDoc, type OwnedRow, type StandIn } from '../../core/owned.ts';
 import { exactVariant } from '../../core/identity.ts';
 import { api, catalog, fail, go, onEvent, partQuery, post, toast, useBox, useProject, type ProjectCard } from '../api.ts';
+import { ownName } from '../errand.ts';
 import { A, Dialog, Empty, Ext, Field, NumField, PageHead, Status, useBusy, when } from '../ui/kit.tsx';
 
 const short = (p: { name: string }) => p.name.replace(/ —.*/, '');
@@ -22,7 +23,7 @@ export default function Owned({ project, sub, nav }: { project: ProjectCard | nu
 }
 
 function Add({ load }: { load: () => Promise<void> }) {
-  const cat = useBox(catalog)!; const [t, setT] = useState(''); const [ask, setAsk] = useState(false); const [busy, run] = useBusy(); const m = useMemo(() => identify(t, cat.parts), [t, cat]);
+  const cat = useBox(catalog)!; const [t, setT] = useState(() => ownName.v ?? ''); const [ask, setAsk] = useState(() => !!ownName.v); useEffect(() => { ownName.set(null); }, []); const [busy, run] = useBusy(); const m = useMemo(() => identify(t, cat.parts), [t, cat]);
   const put = (d: OwnedDoc) => run(async () => { try { const r = await post<OwnedRow>('/owned', d); setT(''); setAsk(false); await load(); go(`/components/owned/${r.id}`); } catch (e) { fail(e); } });
   const add = () => { if (!t.trim()) return; if (m.kind === 'which') { setAsk(true); return; } void put(m.kind === 'exact' ? { ...blankOwned(m.part.name), componentId: m.part.id } : blankOwned(exactVariant(t)?.name ?? t.trim())); };
   const named = (n: string) => { const x = identify(n, cat.parts); void put(x.kind === 'exact' ? { ...blankOwned(n), componentId: x.part.id } : blankOwned(n)); };

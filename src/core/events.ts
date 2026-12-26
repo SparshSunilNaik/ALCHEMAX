@@ -89,7 +89,7 @@ export const EVENT_PAYLOADS = {
   'data.backed-up': z.object({ projects: n, files: n }).strict(),
   'research.document': z.object({ dossierId: id, title: z.string().max(300), facts: n, missing: n }).strict(),
   'part.saved': z.object({ partId: z.string().max(80), name: z.string().max(200), missing: n, updated: z.boolean() }).strict(),
-  'part.replaced': z.object({ ref: z.string().max(8), from: z.string().max(200), to: z.string().max(200), wires: n, kept: n }).strict(),
+  'part.replaced': z.object({ ref: z.string().max(8), from: z.string().max(200), to: z.string().max(200), wires: n, kept: n, touches: z.array(z.enum(['size', 'firmware'])).optional() }).strict(),
   'owned.changed': z.object({ name: z.string().max(200), action: z.enum(['added', 'edited', 'removed', 'allocated', 'released', 'imported']) }).strict(),
   'mcp.call': z.object({ tool: z.string(), ok: z.boolean(), client: z.string(), detail: z.string().max(300).optional() }).strict(),
   'settings.changed': z.object({ key: z.string(), value: z.string() }).strict(),

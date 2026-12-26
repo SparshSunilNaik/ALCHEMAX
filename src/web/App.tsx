@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LEARN_LEVELS, TOPICS, type LearnLevel } from '../core/learn.ts';
-import { appState, catalog, connect, current, fail, go, job, loadCatalog, loadState, online, post, setCurrent, toasts, useBox, useRoute } from './api.ts';
+import { appState, connect, current, fail, go, loadCatalog, loadState, online, post, setCurrent, toasts, useBox, useRoute } from './api.ts';
+import { Palette } from './Palette.tsx';
 import Workbench from './pages/Workbench.tsx';
 import { A, Empty } from './ui/kit.tsx';
 
@@ -9,7 +10,7 @@ const NAV: [string, string][] = [['/', 'Workbench'], ['/projects', 'Projects'], 
 const NEEDS = ['/electronics', '/firmware', '/fabrication'];
 
 export function App() {
-  const s = useBox(appState); const path = useRoute(); const live = useBox(online); const cur = useBox(current); const [err, setErr] = useState<string | null>(null); const [guide, setGuide] = useState(false); const [palette, setPalette] = useState(false);
+  const s = useBox(appState); const path = useRoute(); const live = useBox(online); const cur = useBox(current); const [err, setErr] = useState<string | null>(null); const [guide, setGuide] = useState<string | null>(null); const openGuide = useCallback((t: string) => setGuide(t), []); const [palette, setPalette] = useState(false);
   useEffect(() => { let off = () => {}; Promise.all([loadState(), loadCatalog()]).then(() => { off = connect(); }).catch((e: Error) => setErr(e.message)); return () => off(); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((x) => !x); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const base = `/${path.split('/')[1] ?? ''}`; const label = NAV.find(([p]) => p === base)?.[1] ?? 'Not found'; useEffect(() => { document.title = `${label} | ALCHEMAX`; }, [label]);
@@ -26,11 +27,11 @@ export function App() {
     <header className="bar"><A to="/" className="brand"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#9da6bc" d="M5 2h6v1h-1v4h1v1h1v2h1v3h-1v1H4v-1H3v-3h1V8h1V7h1V3H5z" /><path fill="#10141e" d="M7 3h2v5h1v1h1v1H5V9h1V8h1z" /><path fill="#72d6e8" d="M5 10h6v1h1v2H4v-2h1z" /><path fill="#d59ac6" d="M6 11h1v1H6zM9 12h1v1H9z" /></svg><span>ALCHEMAX</span></A>
       <nav className="nav" aria-label="Main">{NAV.map(([p, l]) => <A key={p} to={p}><Current on={p === base}>{l}</Current></A>)}</nav>
       {s.projects.length > 0 && <select className="hide-s" aria-label="Current project" style={{ width: 190 }} value={project?.id ?? ''} onChange={(e) => { setCurrent(e.target.value); if (slug) go(`/projects/${s.projects.find((p) => p.id === e.target.value)!.slug}`); }}>{s.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
-      <button className="btn sm" onClick={() => setPalette(true)} aria-label="Search and commands" title="Search and commands (Command or Control and K)"><svg width="14" height="14" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h3v1h1v1h1v3H7v1h1v1h1v1h1v1h1v2H9v-1H8V9H7V8H6V7H3V6H2V5H1V2h1V1h1zM3 2v3h3V2z" /></svg></button>
-      <button className="btn sm" onClick={() => setGuide(true)}>Guide</button></header>
+      <button className="btn sm" onClick={() => setPalette(true)} aria-label="Search and commands" title="Search, or say what you want to do (Command or Control and K)"><svg width="14" height="14" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h3v1h1v1h1v3H7v1h1v1h1v1h1v1h1v2H9v-1H8V9H7V8H6V7H3V6H2V5H1V2h1V1h1zM3 2v3h3V2z" /></svg></button>
+      <button className="btn sm" onClick={() => setGuide('')}>Guide</button></header>
     {!live && <div className="note bad" role="status"><p>Connection lost. Trying again. If this stays, check the terminal where ALCHEMAX runs.</p></div>}
     <main id="main" tabIndex={-1} style={{ outline: 'none' }}><Boundary key={path}><Suspense fallback={<div className="page soft">Loading...</div>}>{page()}</Suspense></Boundary></main>
-    {guide && <Guide onClose={() => setGuide(false)} />}{palette && <Palette onClose={() => setPalette(false)} projectId={project?.id ?? null} />}<Toasts />
+    {guide !== null && <Guide start={guide} onClose={() => setGuide(null)} />}{palette && <Palette onClose={() => setPalette(false)} projectId={project?.id ?? null} nav={NAV} onGuide={openGuide} />}<Toasts />
   </>;
 }
 /** Marks the active link. The attribute has to sit on the anchor, so this sets it on the parent. */
@@ -39,19 +40,9 @@ class Boundary extends Component<{ children: ReactNode }, { e: Error | null }> {
 function Toasts() { const t = useBox(toasts); return <div className="toasts" role="status" aria-live="polite">{t.map((x) => <div key={x.id} className={`toast ${x.kind}`}><span className="grow">{x.text}</span><button className="btn plain sm" aria-label="Dismiss" onClick={() => toasts.set(toasts.v.filter((y) => y.id !== x.id))}>Close</button></div>)}</div>; }
 
 export function LevelPicker() { const s = useBox(appState)!; const set = async (v: LearnLevel) => { try { await post('/settings', { key: 'level', value: v }); await loadState(); } catch (e) { fail(e); } }; return <div className="seg" role="group" aria-label="Explanation level">{LEARN_LEVELS.map((l) => <button key={l} aria-pressed={s.settings.level === l} onClick={() => void set(l)}>{l[0]!.toUpperCase() + l.slice(1)}</button>)}</div>; }
-function Guide({ onClose }: { onClose: () => void }) {
-  const s = useBox(appState)!; const [q, setQ] = useState(''); const [open, setOpen] = useState<string | null>(null); useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+function Guide({ onClose, start }: { onClose: () => void; start: string }) {
+  const s = useBox(appState)!; const [q, setQ] = useState(start); const [open, setOpen] = useState<string | null>(null); useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
   const hits = TOPICS.filter((t) => `${t.title} ${t.beginner} ${t.intermediate}`.toLowerCase().includes(q.toLowerCase())); const groups = [...new Set(hits.map((t) => t.group))];
   return <aside className="drawer" aria-label="Field guide"><div className="stack"><div className="row"><h1 className="grow">Field guide</h1><button className="btn plain sm" onClick={onClose}>Close</button></div><LevelPicker /><input autoFocus aria-label="Search the field guide" placeholder="Search, for example pull-up" value={q} onChange={(e) => setQ(e.target.value)} />
     {groups.map((g) => <section key={g} className="stack tight"><h2>{g}</h2>{hits.filter((t) => t.group === g).map((t) => <details key={t.id} open={open === t.id || !!q} onToggle={(e) => { if (e.currentTarget.open) setOpen(t.id); }}><summary style={{ cursor: 'pointer', padding: '4px 0' }}>{t.title}</summary><div className="stack tight small" style={{ padding: '4px 0 10px 14px' }}><p>{t[s.settings.level]}</p>{t.verify && <p className="soft"><strong>Check it: </strong>{t.verify}</p>}{t.danger && <p style={{ color: 'var(--amber)' }}>{t.danger}</p>}</div></details>)}</section>)}{!hits.length && <p className="soft">Nothing matches. Try a shorter word.</p>}</div></aside>;
-}
-function Palette({ onClose, projectId }: { onClose: () => void; projectId: string | null }) {
-  const s = useBox(appState)!; const c = useBox(catalog); const [q, setQ] = useState(''); const [i, setI] = useState(0); const ref = useRef<HTMLDialogElement>(null); useEffect(() => { if (!ref.current!.open) ref.current!.showModal(); }, []);
-  const items = useMemo(() => {
-    const all: { label: string; hint: string; run: () => void }[] = [...NAV.map(([p, l]) => ({ label: l, hint: 'Page', run: () => go(p) })), ...s.projects.map((p) => ({ label: p.name, hint: 'Project', run: () => { setCurrent(p.id); go(`/projects/${p.slug}`); } })), ...(projectId ? [{ label: 'Run the electrical checks', hint: 'Action', run: () => void job(`/projects/${projectId}/validate`) }, { label: 'Work out the power budget', hint: 'Action', run: () => void job(`/projects/${projectId}/budget`) }, { label: 'Build the enclosure model', hint: 'Action', run: () => void job(`/projects/${projectId}/enclosure`) }] : []), ...(c?.parts ?? []).map((p) => ({ label: p.name, hint: 'Component', run: () => go(`/components/${p.id}`) }))];
-    const w = q.toLowerCase().split(/\s+/).filter(Boolean); return all.filter((x) => w.every((k) => x.label.toLowerCase().includes(k))).slice(0, 12);
-  }, [q, s.projects, c, projectId]);
-  const run = (n: number) => { const x = items[n]; if (x) { onClose(); x.run(); } };
-  return <dialog ref={ref} className="palette" aria-label="Search and commands" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}><input autoFocus role="combobox" aria-expanded="true" aria-controls="pal" aria-activedescendant={items[i] ? `pal-${i}` : undefined} aria-label="Search pages, projects, parts and actions" placeholder="Go to a page, project or part, or run a check" value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setI((i + 1) % Math.max(1, items.length)); } if (e.key === 'ArrowUp') { e.preventDefault(); setI((i - 1 + items.length) % Math.max(1, items.length)); } if (e.key === 'Enter') run(i); }} />
-    <ul id="pal" role="listbox" aria-label="Results">{items.map((x, n) => <li key={x.hint + x.label} id={`pal-${n}`} role="option" aria-selected={n === i} onPointerMove={() => setI(n)} onClick={() => run(n)}><span className="grow">{x.label}</span><span className="dim small">{x.hint}</span></li>)}</ul>{!items.length && <p className="soft" style={{ padding: 18 }}>Nothing matches.</p>}</dialog>;
 }

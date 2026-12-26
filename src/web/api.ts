@@ -94,7 +94,7 @@ export async function loadProject(id: string, inSave = false): Promise<void> {
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 export function useProject(id: string) {
   const key = keyOf(id); const s = useBox(boxFor(key));
-  useEffect(() => { void loadProject(id); return onEvent((e) => { const p = boxFor(id).v.view?.project; if (!p || e.projectId !== p.id) return; clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => void loadProject(id), 200)); }); }, [id, key]);
+  useEffect(() => { if (id === '-') return; void loadProject(id); return onEvent((e) => { const p = boxFor(id).v.view?.project; if (!p || e.projectId !== p.id) return; clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => void loadProject(id), 200)); }); }, [id, key]);
   return s;
 }
 const saving = new Map<string, Promise<unknown>>();

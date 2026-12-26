@@ -8,16 +8,17 @@ import { AskBar, AskPanel, context, useAsk } from './Ask.tsx';
 import { detail, setDetail } from '../visit.ts';
 import type { Pick, Seen } from './Inspector.tsx';
 import type { ToolId } from './layout.ts';
+import { TOOLS } from './names.ts';
 
 export interface ToolProps { s: Seen; scene: Scene; part: string | null; onEvidence: (id: string) => void; onReplay: (e: LabEvent[]) => void; replaying: boolean; pick: (p: Pick | null) => void }
 /** What a first project needs. The others are one click away, and one that is open always keeps its button. */
 const CORE: ToolId[] = ['power', 'rules', 'pins', 'datasheet', 'build', 'readings', 'notes'];
 const Instrument = lazy(() => import('./Instruments.tsx'));
-const TOOLS: [Exclude<ToolId, 'ask' | 'proposals'>, string][] = [['power', 'Power'], ['volts', 'Voltages'], ['rules', 'Rules'], ['pins', 'Pinout'], ['datasheet', 'Datasheet'], ['parts', 'Catalogue'], ['size', 'Dimensions'], ['scope', 'Scope'], ['waves', 'Simulations'], ['compiler', 'Compiler'], ['serial', 'Serial'], ['build', 'Assembly'], ['readings', 'Readings'], ['notes', 'Notes'], ['compare', 'Compare'], ['activity', 'Activity']];
 
 /** The instruments under the table. Closed, only their names and the question line show. */
 export function Dock({ tool, height, onTool, ...p }: ToolProps & { tool: ToolId | null; height: number; onTool: (t: ToolId | null) => void }) {
   const level = useBox(detail); const open = TOOLS.find(([k]) => k === tool); const ask = useAsk(p); const name = tool === 'ask' ? 'Answers' : tool === 'proposals' ? 'Proposals' : open?.[1]; const waiting = p.s.v.proposals.filter((x) => x.status === 'open').length;
+  const asked = p.s.doing?.then === 'ask' ? p.s.doing.text : undefined; useEffect(() => { if (!asked) return; ask.ask(asked); onTool('ask'); p.s.did(); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   return <section className="dock" aria-label="Instruments"><div className="dockbar"><div className="shelf" role="group" aria-label="Choose an instrument">{TOOLS.filter(([k]) => level === 'advanced' || CORE.includes(k) || k === tool).map(([k, n]) => <button key={k} data-tool={k} aria-pressed={tool === k} onClick={() => onTool(tool === k ? null : k)}>{n}</button>)}<button className="more" title={level === 'guided' ? 'Switch to Advanced, which shows every instrument' : 'Switch to Guided, which shows the most used instruments'} onClick={() => setDetail(level === 'guided' ? 'advanced' : 'guided')}>{level === 'guided' ? 'All instruments' : 'Fewer'}</button></div>
     <AskBar state={ask} about={context(p)} project="this project" onSent={() => onTool('ask')} /><button className="btn sm answers" data-tool="ask" aria-pressed={tool === 'ask'} onClick={() => onTool(tool === 'ask' ? null : 'ask')}>Answers</button><button className="btn sm answers" data-tool="proposals" aria-pressed={tool === 'proposals'} onClick={() => onTool(tool === 'proposals' ? null : 'proposals')}>Proposals{waiting > 0 && <span className="count"> {waiting}</span>}</button></div>
     {name && <div className="gear" style={{ height, '--gear': `${height}px` } as CSSProperties} role="region" aria-label={name} tabIndex={0}>{tool === 'ask' ? <AskPanel {...p} state={ask} /> : tool === 'activity' ? <Activity {...p} /> : <Suspense fallback={<p className="soft">Loading...</p>}><Instrument {...p} tool={tool!} /></Suspense>}</div>}</section>;

@@ -64,7 +64,9 @@ export function parseDiagnostics(text: string): Diagnostic[] {
 export class Engine {
   store: Store; tools: Toolbox;
   private running = 0; private waiting: (() => void)[] = []; private aborts = new Map<string, AbortController>(); private poll: NodeJS.Timeout | null = null;
+  readonly dataDir: string;
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
+    this.dataDir = dataDir;
     this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog'));
     this.tools = new Toolbox({ 'ngspice-wasm': `45.2 (eecircuit-engine ${depVersion('eecircuit-engine')})`, manifold: depVersion('manifold-3d') }, o.toolPath);
   }

@@ -11,7 +11,7 @@ import type { Engine } from '../engine.ts';
 import { sha256, UserError } from '../files.ts';
 import type { Ollama } from '../ollama.ts';
 import { cleanUrl, Net, NetError, type Resolve, type Transport } from './net.ts';
-import { askWeb, knownPage, MakerIndex, originOf, PROVIDERS, publicTerms, SITES, type Hit, type ProviderId, type ProviderNote, type Site } from './providers.ts';
+import { askWeb, knownPage, MakerIndex, originOf, PROVIDERS, publicTerms, siteOf, SITES, type Hit, type ProviderId, type ProviderNote, type Site } from './providers.ts';
 
 export interface ParsedDoc { title: string; description: string; site: string; pages: number | null; blocks: DocBlock[]; links: { href: string; text: string }[]; data: { name?: string; brand?: string; mpn?: string; sku?: string; description?: string } | null; cut: boolean }
 export const FILE_MAX = 40_000_000; const KEEP_DOCS = 80; const KEEP_BYTES = 250_000_000;
@@ -47,6 +47,12 @@ export class Desk {
   lists(force: boolean, actor: Actor = 'owner') {
     const due = this.index.due(force).length;
     return this.e.task('component.research', { title: `Fetch the product lists of ${due} makers and shops`, actor }, async (ctx) => { const r = await this.index.refresh({ force, signal: ctx.signal }); return { ok: r.read > 0 || !due, summary: `${r.read ? `Read ${r.read} lists, ${this.index.entries.toLocaleString('en')} entries in all.` : due ? 'No list could be read.' : 'All lists are up to date.'}${r.failed.length ? ` Not reachable: ${r.failed.join(', ')}.` : ''}`, result: r }; });
+  }
+
+  /** Addresses an AI client may open: listed by a maker or shop, known for an exact model, or linked from a document under review. */
+  allows(url: string, dossierId: string | null): boolean {
+    let u: string; try { u = cleanUrl(url).href; } catch { return false; } if (this.index.knows(u) || VARIANT_FAMILIES.some((f) => f.source === u || f.options.some((o) => o.url === u))) return true;
+    return !!dossierId && this.e.store.dossier(dossierId).doc.documents.some((m) => m.url === u || m.links.some((l) => l.url === u));
   }
 
   /** Looks outside the library. `web` adds the services that receive the words. */
@@ -90,10 +96,11 @@ export class Desk {
 
   /** Adds a document to a component under review, or starts a new review with it. */
   private async take(body: Buffer, o: { url?: string | undefined; title: string; origin?: Origin | undefined; etag?: string | null; dossierId: string | null; query: string; projectId: string | null; name?: string | undefined }, signal: AbortSignal): Promise<{ row: DossierRow; doc: DocMeta; found: number }> {
-    const { kind, doc: d } = await this.parse(body, signal); const sha = sha256(body); const store = this.e.store; const origin = o.origin ?? (o.url ? originOf(o.url) : 'your-file');
+    const { kind, doc: d } = await this.parse(body, signal); const sha = sha256(body); const store = this.e.store;
     if (o.dossierId) { const old = store.dossier(o.dossierId); if (old.doc.documents.some((x) => x.sha256 === sha)) throw new UserError('This document is already here.', 409); if (old.doc.documents.length >= 20) throw new UserError('Twenty documents are enough for one part.'); }
-    const before = o.dossierId ? store.dossier(o.dossierId).doc : null; const site = o.url ? SITES.find((s) => s.hosts.some((h) => new URL(o.url!).hostname.endsWith(h))) : undefined; const wanted = exactVariant(o.query);
+    const before = o.dossierId ? store.dossier(o.dossierId).doc : null; const site = o.url ? siteOf(o.url) : undefined; const wanted = exactVariant(o.query);
     const title = cleanTitle(d.data?.name || d.title || o.title, d.site); const name = before?.identity.name || o.name || (wanted && (names(d.title, wanted.name) || names(d.data?.name ?? '', wanted.name)) ? wanted.name : title);
+    const origin = o.origin ?? (o.url ? originOf(o.url, { names: [name, title], brand: before?.identity.manufacturer || (wanted && name === wanted.name ? wanted.maker : '') || d.data?.brand }) : 'your-file');
     const n = (before?.documents.length ?? 0) + 1; const draft = this.meta(d, kind, body, { url: o.url, title: o.title, origin, etag: o.etag ?? null, scope: 'none', notes: [], n, model: name }); const x = this.facts(draft, d, name); const meta: DocMeta = { ...draft, scope: x.scope, notes: [...x.notes, ...(d.cut ? ['The document is very long. Only its beginning was read.'] : [])].map((t) => t.slice(0, 400)) }; this.keep(sha, d);
     const says = (t: string) => ({ at: new Date().toISOString(), says: t.slice(0, 300) }); const line = says(`Read ${meta.title}: ${x.facts.length} statements.`);
     if (o.dossierId) return { row: store.updateDossier(o.dossierId, null, (b) => ({ ...b, documents: [...b.documents, meta], facts: [...b.facts, ...x.facts].slice(0, 400), log: [...b.log, line].slice(-200) })), doc: meta, found: x.facts.length };

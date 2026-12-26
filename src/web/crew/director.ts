@@ -15,9 +15,16 @@ export interface Stage { at: (s: Spot) => Point | null; home: (id: EngineerId) =
 export interface Actor { id: EngineerId; spot: Spot; x: number; y: number; from: Point | null; k: number; ms: number; mood: Mood; act: Act; actLeft: number; face: 1 | -1; job: Job | null; /** A recorded event the engineer reacts to for a moment. Never made up here. */ news: string; newsLeft: number; queue: Job[]; skipped: number; since: number; calm: number }
 
 /** Recorded events that are not jobs, and who takes note of them. Anything not listed here is ignored. */
-const NEWS: Partial<Record<LabEvent['type'], (p: Record<string, unknown>) => [EngineerId, string] | null>> = {
-  'measurement.recorded': () => ['probe', 'a reading was written down'], 'proposal.created': () => ['scout', 'a proposal is waiting for you'], 'proposal.decided': () => ['flux', 'your decision is recorded'], 'serial.opened': () => ['chip', 'a port is being read'], 'project.verified': (p) => ['probe', p.damaged ? 'a stored file has changed' : 'all files are intact'],
-  'assembly.step': (p) => (p.action === 'done' ? ['bolt', 'you finished a step'] : p.action === 'failed' ? ['bolt', 'a step went wrong'] : null),
+type News = [EngineerId, string, /** The part to walk to, when the event names one. */ string?];
+const some = (n: unknown, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const NEWS: Partial<Record<LabEvent['type'], (p: Record<string, unknown>) => News[]>> = {
+  'measurement.recorded': () => [['probe', 'a reading was written down']], 'proposal.created': () => [['scout', 'a proposal is waiting for you']], 'proposal.decided': () => [['flux', 'your decision is recorded']], 'serial.opened': () => [['chip', 'a port is being read']], 'project.verified': (p) => [['probe', p.damaged ? 'a stored file has changed' : 'all files are intact']],
+  'assembly.step': (p) => (p.action === 'done' ? [['bolt', 'you finished a step']] : p.action === 'failed' ? [['bolt', 'a step went wrong']] : []),
+  'research.document': (p) => [['scout', !p.facts ? 'no specification in this document' : p.missing ? `${some(p.facts, 'statement')} to check, ${p.missing} still missing` : `${some(p.facts, 'statement')} to check`]],
+  'part.saved': (p) => [['scout', p.missing ? `saved, ${some(p.missing, 'value')} still unknown` : 'saved in your library']], 'owned.changed': (p) => (p.action === 'added' || p.action === 'imported' ? [['scout', 'your list of parts has grown']] : []),
+  // Volt and Probe are not listed here: after a replacement they run real jobs, and those are shown as jobs.
+  'part.replaced': (p) => { const at = String(p.ref); const f = Array.isArray(p.touches) ? p.touches : []; const lost = Number(p.wires) - Number(p.kept); return [['bolt', f.includes('size') ? 'the size is different now' : 'a new part is in place', at], ...(p.wires ? [['flux', lost ? `${some(lost, 'wire')} to plan again` : 'every wire found its pin', at] as News] : []), ...(f.includes('firmware') ? [['chip', 'the firmware was made for the old part'] as News] : [])]; },
+  'wiring.changed': (p) => [['flux', `${some(Number(p.added) + Number(p.removed), 'connection')} changed`]], 'component.added': (p) => [['bolt', 'a new part is in the design', String(p.ref)]], 'firmware.files.changed': () => [['chip', 'a firmware file was changed']], 'validation.warning': (p) => [['probe', p.errors ? `${some(p.errors, 'error')} on record` : `no error, ${p.unknowns} unknown`]],
 };
 export const QUEUE_LIMIT = 3;
 const STROLL = 62; const HURRY = 210; const MIN_WORK = 900; const HOLD: Record<string, number> = { success: 2400, fail: 3400, cancelled: 1500 };
@@ -47,7 +54,7 @@ export class Director {
   feed(e: LabEvent): boolean {
     if (e.seq <= this.seq) return false;
     this.seq = e.seq;
-    if (!e.type.startsWith('task.')) { const n = NEWS[e.type]?.(e.payload as Record<string, unknown>); if (n) { const a = this.actor(n[0]); if (!a.job) { a.news = n[1]; a.newsLeft = 3200; } } return true; }
+    if (!e.type.startsWith('task.')) { for (const [id, says, part] of NEWS[e.type]?.(e.payload as Record<string, unknown>) ?? []) { const a = this.actor(id); if (a.job || a.queue.length) continue; a.news = says; a.newsLeft = part ? 4200 : 3200; if (part && !this.reduced && !this.quiet) { const to = this.free(a, [`part:${part}`, `part:${part}:2`]); if (this.stage.at(to)) { this.send(a, to); a.calm = 9000; } } } return true; }
     const p = e.payload as { taskId: string; kind: TaskKind; engineer: EngineerId; title: string; summary?: string }; const phase = e.type.slice(5) as Phase;
     if (!(p.kind in TASK_KINDS)) return true;
     const a = this.actor(p.engineer); const known = a.job?.taskId === p.taskId ? a.job : a.queue.find((j) => j.taskId === p.taskId);
