@@ -7,6 +7,7 @@ import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
 import { effects, headline } from '../core/effects.ts';
+import type { Guide } from '../core/invention.ts';
 import { needs, readList, standIns, toCsv } from '../core/owned.ts';
 import { alternatives, olderThan } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
@@ -68,7 +69,9 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/catalog', () => ({ parts: s.parts(), own: s.userParts().map((p) => p.id) }));
   on('POST', '/api/catalog', async (c) => { const p = s.saveUserPart(await c.body()); return p; });
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
-  on('POST', '/api/draft', async (c) => { const b = z.object({ idea: z.string().max(2000), name: z.string().max(120).optional() }).strict().parse(await c.body()); return job(() => e.draft(b.idea, b.name)); });
+  on('POST', '/api/draft', async (c) => { const S = z.string().trim(); const b = z.object({ idea: S.max(2000), name: S.max(120).optional(), board: S.max(80).optional(), place: S.max(200).optional(), power: S.max(200).optional(), limits: z.array(S.max(400)).max(10).default([]), budget: z.object({ amount: z.number().finite().min(0).max(1e9).optional(), currency: z.string().regex(/^[A-Z]{3}$/) }).strict().optional(), own: z.array(S.max(40)).max(40).default([]) }).strict().parse(await c.body()); const own = b.own.map((id) => s.ownedItem(id).doc).map((d) => ({ name: d.name, ...(d.componentId ? { componentId: d.componentId } : {}) })); if (b.idea.length < 8 && !own.length) throw new UserError('Say in a few words what it should do, or choose a part you own.'); const { idea, own: _o, ...rest } = b; return job(() => e.draft(idea, { ...rest, own } as Guide)); });
+  // A copy keeps the design and forgets what was proven, built or decided about the first one.
+  on('POST', '/api/projects/:id/copy', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120) }).strict().parse(await c.body()); const o = s.project(c.p[0]!); const p = s.createProject({ ...structuredClone(o.doc), name: b.name, replacements: [], envelope: o.doc.envelope.map(({ measured: _m, ...x }) => x), steps: o.doc.steps.map((x) => ({ ...x, done: false })), checks: o.doc.checks.map(({ evidenceId: _e, ...x }) => ({ ...x, status: 'pending' as const })) }, { origin: 'copy', stage: 'architecture' }); s.createRevision(p.id, `Copied from ${o.name}`.slice(0, 200), 'Results, measurements and finished steps stay with the first project.'); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/projects/from-draft', async (c) => { const b = z.object({ doc: ProjectDoc }).strict().parse(await c.body()); const p = s.createProject(b.doc, { origin: 'invention studio', stage: 'requirements' }); s.createRevision(p.id, 'First draft', 'As it left the Invention Studio.'); return { id: p.id, slug: p.slug }; });
   // Fictional sample projects. Each one is marked as a sample in its name, its summary and its record.
   on('POST', '/api/starters/sample', async (c) => { const b = z.object({ which: z.enum(['climate', 'plant']) }).strict().parse(await c.body()); const p = s.createProject((b.which === 'climate' ? climateDial : plantWatch)(s.parts()), { origin: 'sample', demo: true, stage: 'architecture' }); return { id: p.id, slug: p.slug }; });
