@@ -12,9 +12,10 @@
 
 ## Later
 
-- A public showcase with sample data only. It was postponed, to finish the laboratory itself first
+- A public showcase with sample data only. It was postponed
 - Flashing a board, with a separate confirmation for each one
-- A serial monitor
+- A serial monitor, and import of oscilloscope captures
+- Real CAD models on the table in place of the illustrations
 - Circuit simulation from the wiring graph
 - More parts, and prices with a date and a source
 - Adapters for other agent systems

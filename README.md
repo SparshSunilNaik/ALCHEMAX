@@ -1,17 +1,29 @@
 # ALCHEMAX
 
-**A hardware laboratory that runs on your own computer.** Describe an invention, turn it into a checked design, and see exactly what has been proven and what has not.
+**An engineering workspace for hardware that runs on your own computer.** Put an invention on the table, take it apart, and see exactly what has been proven and what has not.
 
-![The ALCHEMAX facility at night: eight pixel laboratories with six engineers at work](docs/images/facility.png)
+![The Cyberdeck pulled apart on the Workbench, with the engineers standing on its parts](docs/images/workbench.png)
 
 ALCHEMAX is made for people who know software and are starting with hardware. It takes an idea through requirements, parts, wiring, firmware, enclosure and tests. It explains the electronics along the way.
 
 > [!WARNING]
 > ALCHEMAX cannot tell you that a circuit is safe. It checks data against rules. Before you connect power, measure, and ask someone with experience when mains voltage, batteries or motors are involved.
 
+## The Workbench
+
+The invention is in the middle. Six perspectives show the same project: assembled, exploded, as an architecture, as wiring, as an enclosure, and with its open problems. Pick a part and its real data appears, with the source of each number.
+
+![The same project as an architecture diagram, with the front panel selected](docs/images/architecture.png)
+
+Below the table are thirteen instruments, from a power budget to a simulated oscilloscope. Each says whether its values are calculated, documented, simulated or measured. The question line answers from the project itself where it can.
+
+![Diagnostics with a recorded simulation on the scope](docs/images/instruments.png)
+
+Every project gets its own table, not only the Cyberdeck. [How it works](docs/WORKBENCH.md).
+
 ## The engineers
 
-![Chip, Volt, Flux, Bolt, Scout and Probe](docs/images/engineers.png)
+Six engineers live on the invention. An engineer goes to work only when a real job is recorded, and celebrates only after that job has succeeded. When they sit, wave or stroll, they are passing the time. Click one to see the current job, the last result, the last failure and the evidence.
 
 | Engineer | Work |
 | --- | --- |
@@ -21,8 +33,6 @@ ALCHEMAX is made for people who know software and are starting with hardware. It
 | Bolt | Mechanical design and fabrication |
 | Scout | Components, datasheets and research |
 | Probe | Validation, simulation and test evidence |
-
-They are not decoration. An engineer works only while a real job is running, and celebrates only after that job has succeeded. Click one to see the current job, the last result, the last failure and the files it made.
 
 ## What it does
 
@@ -34,8 +44,6 @@ They are not decoration. An engineer works only while a real job is running, and
 - **Experiments** runs formulas, small models and ngspice, and records your real measurements.
 - **Guide** explains 19 topics at beginner, intermediate or advanced level.
 - **CYBERDECK, Prototype Zero** is a complete starter project. [Take the walk through it](docs/CYBERDECK.md).
-
-![Wiring planner with the Cyberdeck front panel](docs/images/electronics.png)
 
 ## Start
 
@@ -78,10 +86,10 @@ To make a backup, stop ALCHEMAX and copy `data`.
 
 ## Tests
 
-| Check | Result for 0.9.0 |
+| Check | Result for 0.9.1 |
 | --- | --- |
-| Unit and integration tests | 229 passed |
-| Browser tests | 35 passed in Chromium, 23 in Firefox, 23 in WebKit |
+| Unit and integration tests | 265 passed |
+| Browser tests | 64 passed in Chromium, 52 in Firefox, 52 in WebKit |
 | Accessibility (axe) | No violations on any page |
 | Known vulnerabilities (`npm audit`) | 0 |
 
@@ -93,10 +101,12 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md).
 - KiCad, PlatformIO, Arduino CLI and OpenSCAD were tested with stand-in programs, not the real ones.
 - No design made with ALCHEMAX has been built yet.
 - Simulation covers six small models, not your own circuits.
+- The table is an illustration. Only the enclosure is drawn to scale.
+- It cannot read an oscilloscope or a serial port yet.
 
 ## Documentation
 
-[Handover](docs/HANDOVER.md), [Architecture](docs/ARCHITECTURE.md), [Engineering model](docs/ENGINEERING_MODEL.md), [Components](docs/COMPONENTS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Cyberdeck](docs/CYBERDECK.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Third-party software](docs/THIRD_PARTY.md), [Changelog](CHANGELOG.md)
+[Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Architecture](docs/ARCHITECTURE.md), [Engineering model](docs/ENGINEERING_MODEL.md), [Components](docs/COMPONENTS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Cyberdeck](docs/CYBERDECK.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Third-party software](docs/THIRD_PARTY.md), [Checkpoints of 0.9.1](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence
 

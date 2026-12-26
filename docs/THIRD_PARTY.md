@@ -15,4 +15,4 @@ Development only: Vite, Vitest, Playwright, axe-core, TypeScript and type packag
 
 If you publish a built copy (`dist/`), it contains these fonts and libraries, and their notices have to go with it.
 
-The pixel laboratory, the engineers and the icon were drawn for this project. Product names in the catalogue belong to their owners and are used only to identify parts.
+The drawings on the table, the engineers and the icon were drawn for this project. Product names in the catalogue belong to their owners and are used only to identify parts.

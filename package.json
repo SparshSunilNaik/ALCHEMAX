@@ -1,8 +1,8 @@
 {
   "name": "alchemax",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
-  "description": "Local-first hardware engineering laboratory: from natural-language idea to a documented, checked, buildable prototype.",
+  "description": "Local-first hardware engineering workspace: from a sentence to a documented, checked, buildable prototype.",
   "type": "module",
   "engines": {
     "node": ">=24"

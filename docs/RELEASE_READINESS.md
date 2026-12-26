@@ -1,11 +1,14 @@
-# Release readiness, 0.9.0
+# Release readiness, 0.9.1
 
 | Requirement | State | Basis |
 | --- | --- | --- |
 | Starts with one command | Met | Measured |
 | Projects can be created, edited and kept | Met | Tests with restart, conflicts and browser reload |
 | Invention Studio gives structured output without AI | Met | Tests |
-| Laboratory is interactive and driven by events | Met | Tests in three browsers |
+| The invention can be inspected in six perspectives | Met | Tests in three browsers |
+| The table works for any project | Met | Tests with the starter, two samples, a drafted, an empty and a 90-part project |
+| Engineers act only on recorded events | Met | Tests in three browsers |
+| Instruments name the source of their values | Met | Tests in three browsers |
 | Calculations and rules | Met | Tests |
 | Sources and unknowns are shown | Met | Catalogue check |
 | Wiring is stored as a graph | Met | Tests |
@@ -29,4 +32,4 @@
 - Linux and Windows were not tested.
 - Nobody else has reviewed the rules or the catalogue.
 
-For these reasons this is 0.9.0 and not 1.0.
+For these reasons this is 0.9.1 and not 1.0.

@@ -13,8 +13,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 
 1. Open **Settings** and choose how detailed the explanations should be.
 2. Follow [the walk through the Cyberdeck](CYBERDECK.md).
-3. Accept, change or reject its requirements. They are all still proposals.
-4. In **Invention Studio**, describe something small, such as a button that lights an LED.
+3. On the Workbench, pull the Cyberdeck apart, pick a part, and open **Rules** below the table.
+4. Accept, change or reject its requirements. They are all still proposals.
+5. In **Invention Studio**, describe something small, such as a button that lights an LED.
 
 ## Where things are
 
@@ -26,6 +27,9 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Electrical rules | `src/core/checks.ts` |
 | Tools for AI clients | `src/mcp/tools.ts` |
 | Cyberdeck starter | `starters/cyberdeck.ts` |
+| Drawing of the table | `src/core/scene.ts`, `src/web/table/` |
+| Engineers | `src/web/crew/` |
+| Table layout | In your browser, for each project |
 
 **Back up:** stop ALCHEMAX and copy `data/`. **Start over:** stop it and move `data/` somewhere else.
 
@@ -37,6 +41,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | "ALCHEMAX is locked" | Open the link from the terminal once in this browser |
 | A tool is missing after you installed it | Settings, then "Look again". Restart ALCHEMAX if it was added to `PATH` |
 | "This data was written by a newer ALCHEMAX" | Update the program. Your data is unchanged |
+| The table looks wrong or a panel is lost | **Layout, Reset the layout** |
 | An AI client finds no tools | Start it inside the ALCHEMAX folder, or use the full path to `src/mcp/server.ts` |
 
 ## Before you build anything
@@ -61,6 +66,10 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - The front panel uses an ESP32-DevKitC V4
 - Schematics are written in KiCad format, but board layout stays in KiCad
 - The public showcase was postponed
+- The table is an SVG illustration, not a 3D engine, so it stays light and can be used with a keyboard
+- The old `room` label stays in stored events, so your history remains readable
+- Typed questions are first answered by calculation. A model is asked only when that is not possible, or when you press the button
+- A supply wired straight to a signal pin is now an error
 
 ## Before 1.0
 

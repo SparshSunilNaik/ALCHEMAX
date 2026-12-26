@@ -19,8 +19,8 @@ The ESP32 connects to the Pi by USB only. That keeps 5 V away from the Pi's GPIO
 
 ## A walk through it
 
-1. **Facility.** Click an engineer or a room.
-2. **Projects, Cyberdeck.** Click a block in the diagram to see its parts, links and unknowns. Then read the concepts, requirements and risks.
+1. **Workbench.** Pull the deck apart with the separation slider and pick a part. Then switch to Architecture: the same part stays selected. Diagnostics marks the parts with open questions.
+2. **Projects, Cyberdeck.** Read the concepts, requirements and risks. All of them are still yours to accept.
 3. **Electronics.** Look at the wiring and run the checks. The starter gives 0 errors, 0 warnings and 5 unknowns.
 4. **Firmware.** Set up a project and run the logic tests on this computer.
 5. **Fabrication.** Build the enclosure model and turn it around.

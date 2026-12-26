@@ -1,0 +1,98 @@
+# The Workbench
+
+The home page puts the active invention on a table. Six perspectives show the same project, thirteen instruments below the table show its numbers, and six engineers live on it.
+
+## What the drawing means
+
+Every perspective says in one line what kind of picture it is. They are never mixed up.
+
+| Label | What you see |
+| --- | --- |
+| Conceptual illustration | Parts drawn from stored data. The outline follows a published size if there is one. Positions are not a mechanical design |
+| Architecture diagram | Blocks and links as stored |
+| Connection diagram | The stored wiring |
+| Parametric design | Your enclosure, drawn to scale from its dimensions |
+| Exported CAD geometry | The STL files that ALCHEMAX wrote |
+
+Nothing on the table counts as physically verified. Only a reading you recorded is measured.
+
+## How a project becomes a drawing
+
+`src/core/scene.ts` turns any project into a scene. It knows nothing about the Cyberdeck.
+
+```
+project document + catalogue ─> buildScene() ─> parts, tray, front panel, links ─> Table.tsx ─> SVG
+rule report ─> partStates() ─> error, warning, unknown or clear for each part
+```
+
+Each part in a scene has:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The part's reference, such as `U2`. Selection, links, instruments and engineers all use it |
+| `shape` | One of the drawings in `Art.tsx`, chosen from the catalogue family |
+| `size`, `real`, `outlineSrc` | The drawn size, the published size and its source |
+| `grow` | How much a tiny part is enlarged. The inspector says so |
+| `at`, `apart` | The assembled position, and the way it moves when the invention is pulled apart |
+| `zone` | Back, inside, side, panel or front. Sets the drawing order |
+
+A part without a published size gets a dashed stand-in outline. More than 60 parts are not drawn, and the page says how many are missing.
+
+The projection has no perspective distortion. Pulling the invention apart therefore only moves finished drawings, which keeps it smooth without a 3D engine.
+
+**To add a shape:** add its name to `SHAPES`, choose it in `shapeOf()`, and draw it in `Art.tsx`. Real CAD models can later replace a drawing, because everything else refers to the part's `id`.
+
+## The engineers
+
+| Engineer | Stays near | Goes to work for |
+| --- | --- | --- |
+| Chip | Controllers and computers | Firmware jobs, device lists |
+| Volt | Supplies, regulators, connectors | Rule checks, power budgets |
+| Flux | Boards and storage | KiCad jobs |
+| Bolt | The enclosure and mechanical parts | Enclosure models |
+| Scout | Screens and sensors | New projects, research, local model questions |
+| Probe | Knobs, buttons, small parts | Simulations, revisions, demonstrations |
+
+`src/web/crew/director.ts` decides what they do. It draws nothing and starts no timers, so the rules below are tested without a browser.
+
+- They go to work only because of a recorded job, and they celebrate only after it succeeded.
+- A failed job looks failed. A cancelled job looks cancelled.
+- A job goes to the part it is about. If that part is not visible, or the job belongs to another project, it goes to the instrument that shows it.
+- Sitting, waving, stretching and strolling are pastimes. They carry no tools and have no caption. The inspector says that they are not engineering work.
+- A replay runs separately, is labelled, and starts nothing.
+- Nobody stands on a name or on a control. While walking they can pass in front of a label.
+
+`places.ts` holds the preferences by kind of part, so it works for every project. The view tells the director which places exist, and an engineer whose place disappears walks to another one.
+
+**Living** lets them stroll. **Focus** keeps them still. If your system asks for reduced motion, they never walk in either mode. While nothing moves, the page draws no frames.
+
+## Instruments
+
+Each one names the source of its values: calculated, documented, simulated, measured, recorded, or your design.
+
+| Instrument | Shows |
+| --- | --- |
+| Power | Load on each rail, and the parts without a known current |
+| Voltages | The voltage each net should have, next to your own readings |
+| Rules | Findings of the 22 electrical rules |
+| Pinout | Pins of the chosen part and what they are wired to |
+| Datasheet | Ratings with sources, and links to the documents |
+| Catalogue | Search, and a comparison with the chosen part |
+| Dimensions | Published outlines and the enclosure |
+| Scope | Recorded simulated voltages over time. It cannot read a real oscilloscope |
+| Simulations | Full results of recorded simulations |
+| Compiler | Logs of recorded builds and tests |
+| Serial | A simulated dialogue, and a list of connected devices. It does not open ports |
+| Notebook | Your notes |
+| Activity | Recorded events, replay and demonstrations |
+
+## Asking questions
+
+The question line knows the project and the chosen part. It works in two steps.
+
+1. `src/core/command.ts` looks for a subject: power, unknowns, failures, tests, firmware, the enclosure, a comparison or a part. The answer is then calculated from the project, without a model.
+2. For anything else it asks a model in Ollama on your computer, if there is one. The answer is marked as an unchecked suggestion and changes nothing.
+
+## Layout
+
+The inspector and the instrument panel can be resized with the mouse or the arrow keys, and closed. Perspective, separation, angle and panels are remembered in this browser for each project. **Layout, Reset the layout** restores the default.

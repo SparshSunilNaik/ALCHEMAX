@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.1, 26 December 2026
+
+A new interface. The engine, the rules, the catalogue, your data and the 33 MCP tools stay the same, apart from the corrections below.
+
+- The Workbench replaces the pixel facility. The invention lies on a table and can be pulled apart, turned and inspected
+- Six perspectives on one project: Assembly, Exploded, Architecture, Electrical, Fabrication and Diagnostics
+- Thirteen instruments that name the source of every value
+- A question line that calculates answers from the project, and marks answers from a local model as unchecked
+- The six engineers now live on the invention. They still work only for recorded jobs
+- Living and Focus modes, a full-screen table, resizable panels and a layout remembered for each project
+- Two fictional sample projects, to try the table with other inventions
+- The other pages share the new design
+
+Corrected:
+
+- **A supply voltage wired straight to a signal pin was not reported.** 5 V on a 3.3 V GPIO pin passed the rules in 0.9.0 without an error. It is an error now. Check designs made with 0.9.0 again
+- A server reply that was cut off could look like an empty project
+- `npm run check` failed in a fresh clone
+- Compiler logs on macOS showed part of a temporary path
+
 ## 0.9.0, 26 December 2026
 
 First version.

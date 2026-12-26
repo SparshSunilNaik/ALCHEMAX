@@ -15,13 +15,13 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 | Folder | What it holds |
 | --- | --- |
-| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions |
+| `src/core` | Pure logic with no file or network access: units, power budget, electrical rules, wiring graph, invention drafting, firmware scaffolds, KiCad writer, simulation models, learning topics, event definitions, the scene on the table, the reader for typed questions |
 | `src/server` | HTTP server, database, project files, job engine, tool detection, process runner, device listing, Ollama, import and export |
 | `src/server/workers` | ngspice and Manifold, each run in a short-lived child process |
 | `src/mcp` | The MCP server and the list of tools it offers |
-| `src/web` | The React interface. `src/web/lab` is the pixel laboratory |
+| `src/web` | The React interface. `table` is the invention table with its inspector and instruments, `crew` the engineers, `pages` the workbench pages, `ui` shared parts |
 | `catalog` | The component catalogue as JSON |
-| `starters` | The Cyberdeck starter project |
+| `starters` | The Cyberdeck starter project and two fictional samples |
 | `scripts` | Start, development, catalogue check, scan for private data |
 | `test`, `e2e` | Unit and integration tests, browser tests |
 | `data` | Your work. Ignored by git |
@@ -49,12 +49,10 @@ Event types are defined once, in `src/core/events.ts`.
 
 Anything that takes time is a task with the states `queued`, `running`, `succeeded`, `failed` or `cancelled`. Two run at once and twelve can wait. Beyond that, a request is refused. After a crash, tasks that were running are marked failed at the next start.
 
-## The laboratory
+Events also carry a `room`, a label from 0.9.0. It is kept so that old history can still be read. The interface does not use it.
 
-`src/web/lab/director.ts` turns events into what each engineer does. It holds no timers that invent progress:
+## The Workbench
 
-- An engineer works only while a recorded task is running.
-- An engineer celebrates only after `task.finished` says it succeeded.
-- When the connection drops, the lab says so and stops showing work.
+The table, the instruments and the engineers only show what the store and the events contain. They add no data of their own. Layout preferences live in the browser, not in the project. [WORKBENCH.md](WORKBENCH.md) describes the scene model, the places where engineers stand and the rules they follow.
 
-`sprites.ts` and `scene.ts` draw everything with code on a canvas. There are no image files. The names and buttons on top of the canvas are normal HTML, so a keyboard and a screen reader can use them. With reduced motion switched on, nobody walks, but results still show.
+Everything is drawn with code, as SVG or on small canvases. There are no image files. Parts, names and engineers are focusable, so a keyboard and a screen reader can use them.
