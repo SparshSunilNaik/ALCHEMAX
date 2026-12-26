@@ -15,7 +15,9 @@ export interface World { doc: ProjectDoc | null; parts: CatalogPart[]; /** How t
 
 export const tidy = (s: string) => s.replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').replace(/^(?:(?:an?|the|my|our|your|one|this|that|existing|old|new|another|some)\s+)+/i, '').replace(/\s+(?:here|now|please|then|too|as well|in (?:my|the|this) (?:project|design|cyberdeck|deck)|for (?:my|the|this) (?:project|design|cyberdeck|deck)|on (?:my|the) (?:desk|shelf)|at home)$/i, '').replace(/^[\s,:]+|[\s,;:.?!]+$/g, '').slice(0, 120);
 /** "Pi 5" is how people say it. The library writes "Raspberry Pi 5". */
-export const spelled = (s: string) => s.replace(/^\s*(?:rpi|pi)(?=[\s\d])\s*/i, 'Raspberry Pi ').replace(/\brpi\b/i, 'Raspberry Pi').replace(/^raspberry\s*pi\b/i, 'Raspberry Pi').trim();
+export const spelled = (s: string) => s.replace(/^\s*(?:rpi|pi)(?=[\s\d])\s*/i, 'Raspberry Pi ').replace(/\brpi\b/i, 'Raspberry Pi').replace(/^raspberry\s*pi\b/i, 'Raspberry Pi')
+  // "Raspberry Pi 3, the B plus one" is the way people read the name off the board.
+  .replace(/^(Raspberry Pi \d)[,\s]+(?:the )?(?:(model )?([ab])[\s-]*(plus\b|\+)|(model )?(b)\b)(?:\s+one)?/i, (_m, pi: string, _x, l1: string | undefined, plus: string | undefined, _y, l2: string | undefined) => `${pi} Model ${(l1 ?? l2 ?? '').toUpperCase()}${plus ? '+' : ''}`).trim();
 export const SMALL = new Set(['the', 'a', 'an', 'my', 'of', 'for', 'in', 'on', 'main', 'part', 'board', 'component', 'with', 'by', 'and', 'to', 'it', 'this', 'that', 'some', 'i', 'is']);
 
 /** Which parts of the design a phrase means. Several, when it fits several. */
