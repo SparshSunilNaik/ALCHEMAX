@@ -30,6 +30,8 @@ Fixed:
 - "I wouldn't remove the fan" no longer prepares the removal
 - A weaker supply no longer keeps the limit of the old one
 - "Is the voltage at the Pi 5 V?" is no longer read as 0 V
+- After about twenty rounds of accepting, undoing and asking for the same thing again, no more proposals could be made. The same proposal now waits again. A long run found this
+- AI clients have twenty places for proposals of their own and can no longer use up those of the owner
 - Identical requests make one proposal, and a new project no longer takes the place of the one on the table
 
 ## 1.2.0-rc.1, 26 December 2026

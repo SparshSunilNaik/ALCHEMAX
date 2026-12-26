@@ -36,6 +36,15 @@ describe('undo', () => {
 describe('proposals', () => {
   const items = (...ops: Op[]): ProposalItem[] => ops.map((op, i) => ({ id: `i${i + 1}`, op, why: '' }));
   const add: Op = { op: 'requirement.add', text: 'Runs for a day', kind: 'functional', priority: 'must' }; const by = { source: 'client' as const, author: 'test', actor: 'mcp' as const };
+  it('asked for again after an undo, the same proposal waits once more instead of a second one', () => {
+    const { e, s, id, v } = lab(); const own = { source: 'rules' as const, author: 'ALCHEMAX rules', actor: 'owner' as const }; const ask = () => s.addProposal(id, { title: 'Two things', reason: 'Asked for', items: items(add, { op: 'question.add', text: 'How loud?' }) }, own); let last = '';
+    for (let i = 0; i < 25; i++) { const p = ask(); expect(p.decisions).toEqual({}); if (last) expect(p.id).toBe(last); last = p.id; e.decide(id, p.id, v(), ['i1'], ['i2']); s.undo(id, null); } expect(s.proposals(id, true)).toHaveLength(1);
+    const p = ask(); e.decide(id, p.id, v(), ['i1'], []); expect(ask().id).not.toBe(p.id);
+  });
+  it('AI clients cannot use up the places of the owner', () => {
+    const { s, id } = lab(); const one = (k: number) => ({ title: `T${k}`, items: items({ ...add, text: `Wish ${k}` }) }); for (let k = 0; k < 20; k++) s.addProposal(id, one(k), by); expect(() => s.addProposal(id, one(20), by)).toThrow(/AI clients/);
+    const own = { source: 'rules' as const, author: 'ALCHEMAX rules', actor: 'owner' as const }; for (let k = 0; k < 20; k++) s.addProposal(id, one(k), own); expect(() => s.addProposal(id, one(20), own)).toThrow(/Decide about some/);
+  });
   it('change nothing until the owner accepts, then only what was accepted', () => {
     const { e, s, id, doc, v } = lab(); const p = s.addProposal(id, { title: 'T', items: items(add, { op: 'question.add', text: 'How loud?' }) }, by); expect(doc().requirements).toHaveLength(0); expect(v()).toBe(1);
     const r = e.decide(id, p.id, v(), ['i1'], []); expect(doc().requirements[0]).toMatchObject({ text: 'Runs for a day', basis: 'ai' }); expect(doc().unknowns).toHaveLength(0); expect(r.proposal.status).toBe('open'); expect(r.revision).toBe(1); expect(s.revisionDoc(id, 1).requirements).toHaveLength(0);
