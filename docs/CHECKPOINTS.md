@@ -6,8 +6,11 @@ This work makes ALCHEMAX understand ordinary language better, tests that against
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | Baseline of 1.2.0-rc.1 measured again: repository, tag, releases, tests, data. A new backup and a list of what the owner's project contains | NEXT | 1,012 unit tests and 397 browser tests pass on the tagged commit. The data is the same as before 1.2 |  |
-| 2 | A language benchmark with 125 development conversations and 120 held-out ones, which a separate agent wrote without seeing the program. The runner holds each conversation for real and scores what happened | NEXT | Version 1.2.0-rc.1 without a model: 30 % of the development and 20 % of the held-out conversations right | The held-out items stay unread until the end |
+| 1 | Baseline of 1.2.0-rc.1 measured again: repository, tag, releases, tests, data. A new backup and a list of what the owner's project contains | `461d931` | 1,012 unit tests and 397 browser tests pass on the tagged commit. The data is the same as before 1.2 |  |
+| 2 | A language benchmark with 125 development conversations and 120 held-out ones, which a separate agent wrote without seeing the program. The runner holds each conversation for real and scores what happened | `461d931` | Version 1.2.0-rc.1 without a model: 30 % of the development and 20 % of the held-out conversations right | The held-out items stay unread until the end |
+| 3 | Informal language: slips of the keyboard are corrected and named, everyday words find the exact part, clauses are read in any order, ideas get suggestions, and what is not understood is said | NEXT | Rules alone on sentences they were not built for: 31 of 100 conversations before tuning, 14 with rc.1. 98 % on the development set says little, because it was built for that | Rules do not generalise far. Long sentences need the local model (checkpoint 6) |
+| 4 | Several wishes in one message: one proposal that can be decided wish by wish, contradictions found before anything is worked out, consequences computed with all changes, and a list of what became of each wish | NEXT | New tests for contradictions, partial failure, partial acceptance and dropped words. They found three real faults that are fixed | Six wishes at most |
+| 5 | Context: "and the display?", "sorry, I meant the LED", "the tiny one", keeping the resolution or the enclosure. One line shows what the conversation has in mind, and lets go of it. A list for a part that has changed since is refused | NEXT | Tests for corrections, stale lists, two projects side by side and letting go. Long hostile text is read in 0.2 s, where a first version took 10 s |  |
 
 ## 1.2.0
 

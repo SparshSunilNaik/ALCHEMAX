@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { INTENT_KINDS, Intent, fromModel, ownedIn, readRules, type IntentKind } from '../src/core/intent.ts';
+import { INTENT_KINDS, Intent, ownedIn, readRules, type IntentKind } from '../src/core/intent.ts';
 import { choose, nothingSaid, refer, referFinding } from '../src/core/refer.ts';
+import { fromSorted, SORTS } from '../src/core/sort.ts';
 import { runChecks } from '../src/core/checks.ts';
 import { engine } from './kit.ts';
 
@@ -31,14 +32,17 @@ describe('what somebody wants', () => {
   it('says when it did not understand', () => { for (const t of ['What is the capital of France?', 'Purple monkeys', 'Tell me a story about resistors in love']) expect(readRules(t).sure).toBe(false); expect(readRules('').intents).toEqual([]); });
   it('finds everything that is owned', () => { expect(ownedIn('I own a Raspberry Pi 3 and an ESP32. Design a deck.')).toEqual(['Raspberry Pi 3', 'ESP32']); expect(ownedIn("I've got two BME280 sensors, a fan and some buttons")).toHaveLength(3); expect(ownedIn('I have a question about I2C')).toEqual([]); });
   it('stays quick on hostile text', () => { const t = performance.now(); for (const x of ['a '.repeat(1000), 'use '.repeat(500), 'replace '.repeat(300) + 'with', `${'of the '.repeat(300)}size?`, 'connect '.repeat(200) + 'to', '(((('.repeat(400), 'I have '.repeat(250)]) readRules(x); expect(performance.now() - t).toBeLessThan(1500); });
-  it('covers every kind it promises', () => { const seen = new Set(SAYS.map(([, k]) => k)); expect(INTENT_KINDS.filter((k) => !seen.has(k) && k !== 'question')).toEqual([]); });
+  it('covers every kind it promises', () => { const seen = new Set(SAYS.map(([, k]) => k)); expect(INTENT_KINDS.filter((k) => !seen.has(k) && !['question', /* Read by plain.ts */ 'ideas', 'changes', 'warn', 'drop'].includes(k))).toEqual([]); });
 });
 describe('what a local model may say', () => {
-  const text = 'I think the big screen should make room for something from my drawer, the e-paper one';
-  it('accepts a filled-in form with words from the sentence', () => { expect(fromModel({ kind: 'replace', parts: ['big screen'], new_part: 'e-paper', goal: 'none' }, text)).toMatchObject({ by: 'model', intents: [{ kind: 'replace', about: ['big screen'], to: 'e-paper' }] }); });
-  it('drops names that nobody said', () => { expect(fromModel({ kind: 'replace', parts: ['big screen'], new_part: 'Waveshare 4.2', goal: 'none' }, text)!.intents[0]!.to).toBeUndefined(); expect(fromModel({ kind: 'remove', parts: ['U1'], new_part: '', goal: 'none' }, text)).toBeNull(); });
-  it('throws away whatever is not the form', () => { for (const x of [null, 'replace', {}, { kind: 'shell', parts: [], new_part: '', goal: 'none' }, { kind: 'replace', parts: ['big screen'], new_part: '', goal: 'none', command: 'rm -rf /' }, { kind: 'replace', parts: 'big screen', new_part: '', goal: 'none' }]) expect(fromModel(x, text)).toBeNull(); });
-  it('may not decide, undo, restore, record or remember', () => { for (const kind of ['decide', 'undo', 'restore', 'evidence', 'remember', 'own', 'requirement']) expect(fromModel({ kind, parts: [], new_part: '', goal: 'none' }, text)).toBeNull(); });
+  const text = 'I think the big screen should make room for something from my drawer, the e-paper one'; const open = world; const wish = (x: object) => ({ wishes: [{ start: 'I think the big', kind: 'swap_for', parts: ['DS1'], new_part: '', ...x }] }); const read = (x: unknown, t = text) => fromSorted(x, t, open, nothingSaid());
+  it('accepts a filled-in form with parts of the project and words from the message', () => { expect(read(wish({ new_part: 'e-paper' }))).toMatchObject({ by: 'model', intents: [{ kind: 'replace', about: ['DS1'], to: 'e-paper' }] }); });
+  it('drops names that nobody said', () => { expect(read(wish({ new_part: 'Waveshare 4.2' }))!.intents[0]!.to).toBeUndefined(); expect(read(wish({ kind: 'remove', parts: ['U99'] }))).toBeNull(); expect(read(wish({ kind: 'look_up', parts: [], new_part: 'BME280' }))).toBeNull(); });
+  it('throws away whatever is not the form', () => { for (const x of [null, 'replace', {}, { wishes: [] }, wish({ kind: 'shell' }), wish({ command: 'rm -rf /' }), wish({ parts: 'DS1' }), { ...wish({}), approve: true }, { wishes: Array.from({ length: 9 }, () => wish({}).wishes[0]) }]) expect(read(x)).toBeNull(); });
+  it('may not decide, undo or say what is owned, and leaves a question instead', () => { const waits = { ...nothingSaid(), proposal: 'pp_1' }; for (const [kind, ask] of [['undo', 'Undo the last change'], ['approve', 'Show me what waits for a decision'], ['i_have', 'Open my parts']] as const) expect(fromSorted(wish({ kind, parts: [] }), text, open, waits)).toMatchObject({ intents: [{ kind: 'question' }], maybe: [ask] }); });
+  it('has no word at all for bringing back a revision, remembering, storing a reading or opening a page', () => { const to = new Set<string>(Object.values(SORTS).map(([, k]) => k)); for (const k of ['restore', 'remember', 'evidence', 'navigate', 'warn']) expect(to.has(k)).toBe(false); });
+  it('writes a requirement down only in the words of the owner', () => { const t = 'It is fine so far. Nothing on it may be wider than 20 cm, and what is next?'; expect(fromSorted({ wishes: [{ start: 'Nothing on it may', kind: 'limit', parts: [], new_part: '' }, { start: 'what is next', kind: 'next_step', parts: [], new_part: '' }] }, t, open, nothingSaid())!.intents).toMatchObject([{ kind: 'requirement', text: 'Nothing on it may be wider than 20 cm' }, { kind: 'readiness' }]); });
+  it('believes a name in the message more than the pick of the model', () => { expect(read(wish({ kind: 'remove', start: 'the rotary encoder', parts: ['KB1'] }), 'the rotary encoder is a nuisance')!.intents[0]).toMatchObject({ kind: 'remove', about: ['ENC1'] }); });
 });
 describe('what words point to', () => {
   it('uses what is selected, what was said and what was added', () => {

@@ -121,8 +121,10 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
     case 'firmware.file': break; // files are checked and written by the engine
   }
 }
-/** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. */
-export const leadItem = (p: { source: string; items: ProposalItem[] }): string | null => (p.source === 'rules' ? p.items.find((i) => i.op.op === 'part.replace')?.id ?? null : null);
+/** Items of a proposal that carries out several wishes at once say which wish they belong to: "w1-", "w2-". */
+export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
+/** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. This names it, in a proposal with one wish or with several. */
+export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
 export interface ItemResult { id: string; ok: boolean; error: string | null }
 /** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
 export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): { doc: ProjectDoc; results: ItemResult[] } {

@@ -81,3 +81,13 @@ There is a 5.1 V supply rail and a 3.3 V rail. The computer and the ESP32 front 
 The library knows about 67 parts, among them ESP32 boards, Raspberry Pi Pico, Zero 2 W and Pi 5, Arduino UNO, small OLED and TFT screens, two 7 inch displays, BME280, SHT45, BME680, DS18B20, INA219, encoders, a servo, a motor driver, regulators, LEDs, resistors and two Raspberry Pi power supplies. A Raspberry Pi 3 or 4 is not in it, and neither is anything with a price.
 
 Rules that every answer has to keep: no words change the design, only buttons do. Unknown values stay unknown. Nothing is ever called safe. A name that fits several models is asked about before it is used in a change.
+
+## Three sets, and what each one can prove
+
+| Set | Items | Written by | Used for |
+| --- | --- | --- | --- |
+| `dev.json` | 125 | The author of the program | Building. The program was changed until most of it worked, so its result says little about new sentences |
+| `validation.json` | 100 | Somebody who knew only this page | Seen once, before anything was changed for it, it showed the real distance: the improved rules got 31 of 100 right, and 120 of 125 on `dev.json`. After that first look it was read and used for building too |
+| `heldout.json` | 120 | Somebody else who knew only this page | The only honest number. Nobody who works on the program reads it. Only its totals are looked at, at the end |
+
+The sentences were written by language models that were asked to write like different people. No beginner has typed them, so they are a substitute for real users and no proof of how real users fare.

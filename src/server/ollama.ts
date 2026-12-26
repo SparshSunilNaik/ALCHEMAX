@@ -33,17 +33,17 @@ export class Ollama {
       return { running: true, models };
     } catch { return { running: false, models: [] }; }
   }
-  async chat<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal): Promise<{ value: T; tokens: number }> {
-    const raw = z.object({ message: z.object({ content: z.string() }), eval_count: z.number().optional(), done_reason: z.string().optional() }).parse(await this.call('/api/chat', { model, messages, stream: false, think: false, format: z.toJSONSchema(schema), keep_alive: '2m', options: { num_ctx: CONTEXT, num_predict: 1400, temperature: 0.3 } }, signal, TIMEOUT));
+  async chat<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number } = {}): Promise<{ value: T; tokens: number }> {
+    const raw = z.object({ message: z.object({ content: z.string() }), eval_count: z.number().optional(), done_reason: z.string().optional() }).parse(await this.call('/api/chat', { model, messages, stream: false, think: false, format: z.toJSONSchema(schema), keep_alive: '2m', options: { num_ctx: CONTEXT, num_predict: o.room ?? 1400, temperature: o.temperature ?? 0.3 } }, signal, TIMEOUT));
     if (raw.done_reason === 'length') throw new UserError('The model ran out of room before finishing. Ask something narrower.');
     let j: unknown; try { j = JSON.parse(raw.message.content); } catch { throw new UserError('The model did not answer in the required structure, so its answer was thrown away.'); }
     const v = schema.safeParse(j); if (!v.success) throw new UserError('The model answer failed validation, so it was thrown away.');
     return { value: v.data, tokens: raw.eval_count ?? 0 };
   }
   /** The same with one more attempt. Small models now and then answer beside the form, and are usually right the second time. A model that is missing or too slow is not asked again. */
-  async guided<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal): Promise<{ value: T; tokens: number }> {
-    try { return await this.chat(model, messages, schema, signal); }
-    catch (e) { if (signal.aborted || !(e instanceof UserError) || !/thrown away/.test(e.message)) throw e; return this.chat(model, [...messages, { role: 'user', content: 'Your last answer did not fit the form. Answer again, with exactly the asked fields.' }], schema, signal); }
+  async guided<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number } = {}): Promise<{ value: T; tokens: number }> {
+    try { return await this.chat(model, messages, schema, signal, o); }
+    catch (e) { if (signal.aborted || !(e instanceof UserError) || !/thrown away/.test(e.message)) throw e; return this.chat(model, [...messages, { role: 'user', content: 'Your last answer did not fit the form. Answer again, with exactly the asked fields.' }], schema, signal, { ...o, temperature: 0.4 }); }
   }
 }
 

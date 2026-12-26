@@ -21,6 +21,7 @@ export type Block =
   | { t: 'changes'; title: string; rows: { title: string; was: string; now: string; tone?: 'better' | 'worse' | 'neutral' }[]; more?: number; note?: string }
   | { t: 'hits'; title: string; items: { title: string; url: string; site: string; by: string; exact: boolean }[]; note: string; words: string }
   | { t: 'proposal'; id: string; title: string; /** The request it came from, to work it out again when the design has moved on. */ again?: string }
+  | { t: 'ideas'; items: { id: string; title: string; does: string; why: string; level: string; have: { what: string; by: string }[]; more: string[]; optional: string[]; skills: string[]; limits: string[]; unknown: string[]; first: string; /** The sentence that becomes a draft when it is chosen. */ text: string }[] }
   | { t: 'draft'; id: string }
   | { t: 'memory' }
   | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }

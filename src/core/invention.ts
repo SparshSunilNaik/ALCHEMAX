@@ -227,11 +227,14 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   interface Item { want: Want; part: ProjectPart; spec: CatalogPart | undefined }
   const items: Item[] = [];
   // "A display" without a kind: a small status display unless the project runs a desktop.
-  const plainScreen = WANTS.some((w) => w.family === 'display' && w.re.test(idea)) || WANTS.find((w) => w.key === 'eink')!.re.test(idea) ? null : SCREEN.exec(rest); const needScreen = !plainScreen && jobs.some((j) => j.screen) && !WANTS.some((w) => w.block === 'display' && w.re.test(idea));
+  const plainScreen = WANTS.some((w) => w.family === 'display' && w.re.test(idea)) || WANTS.find((w) => w.key === 'eink')!.re.test(idea) ? null : /\b(?:no|without)\s+(?:an? |any |the )?(?:\w+ )?$/i.test(rest.slice(0, SCREEN.exec(rest)?.index ?? 0)) ? null : SCREEN.exec(rest); const needScreen = !plainScreen && jobs.some((j) => j.screen) && !WANTS.some((w) => w.block === 'display' && w.re.test(idea));
   const screenKey = needScreen ? 'oled' : plainScreen && (isPi && !/^(?:status|small|tiny|little)/i.test(plainScreen[0]) ? 'touch' : 'oled');
   if (plainScreen) { decisions.push(`You asked for "${plainScreen[0]}" without saying which kind. ${screenKey === 'oled' ? 'A small I2C OLED' : 'A touch display'} is assumed.`); claim(doc.unknowns, 'Size and kind of the display.', 'unknown'); }
   if (needScreen) { decisions.push('It shows something, so it needs a display. A small I2C OLED is assumed.'); claim(doc.unknowns, 'Size and kind of the display.', 'unknown'); }
+  // "It has no display" is a decision of the owner, also when the rest of the idea would need one.
+  const denied = [...text.matchAll(/\b(?:it )?(?:has|have|with|needs?|wants?) no ([^.;,]{2,60})|\bwithout (?:an? |any |the )?([^.;,]{2,60})/gi)].map((m) => (m[1] ?? m[2])!); const bars = (w: Want) => denied.some((d) => w.re.test(d) || w.alt?.test(d) || w.family === 'display' && SCREEN.test(d)); let told = false;
   for (const w of WANTS) {
+    if (denied.length && bars(w)) { if ((w.key === screenKey && (needScreen || plainScreen) || w.re.test(idea)) && !told) { told = true; decisions.push(`You said it has no ${denied.find((d) => w.re.test(d) || w.alt?.test(d) || SCREEN.test(d))!.trim()}, so none is in the draft.${needScreen ? ' It is still open how it shows its result.' : ''}`); } continue; }
     const m = idea.match(w.re) ?? (w.alt && idea.match(w.alt)) ?? (w.key === screenKey ? plainScreen ?? (needScreen ? jobs.find((j) => j.screen)!.re.exec(idea) : null) : null);
     if (!m) continue;
     if (w.key === 'env' && jobs.some((j) => j.key === 'forecast' || j.key === 'host') && !w.re.test(rest)) continue;
@@ -257,7 +260,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
     decisions.push(isPi && small ? `${u1?.name ?? 'The computer'} runs the main program. ${p.name} takes the knobs, keys and lights, because it starts at once and reads them without delay.` : `${p.name} is in the draft because you want to use it.`); claim(doc.unknowns, `How ${p.ref} and ${u1?.ref ?? 'the main board'} exchange data, over a USB cable or over serial wires, and how ${p.ref} gets its power.`, 'unknown'); if (spec && isPi && small) claim(doc.architecture.electrical, `A USB cable from ${u1?.name ?? 'the computer'} to ${spec.name} would carry data and power at once. Whether the port gives enough current has to be checked.`, 'assumption');
   }
   if (isPi && /\bcyberdeck\b/i.test(idea)) {
-    if (!parts.some((p) => /^DS/.test(p.ref))) { addPart({ prefix: 'DS', name: 'Main display, not chosen', role: 'Main display', spec: undefined, basis: 'unknown', note: 'A deck needs one. Size, connector and supply are open.' }); missing.push('main display'); }
+    if (!parts.some((p) => /^DS/.test(p.ref)) && !denied.some((d) => SCREEN.test(d))) { addPart({ prefix: 'DS', name: 'Main display, not chosen', role: 'Main display', spec: undefined, basis: 'unknown', note: 'A deck needs one. Size, connector and supply are open.' }); missing.push('main display'); }
     if (!parts.some((p) => /^KB/.test(p.ref))) { addPart({ prefix: 'KB', name: 'Keyboard, not chosen', role: 'Keyboard', spec: undefined, basis: 'unknown', note: 'A deck needs one. It may be a finished USB keyboard.' }); missing.push('keyboard'); }
     if (parts.some((p) => p.role === 'Main display' || p.role === 'Keyboard')) decisions.push('A deck needs a display and a keyboard. What you did not name is in the draft as an open place.');
   }

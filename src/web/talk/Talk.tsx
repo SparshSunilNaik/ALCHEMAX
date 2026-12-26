@@ -3,9 +3,10 @@ import { EXAMPLES } from '../../core/planner.ts';
 import type { Act } from '../../core/talk.ts';
 import { useBox, type ProjectView } from '../api.ts';
 import { when } from '../ui/kit.tsx';
+import type { Mind } from '../../server/talk.ts';
 import type { Where } from '../visit.ts';
 import { Card, Work, type CardProps } from './Cards.tsx';
-import { cancel, draftOf, forget, fresh, inWindow, loadRoom, perform, press, say, useRoom } from './store.ts';
+import { cancel, draftOf, forget, fresh, inWindow, letGo, loadRoom, perform, press, say, useRoom } from './store.ts';
 
 interface Base { project: Where | null; /** The part that is picked on the table. */ part: string | null; about: string | null }
 /** Set when the panel opens because somebody has just sent something, so that the keyboard stays in the line. */
@@ -35,7 +36,17 @@ export function Talk({ project, part, about, v, full, onFull, onHide, onPart, on
       {onFull && <button className="btn plain sm" aria-pressed={full} onClick={() => onFull(!full)}>{full ? 'Beside the table' : 'Wide'}</button>}{onHide && <button className="btn plain sm" onClick={onHide}>Hide</button>}</header>
     <div className="talk-log" ref={log} role="log" aria-label="Messages" tabIndex={0}>{!room.loaded ? <p className="soft">Loading...</p> : !msgs.length ? <Start open={!!project} onSay={speak} /> : msgs.map((m, i) => m.role === 'owner' ? <h3 key={m.id} data-id={m.id} className="mine">{m.text}</h3> : <article key={m.id} className="answer stack">{(() => { const run = m.runId ? t!.runs.find((r) => r.id === m.runId) : undefined; const last = i === msgs.length - 1; return <>{run ? <Work r={run} says={m.text} onEvidence={onEvidence} /> : m.text && <p className="soft small">{m.text}.</p>}{m.blocks.map((b, k) => <Card key={k} b={b} p={card(m.id, last)} />)}</>; })()}</article>)}
       {busy && room.reading && <p className="small soft" role="status">Reading your message</p>}</div>
+    {t && msgs.length > 0 && <InMind m={t.mind} busy={busy} onLetGo={() => void letGo(id)} onPart={onPart} />}
     <Composer project={project} part={part} about={about} busy={busy} big {...(onUnpick ? { onUnpick } : {})} /></section>;
+}
+/** What "it" and "the second one" would mean in the next message. One line, and the rest on demand. */
+function InMind({ m, busy, onLetGo, onPart }: { m: Mind; busy: boolean; onLetGo: () => void; onPart: (ref: string) => void }) {
+  const old = m.older || m.shown?.stale; const short = [m.parts[0] ? `"it" is ${m.parts[0].ref}` : '', m.shown && !m.shown.stale ? `a list of ${m.shown.names.length}` : '', m.asked ? 'an open question' : '', m.proposal ? 'a waiting change' : ''].filter(Boolean); if (!short.length) return null;
+  return <details className="mind small"><summary>In mind: {short.join(', ')}{old && <span className="t-warning"> The design has changed since</span>}</summary><div className="stack tight">
+    {m.parts.length > 0 && <p>Parts, the latest first: {m.parts.map((x, i) => <span key={x.ref}>{i > 0 && ', '}<button className="link" onClick={() => onPart(x.ref)}>{x.ref}, {x.name}</button></span>)}</p>}
+    {m.shown && <p>{m.shown.stale ? `The list for ${m.shown.for} is out of date, because ${m.shown.for} has been changed.` : <>Shown to choose from{m.shown.for ? ` instead of ${m.shown.for}` : ''}: {m.shown.names.map((n, i) => `${i + 1}. ${n}`).join(', ')}</>}</p>}
+    {m.last && <p>Asked last: {m.last}</p>}{m.asked && <p>Waiting for your answer: {m.asked}</p>}{m.proposal && <p>Waiting for your decision: {m.proposal}</p>}
+    <div className="row"><button className="btn sm" disabled={busy} onClick={onLetGo}>Let go of this</button><span className="soft">The conversation, the project and its proposals stay.</span></div></div></details>;
 }
 function Start({ open, onSay }: { open: boolean; onSay: (t: string) => void }) {
   return <div className="stack start"><p>{open ? 'Say what you want in your own words. ALCHEMAX looks at this project, works things out from its records, and prepares changes. You decide on every change.' : 'Describe a device, and ALCHEMAX drafts a project for you to look at. Nothing is created before you say so.'}</p>{(open ? EXAMPLES.filter((e) => e.title !== 'Start') : [...EXAMPLES].filter((e) => e.title !== 'Change').sort((a, b) => Number(b.title === 'Start') - Number(a.title === 'Start'))).map((e) => <section key={e.title} className="stack tight"><h3>{e.title}</h3>{(open ? e.items : e.items.filter((x) => !/this|still|missing|the ESP32$/.test(x))).map((x) => <button key={x} className="try" onClick={() => onSay(x)}>{x}</button>)}</section>)}</div>;

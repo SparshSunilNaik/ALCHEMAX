@@ -18,7 +18,7 @@ import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
 import { outdatedText } from '../core/basis.ts';
-import { CannotChange, CHANGE_NAMES, impactBlocks, workOut, type ChangeWish } from '../core/change.ts';
+import { CannotChange, CHANGE_NAMES, impactBlocks, together, workOut, type ChangeWish, type OneOf } from '../core/change.ts';
 import { originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
 import { needs } from '../core/owned.ts';
 import { readiness } from '../core/readiness.ts';
@@ -183,6 +183,14 @@ export class Engine {
     const p = this.store.project(id); const w = this.change(id, wish);
     const kind = wish.do === 'shrink' ? 'change.mechanical' : w.items.some((i) => i.op.op === 'connection.add' || i.op.op === 'connection.remove') ? 'change.wiring' : 'proposal.make';
     return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
+  }
+  /** Several wishes of one message, worked out one on top of the other. Stores nothing. */
+  together(id: string, l: OneOf[]) {
+    const p = this.store.project(id); try { const w = together(p.doc, l, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
+  }
+  proposeTogether(id: string, l: OneOf[], actor: Actor = 'owner') {
+    const p = this.store.project(id); const w = this.together(id, l);
+    return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
   }
   preview(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));

@@ -201,6 +201,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/threads/:id/press', async (c) => { const b = z.object({ message: z.string().max(60), do: z.object({ act: z.string().max(20) }).loose() }).strict().parse(await c.body()); return job(() => talk.press(c.p[0]!, b.message, b.do as Act)); });
   on('POST', '/api/threads/:id/cancel', (c) => talk.cancel(c.p[0]!));
   on('POST', '/api/threads/:id/clear', async (c) => { await talk.clear(c.p[0]!); return talk.view(c.p[0]!); });
+  on('POST', '/api/threads/:id/let-go', (c) => talk.letGo(c.p[0]!));
   on('DELETE', '/api/threads/:id', async (c) => { await talk.remove(c.p[0]!); return {}; });
   on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });

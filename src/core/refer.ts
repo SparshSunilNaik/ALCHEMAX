@@ -4,10 +4,11 @@ import { FAMILIES, isController } from './catalog.ts';
 import { words } from './identity.ts';
 import type { Finding } from './checks.ts';
 import type { ProjectDoc } from './project.ts';
+import { nounRefs } from './nouns.ts';
 import { mentioned, SMALL, spelled, tidy, type World } from './wish.ts';
 
 /** What the conversation has touched so far. Refs only count while they are in the design. */
-export interface Said { selected: string | null; /** Newest first. */ spoken: string[]; /** Parts that came in through the last accepted change. */ added: string[]; /** Findings that were shown last. */ findings: string[]; /** The proposal that was shown last. */ proposal: string | null; /** The names in a list the owner was shown. */ options: { id: string; name: string }[]; /** The part that those would replace. */ swap?: string | null }
+export interface Said { selected: string | null; /** Newest first. */ spoken: string[]; /** Parts that came in through the last accepted change. */ added: string[]; /** Findings that were shown last. */ findings: string[]; /** The proposal that was shown last. */ proposal: string | null; /** The names in a list the owner was shown. */ options: { id: string; name: string }[]; /** The part that those would replace. */ swap?: string | null; /** A list was shown for this part, and the part has been changed since. */ stale?: string | null; /** What was asked last. */ last?: { kind: string; about: string[]; aim?: string | undefined; topic?: string | undefined; to?: string | undefined }[] }
 export const nothingSaid = (): Said => ({ selected: null, spoken: [], added: [], findings: [], proposal: null, options: [] });
 export type Found = { kind: 'parts'; refs: string[]; via: 'name' | 'selection' | 'conversation' | 'added' } | { kind: 'which'; refs: string[]; ask: string } | { kind: 'enclosure' } | { kind: 'project' } | { kind: 'none'; phrase: string; ask: string };
 
@@ -31,6 +32,8 @@ export function refer(phrase: string, w: World, said: Said): Found {
   if (!hits.length) for (const x of words(bare).filter((y) => /\d/.test(y) && y.length > 3)) { const h = mentioned(x, w); if (h.length === 1) { hits = h; break; } }
   // "The big computer" has no such name anywhere, but there may be only one computer.
   if (!hits.length) { const plain = bare.replace(/^(?:(?:big|large|little|small|tiny|old|new|main|other|whole|existing|current)\s+)+/i, ''); if (plain !== bare && plain) hits = mentioned(plain, w); }
+  // "The fan", "that second screen": everyday words for a kind of part.
+  if (hits.length !== 1) { const n = nounRefs(t, w, spoken); if (n.length === 1 || (n.length && !hits.length)) hits = n; }
   if (!hits.length) return { kind: 'none', phrase: bare, ask: `This design has no part that is called "${bare.slice(0, 80)}".` };
   if (hits.length === 1) return { kind: 'parts', refs: hits, via: 'name' };
   // The same exact part several times, "the buttons", or two parts named as two: all of them are meant.

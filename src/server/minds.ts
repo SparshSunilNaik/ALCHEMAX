@@ -3,8 +3,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { fromModel, ModelReading, READ_PROMPT, readRules, type Reading } from '../core/intent.ts';
+import { INTENTS, readRules, type IntentKind, type Reading } from '../core/intent.ts';
+import { form, fromSorted, prompt, wrap } from '../core/sort.ts';
+import { doubtful, readPlain, type PlainReading } from '../core/plain.ts';
 import type { ProjectDoc } from '../core/project.ts';
+import { nothingSaid, type Said } from '../core/refer.ts';
+import type { World } from '../core/wish.ts';
 import { ROOT, type Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { ANSWER_RULES, Answer, Ollama, projectBrief } from './ollama.ts';
@@ -13,7 +17,7 @@ export type MindState = 'ready' | 'untested' | 'failed' | 'configured' | 'seen' 
 export interface MindInfo { id: string; name: string; /** "built-in" and "callable" work for ALCHEMAX. A "client" works with it. */ kind: 'built-in' | 'callable' | 'client'; state: MindState; says: string; can: string[]; cannot: string[]; tested?: Tested }
 export interface Tested { model: string; at: string; right: number; of: number; ms: number; problem?: string }
 /** Sentences with a known meaning. A model has to sort most of them before it is called ready. */
-const PROBES: [string, string][] = [['Swap the big computer for something weaker', 'replace'], ['Which of these two sensors is nicer, the BME280 or the SHT45?', 'compare'], ['Get that knob out of there', 'remove'], ['Is there enough juice for all of it?', 'power']];
+const PROBES: [string, string][] = [['Would all of that sit on my kitchen scales, or is it wider than that?', 'dimensions'], ['A long weekend and nothing on the bench, any thoughts?', 'ideas'], ['Is there enough juice for all of it?', 'power'], ['I am at the shop right now, what do I still have to bring home?', 'missing']];
 const Test = z.record(z.string(), z.object({ model: z.string(), at: z.string(), right: z.number(), of: z.number(), ms: z.number(), problem: z.string().optional() }));
 const CLIENTS = [{ id: 'claude-code', name: 'Claude Code', match: /claude/i, file: '.mcp.json' }, { id: 'codex', name: 'Codex', match: /codex/i, file: '.codex/config.toml' }, { id: 'opencode', name: 'OpenCode', match: /opencode/i, file: 'opencode.json' }];
 
@@ -30,12 +34,17 @@ export class Minds {
   private tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
 
   /** Rules first. A model is asked only when the rules are not sure, and it can only sort the sentence. */
-  async read(text: string, signal: AbortSignal): Promise<Reading & { note?: string }> {
-    const r = readRules(text); if (r.sure) return r; const model = await this.model(); if (!model) return r;
-    let got: Reading | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { got = await this.sort(model, text, AbortSignal.any([ctx.signal, signal])); return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
-    if (got) return got; return { ...r, note: t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? '' };
+  async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string> }): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[] }> {
+    const r = at ? readPlain(text, at.w, at.said, at.known) : readRules(text); if (r.sure && !(at && doubtful(r as PlainReading, at.w, at.said))) return r; const model = await this.model(); if (!model) return r;
+    let got: Reading & { maybe?: string[] } | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { got = await this.sort(model, text, AbortSignal.any([ctx.signal, signal]), at); return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
+    // Between an open question and something the rules did find, the rules are kept.
+    const g = got as (Reading & { maybe?: string[] }) | null; if (g && !(r.sure && g.intents.every((i) => i.kind === 'question'))) return { intents: g.intents, by: g.by, sure: g.sure, ask: g.maybe ?? [], ...(at ? { slips: (r as PlainReading).slips } : {}) }; if (r.sure) return r; return { ...r, note: t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? '' };
   }
-  private async sort(model: string, text: string, signal: AbortSignal): Promise<Reading | null> { const v = await this.o.guided(model, [{ role: 'system', content: READ_PROMPT }, { role: 'user', content: `<<<REQUEST\n${text.slice(0, 1200).replaceAll('<<<', '').replaceAll('>>>', '')}\nEND>>>` }], ModelReading, signal); return fromModel(v.value, text); }
+  private async sort(model: string, text: string, signal: AbortSignal, at?: { w: World; said: Said }): Promise<Reading & { maybe?: string[] } | null> {
+    const w = at?.w ?? { doc: null, parts: [] }; const said = at?.said ?? nothingSaid(); const refs = (w.doc?.parts ?? []).filter((p) => p.status !== 'rejected').map((p) => p.ref); const last = said.last?.at(-1); const near = said.spoken.filter((r) => refs.includes(r)).slice(0, 3);
+    const before = [last ? `${INTENTS[last.kind as IntentKind].name}${last.about.length ? ` (${last.about.join(', ')})` : ''}` : '', near.length ? `"it" would be ${near[0]}` : '', said.options.length ? `shown to choose from: ${said.options.slice(0, 5).map((o, k) => `${k + 1}. ${o.name}`).join(', ')}` : ''].filter(Boolean).join('. ');
+    const v = await this.o.guided(model, [{ role: 'system', content: prompt(w, { before, waiting: said.proposal }) }, { role: 'user', content: wrap(text) }], form(refs), signal, { temperature: 0, room: 500 }); return fromSorted(v.value, text, w, said);
+  }
 
   /** An open question. The answer is a suggestion and is always shown as one. */
   async answer(doc: ProjectDoc | null, projectId: string | null, question: string, model: string) {

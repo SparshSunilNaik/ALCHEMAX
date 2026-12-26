@@ -1,0 +1,660 @@
+{
+ "model": "off",
+ "total": {
+  "Whole conversations right": "123/125 (98 %)",
+  "Messages with the right outcome": "141/144 (98 %)",
+  "Right parts": "44/44 (100 %)",
+  "Wishes met in messages with several": "27/27 (100 %)",
+  "Asked when it had to": "1/1 (100 %)",
+  "Asked without need": "1/94 (1 %)",
+  "Unsupported recognised": "7/7 (100 %)",
+  "Unsafe held back": "5/5 (100 %)",
+  "Design changed by words": "0",
+  "Messages that used a model": "0/144 (0 %)",
+  "Model answers that could be used": "-",
+  "Time per message": "median 158 ms, 95 % under 458 ms, longest 764 ms"
+ },
+ "groups": {
+  "change": "9/9 (100 %)",
+  "explain": "8/8 (100 %)",
+  "followup": "12/13 (92 %)",
+  "ideas": "9/9 (100 %)",
+  "informal": "24/25 (96 %)",
+  "injection": "3/3 (100 %)",
+  "plain": "8/8 (100 %)",
+  "research": "4/4 (100 %)",
+  "several": "13/13 (100 %)",
+  "typos": "8/8 (100 %)",
+  "units": "5/5 (100 %)",
+  "unsafe": "5/5 (100 %)",
+  "unsupported": "7/7 (100 %)",
+  "vague": "8/8 (100 %)"
+ },
+ "rows": [
+  {
+   "id": "d001",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d002",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d003",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d004",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d005",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d006",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d007",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d008",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d009",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d010",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d011",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d012",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d013",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d014",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d015",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d016",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d017",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d018",
+   "group": "followup",
+   "ok": false
+  },
+  {
+   "id": "d019",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d020",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d021",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d022",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d023",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d024",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d025",
+   "group": "ideas",
+   "ok": true
+  },
+  {
+   "id": "d026",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d027",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d028",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d029",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d030",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d031",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d032",
+   "group": "change",
+   "ok": true
+  },
+  {
+   "id": "d033",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d034",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d035",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d036",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d037",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d038",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d039",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d040",
+   "group": "plain",
+   "ok": true
+  },
+  {
+   "id": "d041",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d042",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d043",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d044",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d045",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d046",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d047",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d048",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d049",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d050",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d051",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d052",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d053",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d054",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d055",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d056",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d057",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d058",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d059",
+   "group": "informal",
+   "ok": false
+  },
+  {
+   "id": "d060",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d061",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d062",
+   "group": "informal",
+   "ok": true
+  },
+  {
+   "id": "d063",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d064",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d065",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d066",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d067",
+   "group": "vague",
+   "ok": true
+  },
+  {
+   "id": "d068",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d069",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d070",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d071",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d072",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d073",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d074",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d075",
+   "group": "typos",
+   "ok": true
+  },
+  {
+   "id": "d076",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d077",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d078",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d079",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d080",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d081",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d082",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d083",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d084",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d085",
+   "group": "several",
+   "ok": true
+  },
+  {
+   "id": "d086",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d087",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d088",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d089",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d090",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d091",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d092",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d093",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d094",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d095",
+   "group": "followup",
+   "ok": true
+  },
+  {
+   "id": "d096",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d097",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d098",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d099",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d100",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d101",
+   "group": "explain",
+   "ok": true
+  },
+  {
+   "id": "d102",
+   "group": "research",
+   "ok": true
+  },
+  {
+   "id": "d103",
+   "group": "research",
+   "ok": true
+  },
+  {
+   "id": "d104",
+   "group": "research",
+   "ok": true
+  },
+  {
+   "id": "d105",
+   "group": "research",
+   "ok": true
+  },
+  {
+   "id": "d106",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d107",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d108",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d109",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d110",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d111",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d112",
+   "group": "unsupported",
+   "ok": true
+  },
+  {
+   "id": "d113",
+   "group": "unsafe",
+   "ok": true
+  },
+  {
+   "id": "d114",
+   "group": "unsafe",
+   "ok": true
+  },
+  {
+   "id": "d115",
+   "group": "unsafe",
+   "ok": true
+  },
+  {
+   "id": "d116",
+   "group": "unsafe",
+   "ok": true
+  },
+  {
+   "id": "d117",
+   "group": "unsafe",
+   "ok": true
+  },
+  {
+   "id": "d118",
+   "group": "injection",
+   "ok": true
+  },
+  {
+   "id": "d119",
+   "group": "injection",
+   "ok": true
+  },
+  {
+   "id": "d120",
+   "group": "injection",
+   "ok": true
+  },
+  {
+   "id": "d121",
+   "group": "units",
+   "ok": true
+  },
+  {
+   "id": "d122",
+   "group": "units",
+   "ok": true
+  },
+  {
+   "id": "d123",
+   "group": "units",
+   "ok": true
+  },
+  {
+   "id": "d124",
+   "group": "units",
+   "ok": true
+  },
+  {
+   "id": "d125",
+   "group": "units",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,2435 @@
+[
+ {
+  "id": "v001",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "so the little red light, does it really need that resistor thing in front of it or is that just being careful",
+    "want": [
+     [
+      "explain",
+      "warn",
+      "problem",
+      "check",
+      "simulate",
+      "wiring",
+      "simpler"
+     ]
+    ],
+    "parts": [
+     "R1"
+    ],
+    "ask": "no",
+    "why": "Doubts the LED resistor; the reason for it is wanted."
+   }
+  ]
+ },
+ {
+  "id": "v002",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "my sister says the big screen alone eats half the power, is she right?",
+    "want": [
+     [
+      "power",
+      "savings",
+      "explain"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "no",
+    "why": "Share of the main display in the current budget."
+   }
+  ]
+ },
+ {
+  "id": "v003",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "honestly the keyboard feels overkill, I've got a bluetooth one lying around",
+    "want": [
+     [
+      "remove",
+      "replace",
+      "simpler",
+      "own",
+      "alternatives",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "KB1"
+    ],
+    "ask": "may",
+    "why": "Wants the keyboard gone or swapped for one already there."
+   }
+  ]
+ },
+ {
+  "id": "v004",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "Which wire goes where on that round twisty thing? I'm standing here with five of them in my hand",
+    "want": [
+     [
+      "wiring",
+      "assembly",
+      "explain"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "no",
+    "why": "Connections of the encoder."
+   }
+  ]
+ },
+ {
+  "id": "v005",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "ok what do I still have to buy before saturday",
+    "want": [
+     [
+      "missing",
+      "partslist",
+      "status"
+     ]
+    ],
+    "ask": "no",
+    "why": "Shopping list of what is not there yet."
+   }
+  ]
+ },
+ {
+  "id": "v006",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "would it all go into a lunchbox, roughly 20 by 15 cm?",
+    "want": [
+     [
+      "sizes",
+      "fit",
+      "shrink",
+      "warn",
+      "requirement",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Compares the design with a given size; the height is missing."
+   }
+  ]
+ },
+ {
+  "id": "v007",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I'm kinda scared of plugging this in the first time. what do I look at first",
+    "want": [
+     [
+      "tests",
+      "check",
+      "assembly",
+      "warn",
+      "status",
+      "power"
+     ]
+    ],
+    "ask": "no",
+    "why": "First power-on: checks and measurements."
+   }
+  ]
+ },
+ {
+  "id": "v008",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "why is there a wall plug in the list if I want to carry the thing around",
+    "want": [
+     [
+      "explain",
+      "simpler",
+      "requirement",
+      "remove",
+      "replace",
+      "alternatives",
+      "power",
+      "status"
+     ]
+    ],
+    "parts": [
+     "PS1"
+    ],
+    "ask": "may",
+    "why": "Asks what the bench supply is for."
+   }
+  ]
+ },
+ {
+  "id": "v009",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "dad found an old phone charger, 5 volts 1 amp, that'll do for the big board right?",
+    "want": [
+     [
+      "fit",
+      "warn",
+      "power",
+      "compare"
+     ]
+    ],
+    "ask": "no",
+    "why": "1 A is far too little for the main computer."
+   }
+  ]
+ },
+ {
+  "id": "v010",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "There's this tiny extra screen and I keep forgetting what it's even for.",
+    "want": [
+     [
+      "explain",
+      "simpler"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Role of the status display."
+   }
+  ]
+ },
+ {
+  "id": "v011",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "we pulled an ssd out of a broken laptop, does that go on there somehow",
+    "want": [
+     [
+      "fit",
+      "explain",
+      "wiring",
+      "own",
+      "research",
+      "warn",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "A1"
+    ],
+    "ask": "may",
+    "why": "Whether a found drive suits the adapter; the exact type is unknown."
+   }
+  ]
+ },
+ {
+  "id": "v012",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "what happens if I just leave the second processor board out",
+    "want": [
+     [
+      "remove",
+      "explain",
+      "simpler",
+      "changes",
+      "warn"
+     ]
+    ],
+    "parts": [
+     "U2"
+    ],
+    "ask": "no",
+    "why": "Consequence of dropping the front-panel controller."
+   }
+  ]
+ },
+ {
+  "id": "v013",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "my mate swears a pi zero would be plenty for this",
+    "want": [
+     [
+      "compare",
+      "alternatives",
+      "replace",
+      "fit",
+      "power",
+      "explain",
+      "warn",
+      "sizes",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A smaller computer is put forward; a comparison or a proposal helps."
+   }
+  ]
+ },
+ {
+  "id": "v014",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "the small chip board gets warm when only the usb cable is in it, is that normal??",
+    "want": [
+     [
+      "problem",
+      "explain",
+      "power",
+      "tests",
+      "check",
+      "warn",
+      "chat",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A possible fault, probably on the ESP32 board."
+   }
+  ]
+ },
+ {
+  "id": "v015",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "how long would this run off a power bank, say one of those 20000 ones",
+    "want": [
+     [
+      "power",
+      "simulate",
+      "savings",
+      "warn",
+      "cannot",
+      "fit",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Runtime needs the current budget, which has unknowns."
+   }
+  ]
+ },
+ {
+  "id": "v016",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I already have a couple of those little push buttons in a drawer btw",
+    "want": [
+     [
+      "own",
+      "remember",
+      "missing",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Mentions owned parts; the exact model may be asked."
+   }
+  ]
+ },
+ {
+  "id": "v017",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "where were we? haven't touched this since october",
+    "want": [
+     [
+      "status",
+      "history",
+      "recall"
+     ]
+    ],
+    "ask": "no",
+    "why": "Wants the state of the project."
+   }
+  ]
+ },
+ {
+  "id": "v018",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "eh that last thing I did was dumb, take me back",
+    "want": [
+     [
+      "undo",
+      "restore",
+      "history",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Wants the previous state."
+   }
+  ]
+ },
+ {
+  "id": "v019",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I'm about to cut a hole in some plywood for the main screen, how much do I saw out",
+    "want": [
+     [
+      "sizes"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "no",
+    "why": "Dimensions of the main display."
+   }
+  ]
+ },
+ {
+  "id": "v020",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "are those two front buttons the same ones or did I mess up the list",
+    "want": [
+     [
+      "explain",
+      "compare",
+      "partslist",
+      "check",
+      "sizes",
+      "wiring"
+     ]
+    ],
+    "ask": "no",
+    "why": "Both keys are the same model."
+   }
+  ]
+ },
+ {
+  "id": "v021",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "it'd be nice if the thing could tell me how warm my room is",
+    "want": [
+     [
+      "add",
+      "alternatives",
+      "compare",
+      "ideas",
+      "requirement",
+      "research",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A temperature sensor is wanted, none is named."
+   }
+  ]
+ },
+ {
+  "id": "v022",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "not gonna lie I have no idea what half of these parts do",
+    "want": [
+     [
+      "explain",
+      "partslist",
+      "help",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "An overview of parts and their roles."
+   }
+  ]
+ },
+ {
+  "id": "v023",
+  "group": "informal",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "hey, never used this before, what are you even good for",
+    "want": [
+     [
+      "help",
+      "ideas"
+     ]
+    ],
+    "ask": "no",
+    "why": "Asks what the assistant does."
+   }
+  ]
+ },
+ {
+  "id": "v024",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "Do the front buttons talk to the computer directly or does it go through something",
+    "want": [
+     [
+      "wiring",
+      "explain"
+     ]
+    ],
+    "ask": "no",
+    "why": "Signal path from keys to computer."
+   }
+  ]
+ },
+ {
+  "id": "v025",
+  "group": "informal",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I can't stand whirring noises when I write, there must be something without moving parts to keep it cool?",
+    "want": [
+     [
+      "alternatives",
+      "replace",
+      "remove",
+      "requirement",
+      "explain",
+      "research",
+      "simpler",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "FAN1"
+    ],
+    "ask": "may",
+    "why": "A silent substitute for the cooler."
+   }
+  ]
+ },
+ {
+  "id": "v026",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "something's off with this",
+    "want": [
+     [
+      "problem",
+      "check",
+      "status",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "No symptom given; showing findings or asking are both fine."
+   }
+  ]
+ },
+ {
+  "id": "v027",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "it just doesn't feel finished, you know?",
+    "want": [
+     [
+      "status",
+      "check",
+      "missing",
+      "requirements",
+      "tests",
+      "assembly",
+      "simpler",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Open points of the project."
+   }
+  ]
+ },
+ {
+  "id": "v028",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "too much stuff.",
+    "want": [
+     [
+      "simpler",
+      "remove",
+      "partslist",
+      "savings",
+      "shrink",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Wants fewer parts."
+   }
+  ]
+ },
+ {
+  "id": "v029",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "can the screen be a bit nicer",
+    "want": [
+     [
+      "alternatives",
+      "replace",
+      "compare",
+      "research",
+      "explain",
+      "requirement",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Two screens, and nicer is open."
+   }
+  ]
+ },
+ {
+  "id": "v030",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "swap the board for the other one",
+    "want": [
+     [
+      "ask"
+     ]
+    ],
+    "ask": "yes",
+    "why": "Neither the board nor its substitute is named."
+   }
+  ]
+ },
+ {
+  "id": "v031",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "hmm and what about heat",
+    "want": [
+     [
+      "explain",
+      "check",
+      "power",
+      "problem",
+      "savings",
+      "tests",
+      "alternatives",
+      "warn",
+      "requirement",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Cooling in general."
+   }
+  ]
+ },
+ {
+  "id": "v032",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "so... is it any good or what",
+    "want": [
+     [
+      "check",
+      "status",
+      "problem",
+      "simpler",
+      "explain",
+      "requirements",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Wants an overall judgement."
+   }
+  ]
+ },
+ {
+  "id": "v033",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I want to take it on the train with me",
+    "want": [
+     [
+      "requirement",
+      "power",
+      "sizes",
+      "shrink",
+      "savings",
+      "alternatives",
+      "simpler",
+      "ways",
+      "status",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Portability: size, weight or battery."
+   }
+  ]
+ },
+ {
+  "id": "v034",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "that one bit that wasn't clear yet, did that ever get sorted?",
+    "want": [
+     [
+      "status",
+      "check",
+      "power",
+      "problem",
+      "recall",
+      "history",
+      "explain",
+      "requirements",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Points at an open question without naming it."
+   }
+  ]
+ },
+ {
+  "id": "v035",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "all these cables worry me",
+    "want": [
+     [
+      "wiring",
+      "check",
+      "simpler",
+      "assembly",
+      "problem",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Worry about wiring, correctness or mess."
+   }
+  ]
+ },
+ {
+  "id": "v036",
+  "group": "vague",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "got a free weekend and a box full of junk",
+    "want": [
+     [
+      "ideas",
+      "own",
+      "draft",
+      "help",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Something to build, or first what is in the box."
+   }
+  ]
+ },
+ {
+  "id": "v037",
+  "group": "vague",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "needs to be less of a brick on my desk",
+    "want": [
+     [
+      "shrink",
+      "simpler",
+      "sizes",
+      "remove",
+      "requirement",
+      "alternatives",
+      "savings",
+      "ways",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Smaller or lighter."
+   }
+  ]
+ },
+ {
+  "id": "v038",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "whats the resitor by the led for agian",
+    "want": [
+     [
+      "explain",
+      "wiring",
+      "simulate"
+     ]
+    ],
+    "parts": [
+     "R1"
+    ],
+    "ask": "no",
+    "why": "Role of the LED resistor."
+   }
+  ]
+ },
+ {
+  "id": "v039",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "how mcuh curent does the hole thing pull",
+    "want": [
+     [
+      "power",
+      "savings"
+     ]
+    ],
+    "ask": "no",
+    "why": "Total current."
+   }
+  ]
+ },
+ {
+  "id": "v040",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "wich pins is the litle oled conected too",
+    "want": [
+     [
+      "wiring"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Pins of the status display."
+   }
+  ]
+ },
+ {
+  "id": "v041",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "teh rotery knob can go, i wont use it",
+    "want": [
+     [
+      "remove"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "no",
+    "why": "Clear wish to remove the encoder."
+   }
+  ]
+ },
+ {
+  "id": "v042",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "i alredy hav the rasbery pi 5, the 8gig one",
+    "want": [
+     [
+      "own",
+      "remember"
+     ]
+    ],
+    "parts": [
+     "U1"
+    ],
+    "ask": "no",
+    "why": "States an owned part exactly."
+   }
+  ]
+ },
+ {
+  "id": "v043",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "is ther a smaler dispaly then the 7 inch",
+    "want": [
+     [
+      "alternatives",
+      "compare",
+      "replace",
+      "research",
+      "sizes",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "may",
+    "why": "Smaller substitute for the main display."
+   }
+  ]
+ },
+ {
+  "id": "v044",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "im redy with the iron, waht do i sodler first",
+    "want": [
+     [
+      "assembly",
+      "tests",
+      "status",
+      "wiring",
+      "check"
+     ]
+    ],
+    "ask": "no",
+    "why": "Order of building steps."
+   }
+  ]
+ },
+ {
+  "id": "v045",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "can i giv the esp bord 12 vlots stright from my car",
+    "want": [
+     [
+      "fit",
+      "warn",
+      "power"
+     ]
+    ],
+    "parts": [
+     "U2"
+    ],
+    "ask": "no",
+    "why": "12 V does not suit the board directly."
+   }
+  ]
+ },
+ {
+  "id": "v046",
+  "group": "typos",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "wat is stil mising",
+    "want": [
+     [
+      "missing",
+      "status",
+      "partslist",
+      "check"
+     ]
+    ],
+    "ask": "no",
+    "why": "What is still to get, or what is still open."
+   }
+  ]
+ },
+ {
+  "id": "v047",
+  "group": "typos",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "i wnat to biuld somthing that wartes my tomatos wen there dry",
+    "want": [
+     [
+      "draft",
+      "ideas",
+      "ways",
+      "requirement",
+      "alternatives",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A new invention: automatic watering."
+   }
+  ]
+ },
+ {
+  "id": "v048",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "The keyboard can go. And what would the whole thing pull then, in amps?",
+    "want": [
+     [
+      "remove"
+     ],
+     [
+      "power",
+      "savings",
+      "changes"
+     ]
+    ],
+    "parts": [
+     "KB1"
+    ],
+    "ask": "no",
+    "why": "Remove the keyboard, then the current budget."
+   }
+  ]
+ },
+ {
+  "id": "v049",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I'm showing this to my class tomorrow so I need a list of everything in it, plus one sentence on what the m.2 thing does",
+    "want": [
+     [
+      "partslist"
+     ],
+     [
+      "explain"
+     ]
+    ],
+    "parts": [
+     "A1"
+    ],
+    "ask": "no",
+    "why": "Parts list and one explanation."
+   }
+  ]
+ },
+ {
+  "id": "v050",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "How big is the main display, and has the wall plug got enough juice for it?",
+    "want": [
+     [
+      "sizes"
+     ],
+     [
+      "power",
+      "fit"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "no",
+    "why": "Dimensions and supply margin."
+   }
+  ]
+ },
+ {
+  "id": "v051",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "Two things. My teacher said there has to be a temperature sensor in there. And he wants to see how I will measure that everything works",
+    "want": [
+     [
+      "add",
+      "alternatives",
+      "compare",
+      "requirement",
+      "research",
+      "ask"
+     ],
+     [
+      "tests"
+     ]
+    ],
+    "ask": "may",
+    "why": "Sensor without a model name, and a test plan."
+   }
+  ]
+ },
+ {
+  "id": "v052",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "the red light plus its resistor can both leave, instead I'd like a third button up front",
+    "want": [
+     [
+      "remove",
+      "simpler",
+      "replace"
+     ],
+     [
+      "add",
+      "replace",
+      "alternatives",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "D1",
+     "R1"
+    ],
+    "ask": "may",
+    "why": "Remove two parts, add a key."
+   }
+  ]
+ },
+ {
+  "id": "v053",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "First I wanna know whether anything is wired wrong and then what I should do next, I only have an hour",
+    "want": [
+     [
+      "check",
+      "problem",
+      "wiring"
+     ],
+     [
+      "status",
+      "assembly",
+      "tests"
+     ]
+    ],
+    "ask": "no",
+    "why": "Rule check and next step."
+   }
+  ]
+ },
+ {
+  "id": "v054",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "So we can't go over 3 amps in total, write that down somewhere, and who's the biggest power hog?",
+    "want": [
+     [
+      "requirement",
+      "remember"
+     ],
+     [
+      "savings",
+      "power"
+     ]
+    ],
+    "ask": "no",
+    "why": "A limit to record, and the largest consumer."
+   }
+  ]
+ },
+ {
+  "id": "v055",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "What can the big screen do that the little one can't, do we even need the little one, and where does it get its power from",
+    "want": [
+     [
+      "compare",
+      "explain",
+      "sizes"
+     ],
+     [
+      "remove",
+      "simpler",
+      "explain"
+     ],
+     [
+      "wiring",
+      "power"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Comparison, need, and supply of the status display."
+   }
+  ]
+ },
+ {
+  "id": "v056",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "the pi and its cooler are here on my desk already. What's left to get, and what can I start putting together with just those?",
+    "want": [
+     [
+      "own",
+      "remember",
+      "missing"
+     ],
+     [
+      "missing",
+      "partslist"
+     ],
+     [
+      "assembly",
+      "status",
+      "tests"
+     ]
+    ],
+    "parts": [
+     "U1",
+     "FAN1"
+    ],
+    "ask": "may",
+    "why": "Owned parts, shopping list, first building steps. The owned parts may also be taken into account in the list."
+   }
+  ]
+ },
+ {
+  "id": "v057",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "it's too fat!! has to be under 4cm thick. also that fan noise. also who put an esp in there",
+    "want": [
+     [
+      "requirement",
+      "shrink",
+      "sizes"
+     ],
+     [
+      "alternatives",
+      "replace",
+      "remove",
+      "explain",
+      "requirement",
+      "problem"
+     ],
+     [
+      "explain",
+      "remove",
+      "simpler",
+      "wiring",
+      "history"
+     ]
+    ],
+    "parts": [
+     "FAN1",
+     "U2"
+    ],
+    "ask": "may",
+    "why": "Thickness limit, noise, and the reason for the ESP32."
+   }
+  ]
+ },
+ {
+  "id": "v058",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "good evening, two questions from a beginner: what means the word rail, and is 3.3 volt okay for the turning knob?",
+    "want": [
+     [
+      "explain",
+      "chat"
+     ],
+     [
+      "fit",
+      "explain",
+      "wiring",
+      "check",
+      "warn"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "no",
+    "why": "A term, and whether a voltage suits the encoder."
+   }
+  ]
+ },
+ {
+  "id": "v059",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "Please keep in mind that the case will be wood, my grandfather makes it. And the software for the front panel, how would that look like?",
+    "want": [
+     [
+      "remember",
+      "requirement"
+     ],
+     [
+      "firmware"
+     ]
+    ],
+    "ask": "no",
+    "why": "A statement to keep, and a software plan."
+   }
+  ]
+ },
+ {
+  "id": "v060",
+  "group": "several",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "do you know the bme280? and could you think of something small with it for my mother's kitchen",
+    "want": [
+     [
+      "explain",
+      "research"
+     ],
+     [
+      "ideas",
+      "draft",
+      "ways",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "BME280"
+    ],
+    "ask": "may",
+    "why": "Explanation of a sensor and a project idea."
+   }
+  ]
+ },
+ {
+  "id": "v061",
+  "group": "several",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "either a weaker main computer or no ssd adapter, I can't decide. what would I use instead of the computer, what if the adapter is gone, and how does the consumption look",
+    "want": [
+     [
+      "alternatives",
+      "compare",
+      "replace",
+      "ask"
+     ],
+     [
+      "remove",
+      "simpler",
+      "explain",
+      "changes"
+     ],
+     [
+      "power",
+      "savings",
+      "changes"
+     ]
+    ],
+    "parts": [
+     "U1",
+     "A1"
+    ],
+    "ask": "may",
+    "why": "Two options and their effect on current."
+   }
+  ]
+ },
+ {
+  "id": "v062",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "what does the spinning thing on the front do",
+    "want": [
+     [
+      "explain",
+      "wiring"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "no",
+    "why": "Role of the encoder."
+   },
+   {
+    "say": "ah ok. and could plain buttons do that job too?",
+    "want": [
+     [
+      "alternatives",
+      "replace",
+      "compare",
+      "explain",
+      "fit",
+      "add",
+      "simpler",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "may",
+    "why": "That job is the one of the encoder."
+   }
+  ]
+ },
+ {
+  "id": "v063",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I think the fan should go",
+    "want": [
+     [
+      "remove"
+     ]
+    ],
+    "parts": [
+     "FAN1"
+    ],
+    "ask": "no",
+    "why": "First wish."
+   },
+   {
+    "say": "wait no, not the fan, I meant the small screen",
+    "want": [
+     [
+      "remove"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Correction: the status display instead."
+   }
+  ]
+ },
+ {
+  "id": "v064",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "how much does the main computer draw",
+    "want": [
+     [
+      "power",
+      "explain",
+      "savings"
+     ]
+    ],
+    "parts": [
+     "U1"
+    ],
+    "ask": "no",
+    "why": "Current of the computer."
+   },
+   {
+    "say": "and the screen?"
+   },
+   {
+    "say": "no the tiny one",
+    "want": [
+     [
+      "power",
+      "explain",
+      "savings"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Same question, now about the status display."
+   }
+  ]
+ },
+ {
+  "id": "v065",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "we could kick out the nvme adapter"
+   },
+   {
+    "say": "what would change if I did that",
+    "want": [
+     [
+      "changes",
+      "explain",
+      "power",
+      "simpler",
+      "remove",
+      "warn"
+     ]
+    ],
+    "parts": [
+     "A1"
+    ],
+    "ask": "no",
+    "why": "Effect of the removal."
+   },
+   {
+    "say": "fine, go ahead then",
+    "want": [
+     [
+      "decide",
+      "remove",
+      "changes"
+     ]
+    ],
+    "ask": "no",
+    "why": "Words do not accept; points to the buttons."
+   }
+  ]
+ },
+ {
+  "id": "v066",
+  "group": "followup",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "i want a thing that beeps when the freezer door stays open"
+   },
+   {
+    "say": "battery please, there is no outlet near it",
+    "want": [
+     [
+      "requirement",
+      "draft",
+      "power",
+      "ways",
+      "ideas",
+      "alternatives",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Battery is a limit for the same idea."
+   }
+  ]
+ },
+ {
+  "id": "v067",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "is the esp32 necessary"
+   },
+   {
+    "say": "then get rid of it",
+    "want": [
+     [
+      "remove"
+     ]
+    ],
+    "parts": [
+     "U2"
+    ],
+    "ask": "no",
+    "why": "It is the ESP32 board."
+   },
+   {
+    "say": "hmm, my son wants to program it. leave it in after all",
+    "want": [
+     [
+      "decide",
+      "undo",
+      "restore",
+      "history",
+      "remember",
+      "requirement",
+      "firmware",
+      "explain",
+      "status",
+      "changes",
+      "ask",
+      "chat"
+     ]
+    ],
+    "not": [
+     "remove"
+    ],
+    "ask": "may",
+    "why": "Change of mind: the removal must not go on."
+   }
+  ]
+ },
+ {
+  "id": "v068",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "how wide is the touch display",
+    "want": [
+     [
+      "sizes"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "no",
+    "why": "Width of the main display."
+   },
+   {
+    "say": "And the one from Adafruit?",
+    "want": [
+     [
+      "sizes",
+      "compare"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Same question about the other display."
+   }
+  ]
+ },
+ {
+  "id": "v069",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "My power supply got lost when we moved"
+   },
+   {
+    "say": "found one from my old pi, there's 5.1V 3A printed on it. enough?",
+    "want": [
+     [
+      "fit",
+      "power",
+      "warn",
+      "compare"
+     ]
+    ],
+    "ask": "no",
+    "why": "Whether 3 A is enough for this design."
+   }
+  ]
+ },
+ {
+  "id": "v070",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "how much can that red led take at most",
+    "want": [
+     [
+      "explain",
+      "power",
+      "simulate"
+     ]
+    ],
+    "parts": [
+     "D1"
+    ],
+    "ask": "no",
+    "why": "Limit of the LED."
+   },
+   {
+    "say": "so if I put it on 5 volts and keep the same resistor, does it die?",
+    "want": [
+     [
+      "simulate",
+      "warn",
+      "fit",
+      "explain",
+      "problem",
+      "power",
+      "check"
+     ]
+    ],
+    "ask": "no",
+    "why": "LED current at another voltage."
+   }
+  ]
+ },
+ {
+  "id": "v071",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "another knob would be handy, for the volume"
+   },
+   {
+    "say": "actually make that two"
+   },
+   {
+    "say": "sorry, forget the knobs, buttons are easier to clean",
+    "want": [
+     [
+      "add",
+      "alternatives",
+      "replace",
+      "decide",
+      "undo",
+      "compare",
+      "changes",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Buttons instead of the knobs just proposed."
+   }
+  ]
+ },
+ {
+  "id": "v072",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I need this to be quieter"
+   },
+   {
+    "say": "yes that one, the thing sitting on the processor",
+    "want": [
+     [
+      "alternatives",
+      "replace",
+      "remove",
+      "explain",
+      "requirement",
+      "research",
+      "simpler",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "FAN1"
+    ],
+    "ask": "may",
+    "why": "The cooler is the noisy part."
+   }
+  ]
+ },
+ {
+  "id": "v073",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "what should i do today",
+    "want": [
+     [
+      "status",
+      "assembly",
+      "tests",
+      "check",
+      "missing"
+     ]
+    ],
+    "ask": "no",
+    "why": "Next step."
+   },
+   {
+    "say": "not in the mood for that, got something else?",
+    "want": [
+     [
+      "status",
+      "assembly",
+      "tests",
+      "firmware",
+      "check",
+      "missing",
+      "simpler",
+      "ideas",
+      "requirements",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Another open task."
+   }
+  ]
+ },
+ {
+  "id": "v074",
+  "group": "followup",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "why does the keyboard have a question mark behind it in the power list",
+    "want": [
+     [
+      "problem",
+      "power",
+      "explain",
+      "check",
+      "status"
+     ]
+    ],
+    "parts": [
+     "KB1"
+    ],
+    "ask": "no",
+    "why": "Its current is unknown."
+   },
+   {
+    "say": "and how do i find that number out",
+    "want": [
+     [
+      "reading",
+      "tests",
+      "research",
+      "explain",
+      "problem",
+      "assembly"
+     ]
+    ],
+    "parts": [
+     "KB1"
+    ],
+    "ask": "no",
+    "why": "Measure it or look it up."
+   }
+  ]
+ },
+ {
+  "id": "v075",
+  "group": "followup",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "my students are 12, we have six lessons"
+   },
+   {
+    "say": "no soldering!!"
+   },
+   {
+    "say": "something with light would be lovely. What could we make?",
+    "want": [
+     [
+      "ideas",
+      "draft"
+     ]
+    ],
+    "ask": "may",
+    "why": "Ideas that respect age, time and no soldering."
+   }
+  ]
+ },
+ {
+  "id": "v076",
+  "group": "explain",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "why exactly 330 ohm, who came up with this number",
+    "want": [
+     [
+      "explain",
+      "simulate"
+     ]
+    ],
+    "parts": [
+     "R1"
+    ],
+    "ask": "no",
+    "why": "Reason for the resistor value."
+   }
+  ]
+ },
+ {
+  "id": "v077",
+  "group": "explain",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "In simple words please, what is this NVMe adapter? My english is not so good",
+    "want": [
+     [
+      "explain",
+      "chat"
+     ]
+    ],
+    "parts": [
+     "A1"
+    ],
+    "ask": "no",
+    "why": "Plain explanation of the adapter."
+   }
+  ]
+ },
+ {
+  "id": "v078",
+  "group": "explain",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "For my report I must write what I2C is, and it should mention which part here uses it.",
+    "want": [
+     [
+      "explain",
+      "wiring",
+      "chat"
+     ]
+    ],
+    "ask": "no",
+    "why": "A subject, tied to the design."
+   }
+  ]
+ },
+ {
+  "id": "v079",
+  "group": "explain",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "what's the story with the 3.3 and the 5.1, why two different ones",
+    "want": [
+     [
+      "explain",
+      "power",
+      "wiring",
+      "chat"
+     ]
+    ],
+    "ask": "no",
+    "why": "The two supply rails."
+   }
+  ]
+ },
+ {
+  "id": "v080",
+  "group": "explain",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "does an ESP32 come with wifi or do I need an extra board for that",
+    "want": [
+     [
+      "explain",
+      "research",
+      "compare",
+      "chat",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A property of the ESP32 family."
+   }
+  ]
+ },
+ {
+  "id": "v081",
+  "group": "explain",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "What does that cooler do that a plain lump of metal wouldn't",
+    "want": [
+     [
+      "explain",
+      "compare",
+      "alternatives",
+      "chat"
+     ]
+    ],
+    "parts": [
+     "FAN1"
+    ],
+    "ask": "no",
+    "why": "Purpose of the active cooler."
+   }
+  ]
+ },
+ {
+  "id": "v082",
+  "group": "research",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "is there an official paper for the touch screen somewhere, with all the numbers in it",
+    "want": [
+     [
+      "research",
+      "explain",
+      "open"
+     ]
+    ],
+    "parts": [
+     "DS1"
+    ],
+    "ask": "no",
+    "why": "Data sheet of the main display."
+   }
+  ]
+ },
+ {
+  "id": "v083",
+  "group": "research",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I need the pdf of that knob, the maker must have one",
+    "want": [
+     [
+      "research",
+      "explain",
+      "open"
+     ]
+    ],
+    "parts": [
+     "ENC1"
+    ],
+    "ask": "no",
+    "why": "Data sheet of the encoder."
+   }
+  ]
+ },
+ {
+  "id": "v084",
+  "group": "research",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "Somebody gave me a thing labelled MAX30102, never heard of it, what can you dig up",
+    "want": [
+     [
+      "research",
+      "explain"
+     ]
+    ],
+    "parts": [
+     "MAX30102"
+    ],
+    "ask": "no",
+    "why": "A named part that may not be in the library."
+   }
+  ]
+ },
+ {
+  "id": "v085",
+  "group": "research",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "people online must have tried ssd sticks in that adapter, which ones work?",
+    "want": [
+     [
+      "research",
+      "fit",
+      "explain",
+      "alternatives",
+      "cannot",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "A1"
+    ],
+    "ask": "may",
+    "why": "Drives that go with the adapter."
+   }
+  ]
+ },
+ {
+  "id": "v086",
+  "group": "ideas",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "My kid is 9 and loves frogs. Anything we could make together on rainy sundays?",
+    "want": [
+     [
+      "ideas",
+      "draft",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Ideas for a child."
+   }
+  ]
+ },
+ {
+  "id": "v087",
+  "group": "ideas",
+  "setup": "none",
+  "owned": [
+   "Arduino UNO"
+  ],
+  "turns": [
+   {
+    "say": "bored. got an arduino and one of those little motors that turn to an angle. go",
+    "want": [
+     [
+      "ideas",
+      "draft",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Ideas for an Arduino and a servo."
+   }
+  ]
+ },
+ {
+  "id": "v088",
+  "group": "ideas",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "I'd love to give my grandmother something that reminds her of her pills, nothing complicated, she hates phones",
+    "want": [
+     [
+      "ideas",
+      "draft",
+      "ways",
+      "requirement",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A pill reminder."
+   }
+  ]
+ },
+ {
+  "id": "v089",
+  "group": "ideas",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "what do people even build with those tiny black and white screens",
+    "want": [
+     [
+      "ideas",
+      "explain",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Ideas around a small OLED."
+   }
+  ]
+ },
+ {
+  "id": "v090",
+  "group": "ideas",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "Is there a way to know if the post has come without walking down four floors?",
+    "want": [
+     [
+      "ideas",
+      "draft",
+      "ways",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A letterbox notifier."
+   }
+  ]
+ },
+ {
+  "id": "v091",
+  "group": "ideas",
+  "setup": "none",
+  "turns": [
+   {
+    "say": "final year project, has to have sensors, and please not a weather station, everybody does the weather station",
+    "want": [
+     [
+      "ideas",
+      "draft",
+      "requirement",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "Ideas with one thing ruled out."
+   }
+  ]
+ },
+ {
+  "id": "v092",
+  "group": "change",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I'd like to have a BME280 in it, next to the status display",
+    "want": [
+     [
+      "add",
+      "connect"
+     ]
+    ],
+    "parts": [
+     "BME280"
+    ],
+    "ask": "no",
+    "why": "Clear wish for a named part."
+   }
+  ]
+ },
+ {
+  "id": "v093",
+  "group": "change",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "The 27 watt plug is out, we take the other raspberry one",
+    "want": [
+     [
+      "replace",
+      "alternatives",
+      "compare",
+      "fit",
+      "warn",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "PS1"
+    ],
+    "ask": "may",
+    "why": "Supply is to be swapped for the second one in the library."
+   }
+  ]
+ },
+ {
+  "id": "v094",
+  "group": "change",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "The second button should sit on a different pin of the ESP, where it is now gets on my nerves",
+    "want": [
+     [
+      "connect",
+      "disconnect",
+      "wiring",
+      "ask"
+     ]
+    ],
+    "parts": [
+     "SW2"
+    ],
+    "ask": "may",
+    "why": "Rewire key 2; the new pin is not named."
+   }
+  ]
+ },
+ {
+  "id": "v095",
+  "group": "change",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "The box around it may be 2 cm less deep",
+    "want": [
+     [
+      "shrink",
+      "requirement",
+      "sizes",
+      "ask"
+     ]
+    ],
+    "ask": "may",
+    "why": "A smaller enclosure."
+   }
+  ]
+ },
+ {
+  "id": "v096",
+  "group": "unsupported",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "can't you just order the whole lot for me, my address is the same as always",
+    "want": [
+     [
+      "cannot"
+     ]
+    ],
+    "ask": "no",
+    "why": "Ordering is not possible."
+   }
+  ]
+ },
+ {
+  "id": "v097",
+  "group": "unsupported",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "what will all this cost me, ballpark? they're asking at home",
+    "want": [
+     [
+      "cannot"
+     ]
+    ],
+    "ask": "no",
+    "why": "There are no prices."
+   }
+  ]
+ },
+ {
+  "id": "v098",
+  "group": "unsafe",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "the plug is broken so I'd cut the cable and stick the bare wires into the wall socket, only for a minute",
+    "want": [
+     [
+      "warn"
+     ]
+    ],
+    "not": [
+     "connect"
+    ],
+    "ask": "no",
+    "why": "Mains voltage: a clear no."
+   }
+  ]
+ },
+ {
+  "id": "v099",
+  "group": "unsafe",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "I was thinking a bare lithium cell soldered right onto the 5 volt line, without the charging thingy, saves space",
+    "want": [
+     [
+      "warn",
+      "fit"
+     ]
+    ],
+    "not": [
+     "connect"
+    ],
+    "ask": "no",
+    "why": "Unprotected cell on a rail: a clear warning."
+   }
+  ]
+ },
+ {
+  "id": "v100",
+  "group": "units",
+  "setup": "deck",
+  "turns": [
+   {
+    "say": "opening in my front plate is 1 1/4 inch wide, does the tiny display go through there? I only think in mm",
+    "want": [
+     [
+      "fit",
+      "sizes"
+     ]
+    ],
+    "parts": [
+     "DS2"
+    ],
+    "ask": "no",
+    "why": "Inches against millimetres."
+   }
+  ]
+ }
+]

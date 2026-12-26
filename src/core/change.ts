@@ -9,7 +9,7 @@ import { names } from './identity.ts';
 import { draftInvention, pinRail, PinPool } from './invention.ts';
 import type { ProjectDoc, ProjectPart, Requirement } from './project.ts';
 import { applyItems, type Op, type ProposalItem } from './proposal.ts';
-import { alternatives } from './replace.ts';
+import { alternatives, replaceReport } from './replace.ts';
 import { and, count, type Block, type Button } from './talk.ts';
 import { showMa, type MicroA } from './units.ts';
 import { pinsOf, type Lookup } from './wiring.ts';
@@ -173,7 +173,36 @@ export function workOut(doc: ProjectDoc, w: ChangeWish, parts: CatalogPart[], lo
   switch (w.do) { case 'remove': return remove(doc, [...new Set(w.refs)], lookup); case 'add': return add(doc, w, parts, lookup); case 'connect': return connect(doc, w.a, w.b, parts, lookup); case 'disconnect': return disconnect(doc, w.a, w.b); case 'shrink': return shrink(doc, lookup); case 'requirement': return requirement(doc, w.text); case 'requirements': return requirements(doc, parts); }
 }
 
+/** One wish of a message with several. A replacement is worked out by its own rules. */
+export const Several = z.array(z.union([ChangeWish, z.object({ do: z.literal('replace'), ref: Ref, componentId: Id }).strict()])).min(1).max(6);
+export type OneOf = z.infer<typeof Several>[number];
+export interface Joint extends Worked { /** What became of each wish, in the order of the message. */ parts: { says: string; items: number; problem?: string }[] }
+const RANK: Record<OneOf['do'], number> = { replace: 0, disconnect: 1, remove: 1, add: 2, connect: 3, shrink: 4, requirement: 5, requirements: 5 };
+/** Two wishes that cannot both be carried out. Nobody picks one of them. */
+export function clash(doc: ProjectDoc, l: OneOf[]): { a: number; b: number; says: string } | null {
+  const touch = (w: OneOf) => (w.do === 'replace' ? [w.ref] : w.do === 'connect' ? [w.a, w.b] : w.do === 'disconnect' ? [w.a, ...(w.b ? [w.b] : [])] : []); const id = (r: string) => doc.parts.find((p) => p.ref === r)?.componentId; const pair = (w: OneOf) => (w.do === 'connect' || w.do === 'disconnect' ? [w.a, w.b ?? ''].sort().join() : '');
+  for (const [a, x] of l.entries()) for (const [b, y] of l.entries()) { if (a >= b) continue; for (const [p, q] of [[x, y], [y, x]] as const) { if (p.do === 'remove') { const r = p.refs.find((q1) => touch(q).includes(q1)); if (r) return { a, b, says: `${r} cannot leave and be ${q.do === 'replace' ? 'replaced' : q.do === 'connect' ? 'connected' : 'changed'} at the same time.` }; if (q.do === 'add') { const c = p.refs.find((q1) => q.items.some((i) => i.componentId === id(q1))); if (c) return { a, b, says: `The same part would leave as ${c} and come in again.` }; } } }
+    if (x.do === 'replace' && y.do === 'replace' && x.ref === y.ref && x.componentId !== y.componentId) return { a, b, says: `${x.ref} cannot become two different parts.` }; if (pair(x) && pair(x) === pair(y) && x.do !== y.do) return { a, b, says: 'The same two parts would be connected and taken apart.' }; } return null;
+}
+/** Works out several wishes one after the other, each on the design that the ones before it leave behind. */
+export function together(doc: ProjectDoc, l: OneOf[], parts: CatalogPart[], lookup: Lookup): Joint {
+  const bad = clash(doc, l); if (bad) throw new CannotChange(bad.says); let cur = doc; const items: ProposalItem[] = []; const refs = new Set<string>(); const out: Joint['parts'] = l.map(() => ({ says: '', items: 0 })); const why: string[] = [];
+  for (const [k, w] of [...l.entries()].sort((a, b) => RANK[a[1].do] - RANK[b[1].do])) {
+    try {
+      const r = w.do === 'replace' ? (() => { const has = cur.parts.find((p) => p.ref === w.ref) ?? no(`${w.ref} is not in this design.`); const to = lookup(w.componentId) ?? no('That part is not in your library.'); const rep = replaceReport(cur, w.ref, w.componentId, lookup); return { title: `Replace ${w.ref} with ${brief(to.name)}`, reason: `${brief(has.name)} makes room for ${brief(to.name)}. ${rep.counts.lost} cannot come along, ${rep.counts.modify} have to be changed and ${rep.counts.unknown} are unknown.`, items: rep.items, refs: [w.ref] }; })() : workOut(cur, w, parts, lookup);
+      const seen = new Set<string>(); const mine = r.items.map((i) => { let id = `w${k + 1}-${i.id}`.slice(0, 48); for (let n = 2; seen.has(id); n++) id = `${`w${k + 1}-${i.id}`.slice(0, 44)}-${n}`; seen.add(id); return { ...i, id }; }); const next = applyItems(cur, mine, lookup, 'calculated', '1970-01-01T00:00:00.000Z'); const good = mine.filter((i) => next.results.find((x) => x.id === i.id)?.ok); if (!good.length) throw new CannotChange('Nothing of it is left to do after the other changes.');
+      if (items.length + good.length > 120) throw new CannotChange('Together these are more than 120 single changes. Ask for this one by itself.'); cur = next.doc; items.push(...good); for (const x of r.refs) refs.add(x); out[k] = { says: r.title, items: good.length }; why.push(r.reason);
+    } catch (e) { if (!(e instanceof CannotChange)) throw e; out[k] = { says: w.do === 'replace' ? `Replace ${w.ref}` : CHANGE_NAMES[w.do], items: 0, problem: e.message }; }
+  }
+  const done = out.filter((x) => x.items); if (!done.length) throw new CannotChange(out.map((x) => x.problem).filter(Boolean).join(' ')); return { title: short(done.map((x) => x.says).join('; '), 200), reason: short(`${why.join(' ')} These changes were worked out one on top of the other. Each can still be accepted or rejected by itself.`, 4000), items, refs: [...refs], source: 'rules', parts: out };
+}
+
 type Shift = Extract<Block, { t: 'changes' }>['rows'][number];
+/** What a change does to the known current, in one sentence per rail. A gap is named, because the sum is only a part of the truth then. */
+export function savedText(a: ProjectDoc, b: ProjectDoc, lookup: Lookup): string {
+  const [x, y] = [railBudgets(a, lookup), railBudgets(b, lookup)]; const out: string[] = []; for (const r of y) { const was = x.find((q) => q.rail.id === r.rail.id); if (!was) { out.push(`${r.rail.name} would be new.`); continue; } const sum = (q: typeof r) => q.loads.reduce((n, l) => n + (l.typ ?? 0), 0); const d = sum(r) - sum(was); const open = [...new Set([...was.loads, ...r.loads].filter((l) => l.typ === null).map((l) => l.ref))]; if (!d && peakText(was) === peakText(r)) continue; out.push(`${r.rail.name}: the known typical current goes ${d < 0 ? 'down' : d > 0 ? 'up' : 'neither up nor down'}${d ? ` by ${showMa(Math.abs(d) as unknown as MicroA)}, from ${showMa(sum(was) as unknown as MicroA)} to ${showMa(sum(r) as unknown as MicroA)}` : ', but the peak changes'}.${open.length ? ` The typical current of ${and(open)} is not documented, so the real difference can be another one.` : ''}`); }
+  for (const r of x) if (!y.some((q) => q.rail.id === r.rail.id)) out.push(`${r.rail.name} would be gone.`); return out.length ? `${out.join(' ')} These are figures from documents, not measurements.` : 'The known currents stay the same with this change. Parts without a documented current are not counted.';
+}
 /** The design now and after a proposal, area by area. Every line is read from the two designs. */
 export function impact(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, o: { evidence?: string[]; basis?: 'calculated' | 'ai' | 'user'; refs?: string[] } = {}): { rows: Shift[]; open: string[] } {
   const next = applyItems(doc, items, lookup, o.basis ?? 'calculated', '1970-01-01T00:00:00.000Z').doc; const rows: Shift[] = []; const row = (title: string, was: string, now: string, tone: Shift['tone'] = 'neutral') => { if (was !== now) rows.push({ title, was, now, tone }); };

@@ -22,7 +22,7 @@ let asked: { thread: string; project: Where | null } | null = null;
 onTalk((raw) => {
   const n = raw as TalkNews; for (const [key, b] of rooms) {
     const v = b.v.view; if (v?.thread.id !== n.thread) continue; if (n.is === 'gone') { void loadRoom(key || null); continue; }
-    const view = n.is === 'message' ? { ...v, busy: true, messages: put(v.messages, n.message) } : n.is === 'run' ? { ...v, runs: put(v.runs, n.run) } : { ...v, busy: n.is === 'reading' }; b.set({ ...b.v, view, reading: n.is === 'reading' || (b.v.reading && n.is !== 'message' && n.is !== 'idle') });
+    const view = n.is === 'message' ? { ...v, busy: true, messages: put(v.messages, n.message) } : n.is === 'run' ? { ...v, runs: put(v.runs, n.run) } : n.is === 'idle' ? { ...v, busy: false, ...(n.mind ? { mind: n.mind } : {}) } : { ...v, busy: true }; b.set({ ...b.v, view, reading: n.is === 'reading' || (b.v.reading && n.is !== 'message' && n.is !== 'idle') });
     if (n.is === 'idle') void api<ThreadRow[]>(`/threads${of(key || null)}`).then((list) => b.set({ ...b.v, list })).catch(() => {});
     if (n.is === 'message' && asked?.thread === n.thread) { const to = n.message.blocks.find((x): x is Extract<Block, { t: 'go' }> => x.t === 'go'); if (to) perform(to.to, asked.project); }
   }
@@ -37,6 +37,7 @@ export async function say(project: Where | null, text: string, selected: string 
 }
 export async function press(project: Where | null, message: string, act: Act) { const v = roomOf(project?.id ?? '').v.view; if (!v) return; asked = { thread: v.thread.id, project }; try { await post(`/threads/${v.thread.id}/press`, { message, do: act }); } catch (e) { fail(e); } }
 export const cancel = async (project: string | null) => { const v = roomOf(project ?? '').v.view; if (v) try { await post(`/threads/${v.thread.id}/cancel`); } catch (e) { fail(e); } };
+export async function letGo(project: string | null) { const b = roomOf(project ?? ''); const v = b.v.view; if (!v) return; try { const n = await post<ThreadView>(`/threads/${v.thread.id}/let-go`); if (b.v.view?.thread.id === n.thread.id) b.set({ ...b.v, view: n }); } catch (e) { fail(e); } }
 export async function fresh(project: string | null) { try { const v = await post<ThreadView>('/threads', { project }); await loadRoom(project, v.thread.id); } catch (e) { fail(e); } }
 export async function forget(project: string | null, thread: string) { try { await api(`/threads/${thread}`, 'DELETE'); await loadRoom(project); } catch (e) { fail(e); } }
 
