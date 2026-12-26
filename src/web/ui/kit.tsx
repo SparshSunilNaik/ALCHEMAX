@@ -4,8 +4,8 @@ import { ENGINEERS, type EngineerId } from '../../core/events.ts';
 import { TOPICS } from '../../core/learn.ts';
 import { BASIS_INFO, LEVELS, type Level } from '../../core/project.ts';
 import { appState, go, useBox } from '../api.ts';
-import type { Mood } from '../lab/director.ts';
-import { sprite, SPRITE_H, SPRITE_W } from '../lab/sprites.ts';
+import type { Mood } from '../crew/director.ts';
+import { sprite, SPRITE_H, SPRITE_W } from '../crew/sprites.ts';
 
 const SHAPES: Record<string, string> = {
   verified: 'M1 5h2v2h2v2h1V7h1V5h1V4h1V2h2v2h-1v2H9v2H8v2H7v1H4V9H2V7H1z', user: 'M4 0h3v1h1v3H7v1H4V4H3V1h1zM2 6h7v1h1v4H1V7h1z', calculated: 'M1 1h9v2H4v1h1v1h1v1H5v1H4v1h6v2H1V8h1V7h1V6h1V5H3V4H2V3H1z',

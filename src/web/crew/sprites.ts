@@ -1,6 +1,6 @@
 // Original pixel engineers, drawn as text. Heads and torsos are maps; arms, legs and moods are composed on top.
 import type { EngineerId } from '../../core/events.ts';
-import type { Mood } from './director.ts';
+import type { Act, Mood } from './director.ts';
 
 export const SPRITE_W = 30; export const SPRITE_H = 36;
 interface Look { head: string[]; torso: string[]; colors: Record<string, string>; sleeve: string; sleeveDark: string; hand: string; legs: string; shoes: string; eyes: [number, number, number]; mouth: [number, number]; float?: boolean; wide?: boolean }
@@ -53,12 +53,12 @@ export const LOOKS: Record<EngineerId, Look> = {
 const INK = '#14101f';
 
 type Ctx = CanvasRenderingContext2D;
-export interface Pose { mood: Mood; frame: number; face: 1 | -1; blink?: boolean }
+export interface Pose { mood: Mood; frame: number; face: 1 | -1; blink?: boolean; act?: Act; carry?: boolean }
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** Returns a finished sprite with outline. Sprites are cached, so each pose is composed only once. */
 export function sprite(id: EngineerId, p: Pose): HTMLCanvasElement {
-  const f = p.frame % 4; const k = `${id}|${p.mood}|${f}|${p.face}|${p.blink ? 1 : 0}`; const hit = cache.get(k); if (hit) return hit;
+  const f = p.frame % 4; const k = `${id}|${p.mood}|${f}|${p.face}|${p.blink ? 1 : 0}|${p.act ?? ''}|${p.carry ? 1 : 0}`; const hit = cache.get(k); if (hit) return hit;
   const c = document.createElement('canvas'); c.width = SPRITE_W; c.height = SPRITE_H; const g = c.getContext('2d')!;
   compose(g, id, p, f); outline(g); 
   let out = c;
@@ -69,27 +69,27 @@ const map = (g: Ctx, rows: string[], x: number, y: number, col: Record<string, s
 
 function compose(g: Ctx, id: EngineerId, p: Pose, f: number) {
   const L = LOOKS[id]; const R = (x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const walking = p.mood === 'walk'; const joy = p.mood === 'success'; const sad = p.mood === 'fail' || p.mood === 'cancelled'; const work = p.mood === 'work';
-  const hop = joy ? [0, 3, 4, 2][f]! : 0; const bob = walking ? [0, 1, 0, 1][f]! : p.mood === 'idle' || p.mood === 'wait' ? (f >= 2 ? 1 : 0) : sad ? 2 : work ? f % 2 : 0; const hover = L.float ? [2, 3, 2, 1][f]! : 0;
-  const ground = SPRITE_H - 2 - hop - hover; const legH = L.float ? 3 : 4; const tw = L.torso[0]!.length; const cx = 15; const tx = cx - Math.floor(tw / 2); const ty = ground - legH - 6 + (walking ? 0 : 0); const hx = cx - 8; const hy = ty - 13 + 1 + (sad ? 1 : 0) + (bob ? 1 : 0) - (walking ? 1 : 0);
+  const walking = p.mood === 'walk'; const joy = p.mood === 'success'; const sad = p.mood === 'fail' || p.mood === 'cancelled'; const work = p.mood === 'work'; const act = p.mood === 'idle' ? p.act ?? 'none' : 'none'; const sit = act === 'sit'; const hold = work || (walking && !!p.carry);
+  const hop = joy ? [0, 3, 4, 2][f]! : 0; const bob = walking ? [0, 1, 0, 1][f]! : p.mood === 'wait' ? (f >= 2 ? 1 : 0) : sad ? 2 : work ? f % 2 : 0; const hover = L.float ? [2, 3, 2, 1][f]! : 0;
+  const ground = SPRITE_H - 2 - hop - hover; const legH = L.float ? 3 : sit ? 2 : 4; const tw = L.torso[0]!.length; const cx = 15; const tx = cx - Math.floor(tw / 2); const ty = ground - legH - 6 + (walking ? 0 : 0); const hx = cx - 8; const hy = ty - 13 + 1 + (sad ? 1 : 0) + (bob ? 1 : 0) - (walking ? 1 : 0);
   // legs
   if (!L.float) {
     const a = walking ? [[-1, 0], [0, 1], [2, 0], [0, 1]][f]! : [0, 0]; const b = walking ? [[2, 0], [0, 0], [-1, 0], [0, 0]][f]! : [0, 0]; const lw = L.wide ? 4 : 3; const gap = L.wide ? 5 : 4;
     const leg = (x: number, [dx, up]: number[]) => { R(x + dx!, ty + 6, lw, legH - 1 - up!, L.legs); R(x + dx!, ty + 6 + legH - 1 - up!, lw + 1, 1, L.shoes); };
-    leg(cx - gap, a!); leg(cx + 1, b!);
+    if (sit) { for (const x of [cx - gap, cx + 1]) { R(x, ty + 5, lw + 1, 2, L.legs); R(x + 1, ty + 7, lw, 1, L.shoes); } } else { leg(cx - gap, a!); leg(cx + 1, b!); }
   } else { R(cx - 2, ty + 5, 4, 1, '#ff9fcf'); if (f % 2) R(cx - 1, ty + 6, 2, 1, '#ffd3ea'); else R(cx - 2, ty + 6, 4, 1, '#ff9fcf66'); }
   // far arm
   const armY = ty + 1; const L1 = tx - 1; const R1 = tx + tw - 2;
   const down = (x: number, sw = 0, dark = false) => { R(x + sw, armY, 2, 3, dark ? L.sleeveDark : L.sleeve); R(x + sw, armY + 3, 2, 2, L.hand); };
   const up = (x: number, h: number, dark = false) => { R(x, armY - h, 2, h + 1, dark ? L.sleeveDark : L.sleeve); R(x, armY - h - 2, 2, 2, L.hand); };
   const fwd = (x: number, y: number) => { R(x, armY + y, 4, 2, L.sleeve); R(x + 4, armY + y, 2, 2, L.hand); };
-  if (joy) up(L1 - 1, 3, true); else down(L1, walking ? [1, 0, -1, 0][f]! : 0, true);
+  if (joy || act === 'stretch') up(L1 - 1, 3, true); else down(L1, walking ? [1, 0, -1, 0][f]! : 0, true);
   map(g, L.torso, tx, ty, L.colors);
   map(g, L.head, hx, hy, L.colors);
-  if (joy) up(R1 + 2, 3 + (f % 2)); else if (work) fwd(R1 - 1, f % 2 ? 0 : 1); else down(R1 + 1, walking ? [-1, 0, 1, 0][f]! : 0);
-  if (work) tool(R, id, R1 + 5, armY - (f % 2 ? 1 : 0), f);
+  if (joy || act === 'stretch') up(R1 + 2, 3 + (joy ? f % 2 : 0)); else if (act === 'wave') up(R1 + 2 + (f % 2), 3); else if (hold) fwd(R1 - 1, f % 2 ? 0 : 1); else down(R1 + 1, walking ? [-1, 0, 1, 0][f]! : 0);
+  if (hold) tool(R, id, R1 + 5, armY - (work && f % 2 ? 1 : 0), work ? f : 0);
   // face
-  const [e1, e2, ey] = L.eyes; const ex = (x: number) => hx + x; const EY = hy + ey; const eye = L.float ? (joy ? '#8dffc6' : sad ? '#ff8f8f' : work ? '#ffe08a' : '#7ff0ff') : INK; const shift = walking || work ? 1 : 0;
+  const [e1, e2, ey] = L.eyes; const ex = (x: number) => hx + x; const EY = hy + ey; const eye = L.float ? (joy ? '#8dffc6' : sad ? '#ff8f8f' : work ? '#ffe08a' : '#7ff0ff') : INK; const shift = act === 'look' ? [-1, -1, 1, 1][f]! : walking || work ? 1 : 0;
   if (p.blink) { R(ex(e1) + shift, EY + 1, 2, 1, eye); R(ex(e2) + shift, EY + 1, 2, 1, eye); }
   else if (joy) { for (const x of [e1, e2]) { R(ex(x) - 1, EY + 1, 1, 1, eye); R(ex(x), EY, 1, 1, eye); R(ex(x) + 1, EY + 1, 1, 1, eye); } }
   else if (sad) { for (const x of [e1, e2]) { R(ex(x), EY + 1, 2, 1, eye); } R(ex(e1) - 1, EY - 1, 2, 1, eye); R(ex(e2) + 1, EY - 1, 2, 1, eye); }

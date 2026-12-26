@@ -1,7 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LEARN_LEVELS, TOPICS, type LearnLevel } from '../core/learn.ts';
 import { appState, catalog, connect, current, fail, go, job, loadCatalog, loadState, online, post, setCurrent, toasts, useBox, useRoute } from './api.ts';
-import { Facility } from './pages/Facility.tsx';
 import Workbench from './pages/Workbench.tsx';
 import { A, Empty } from './ui/kit.tsx';
 
@@ -20,7 +19,7 @@ export function App() {
   const page = () => {
     if (slug) return <Workspace key={slug} id={slug} tab={path.split('/')[3] ?? ''} />;
     if (NEEDS.includes(base) && !project) return <div className="page"><Empty action={<A to="/studio" className="btn go">Describe an invention</A>}>There is no project yet. This page works on one.</Empty></div>;
-    switch (base) { case '/': return <Workbench project={project ?? null} />; case '/facility': return <Facility />; case '/projects': return <Projects />; case '/studio': return <Studio />; case '/electronics': return <Electronics key={project!.id} id={project!.id} />; case '/firmware': return <Firmware key={project!.id} id={project!.id} />; case '/fabrication': return <Fabrication key={project!.id} id={project!.id} />; case '/components': return <Components project={project ?? null} />; case '/experiments': return <Experiments key={project?.id ?? ''} project={project ?? null} />; case '/intelligence': return <Intelligence project={project ?? null} />; case '/settings': return <Settings />; default: return <div className="page"><Empty action={<A to="/" className="btn">Go to the Workbench</A>}>There is no page at this address.</Empty></div>; }
+    switch (base) { case '/': return <Workbench project={project ?? null} />; case '/projects': return <Projects />; case '/studio': return <Studio />; case '/electronics': return <Electronics key={project!.id} id={project!.id} />; case '/firmware': return <Firmware key={project!.id} id={project!.id} />; case '/fabrication': return <Fabrication key={project!.id} id={project!.id} />; case '/components': return <Components project={project ?? null} />; case '/experiments': return <Experiments key={project?.id ?? ''} project={project ?? null} />; case '/intelligence': return <Intelligence project={project ?? null} />; case '/settings': return <Settings />; default: return <div className="page"><Empty action={<A to="/" className="btn">Go to the Workbench</A>}>There is no page at this address.</Empty></div>; }
   };
   return <>
     <a className="skip" href="#main">Skip to content</a>

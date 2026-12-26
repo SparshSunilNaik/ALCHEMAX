@@ -1,19 +1,19 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef } from 'react';
 import { TRAY, type PartState, type Scene, type ScenePart } from '../../core/scene.ts';
 import type { Enclosure } from '../../core/project.ts';
 import { PartArt, Plate, Tray } from './Art.tsx';
 import { CaseArt } from './CaseArt.tsx';
-import { anchor, callouts, edge, fit, place, type View } from './fit.ts';
-import { camera, corners, frame, hull, mix, paintOrder, pathOf, project, solid, type Cam } from './iso.ts';
+import { anchor, callouts, edge, look, place } from './fit.ts';
+import { camera, corners, frame, hull, mix, paintOrder, pathOf, project, solid } from './iso.ts';
 
 export const STATE_INK: Record<PartState, string> = { error: '#e47882', warning: '#e8b96f', unknown: '#a899ef', clear: '#5b6785' };
 const STATE_SAYS: Record<PartState, string> = { error: 'error', warning: 'warning', unknown: 'open question', clear: 'no finding' };
-export interface TableProps { scene: Scene; t: number; yaw: number; zoom: number; w: number; h: number; picked: string | null; onPick: (id: string | null) => void; onTurn: (yaw: number) => void; states?: Map<string, PartState>; marks: boolean; enclosure?: Enclosure; children?: (v: View, cam: Cam) => ReactNode }
+export interface TableProps { scene: Scene; t: number; yaw: number; zoom: number; w: number; h: number; picked: string | null; onPick: (id: string | null) => void; onTurn: (yaw: number) => void; states?: Map<string, PartState>; marks: boolean; enclosure?: Enclosure; }
 const LINK_INK = { power: '#e8b96f', data: '#72d6e8', mechanical: '#e39a6c', thermal: '#d59ac6' } as const;
 
 /** The invention itself. Knows nothing about any particular project; everything comes from the scene. */
-export function Table({ scene, t, yaw, zoom, w, h, picked, onPick, onTurn, states, marks, enclosure, children }: TableProps) {
-  const only = !!enclosure; const cam = useMemo(() => camera(yaw), [yaw]); const wide = w >= 860 && zoom <= 1.01; const box = { w, h, side: wide ? 176 : 26, top: wide ? 46 : 58, bottom: 78 }; const v = fit(scene, cam, t, box, zoom, picked); const drag = useRef<{ x: number; yaw: number; moved: boolean } | null>(null);
+export function Table({ scene, t, yaw, zoom, w, h, picked, onPick, onTurn, states, marks, enclosure }: TableProps) {
+  const only = !!enclosure; const seen = look(scene, yaw, t, { w, h }, zoom, picked); const { view: v, wide } = seen; const cam = useMemo(() => camera(yaw), [yaw]); const drag = useRef<{ x: number; yaw: number; moved: boolean } | null>(null);
   const move = (p: ScenePart) => project(cam, { x: p.apart.x * t, y: p.apart.y * t, z: p.apart.z * t });
   const order = useMemo(() => {
     const out: string[] = []; const zone = (z: ScenePart['zone'], f: (p: ScenePart) => boolean = () => true) => paintOrder(scene.parts.filter((p) => p.zone === z && f(p)).map((p) => solid(p.id, mix(p.at, p.apart, t), p.size, frame(p.tilt))), cam.eye); const deck = scene.tray?.size.h ?? 0; const above = (p: ScenePart) => p.at.z + p.apart.z * t >= deck - 0.5;
@@ -44,6 +44,5 @@ export function Table({ scene, t, yaw, zoom, w, h, picked, onPick, onTurn, state
       {labels.map((c) => { const x = c.side === 'left' ? 172 : w - 172; const e = c.side === 'left' ? x + 16 : x - 16; const on = picked === c.id; return <g key={c.id} pointerEvents="none" stroke={on ? '#72d6e8' : '#5b6785'} fill="none" opacity={picked && !on ? 0.5 : 1}><path d={`M${x} ${c.y}H${e}L${c.to.x} ${c.to.y}`} strokeWidth={on ? 1.4 : 1} /><circle cx={c.to.x} cy={c.to.y} r={2.6} fill={on ? '#72d6e8' : '#b4bcce'} stroke="none" /></g>; })}
     </svg>
     {labels.map((c) => { const p = by.get(c.id); const o = scene.tray?.outer; const st = p && states?.get(c.id); const name = p ? p.label : 'Enclosure'; const size = p ? p.real && [p.real.l, p.real.w] : [o!.l, o!.w]; const says = marks && st ? `${c.id}, ${STATE_SAYS[st]}` : `${p ? `${p.id}, ` : 'Your design, '}${size ? `${Math.round(Math.max(...size))} × ${Math.round(Math.min(...size))} mm` : 'size unknown'}`; return <button key={c.id} className={`call ${c.side}`} data-call={c.id} aria-pressed={picked === c.id} style={{ top: c.y - 19, [c.side]: 10 }} onClick={() => onPick(picked === c.id ? null : c.id)}><span>{name}</span><small>{st && st !== 'clear' && <i style={{ background: STATE_INK[st] }} />}{says}{st && !marks && <span className="sr">, {STATE_SAYS[st]}</span>}</small></button>; })}
-    {children?.(v, cam)}
   </div>;
 }

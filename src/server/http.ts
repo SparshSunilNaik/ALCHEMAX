@@ -193,7 +193,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(o.port, '127.0.0.1', () => { const a = server.address(); if (a && typeof a === 'object') port = a.port; ok(); }); });
   return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { clearInterval(poll); clearInterval(beat); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
 }
-/** First run only: puts the Cyberdeck starter in place so the lab does not open empty. */
+/** First run only: puts the Cyberdeck starter in place so the table is not empty. */
 export function seed(e: Engine) {
   if (e.store.setting('seeded', 'no') === 'yes') return;
   e.store.db.tx(() => { if (!e.store.projects().some((p) => p.name === CYBERDECK_NAME)) { const p = e.store.createProject(cyberdeck(e.store.parts()), { origin: 'starter', actor: 'system', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); e.store.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.', 'system'); } e.store.setSetting('seeded', 'yes', true); });

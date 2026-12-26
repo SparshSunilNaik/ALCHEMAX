@@ -1,6 +1,6 @@
 // Where things land on the screen: fitting the scene into the canvas, callout columns and places to stand. Pure and testable.
 import type { Scene, ScenePart, V3 } from '../../core/scene.ts';
-import { corners, frame, local, mix, project, type Cam, type P2 } from './iso.ts';
+import { camera, corners, frame, local, mix, project, type Cam, type P2 } from './iso.ts';
 
 export interface View { scale: number; x: number; y: number }
 const partCorners = (p: ScenePart, t: number): V3[] => corners(p.size, frame(p.tilt)).map((c) => mix(mix(p.at, p.apart, t), c, 1));
@@ -17,6 +17,8 @@ const middle = (p: ScenePart, t: number): V3 => mix(mix(p.at, p.apart, t), local
 export const place = (v: View, c: Cam, p: V3): P2 => { const q = project(c, p); return { x: v.x + q.x * v.scale, y: v.y + q.y * v.scale }; };
 export const anchor = (v: View, c: Cam, p: ScenePart, t: number): P2 => place(v, c, middle(p, t));
 
+/** The one view everything on the table shares: the drawing, its labels and the engineers standing on it. */
+export function look(scene: Scene, yaw: number, t: number, box: { w: number; h: number }, zoom: number, on: string | null): { cam: Cam; view: View; t: number; wide: boolean } { const cam = camera(yaw); const wide = box.w >= 860 && zoom <= 1.01; return { cam, t, wide, view: fit(scene, cam, t, { ...box, side: wide ? 176 : 26, top: wide ? 46 : 58, bottom: 78 }, zoom, on) }; }
 /** Where a leader line meets a part: near the edge that faces its label, so the line does not run across the drawing. */
 export function edge(v: View, c: Cam, p: ScenePart, t: number, side: 'left' | 'right'): P2 { const m = anchor(v, c, p, t); const xs = partCorners(p, t).map((q) => place(v, c, q)); const e = xs.reduce((a, b) => (side === 'left' ? b.x < a.x : b.x > a.x) ? b : a); return { x: e.x + (m.x - e.x) * 0.3, y: e.y + (m.y - e.y) * 0.3 }; }
 

@@ -19,8 +19,11 @@ export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp |
   quiet: async ({}, use) => { await use({ allow: null }); },
   page: async ({ page, lab, quiet }, use) => {
     const bad: string[] = []; page.on('pageerror', (e) => bad.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); }); page.on('request', (r) => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(lab.url)) bad.push(`outside request: ${r.url()}`); });
+    // An error object is turned into text inside the page, so its message is not lost when the page is left.
+    await page.addInitScript(() => { const log = console.error; console.error = (...a: unknown[]) => log(...a.map((v) => (v instanceof Error ? `${v.name}: ${v.message}\n${v.stack ?? ''}` : v))); });
     await page.goto(`${lab.url}/open?key=${lab.key}`); await expect(page.getByTestId('lab')).toBeVisible(); await use(page);
-    expect(bad.filter((b) => !quiet.allow?.test(b))).toEqual([]);
+    // Firefox reports a font as failed when the page is left while it still loads (2152398850 is NS_BINDING_ABORTED). Any other font error still fails.
+    expect(bad.filter((b) => !quiet.allow?.test(b) && !/downloadable font: download failed.*status=2152398850/.test(b))).toEqual([]);
   },
 });
 export { expect };

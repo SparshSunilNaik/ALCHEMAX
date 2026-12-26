@@ -1,29 +1,20 @@
-// Typed engineering events. The pixel laboratory only ever animates from these records.
+// Typed engineering events. The engineers only ever go to work because of these records.
 import { z } from 'zod';
 
 export const ENGINEERS = {
-  chip: { name: 'Chip', job: 'Firmware and microcontrollers', home: 'embedded', color: '#5fdbe6' },
-  volt: { name: 'Volt', job: 'Electrical design, wiring and power', home: 'electronics', color: '#f4bd4f' },
-  flux: { name: 'Flux', job: 'Schematics and PCB engineering', home: 'electronics', color: '#d878b0' },
-  bolt: { name: 'Bolt', job: 'Mechanical design and fabrication', home: 'fabrication', color: '#f08a4b' },
-  scout: { name: 'Scout', job: 'Components, datasheets and research', home: 'archive', color: '#6fcf97' },
-  probe: { name: 'Probe', job: 'Validation, simulation and test evidence', home: 'simulation', color: '#a99bf5' },
+  chip: { name: 'Chip', job: 'Firmware and microcontrollers', color: '#72d6e8' },
+  volt: { name: 'Volt', job: 'Electrical design, wiring and power', color: '#e8b96f' },
+  flux: { name: 'Flux', job: 'Schematics and PCB engineering', color: '#d59ac6' },
+  bolt: { name: 'Bolt', job: 'Mechanical design and fabrication', color: '#e39a6c' },
+  scout: { name: 'Scout', job: 'Components, datasheets and research', color: '#83c7aa' },
+  probe: { name: 'Probe', job: 'Validation, simulation and test evidence', color: '#a899ef' },
 } as const;
 export type EngineerId = keyof typeof ENGINEERS;
 export const ENGINEER_IDS = Object.keys(ENGINEERS) as EngineerId[];
 
-export const ROOMS = {
-  electronics: { name: 'Electronics Laboratory', about: 'Breadboards, scopes and bench supplies. Wiring and PCB work happens here.', page: 'electronics' },
-  embedded: { name: 'Embedded Systems Laboratory', about: 'Programming stations and test fixtures. Firmware is written and compiled here.', page: 'firmware' },
-  fabrication: { name: 'Fabrication Laboratory', about: 'Printers, a mill and the assembly table. Enclosures and boards are prepared here.', page: 'fabrication' },
-  robotics: { name: 'Robotics Laboratory', about: 'Arms, motors and moving prototypes. Actuators stay locked until you authorise them.', page: 'components' },
-  simulation: { name: 'Simulation Chamber', about: 'Waveforms, models and test rigs. Calculations and ngspice runs happen here.', page: 'experiments' },
-  archive: { name: 'Research Archive', about: 'Datasheets, part records and engineering notebooks.', page: 'components' },
-  intelligence: { name: 'Intelligence Core', about: 'Local models, MCP connections and the log of what they asked for.', page: 'intelligence' },
-  vault: { name: 'Prototype Vault', about: 'Your inventions, their revisions and their artifacts.', page: 'projects' },
-} as const;
-export type RoomId = keyof typeof ROOMS;
-export const ROOM_IDS = Object.keys(ROOMS) as RoomId[];
+/** A label from version 0.9.0 that every stored event carries. It stays so that old history can still be read. The interface does not use it. */
+export const ROOM_IDS = ['electronics', 'embedded', 'fabrication', 'robotics', 'simulation', 'archive', 'intelligence', 'vault'] as const;
+export type RoomId = (typeof ROOM_IDS)[number];
 
 export const TASK_KINDS = {
   'project.create': { engineer: 'scout', room: 'vault', label: 'Open a project file' },
@@ -52,7 +43,7 @@ export type TaskStatus = z.infer<typeof TaskStatus>;
 
 const id = z.string().min(1).max(80);
 const n = z.number().int().min(0);
-const task = { taskId: id, kind: z.enum(Object.keys(TASK_KINDS) as [TaskKind, ...TaskKind[]]), engineer: z.enum(ENGINEER_IDS as [EngineerId, ...EngineerId[]]), room: z.enum(ROOM_IDS as [RoomId, ...RoomId[]]), title: z.string().max(300) };
+const task = { taskId: id, kind: z.enum(Object.keys(TASK_KINDS) as [TaskKind, ...TaskKind[]]), engineer: z.enum(ENGINEER_IDS as [EngineerId, ...EngineerId[]]), room: z.enum(ROOM_IDS), title: z.string().max(300) };
 
 export const EVENT_PAYLOADS = {
   'task.queued': z.object(task).strict(),
