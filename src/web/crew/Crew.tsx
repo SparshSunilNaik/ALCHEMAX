@@ -8,11 +8,11 @@ import { Director, type Actor, type Point, type Spot, type Stage } from './direc
 import { homesOf, workSpots } from './places.ts';
 import { sprite, SPRITE_H, SPRITE_W } from './sprites.ts';
 
-const FRAME = 1000 / 24; const STEP = 170;
+const LABELS = 166; const FRAME = 1000 / 24; const STEP = 170;
 /** What is written above an engineer, after the name. Empty when there is no job. */
 export const caption = (a: Actor): string => (!a.job ? '' : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.title);
 /** What the drawing of the invention knows about places. Null in views without a table. */
-export interface Ground { scene: Scene; view: View; cam: Cam; t: number }
+export interface Ground { scene: Scene; view: View; cam: Cam; t: number; wide: boolean }
 
 /** The six engineers. They stand on parts, on the edge of the panel below, and at the instrument that shows their job. */
 export function Crew({ box, ground, scene, project, quiet, picked, onPick, replay, onReplayEnd, epoch }: { box: { w: number; h: number }; ground: Ground | null; scene: Scene; project: string; quiet: boolean; picked: EngineerId | null; onPick: (id: EngineerId) => void; replay: LabEvent[] | null; onReplayEnd: () => void; epoch: string }) {
@@ -29,7 +29,9 @@ export function Crew({ box, ground, scene, project, quiet, picked, onPick, repla
       const { box: b, ground: g } = now.current; const [kind, id, second] = s.split(':') as [string, string, string?];
       if (kind === 'edge') { const span = Math.min(420, b.w * 0.5); const x = b.w - 34 - span + (Number(id) * span) / 5.4; return { x, y: floor(x, b.h) }; }
       if (kind === 'tool') { const host = layer.current?.parentElement; const el = document.querySelector(`[data-tool=${id}]`); if (!host || !el) return null; const [h, r] = [host.getBoundingClientRect(), el.getBoundingClientRect()]; const x = r.left - h.left + r.width / 2; return x > 14 && x < b.w - 14 ? { x, y: floor(x, b.h) } : null; }
-      if (g) { if (id === TRAY) { const z = g.scene.tray; return z ? place(g.view, g.cam, { x: z.size.l * 0.68, y: 0, z: z.size.h }) : null; } const p = g.scene.parts.find((q) => q.id === id); if (!p) return null; const o = standing(p, second ? 1 : 0).at; return place(g.view, g.cam, { x: o.x + p.apart.x * g.t, y: o.y + p.apart.y * g.t, z: o.z + p.apart.z * g.t }); }
+      // Nobody stands on the names at the sides of the table.
+      const clear = (q: Point): Point | null => (g?.wide && (q.x < LABELS + 28 || q.x > b.w - LABELS - 28) ? null : q);
+      if (g) { if (id === TRAY) { const z = g.scene.tray; return z ? place(g.view, g.cam, { x: z.size.l * 0.68, y: 0, z: z.size.h }) : null; } const p = g.scene.parts.find((q) => q.id === id); if (!p) return null; const o = standing(p, second ? 1 : 0).at; return clear(place(g.view, g.cam, { x: o.x + p.apart.x * g.t, y: o.y + p.apart.y * g.t, z: o.z + p.apart.z * g.t })); }
       return from(`[data-spot="${CSS.escape(id)}"]`, !!second);
     };
     return { at, home: (id) => homesOf(id, scene), work: (_, j) => workSpots(j, scene, project), seat: (s) => s.startsWith('edge:') || s.startsWith('tool:') || s === `part:${TRAY}` || (s.startsWith('part:') && !!now.current.ground?.scene.parts.find((p) => p.id === s.split(':')[1])?.tilt) };

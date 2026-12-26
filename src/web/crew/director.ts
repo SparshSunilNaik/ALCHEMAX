@@ -70,6 +70,8 @@ export class Director {
   }
   private think(a: Actor, dt: number) {
     if (a.from) { a.k = Math.min(1, a.k + dt / a.ms); if (a.k < 1) return; a.from = null; a.mood = 'idle'; a.since = this.now; if (!a.job && this.stage.seat(a.spot)) a.act = 'sit'; }
+    // The place is gone, for example because the table was turned: walk to another one.
+    if (!a.from && !this.stage.at(a.spot)) { const to = this.free(a, a.job ? this.stage.work(a.id, a.job) : this.stage.home(a.id)); if (to !== a.spot && this.stage.at(to)) { this.send(a, to); if (a.from) return; } }
     if (!a.job && a.queue.length) { a.job = a.queue.shift()!; a.act = 'none'; a.since = this.now; this.send(a, this.free(a, this.stage.work(a.id, a.job))); if (a.from) return; }
     const j = a.job; const t = this.now - a.since;
     if (j) {

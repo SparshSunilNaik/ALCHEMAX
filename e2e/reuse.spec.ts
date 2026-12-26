@@ -1,0 +1,27 @@
+import type { Page } from '@playwright/test';
+import { ENGINEER_IDS } from '../src/core/events.ts';
+import { expect, test, type Lab } from './kit.ts';
+
+const VIEWS = ['Assembly', 'Exploded', 'Architecture', 'Electrical', 'Fabrication', 'Diagnostics']; const TOOLS = ['power', 'volts', 'rules', 'pins', 'datasheet', 'parts', 'size', 'scope', 'waves', 'compiler', 'serial', 'notes', 'activity'];
+const show = async (page: Page, id: string) => { await page.evaluate((x) => localStorage.setItem('alchemax.project', x), id); await page.goto(new URL('/', page.url()).href); await expect(page.locator('.bench')).toBeVisible(); };
+const tour = async (page: Page) => { for (const v of VIEWS) { await page.getByRole('tab', { name: v }).click(); await expect(page.locator('.stage')).not.toBeEmpty(); await expect(page.locator('.who')).toHaveCount(ENGINEER_IDS.length); } for (const t of TOOLS) { await page.locator(`.shelf [data-tool=${t}]`).click(); await expect(page.locator('.gear')).toBeVisible(); await expect(page.locator('.gear')).not.toBeEmpty(); } };
+const put = async (page: Page, lab: Lab, id: string, change: (d: Record<string, unknown[]>) => void) => { const { project: p } = await lab.get(`/projects/${id}`); change(p.doc); const r = await page.evaluate(async ([i, version, doc]) => (await fetch(`/api/projects/${i}/doc`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-alchemax': '1' }, body: JSON.stringify({ version, doc }) })).status, [id, p.version, p.doc] as const); expect(r).toBe(200); };
+
+test('the samples are added from Projects, say they are fictional, and claim no finished work', async ({ page, lab }) => {
+  await page.goto(`${lab.url}/projects`); await page.getByRole('button', { name: 'Add the climate dial' }).click(); await expect(page.locator('.who-am')).toContainText('fictional sample'); await expect(page.locator('.tpart[data-shape=knob], .tpart[data-shape=sensor]').first()).toBeVisible(); await tour(page);
+  const s = (await lab.get('/state')).projects.find((p: { name: string }) => /fictional/.test(p.name)); const v = await lab.get(`/projects/${s.id}`); expect(v.evidence).toEqual([]); expect(v.measurements).toEqual([]); expect(s.checks.passed).toBe(0);
+});
+test('switching projects changes parts, inspector, instruments and answers, and leaves both stored', async ({ page, lab }) => {
+  await page.locator('[data-call=U1]').click(); await page.locator('.shelf [data-tool=size]').click(); await expect(page.locator('.gear')).toContainText('Raspberry Pi 5'); const before = (await lab.get('/state')).projects[0]; const r = await lab.post('/starters/sample', { which: 'plant' }); await expect(page.getByLabel('Current project').locator('option')).toHaveCount(2); await page.getByLabel('Current project').selectOption(r.id);
+  await expect(page.locator('.tpart[data-part=M1]')).toBeVisible(); await expect(page.locator('.tpart[data-part=KB1]')).toHaveCount(0); await expect(page.getByRole('complementary', { name: 'Inspector' })).toContainText('This project'); await page.locator('.shelf [data-tool=size]').click(); await expect(page.locator('.gear')).not.toContainText('Raspberry Pi 5'); await expect.poll(() => page.locator('.who').evaluateAll((x) => x.map((e) => (e as HTMLElement).dataset.spot ?? '').filter((q) => /part:(KB1|FAN1|A1|PS1)\b/.test(q)))).toEqual([]);
+  await page.getByLabel('Current project').selectOption(before.id); await expect(page.locator('.tpart[data-part=KB1]')).toBeVisible(); expect((await lab.get('/state')).projects.find((p: { id: string }) => p.id === before.id).updated).toBe(before.updated);
+});
+test('an empty project has a useful table, and the first part appears on it', async ({ page, lab }) => {
+  const t = await lab.post('/projects', { name: 'Blank', summary: '' }); const id = t.result.projectId; await show(page, id); await tour(page); await page.getByRole('tab', { name: 'Exploded' }).click(); await expect(page.locator('.tpart')).toHaveCount(0); await expect(page.locator('.stage')).toContainText('Nothing is on the table yet');
+  await put(page, lab, id, (d) => { d.parts!.push({ ref: 'U1', name: 'Something odd <img src=x>', role: '', qty: 1, currentBasis: 'unknown', costBasis: 'unknown', x: 0, y: 0, basis: 'user', status: 'accepted' }); }); await expect(page.locator('.tpart[data-part=U1]')).toBeVisible(); await expect(page.locator('.honest')).toContainText('0 of 1 outlines'); await page.locator('.tpart[data-part=U1]').click(); await expect(page.getByRole('complementary', { name: 'Inspector' })).toContainText('No document gives its size');
+});
+test('a project drafted in the Studio lands on the same table', async ({ page, lab }) => { const d = await lab.post('/draft', { idea: 'A desk lamp with an ESP32, an LED and a rotary encoder' }); const r = await lab.post('/projects/from-draft', { doc: d.result?.doc ?? d.result ?? d.doc }); expect(r.id).toBeTruthy(); await show(page, r.id); await tour(page); });
+test('a very large project stays usable and says what it leaves out', async ({ page, lab }) => {
+  const id = (await lab.post('/projects', { name: 'Crowd', summary: '' })).result.projectId; await show(page, id); await put(page, lab, id, (d) => { for (let i = 1; i <= 90; i++) d.parts!.push({ ref: `U${i}`, name: `Part ${i}`, role: '', qty: 1, currentBasis: 'unknown', costBasis: 'unknown', x: (i % 10) * 240, y: Math.floor(i / 10) * 160, basis: 'user', status: 'accepted' }); });
+  await expect(page.locator('.tpart')).toHaveCount(60); await expect(page.locator('.honest')).toContainText('30 more parts are not drawn'); await tour(page);
+});
