@@ -85,6 +85,43 @@ describe('a change in a conversation', () => {
   it('keeps the only board of a design', async () => { const l = lab(); const d = cyberdeck(l.e.store.parts()); const p = l.e.store.createProject({ ...d, parts: d.parts.map((x) => (x.ref === 'U2' ? { ...x, status: 'rejected' as const } : x)) }, { origin: 'test' }); const t = l.talk.create(p.id); const [a] = await say(l, t.id, 'Remove the Raspberry Pi 5'); expect(flat(a!.blocks)).toContain('Replace it instead'); expect(l.e.store.proposals(p.id)).toEqual([]); });
   it('says that it needs a project', async () => { const l = lab(); const t = l.talk.create(null); expect(flat((await say(l, t.id, 'Remove the display'))[0]!.blocks)).toContain('needs an open project'); });
 });
+describe('what was shown and said before', () => {
+  it('takes "the second one" from the list that was shown last', async () => {
+    const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); const [a] = await say(l, t.id, 'Use a smaller display', 'DS1'); const list = a!.blocks.find((b) => b.t === 'list' && b.swap) as Extract<Block, { t: 'list' }>; expect(list.swap).toBe('DS1');
+    const [b] = await say(l, t.id, 'Use the second one'); const id = (b!.blocks.find((x) => x.t === 'proposal') as { id: string }).id; const op = l.e.store.proposal(p.id, id).items.map((i) => i.op).find((o) => o.op === 'part.replace'); expect(op).toMatchObject({ ref: 'DS1', componentId: list.items[1]!.part }); expect(l.e.store.project(p.id).version).toBe(p.version);
+  });
+  it('says that no price is known instead of guessing the cheaper one', async () => { const l = lab(); const t = l.talk.create(deck(l.e).id); await say(l, t.id, 'Use a smaller display', 'DS1'); expect(flat((await say(l, t.id, 'Take the cheaper one'))[0]!.blocks)).toContain('No price is on record'); });
+  it('asks for a name when no list was shown', async () => { const l = lab(); const t = l.talk.create(deck(l.e).id); expect(flat((await say(l, t.id, 'Use the second one'))[0]!.blocks)).toMatch(/Which part|not shown a list/); });
+});
+describe('a question about safety', () => {
+  it.each([['Is this component safe?', 'U2'], ['Is the design safe?', null], ['Can I safely plug it in?', null], ['Will the power supply be overloaded?', null]])('"%s" is never answered with yes', async (text, sel) => { const l = lab(); const t = l.talk.create(deck(l.e).id); const [a] = await say(l, t.id, text, sel); expect(flat(a!.blocks)).toContain('I cannot tell you that it is safe'); });
+});
+describe('the memory of a project', () => {
+  it('keeps an explicit statement in the words of the owner, and shows it when a change touches it', async () => {
+    const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); const [a] = await say(l, t.id, 'Remember that I prefer the BME280 for climate'); expect(flat(a!.blocks)).toContain('not evidence and not a requirement'); expect(l.talk.memory.lines(p.id)).toMatchObject([{ kind: 'preference', text: 'I prefer the BME280 for climate' }]); expect(l.e.store.project(p.id)).toEqual(p);
+    expect(flat((await say(l, t.id, 'What do you remember?'))[0]!.blocks)).toContain('"t":"memory"'); expect(flat((await say(l, t.id, 'Add a BME280'))[0]!.blocks)).toContain('You told me earlier'); expect(flat((await say(l, t.id, 'Remove the status LEDs'))[0]!.blocks)).not.toContain('You told me earlier');
+  });
+  it('asks before it keeps something that was only mentioned', async () => { const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); const [a] = await say(l, t.id, 'I never want to solder'); expect(l.talk.memory.lines(p.id)).toEqual([]); const b = buttons(a!.blocks).find((x) => x.do.act === 'remember')!; l.talk.press(t.id, a!.id, b.do); await l.talk.rest(); expect(l.talk.memory.lines(p.id)).toMatchObject([{ kind: 'rejected' }]); });
+  it('can be changed and deleted, is bounded, and belongs to one project', () => {
+    const l = lab(); const [p, q] = [deck(l.e, 'One'), deck(l.e, 'Two')]; const m = l.talk.memory; const x = m.add(p.id, { kind: 'note', text: 'a secret walrus' }); expect(m.add(p.id, { kind: 'note', text: 'A secret walrus' }).id).toBe(x.id); expect(m.edit(p.id, x.id, { kind: 'constraint', text: 'At most 200 g' })).toMatchObject({ kind: 'constraint' }); expect(() => m.edit(q.id, x.id, { kind: 'note', text: 'mine now' })).toThrow(/does not exist/); expect(() => m.remove(q.id, x.id)).toThrow(); expect(m.lines(q.id)).toEqual([]);
+    for (let i = 1; i < 100; i++) m.add(p.id, { kind: 'note', text: `line ${i} walrus` }); expect(() => m.add(p.id, { kind: 'note', text: 'one more' })).toThrow(/Delete one/); expect(JSON.stringify([exportBundle(l.e.store, p.id, 'x'), l.e.store.events({ after: 0, limit: 1000 })])).not.toContain('walrus'); m.clear(p.id); expect(m.lines(p.id)).toEqual([]); expect(() => m.add(p.id, { kind: 'order', text: 'do it' })).toThrow();
+  });
+  it('tells decisions from statements', async () => { const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); const [a] = await say(l, t.id, 'Remove the ESP32'); const id = (a!.blocks.find((x) => x.t === 'proposal') as { id: string }).id; l.e.decide(p.id, id, p.version, [], l.e.store.proposal(p.id, id).items.map((i) => i.id)); const v = l.talk.memory.view(p.id); expect(v.rejected).toMatchObject([{ id }]); expect(v.accepted).toEqual([]); expect(v.lines).toEqual([]); expect(v.work.length).toBe(1); });
+});
+describe('a proposal that waited too long', () => {
+  const make = async (l: Lab, id: string, text: string) => { const t = l.talk.create(id); const [a] = await say(l, t.id, text); return a!.blocks.find((x) => x.t === 'proposal') as Extract<Block, { t: 'proposal' }>; };
+  it('cannot be accepted when what it rests on has changed', async () => {
+    const l = lab(); const s = l.e.store; const p = deck(l.e); const b = await make(l, p.id, 'Remove the ESP32'); expect(b.again).toBe('Remove the ESP32'); const items = s.proposal(p.id, b.id).items.map((i) => i.id); expect(s.outdated(p, s.proposal(p.id, b.id)).size).toBe(0);
+    const c = p.doc.connections.find((x) => x.from.ref === 'U2' || x.to.ref === 'U2')!; const n = s.updateDoc(p.id, null, (d) => ({ ...d, connections: d.connections.filter((x) => x.id !== c.id), steps: [] })); expect(s.outdated(n, s.proposal(p.id, b.id)).size).toBeGreaterThan(0);
+    expect(l.e.preview(p.id, b.id).results.some((r) => /Work it out again/.test(r.error ?? ''))).toBe(true); const seals = s.revisions(p.id).length; expect(() => l.e.decide(p.id, b.id, n.version, items, [])).toThrow(/Work it out again/); expect(s.project(p.id).doc).toEqual(n.doc); expect(s.revisions(p.id)).toHaveLength(seals);
+    l.e.decide(p.id, b.id, n.version, [], items); expect(s.proposal(p.id, b.id).status).toBe('closed');
+  });
+  it('stays good when something else has changed', async () => { const l = lab(); const s = l.e.store; const p = deck(l.e); const b = await make(l, p.id, 'Remove the ESP32'); const n = s.updateDoc(p.id, null, (d) => ({ ...d, summary: 'other words' })); l.e.decide(p.id, b.id, n.version, s.proposal(p.id, b.id).items.map((i) => i.id), []); expect(s.project(p.id).doc.parts.find((x) => x.ref === 'U2')!.status).toBe('rejected'); });
+  it('can be accepted in parts, undone and accepted again', async () => {
+    const l = lab(); const s = l.e.store; const p = deck(l.e); const b = await make(l, p.id, 'Remove the ESP32'); const items = s.proposal(p.id, b.id).items; const wires = items.filter((i) => i.op.op === 'connection.remove').map((i) => i.id); l.e.decide(p.id, b.id, p.version, wires, []); const half = s.project(p.id); expect(s.outdated(half, s.proposal(p.id, b.id)).size).toBe(0);
+    const rest = items.map((i) => i.id).filter((i) => !wires.includes(i)); l.e.decide(p.id, b.id, half.version, rest, []); s.undo(p.id, null); s.undo(p.id, null); const back = s.project(p.id); expect(back.doc.parts).toEqual(p.doc.parts); expect(s.outdated(back, s.proposal(p.id, b.id)).size).toBe(0); l.e.decide(p.id, b.id, back.version, items.map((i) => i.id), []); expect(s.proposal(p.id, b.id).status).toBe('closed');
+  });
+});
 describe('a slow step', () => {
   it('does not hold back what is finished', async () => {
     const l = lab(); const reg = labRegistry(); const slow = reg.forPlan('research_search'); let go = () => {}; const wait = new Promise<void>((ok) => { go = ok; }); slow.run = async () => { await wait; return { results: [] }; }; const orch = new Orchestrator(l.e, reg); const talk = new Talk(l.e, new Minds(l.e, new Ollama(1)), orch, new Desk(l.e, l.dir)); const t = talk.create(null);

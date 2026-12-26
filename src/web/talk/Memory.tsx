@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import { MEMORY_KINDS, type MemoryKind } from '../../core/talk.ts';
+import type { MemoryRow, MemoryView } from '../../server/memory.ts';
+import { api, fail, post } from '../api.ts';
+import { Empty, useBusy, when } from '../ui/kit.tsx';
+
+const KINDS = Object.entries(MEMORY_KINDS) as [MemoryKind, string][];
+const Past = ({ title, items }: { title: string; items: { key: string; text: string; at?: string }[] }) => (items.length ? <details className="fold"><summary>{title}, {items.length}</summary><ul className="marks">{items.map((x) => <li key={x.key}>{x.text}{x.at && <span className="small dim"> {when(x.at)}</span>}</li>)}</ul></details> : null);
+/** What the owner said about this project. Every line can be changed or deleted here. */
+export function MemoryCard({ project }: { project: string | null }) {
+  const [m, set] = useState<MemoryView | null>(null); const [edit, setEdit] = useState<{ id: string | null; kind: MemoryKind; text: string } | null>(null); const [busy, run] = useBusy(); const path = `/projects/${project}/memory`;
+  const load = () => api<MemoryView>(path).then(set, fail); useEffect(() => { if (project) void load(); }, [project]);
+  const go = (work: () => Promise<unknown>) => void run(async () => { try { await work(); setEdit(null); } catch (e) { fail(e); } await load(); });
+  if (!project) return <p className="small soft">This belongs to a project. Open one to see it.</p>; if (!m) return <p className="small soft" role="status">Loading</p>;
+  const form = edit && <form className="row make" aria-label={edit.id ? 'Change a line' : 'Add a line'} onSubmit={(e) => { e.preventDefault(); const b = { kind: edit.kind, text: edit.text }; go(() => (edit.id ? api(`${path}/${edit.id}`, 'PATCH', b) : post(path, b))); }}><label className="f">Kind<select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value as MemoryKind })}>{KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label><label className="f grow">In your words<input autoFocus value={edit.text} maxLength={500} required minLength={2} onChange={(e) => setEdit({ ...edit, text: e.target.value })} /></label><button className="btn sm go" disabled={busy || edit.text.trim().length < 2}>Save</button><button type="button" className="btn sm" onClick={() => setEdit(null)}>Cancel</button></form>;
+  const line = (x: MemoryRow) => (edit?.id === x.id ? <li key={x.id}>{form}</li> : <li key={x.id} className="row"><span className="grow">{x.text}<span className="small dim"> {MEMORY_KINDS[x.kind]}, {when(x.updated)}</span></span><button className="link small" aria-label={`Change "${x.text}"`} onClick={() => setEdit({ id: x.id, kind: x.kind, text: x.text })}>Change</button><button className="link small" aria-label={`Delete "${x.text}"`} disabled={busy} onClick={() => go(() => api(`${path}/${x.id}`, 'DELETE'))}>Delete</button></li>);
+  return <section className="card memory" aria-label="What is remembered"><h3>What you told me about this project</h3><p className="small soft">These are your words. They are not evidence and not requirements. They stay on this computer and are left out when a project is exported.</p>
+    {m.lines.length ? <ul className="list">{m.lines.map(line)}</ul> : <Empty>Nothing yet. Say something like "Remember that I prefer parts without soldering".</Empty>}
+    {edit && !edit.id ? form : <div className="row"><button className="btn sm" disabled={m.lines.length >= m.max} onClick={() => setEdit({ id: null, kind: 'preference', text: '' })}>Add a line</button>{m.lines.length > 0 && <button className="btn sm plain" disabled={busy} onClick={() => { if (confirm('Delete every line you told me about this project? The design does not change.')) go(() => api(path, 'DELETE')); }}>Delete all</button>}</div>}
+    <Past title="Changes you accepted" items={m.accepted.map((x) => ({ key: x.id, text: x.title, at: x.at }))} /><Past title="Changes you rejected" items={m.rejected.map((x) => ({ key: x.id, text: x.title, at: x.at }))} /><Past title="Questions still open" items={m.questions.map((x) => ({ key: x, text: x }))} /><Past title="Parts looked up" items={m.research.map((x, i) => ({ key: `${i}`, text: x.title, at: x.at }))} /><Past title="What was worked on" items={m.work.map((x, i) => ({ key: `${i}`, text: x.goal, at: x.at }))} /></section>;
+}

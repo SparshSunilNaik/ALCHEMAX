@@ -7,7 +7,7 @@ import type { ProjectDoc } from './project.ts';
 import { mentioned, SMALL, spelled, tidy, type World } from './wish.ts';
 
 /** What the conversation has touched so far. Refs only count while they are in the design. */
-export interface Said { selected: string | null; /** Newest first. */ spoken: string[]; /** Parts that came in through the last accepted change. */ added: string[]; /** Findings that were shown last. */ findings: string[]; /** The proposal that was shown last. */ proposal: string | null; /** The names in a list the owner was shown. */ options: { id: string; name: string }[] }
+export interface Said { selected: string | null; /** Newest first. */ spoken: string[]; /** Parts that came in through the last accepted change. */ added: string[]; /** Findings that were shown last. */ findings: string[]; /** The proposal that was shown last. */ proposal: string | null; /** The names in a list the owner was shown. */ options: { id: string; name: string }[]; /** The part that those would replace. */ swap?: string | null }
 export const nothingSaid = (): Said => ({ selected: null, spoken: [], added: [], findings: [], proposal: null, options: [] });
 export type Found = { kind: 'parts'; refs: string[]; via: 'name' | 'selection' | 'conversation' | 'added' } | { kind: 'which'; refs: string[]; ask: string } | { kind: 'enclosure' } | { kind: 'project' } | { kind: 'none'; phrase: string; ask: string };
 
@@ -49,6 +49,8 @@ export function referFinding(text: string, all: Finding[], said: Said, refs: str
   return { one: pool.length === 1 ? pool[0]! : null, several: pool };
 }
 /** An answer to a question that offered choices: its name, its place in the list, or a word that only one of them has. */
+/** "The second one", "the smaller option": a place in the list that was shown last. */
+export const PICKED = /^(?:the )?(?:option |number )?(first|second|third|fourth|fifth|last|cheaper|cheapest|smaller|smallest|larger|largest|bigger|biggest|[1-5])(?: (?:one|option|part))?$/i;
 export function choose(text: string, options: { id: string; name: string }[]): string | null {
   const t = text.trim().toLowerCase().replace(/[.!?]+$/, ''); if (!t || !options.length) return null; const same = options.find((o) => o.id.toLowerCase() === t || o.name.toLowerCase() === t); if (same) return same.id;
   const nth = /^(?:the |option |number |#)?\s*(first|second|third|fourth|fifth|last|1|2|3|4|5)(?:st|nd|rd|th)?(?: (?:one|option))?$/.exec(t)?.[1]; if (nth) { const i = nth === 'last' ? options.length - 1 : ({ first: 0, second: 1, third: 2, fourth: 3, fifth: 4 } as Record<string, number>)[nth] ?? Number(nth) - 1; return options[i]?.id ?? null; }

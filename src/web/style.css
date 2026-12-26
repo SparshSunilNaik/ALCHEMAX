@@ -212,4 +212,4 @@ tr[data-struck] td { opacity: .7; } tr[data-struck] td:first-child, tr[data-stru
 
 /* An invention as a draft */
 .kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; } .kit li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 0; } .kit li > div { display: grid; font-size: 13.5px; line-height: 1.4; } .kit strong { font-weight: 550; overflow-wrap: anywhere; } .kit li[data-open] .part-pic { display: block; height: 44px; border: 1px dashed var(--line); border-radius: 3px; }
-.draft .fold > summary { font-size: 13.5px; } .draft .make { align-items: end; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.note.old { display: grid; gap: 8px; justify-items: start; margin-bottom: 14px; } .draft .fold > summary { font-size: 13.5px; } .draft .make { align-items: end; border-top: 1px solid var(--line-soft); padding-top: 10px; }

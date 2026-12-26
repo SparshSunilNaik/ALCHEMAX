@@ -17,10 +17,10 @@ export type Block =
   | { t: 'table'; title: string; cols: string[]; rows: { name: string; cells: Cell[] }[]; note?: string }
   | { t: 'rails'; title: string; rails: { name: string; volts: string; typ: string; peak: string; limit: string; /** Percent of the limit that the known peak takes. */ share: number | null; open: string[]; fit: 'over' | 'open' | 'fits' | 'empty'; error?: string }[]; note: string }
   | { t: 'findings'; title: string; items: { id: string; severity: Severity; title: string; explain: string; action: string; refs: string[] }[]; more?: number; note?: string }
-  | { t: 'list'; title: string; items: { text: string; note?: string; ref?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
+  | { t: 'list'; title: string; /** The list offers parts in place of this one. */ swap?: string; items: { text: string; note?: string; ref?: string; /** Library id, so that "the second one" has a meaning. */ part?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
   | { t: 'changes'; title: string; rows: { title: string; was: string; now: string; tone?: 'better' | 'worse' | 'neutral' }[]; more?: number; note?: string }
   | { t: 'hits'; title: string; items: { title: string; url: string; site: string; by: string; exact: boolean }[]; note: string; words: string }
-  | { t: 'proposal'; id: string; title: string }
+  | { t: 'proposal'; id: string; title: string; /** The request it came from, to work it out again when the design has moved on. */ again?: string }
   | { t: 'draft'; id: string }
   | { t: 'memory' }
   | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }
@@ -29,6 +29,11 @@ export type Block =
 
 export const MEMORY_KINDS = { preference: 'What you prefer', constraint: 'A limit you set', rejected: 'Decided against', decision: 'Decided', question: 'Still open', note: 'Note' } as const;
 export type MemoryKind = keyof typeof MEMORY_KINDS;
+/** What kind of statement a sentence is. The owner can change it afterwards. */
+export const memoryKind = (t: string): MemoryKind => (/\?\s*$/.test(t) ? 'question' : /\b(?:don't want|do not want|never|hate|dislike|avoid|decided against|not use|no more)\b/i.test(t) ? 'rejected' : /\b(?:must|at most|no more than|under|below|limit|budget|maximum|only have|cannot|can't)\b/i.test(t) ? 'constraint' : /\b(?:prefer|like|love|rather|always|favou?rite)\b/i.test(t) ? 'preference' : /\b(?:decided|we use|i chose|settled)\b/i.test(t) ? 'decision' : 'note');
+const PLAIN = new Set('the and for with that this from have want must should will can not don never use using any part parts board boards module modules device project design raspberry prefer always like more less than only one two all when what'.split(' ')); const terms = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => (w.length > 3 || /\d/.test(w) && w.length > 2) && !PLAIN.has(w)).map((w) => w.replace(/s$/, '')));
+/** Statements that speak of the parts at hand. A limit is always worth a look when something changes. */
+export function reminders<T extends { kind: MemoryKind; text: string }>(lines: T[], names: string[], max = 3): T[] { const about = terms(names.join(' ')); const hit = (l: T) => [...terms(l.text)].some((w) => about.has(w)); return [...lines.filter((l) => l.kind !== 'question' && hit(l)), ...lines.filter((l) => l.kind === 'constraint' && !hit(l))].slice(0, max); }
 /** Blocks are kept in the database. A long list ends with the number of what is left out. */
 export const cut = <T>(l: T[], n: number): { items: T[]; more?: number } => (l.length > n ? { items: l.slice(0, n), more: l.length - n } : { items: l });
 export const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);

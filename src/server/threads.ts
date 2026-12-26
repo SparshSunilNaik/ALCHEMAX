@@ -12,8 +12,8 @@ export interface Message { id: string; role: 'owner' | 'lab'; text: string; bloc
 const Name = z.object({ id: z.string().max(200), name: z.string().max(400) }); const Refs = z.array(z.string().max(80)).max(40).default([]);
 /** What the next message may refer to. It holds exact names of parts, never a copy of the design. */
 export const ThreadState = z.object({
-  spoken: Refs, findings: Refs, proposal: z.string().max(80).nullable().default(null), options: z.array(Name).max(12).default([]),
-  pending: z.object({ intent: Intent, rest: z.array(Intent).max(4).default([]), slot: z.string().max(40), ask: z.string().max(2000), options: z.array(Name.extend({ note: z.string().max(600).optional() })).max(40), got: z.record(z.string().max(40), z.string().max(400)) }).nullable().default(null),
+  spoken: Refs, findings: Refs, proposal: z.string().max(80).nullable().default(null), options: z.array(Name).max(12).default([]), swap: z.string().max(12).nullable().default(null),
+  pending: z.object({ intent: Intent, rest: z.array(Intent).max(4).default([]), slot: z.string().max(40), ask: z.string().max(2000), options: z.array(Name.extend({ note: z.string().max(600).optional() })).max(40), got: z.record(z.string().max(40), z.string().max(400)), /** The request the question belongs to. */ asked: z.string().max(2000).default('') }).nullable().default(null),
 });
 export type ThreadState = z.infer<typeof ThreadState>;
 export const LIMITS = { threads: 40, messages: 200, text: 2000, blocks: 400_000 } as const;

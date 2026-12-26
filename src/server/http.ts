@@ -65,7 +65,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    return { project: p, revisions: s.revisions(p.id), evidence: e.evidenceRows(p).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    return { project: p, revisions: s.revisions(p.id), evidence: e.evidenceRows(p).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id).map((x) => ({ ...x, outdated: x.status === 'open' ? Object.fromEntries(s.outdated(p, x)) : {} })), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
@@ -192,6 +192,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
   on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));
   on('POST', '/api/drafts/:id/create', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120) }).strict().parse(await c.body()); return job(() => talk.build(c.p[0]!, b.name)); });
+  on('GET', '/api/projects/:id/memory', (c) => talk.memory.view(c.p[0]!)); on('POST', '/api/projects/:id/memory', async (c) => talk.memory.add(c.p[0]!, await c.body())); on('DELETE', '/api/projects/:id/memory', (c) => { talk.memory.clear(c.p[0]!); return talk.memory.view(c.p[0]!); });
+  on('PATCH', '/api/projects/:id/memory/:id', async (c) => talk.memory.edit(c.p[0]!, c.p[1]!, await c.body())); on('DELETE', '/api/projects/:id/memory/:id', (c) => { talk.memory.remove(c.p[0]!, c.p[1]!); return {}; });
   on('GET', '/api/threads', (c) => { const p = c.url.searchParams.get('project'); return talk.threads.list(p ? s.project(p).id : null); });
   on('POST', '/api/threads', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return talk.view(talk.create(b.project).id); });
   on('GET', '/api/threads/:id', (c) => talk.view(c.p[0]!));

@@ -4,12 +4,15 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Intent } from '../core/intent.ts';
 import { fulfilled, Planner, type Got, type Planned } from '../core/planner.ts';
 import { refer, type Said } from '../core/refer.ts';
-import type { Act, Block } from '../core/talk.ts';
+import { FAMILIES } from '../core/catalog.ts';
+import type { ProjectDoc } from '../core/project.ts';
+import { MEMORY_KINDS, memoryKind, reminders, type Act, type Block } from '../core/talk.ts';
 import type { PlanInput } from '../core/plan.ts';
 import { blankOwned, identify } from '../core/owned.ts';
 import { Drafts } from './drafts.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
+import { Memory } from './memory.ts';
 import type { Minds } from './minds.ts';
 import type { Orchestrator, RunRow } from './orchestrator.ts';
 import type { Desk } from './research/desk.ts';
@@ -22,8 +25,8 @@ export interface ThreadView { thread: ThreadRow; messages: Message[]; runs: RunR
 const LOOKS = new Set(['power', 'connections', 'dimensions']);
 
 export class Talk {
-  readonly threads: Threads; readonly drafts: Drafts; private e: Engine; private minds: Minds; private orch: Orchestrator; private desk: Desk; private live = new Map<string, { stop: AbortController; done: Promise<void> }>(); private heard = new Set<(n: TalkNews) => void>();
-  constructor(e: Engine, minds: Minds, orch: Orchestrator, desk: Desk) { this.e = e; this.minds = minds; this.orch = orch; this.desk = desk; this.threads = new Threads(e.store.db); this.drafts = new Drafts(e); }
+  readonly threads: Threads; readonly drafts: Drafts; readonly memory: Memory; private e: Engine; private minds: Minds; private orch: Orchestrator; private desk: Desk; private live = new Map<string, { stop: AbortController; done: Promise<void> }>(); private heard = new Set<(n: TalkNews) => void>();
+  constructor(e: Engine, minds: Minds, orch: Orchestrator, desk: Desk) { this.e = e; this.minds = minds; this.orch = orch; this.desk = desk; this.threads = new Threads(e.store.db); this.drafts = new Drafts(e); this.memory = new Memory(e); }
   on(f: (n: TalkNews) => void) { this.heard.add(f); return () => { this.heard.delete(f); }; }
   private tell(n: TalkNews) { for (const f of this.heard) try { f(n); } catch { /* somebody listening must not stop the work */ } }
   view(id: string): ThreadView { return { thread: this.threads.get(id), messages: this.threads.messages(id), runs: this.orch.forThread(id, LIMITS.messages), busy: this.live.has(id) }; }
@@ -53,7 +56,7 @@ export class Talk {
 
   /** Parts that came in with the newest accepted change. */
   private added(projectId: string | null): string[] { if (!projectId) return []; for (const p of this.e.store.proposals(projectId)) { const r = p.items.flatMap((i) => (p.decisions[i.id] === 'accepted' && (i.op.op === 'part.add' || i.op.op === 'part.replace') ? [i.op.ref] : [])); if (r.length) return r; } return []; }
-  private said(id: string, projectId: string | null, selected: string | null): Said { const s = this.threads.state(id); return { selected, spoken: s.spoken, added: this.added(projectId), findings: s.findings, proposal: s.proposal, options: s.options }; }
+  private said(id: string, projectId: string | null, selected: string | null): Said { const s = this.threads.state(id); return { selected, spoken: s.spoken, added: this.added(projectId), findings: s.findings, proposal: s.proposal, options: s.options, swap: s.swap }; }
 
   private async answer(id: string, text: string, selected: string | null, signal: AbortSignal) {
     const st = this.threads.state(id); const pending = st.pending; if (pending) this.threads.setState(id, { ...st, pending: null }); this.tell({ thread: id, is: 'reading' });
@@ -64,28 +67,41 @@ export class Talk {
       // A short answer to an open question belongs to that question.
       if (pending && (pending.slot === 'purpose' ? !['create', 'help', 'navigate', 'undo', 'restore'].includes(intents[0]?.kind ?? '') : !r.sure && text.split(/\s+/).length <= 8)) { const f = fulfilled(pending.intent, pending.slot, text); if (f) { intents = [f, ...pending.rest]; got = pending.got; byModel = false; } }
     }
-    await this.go(id, intents.slice(0, 5), got, selected, byModel, signal);
+    await this.go(id, intents.slice(0, 5), got, selected, byModel, pending && got === chosen ? pending.asked || text : text, signal);
   }
-  private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, signal: AbortSignal) {
+  private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, asked: string, signal: AbortSignal) {
     let got = first; const model = await this.minds.model();
     for (const [n, raw] of intents.entries()) {
       const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); const w = { ...worldOf(this.e, projectId, said, model), draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board, also: drawn.also } };
       // A model repeats words such as "juice" as if they were parts. What this project does not know is left out where all of it can be shown instead.
+      if (projectId && (raw.kind === 'remember' || raw.kind === 'recall')) { this.keep(id, projectId, raw); got = {}; continue; }
       const intent = byModel && LOOKS.has(raw.kind) ? { ...raw, about: raw.about.filter((a) => refer(a, w, said).kind !== 'none') } : raw; const p = new Planner(w, got).make(intent); got = {};
-      if (p.kind === 'ask') { this.threads.setState(id, { ...this.threads.state(id), options: p.options.slice(0, 12).map(({ id: i, name }) => ({ id: i, name })), pending: { intent, rest: intents.slice(n + 1, n + 5), slot: p.slot, ask: p.ask, options: p.options.slice(0, 40), got: p.got } }); this.reply(id, '', [{ t: 'ask', text: p.ask, options: p.options.slice(0, 40) }]); return; }
-      const ok = await this.show(id, p, projectId, signal); if (!ok) return;
+      if (p.kind === 'ask') { this.threads.setState(id, { ...this.threads.state(id), options: p.options.slice(0, 12).map(({ id: i, name }) => ({ id: i, name })), pending: { intent, rest: intents.slice(n + 1, n + 5), slot: p.slot, ask: p.ask, options: p.options.slice(0, 40), got: p.got, asked } }); this.reply(id, '', [{ t: 'ask', text: p.ask, options: p.options.slice(0, 40) }]); return; }
+      const ok = await this.show(id, p, projectId, signal, undefined, { asked: intents.length === 1 ? asked : '', first: this.told(p, w) }); if (!ok) return;
     }
   }
+  /** What the owner said about this project before, when it speaks of the parts that a change is about. */
+  private told(p: Exclude<Planned, { kind: 'ask' }>, w: { projectId: string | null; doc: ProjectDoc | null }): Block[] {
+    if (p.kind !== 'plan' || !w.projectId || !p.plan.steps.some((s) => ['change_propose', 'replacement_propose', 'towards_look', 'alternatives_look'].includes(s.tool))) return []; const look = this.e.store.lookup; const ids = [...JSON.stringify(p.plan.steps.map((s) => s.input)).matchAll(/"componentId":"([^"]+)"/g)].map((m) => m[1]!); const names = [...ids.map((x) => look(x)), ...p.refs.map((r) => look(w.doc?.parts.find((q) => q.ref === r)?.componentId))].flatMap((c) => (c ? [c.name, c.manufacturer, FAMILIES[c.family]] : [])); const l = reminders(this.memory.lines(w.projectId), names);
+    return l.length ? [{ t: 'list', title: 'You told me earlier', items: l.map((x) => ({ text: x.text, note: MEMORY_KINDS[x.kind] })), note: 'These are your words. The change was not checked against them.' }] : [];
+  }
+  /** An explicit "remember" is stored at once. A preference that is only mentioned is offered as a button. */
+  private keep(id: string, projectId: string, i: Intent) {
+    if (i.kind === 'recall') { this.reply(id, '', [{ t: 'memory' }]); return; } const text = (i.text ?? '').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 500); const kind = memoryKind(text); const need = { label: 'Make it a requirement', do: { act: 'say' as const, text: `Add a requirement: ${text}` } }; const see = { label: 'See what is remembered', do: { act: 'say' as const, text: 'What do you remember?' } };
+    if (!i.yes) { this.reply(id, '', [{ t: 'say', text: 'I can keep that for this project and show it again when a change touches it. It would not count as a requirement.' }, { t: 'do', buttons: [{ label: 'Remember it', do: { act: 'remember', kind, text }, main: true }, need] }]); return; }
+    this.memory.add(projectId, { kind, text }); this.reply(id, '', [{ t: 'say', text: `Kept for this project, in your words: "${text}" It is what you said, not evidence and not a requirement.` }, { t: 'do', buttons: [see, need] }]);
+  }
   /** Runs a plan, or shows an answer that needs none. False means that the rest of the message is not worked on. */
-  private async show(id: string, p: Exclude<Planned, { kind: 'ask' }>, projectId: string | null, signal: AbortSignal, pressed?: string): Promise<boolean> {
+  private async show(id: string, p: Exclude<Planned, { kind: 'ask' }>, projectId: string | null, signal: AbortSignal, pressed?: string, o: { asked?: string; first?: Block[] } = {}): Promise<boolean> {
     if (p.kind === 'answer') { this.note(id, p.refs, p.blocks); this.reply(id, p.says, p.go ? [...p.blocks, { t: 'go', to: p.go }] : p.blocks); return true; }
-    let m: Message | null = null; let shown = 0; const r = await this.orch.run(p.plan, { projectId, threadId: id, extra: { desk: this.desk, actor: 'owner' }, signal, ...(pressed ? { pressed } : {}), onChange: (run, done) => { if (!m) m = this.reply(id, p.says, [], run.id); /* What is finished can be read at once, while a slow search is still running. */ const b = done.flatMap((x) => x.blocks); if (m && b.length > shown && this.threads.has(id)) { shown = b.length; m = this.threads.fill(id, m.id, b); this.tell({ thread: id, is: 'message', message: m }); } this.tell({ thread: id, is: 'run', run }); } });
-    const blocks = r.blocks.flatMap((b) => b.blocks); this.note(id, p.refs, blocks); const now = m as Message | null; if (now && this.threads.has(id)) this.tell({ thread: id, is: 'message', message: this.threads.fill(id, now.id, blocks) }); return r.run.status === 'done' || r.run.status === 'partial';
+    const whole = (l: { blocks: Block[] }[]): Block[] => { const b = l.flatMap((x) => x.blocks).map((x) => (x.t === 'proposal' && o.asked ? { ...x, again: o.asked.slice(0, 2000) } : x)); return b.length ? [...(o.first ?? []), ...b] : b; };
+    let m: Message | null = null; let shown = 0; const r = await this.orch.run(p.plan, { projectId, threadId: id, extra: { desk: this.desk, actor: 'owner' }, signal, ...(pressed ? { pressed } : {}), onChange: (run, done) => { if (!m) m = this.reply(id, p.says, [], run.id); /* What is finished can be read at once, while a slow search is still running. */ const b = whole(done); if (m && b.length > shown && this.threads.has(id)) { shown = b.length; m = this.threads.fill(id, m.id, b); this.tell({ thread: id, is: 'message', message: m }); } this.tell({ thread: id, is: 'run', run }); } });
+    const blocks = whole(r.blocks); this.note(id, p.refs, blocks); const now = m as Message | null; if (now && this.threads.has(id)) this.tell({ thread: id, is: 'message', message: this.threads.fill(id, now.id, blocks) }); return r.run.status === 'done' || r.run.status === 'partial';
   }
   /** Remembers what was talked about, so that "it" and "that warning" have a meaning. */
   private note(id: string, refs: string[], blocks: Block[]) {
-    if (!this.threads.has(id)) return; const s = this.threads.state(id); const f = blocks.flatMap((b) => (b.t === 'findings' ? b.items.map((x) => x.id) : [])); const pp = blocks.filter((b) => b.t === 'proposal').at(-1);
-    this.threads.setState(id, { ...s, spoken: [...new Set([...refs, ...s.spoken])].slice(0, 12), findings: f.length ? f.slice(0, 40).map((x) => x.slice(0, 80)) : s.findings, proposal: pp?.t === 'proposal' ? pp.id : s.proposal });
+    if (!this.threads.has(id)) return; const s = this.threads.state(id); const f = blocks.flatMap((b) => (b.t === 'findings' ? b.items.map((x) => x.id) : [])); const pp = blocks.filter((b) => b.t === 'proposal').at(-1); const l = blocks.filter((b) => b.t === 'list' && b.swap).at(-1);
+    this.threads.setState(id, { ...s, spoken: [...new Set([...refs, ...s.spoken])].slice(0, 12), findings: f.length ? f.slice(0, 40).map((x) => x.slice(0, 80)) : s.findings, proposal: pp?.t === 'proposal' ? pp.id : s.proposal, ...(l?.t === 'list' ? { options: l.items.flatMap((x) => (x.part ? [{ id: x.part, name: x.text.slice(0, 400) }] : [])).slice(0, 12), swap: l.swap ?? null } : {}) });
   }
   /** Makes a project of a draft. The conversation goes along when it had no project, otherwise the new project gets its own. */
   build(draftId: string, name: string): { id: string; slug: string; thread: string } {
@@ -106,6 +122,7 @@ export class Talk {
       case 'job': { const p = need(); await this.run(id, a.job === 'validate' ? 'Check the design with every rule' : 'Record the power budget', [{ id: 'job', tool: a.job === 'validate' ? 'validation_run' : 'power_budget_calculate', title: a.job === 'validate' ? 'Run every electrical rule' : 'Add up every rail', input: { project: p.id } }], p.id, signal); return; }
       case 'own': { const parts = s.parts(); const has = s.owned(); const put: string[] = []; for (const x of a.items) { if (has.some((o) => (x.componentId ? o.doc.componentId === x.componentId : o.doc.name.toLowerCase() === x.name.toLowerCase()))) continue; const m = x.componentId ? null : identify(x.name, parts); s.addOwned({ ...blankOwned(x.name), ...(x.componentId ? { componentId: x.componentId } : m?.kind === 'exact' ? { componentId: m.part.id } : m?.kind === 'which' ? { family: m.family.id } : {}) }); put.push(x.name); }
         this.reply(id, '', [{ t: 'say', text: put.length ? `Written down: ${put.join(', ')}. How many there are, and in what state, can be entered in the list.` : 'All of that is on your list already.' }, { t: 'do', buttons: [{ label: 'Open your parts', do: { act: 'open', place: 'owned' } }] }]); return; }
+      case 'remember': { const p = need(); this.memory.add(p.id, { kind: a.kind, text: a.text }); this.reply(id, '', [{ t: 'say', text: 'Kept for this project.' }, { t: 'do', buttons: [{ label: 'See what is remembered', do: { act: 'say', text: 'What do you remember?' } }] }]); return; }
       default: throw new UserError('This button works in the window only.');
     }
   }

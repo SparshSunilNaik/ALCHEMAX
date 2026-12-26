@@ -17,6 +17,7 @@ import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } fr
 import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
+import { outdatedText } from '../core/basis.ts';
 import { CannotChange, CHANGE_NAMES, impactBlocks, workOut, type ChangeWish } from '../core/change.ts';
 import { originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
 import { needs } from '../core/owned.ts';
@@ -181,6 +182,7 @@ export class Engine {
   preview(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));
     const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source), new Date().toISOString());
+    const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } }
     const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
     return { version: p.version, ...v, files };
   }
