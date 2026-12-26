@@ -5,21 +5,23 @@ import { ambiguity, searchLibrary } from '../../core/identity.ts';
 import { appState, catalog, editProject, fail, go, loadCatalog, loadProject, partQuery, post, toast, useBox, useProject, useRoute, type ProjectCard } from '../api.ts';
 import { A, Dialog, Empty, PageHead, Status } from '../ui/kit.tsx';
 import { Compare, Documents, Missing, Pins, Ratings, Traits } from '../ui/PartFacts.tsx';
+import Owned, { ownIt } from './Owned.tsx';
 import Replace from './Replace.tsx';
 import Review, { AddDocument, AskedNote, HitDetail, Reviews, SourcesPage, useOutside, WhichOne, Who } from './Research.tsx';
 
 const CONF = { 'official-docs': ['pass', 'From official documents'], partial: ['warning', 'Partly documented'], unverified: ['unknown', 'Not verified'] } as const;
 const PREFIX: Partial<Record<Family, string>> = { display: 'DS', button: 'SW', encoder: 'ENC', connector: 'J', passive: 'R', led: 'D', fan: 'FAN', motor: 'M', power: 'PS', usb: 'KB' };
-const TABS: [string, string][] = [['/components', 'Find a part'], ['/components/reviews', 'Under review'], ['/components/sources', 'Sources']];
+const TABS: [string, string][] = [['/components', 'Find a part'], ['/components/owned', 'What you own'], ['/components/reviews', 'Under review'], ['/components/sources', 'Sources']];
 export function SubNav({ at }: { at: string }) { return <nav className="tabs" aria-label="Components">{TABS.map(([to, l]) => <A key={to} to={to} className={at === to ? 'on' : ''}>{l}</A>)}</nav>; }
 export default function Components({ project }: { project: ProjectCard | null }) {
   const path = useRoute(); const [, , id, sub, third] = path.split('/'); const cat = useBox(catalog); if (!cat) return <div className="page soft">Loading...</div>;
   if (id === 'review' && sub) return <div className="page wide"><Review key={sub} id={sub} project={project} after={(p) => <AfterSave p={p} project={project} />} /></div>;
   if (id === 'replace') return <div className="page wide">{project ? <Replace project={project} refId={decodeURIComponent(sub ?? '')} to={third ? decodeURIComponent(third) : undefined} /> : <Empty action={<A to="/studio" className="btn go">Start a project</A>}>There is no project whose parts could be replaced.</Empty>}</div>;
+  if (id === 'owned') return <div className="page wide"><Owned project={project} sub={sub} nav={<SubNav at="/components/owned" />} /></div>;
   if (id === 'reviews' || id === 'sources') return <div className="page wide"><PageHead who="scout" title="Components">{id === 'reviews' ? 'Parts whose documents are waiting for your decision, and where approved values came from.' : 'Where parts are looked up, and what leaves this computer.'}</PageHead><SubNav at={`/components/${id}`} />{id === 'reviews' ? <Reviews /> : <SourcesPage />}</div>;
   return <Find project={project} id={id} />;
 }
-function AfterSave({ p, project }: { p: CatalogPart; project: ProjectCard | null }) { const add = useAdd(p, project); return <div className="stack tight"><A to={`/components/${p.id}`} className="btn">Open it in the library</A>{project && <SwapIn p={p} project={project} />}{project && <button className="btn" onClick={() => void add()}>Add to {project.name.replace(/ —.*/, '')}</button>}</div>; }
+function AfterSave({ p, project }: { p: CatalogPart; project: ProjectCard | null }) { const add = useAdd(p, project); return <div className="stack tight"><A to={`/components/${p.id}`} className="btn">Open it in the library</A><button className="btn" onClick={() => void ownIt(p)}>I own this</button>{project && <SwapIn p={p} project={project} />}{project && <button className="btn" onClick={() => void add()}>Add to {project.name.replace(/ —.*/, '')}</button>}</div>; }
 /** Puts this part in the place of one that the project has. Parts of the same kind come first. */
 function SwapIn({ p, project }: { p: CatalogPart; project: ProjectCard }) {
   const cat = useBox(catalog)!; const v = useProject(project.id).view; const kind = (id: string | undefined) => cat.parts.find((x) => x.id === id)?.family; const parts = (v?.project.doc.parts ?? []).filter((x) => x.status !== 'rejected' && x.componentId !== p.id).sort((a, b) => Number(kind(b.componentId) === p.family) - Number(kind(a.componentId) === p.family)); if (!parts.length) return null;
@@ -51,7 +53,7 @@ function useAdd(p: CatalogPart, project: ProjectCard | null) {
 }
 function Detail({ p, project }: { p: CatalogPart; project: ProjectCard | null }) {
   const add = useAdd(p, project); const v = useProject(project?.id ?? '-').view; const inUse = v?.project.doc.parts.filter((x) => x.componentId === p.id).map((x) => x.ref) ?? [];
-  return <article className="panel stack loose" aria-label={p.name}><header className="row top"><div className="grow stack tight"><h2 style={{ fontSize: 22 }}>{p.name}</h2><p className="soft">{p.manufacturer}, {p.mpn}{p.variant ? `, ${p.variant}` : ''}</p><p style={{ maxWidth: '72ch' }}>{p.summary}</p><div className="row"><Status s={CONF[p.confidence][0]} label={CONF[p.confidence][1]} />{p.lastVerified && <span className="small dim">Sources read on {p.lastVerified}</span>}{p.availability.status !== 'unknown' && <span className="small dim">{{ active: 'In production', nrnd: 'Not for new designs', eol: 'End of life' }[p.availability.status]}</span>}</div></div>{project && <button className="btn go" onClick={() => void add()}>Add to {project.name.replace(/ —.*/, '')}</button>}{project && <div style={{ width: 200 }}><SwapIn p={p} project={project} /></div>}</header>{inUse.length > 0 && <p className="small soft">Used in {project!.name.replace(/ —.*/, '')} as {inUse.join(', ')}.</p>}
+  return <article className="panel stack loose" aria-label={p.name}><header className="row top"><div className="grow stack tight"><h2 style={{ fontSize: 22 }}>{p.name}</h2><p className="soft">{p.manufacturer}, {p.mpn}{p.variant ? `, ${p.variant}` : ''}</p><p style={{ maxWidth: '72ch' }}>{p.summary}</p><div className="row"><Status s={CONF[p.confidence][0]} label={CONF[p.confidence][1]} />{p.lastVerified && <span className="small dim">Sources read on {p.lastVerified}</span>}{p.availability.status !== 'unknown' && <span className="small dim">{{ active: 'In production', nrnd: 'Not for new designs', eol: 'End of life' }[p.availability.status]}</span>}</div></div>{project && <button className="btn go" onClick={() => void add()}>Add to {project.name.replace(/ —.*/, '')}</button>}<button className="btn" onClick={() => void ownIt(p)}>I own this</button>{project && <div style={{ width: 200 }}><SwapIn p={p} project={project} /></div>}</header>{inUse.length > 0 && <p className="small soft">Used in {project!.name.replace(/ —.*/, '')} as {inUse.join(', ')}.</p>}
     {p.notes.length > 0 && <div className="note warn"><ul className="small stack tight">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul></div>}
     <Missing p={p} /><Ratings p={p} /><Traits p={p} /><Pins p={p} /><Documents p={p} /></article>;
 }

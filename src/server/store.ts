@@ -8,6 +8,8 @@ import { CatalogPart } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
 import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
 import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/project.ts';
+import { names } from '../core/identity.ts';
+import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
 import { applyItems, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
@@ -100,7 +102,7 @@ export class Store {
       const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
       // An earlier version is kept, because projects may have been checked against it.
       if (old) this.db.run('INSERT INTO part_history(part_id,doc,reason,created) VALUES(?,?,?,?)', p.id, old, reason.slice(0, 300), now());
-      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); return p;
+      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old) this.linkOwned(p); return p;
     });
   }
   partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
@@ -115,6 +117,24 @@ export class Store {
   }
   /** Only research that never became a part can be removed. The rest is where approved values came from. */
   deleteDossier(id: string) { const r = this.dossier(id); if (r.partId) throw new UserError('Values of a part in your library come from this research, so it stays.'); this.db.run('DELETE FROM dossiers WHERE id=?', id); }
+
+  // Parts the owner has. Nothing in a project ever writes here on its own.
+  private ow(r: Record<string, unknown>): OwnedRow { return { id: r.id as string, version: r.version as number, created: r.created as string, updated: r.updated as string, doc: OwnedDoc.parse(JSON.parse(r.doc as string)) }; }
+  owned(): OwnedRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM owned ORDER BY created DESC, rowid DESC').map((r) => this.ow(r)); }
+  ownedItem(id: string): OwnedRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM owned WHERE id=?', id); if (!r) throw new UserError('That part is not on your list', 404); return this.ow(r); }
+  ownedLog(id: string) { return this.db.all<{ action: string; note: string; created: string }>('SELECT action,note,created FROM owned_log WHERE owned_id=? ORDER BY id DESC LIMIT 100', id); }
+  private ownedNote(id: string, action: EventPayload<'owned.changed'>['action'], name: string, note = '') { this.db.run('INSERT INTO owned_log(owned_id,action,note,created) VALUES(?,?,?,?)', id, action, note.slice(0, 400), now()); this.emit('owned.changed', { name: name.slice(0, 200), action }, { actor: 'owner' }); }
+  private checkOwned(raw: unknown): OwnedDoc { const d = OwnedDoc.parse(raw); if (d.componentId && !this.lookup(d.componentId)) throw new UserError('That part is not in the library'); if (used(d) > d.quantity) throw new UserError(`${used(d)} are set aside for projects. Free some first, or enter a higher number.`); return d; }
+  addOwned(raw: unknown, action: 'added' | 'imported' = 'added'): OwnedRow { return this.db.tx(() => { if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM owned')!.n >= 5000) throw new UserError('The list is full at 5000 entries.', 429); const d = this.checkOwned(raw); const id = newId('own'); const t = now(); this.db.run('INSERT INTO owned(id,doc,created,updated) VALUES(?,?,?,?)', id, JSON.stringify(d), t, t); this.ownedNote(id, action, d.name); return this.ownedItem(id); }); }
+  updateOwned(id: string, version: number | null, change: (d: OwnedDoc) => unknown, action: 'edited' | 'allocated' | 'released' = 'edited', note = ''): OwnedRow { return this.db.tx(() => { const r = this.ownedItem(id); if (version !== null && version !== r.version) throw new UserError('This entry changed since you opened it. Load it again.', 409); const d = this.checkOwned(change(structuredClone(r.doc))); if (JSON.stringify(d) === JSON.stringify(r.doc)) return r; this.db.run('UPDATE owned SET doc=?, version=version+1, updated=? WHERE id=?', JSON.stringify(d), now(), id); this.ownedNote(id, action, d.name, note); return this.ownedItem(id); }); }
+  removeOwned(id: string, version: number) { this.db.tx(() => { const r = this.ownedItem(id); if (version !== r.version) throw new UserError('This entry changed since you opened it. Load it again.', 409); if (r.doc.uses.length) throw new UserError('It is set aside for a project. Free it first.'); this.db.run('DELETE FROM owned WHERE id=?', id); this.ownedNote(id, 'removed', r.doc.name); }); }
+  /** Sets pieces aside for one part of a project, or frees them with a quantity of 0. The design itself does not change. */
+  allocate(id: string, projectId: string, ref: string, quantity: number): OwnedRow {
+    const p = this.project(projectId); const part = p.doc.parts.find((x) => x.ref === ref); const label = `${ref} of ${p.name}`;
+    return this.updateOwned(id, null, (d) => { const rest = d.uses.filter((u) => !(u.projectId === p.id && u.ref === ref)); if (!quantity) return { ...d, uses: rest }; if (!part) throw new UserError(`${p.name} has no part ${ref}`); if (part.componentId && d.componentId !== part.componentId) throw new UserError(d.componentId ? `${ref} is another part. Replace it in the design first, so that everything it touches is compared.` : 'Settle which exact part this is first.'); const can = free({ ...d, uses: rest }); if (quantity > can) throw new UserError(d.condition === 'broken' ? 'It is marked as broken.' : !d.atHand ? 'It is marked as not at hand.' : `Only ${can} ${can === 1 ? 'is' : 'are'} free.`); return { ...d, uses: [...rest, { projectId: p.id, ref, quantity, since: now() }] }; }, quantity ? 'allocated' : 'released', label);
+  }
+  /** Once the documents of an exact model were read, entries that already carry this very name belong to it. */
+  private linkOwned(p: CatalogPart) { for (const r of this.owned()) if (!r.doc.componentId && !r.doc.family && names(r.doc.name, p.name) && names(p.name, r.doc.name)) this.updateOwned(r.id, null, (d) => ({ ...d, componentId: p.id }), 'edited', `Linked to ${p.name} in the library`); }
 
   // What left this computer
   logNet(l: { at: string; host: string; path: string; purpose: string; status: number | null; bytes: number; problem: string | null }) { this.db.run('INSERT INTO net_log(at,host,path,purpose,status,bytes,problem) VALUES(?,?,?,?,?,?,?)', l.at, l.host, l.path, l.purpose, l.status, l.bytes, l.problem); this.db.run('DELETE FROM net_log WHERE id <= (SELECT MAX(id) FROM net_log) - 500'); }
@@ -291,7 +311,7 @@ export class Store {
   setArchived(id: string, archived: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET archived=?, updated=? WHERE id=?', archived ? 1 : 0, now(), p.id); this.emit('project.archived', { archived }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   setTrusted(id: string, trusted: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET trusted=? WHERE id=?', trusted ? 1 : 0, p.id); this.emit('project.trusted', { trusted }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   /** Permanent. Only an archived project can be deleted, so it always takes two decisions. */
-  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); const dir = this.folder(p.slug); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(dir, { recursive: true, force: true }); }
+  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); const dir = this.folder(p.slug); for (const r of this.owned()) if (r.doc.uses.some((u) => u.projectId === p.id)) this.updateOwned(r.id, null, (d) => ({ ...d, uses: d.uses.filter((u) => u.projectId !== p.id) }), 'released', `${p.name} was deleted`); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(dir, { recursive: true, force: true }); }
 
   // Revisions
   createRevision(id: string, label: string, note = '', actor: Actor = 'owner') {

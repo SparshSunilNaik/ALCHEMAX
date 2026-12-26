@@ -7,6 +7,7 @@ import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
 import { effects, headline } from '../core/effects.ts';
+import { needs, readList, standIns, toCsv } from '../core/owned.ts';
 import { alternatives, olderThan } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
@@ -136,6 +137,19 @@ export async function startApp(o: AppOptions): Promise<App> {
   // Simulation
   on('POST', '/api/simulate', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string(), engine: z.enum(['analytical', 'simplified', 'ngspice']), params: z.record(z.string(), z.unknown()), text: z.string().max(2000).default('') }).strict().parse(await c.body()); return job(() => e.simulate(b.projectId, b.model, b.engine, b.params, b.text)); });
   on('POST', '/api/circuit', async (c) => { const b = z.object({ projectId: z.string().nullable(), circuit: z.unknown() }).strict().parse(await c.body()); return job(() => e.circuit(b.projectId, b.circuit)); });
+  // What the owner has. This list stays here: it is part of a backup, but never of an exported project.
+  const Ver = z.object({ version: z.number().int() }).strict(); const file = (c: Ctx, name: string, text: string) => { const b = Buffer.from(text); c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${name}"`, 'content-length': b.length }); c.res.end(b); };
+  on('GET', '/api/owned', () => ({ items: s.owned() }));
+  on('POST', '/api/owned', async (c) => s.addOwned(await c.body()));
+  on('GET', '/api/owned/export', (c) => { if (c.url.searchParams.get('as') === 'csv') return file(c, 'my-parts.csv', toCsv(s.owned(), s.lookup)); return file(c, 'my-parts.json', JSON.stringify({ format: 'alchemax-owned', version: 1, items: s.owned().map(({ doc: { uses: _u, ...d } }) => d) }, null, 1)); });
+  on('POST', '/api/owned/import', async (c) => { const b = z.object({ text: z.string().max(2_000_000), apply: z.boolean().default(false), skip: z.array(z.number().int()).max(1000).default([]) }).strict().parse(await c.body()); const r = readList(b.text, s.parts()); if (!b.apply) return { ...r, added: 0 }; const go = r.items.filter((_, i) => !b.skip.includes(i)); s.db.tx(() => { for (const x of go) s.addOwned(x.doc, 'imported'); }); return { ...r, added: go.length }; });
+  on('GET', '/api/owned/:id', (c) => ({ item: s.ownedItem(c.p[0]!), log: s.ownedLog(c.p[0]!) }));
+  on('PUT', '/api/owned/:id', async (c) => { const b = Ver.extend({ doc: z.unknown() }).strict().parse(await c.body()); return s.updateOwned(c.p[0]!, b.version, (d) => ({ ...(b.doc as object), uses: d.uses })); });
+  on('POST', '/api/owned/:id/remove', async (c) => { s.removeOwned(c.p[0]!, Ver.parse(await c.body()).version); return {}; });
+  on('POST', '/api/owned/:id/use', async (c) => { const b = z.object({ projectId: z.string().max(60), ref: z.string().max(12), quantity: z.number().int().min(0).max(100000) }).strict().parse(await c.body()); return s.allocate(c.p[0]!, b.projectId, b.ref, b.quantity); });
+  on('GET', '/api/projects/:id/owned', (c) => { const p = s.project(c.p[0]!); const items = s.owned(); return { needs: needs(p.doc, p.id, items, s.lookup), standIns: standIns(p.doc, items, s.parts(), s.lookup) }; });
+  // Every project against the shelf: what is there, what is missing.
+  on('GET', '/api/builds', () => { const items = s.owned(); return { builds: s.projects().filter((p) => !p.archived).map((p) => { const n = needs(p.doc, p.id, items, s.lookup); return { id: p.id, slug: p.slug, name: p.name, total: n.length, have: n.filter((x) => x.state === 'have' || x.state === 'reserved').length, maybe: n.filter((x) => x.state === 'maybe').length, missing: n.filter((x) => !['have', 'reserved', 'maybe'].includes(x.state)).map((x) => x.name) }; }) }; });
   // Component research. Nothing here runs without a click, and nothing of a project is sent.
   const Rid = z.string().max(40).nullable().default(null); const started = (id: string | null) => { if (id) s.project(id); return id; };
   on('GET', '/api/research', () => ({ ...desk.status(), dossiers: s.dossiers().map(({ doc, ...r }) => ({ ...r, documents: doc.documents.length, review: review(doc) })) }));
