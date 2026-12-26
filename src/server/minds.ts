@@ -1,0 +1,63 @@
+// Who can understand and answer: fixed rules, models on this computer, and AI clients that use ALCHEMAX from outside.
+// Those are three different things. Only the first two can be called from here, and nothing here ever calls a paid service.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { fromModel, ModelReading, READ_PROMPT, readRules, type Reading } from '../core/intent.ts';
+import type { ProjectDoc } from '../core/project.ts';
+import { ROOT, type Engine } from './engine.ts';
+import { UserError } from './files.ts';
+import { ANSWER_RULES, Answer, Ollama, projectBrief } from './ollama.ts';
+
+export type MindState = 'ready' | 'untested' | 'failed' | 'configured' | 'seen' | 'absent' | 'off';
+export interface MindInfo { id: string; name: string; /** "built-in" and "callable" work for ALCHEMAX. A "client" works with it. */ kind: 'built-in' | 'callable' | 'client'; state: MindState; says: string; can: string[]; cannot: string[]; tested?: Tested }
+export interface Tested { model: string; at: string; right: number; of: number; ms: number; problem?: string }
+/** Sentences with a known meaning. A model has to sort most of them before it is called ready. */
+const PROBES: [string, string][] = [['Swap the big computer for something weaker', 'replace'], ['Which of these two sensors is nicer, the BME280 or the SHT45?', 'compare'], ['Get that knob out of there', 'remove'], ['Is there enough juice for all of it?', 'power']];
+const Test = z.record(z.string(), z.object({ model: z.string(), at: z.string(), right: z.number(), of: z.number(), ms: z.number(), problem: z.string().optional() }));
+const CLIENTS = [{ id: 'claude-code', name: 'Claude Code', match: /claude/i, file: '.mcp.json' }, { id: 'codex', name: 'Codex', match: /codex/i, file: '.codex/config.toml' }, { id: 'opencode', name: 'OpenCode', match: /opencode/i, file: 'opencode.json' }];
+
+export class Minds {
+  private e: Engine; private o: Ollama; private seen: { at: number; names: string[]; running: boolean } | null = null;
+  constructor(e: Engine, o: Ollama) { this.e = e; this.o = o; }
+  /** What the owner chose: "auto", "off" or the name of a model. */
+  get choice() { return this.e.store.setting('talk.model', 'auto'); }
+  /** The model that would be used now, or null. Asked at most every fifteen seconds. */
+  async model(): Promise<string | null> {
+    const want = this.choice; if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
+    return want === 'auto' ? this.seen.names[0] ?? null : this.seen.names.includes(want) ? want : null;
+  }
+  private tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
+
+  /** Rules first. A model is asked only when the rules are not sure, and it can only sort the sentence. */
+  async read(text: string, signal: AbortSignal): Promise<Reading & { note?: string }> {
+    const r = readRules(text); if (r.sure) return r; const model = await this.model(); if (!model) return r;
+    let got: Reading | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { got = await this.sort(model, text, AbortSignal.any([ctx.signal, signal])); return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
+    if (got) return got; return { ...r, note: t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? '' };
+  }
+  private async sort(model: string, text: string, signal: AbortSignal): Promise<Reading | null> { const v = await this.o.guided(model, [{ role: 'system', content: READ_PROMPT }, { role: 'user', content: `<<<REQUEST\n${text.slice(0, 1200).replaceAll('<<<', '').replaceAll('>>>', '')}\nEND>>>` }], ModelReading, signal); return fromModel(v.value, text); }
+
+  /** An open question. The answer is a suggestion and is always shown as one. */
+  answer(doc: ProjectDoc | null, projectId: string | null, question: string, model: string) {
+    return this.e.task('model.propose', { projectId, title: `Ask ${model} an open question`, actor: 'model' }, async (ctx) => {
+      const r = await this.o.guided(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 140 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${doc ? `\n\n<<<PROJECT DATA\n${projectBrief(doc)}\nEND>>>` : ''}` }], Answer, ctx.signal);
+      return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { ...r.value, model } };
+    });
+  }
+  /** Runs a model on sentences whose meaning is known and keeps the result. This is a real call. */
+  test(model: string) {
+    return this.e.task('model.propose', { title: `Try ${model} on ${PROBES.length} requests`, actor: 'model' }, async (ctx) => {
+      const m = await this.o.models(); if (!m.models.some((x) => x.name === model && x.chat)) throw new UserError('Ollama does not have that model, or it cannot answer in text.'); const t0 = performance.now(); let right = 0; let problem: string | undefined;
+      for (const [text, want] of PROBES) { if (ctx.signal.aborted) return { ok: false, summary: 'Cancelled' }; try { if ((await this.sort(model, text, ctx.signal))?.intents[0]?.kind === want) right++; } catch (e) { problem = e instanceof UserError ? e.message : 'It did not answer.'; } }
+      const r: Tested = { model, at: new Date().toISOString(), right, of: PROBES.length, ms: Math.round((performance.now() - t0) / PROBES.length), ...(problem ? { problem } : {}) }; this.e.store.setSetting('talk.tested', JSON.stringify({ ...this.tests(), [model]: r }), true); this.seen = null;
+      return { ok: right * 2 > PROBES.length, summary: `${right} of ${PROBES.length} requests were sorted correctly, in ${(r.ms / 1000).toFixed(1)} seconds each.${problem ? ` ${problem}` : ''}`, result: r };
+    });
+  }
+  async status(): Promise<{ choice: string; using: string | null; running: boolean; minds: MindInfo[] }> {
+    const m = await this.o.models(); const tests = this.tests(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; const using = await this.model();
+    const local = m.models.map((x): MindInfo => { const t = tests[x.name]; const ok = !!t && t.right * 2 > t.of; return { id: `ollama:${x.name}`, name: x.name, kind: 'callable', state: !x.chat ? 'absent' : this.choice === 'off' ? 'off' : t ? (ok ? 'ready' : 'failed') : 'untested', says: !x.chat ? 'It cannot answer in text, so it is not used here.' : t ? `Tried for real: ${t.right} of ${t.of} requests sorted correctly, ${(t.ms / 1000).toFixed(1)} seconds each.${t.problem ? ` ${t.problem}` : ''}` : 'Installed, but not tried yet.', can: x.chat ? ['Sort unclear requests', 'Answer open questions, unchecked', 'Suggest what is missing', 'Find statements in documents'] : [], cannot: x.chat ? ['Choose or run tools', 'Change a project', ...(x.tools ? [] : ['Call tools at all. It fills in a form instead'])] : [], ...(t ? { tested: t } : {}) }; });
+    const calls = this.e.store.db.all<{ payload: string; at: string }>("SELECT payload, at FROM events WHERE type='mcp.call' ORDER BY seq DESC LIMIT 2000").map((r) => ({ at: r.at, ...(JSON.parse(r.payload) as { ok: boolean; client: string }) }));
+    const clients = CLIENTS.map((c): MindInfo => { const mine = calls.filter((x) => c.match.test(x.client)); const ok = mine.find((x) => x.ok); const set = existsSync(join(ROOT, c.file)); return { id: c.id, name: c.name, kind: 'client', state: ok ? 'seen' : set ? 'configured' : 'absent', says: ok ? `It has used ALCHEMAX, most recently on ${ok.at.slice(0, 10)}.` : set ? 'The connection is prepared, but it has not used ALCHEMAX here yet.' : 'No connection is prepared.', can: ['Read projects and parts', 'Propose changes', 'Look things up'], cannot: ['Be started or asked from here. You start it, and it calls ALCHEMAX'] }; });
+    return { choice: this.choice, using, running: m.running, minds: [{ id: 'rules', name: 'Fixed rules', kind: 'built-in', state: 'ready', says: 'Always there. The same words and the same project give the same answer.', can: ['Sort requests', 'Calculate, check and compare', 'Prepare changes', 'Draft an invention'], cannot: ['Answer questions about anything that is not on record'] }, ...local, ...clients] };
+  }
+}

@@ -24,6 +24,7 @@ import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
 import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
 import { Pin } from '../core/catalog.ts';
+import { Minds } from './minds.ts';
 import { ask, Ollama, propose } from './ollama.ts';
 import { BAUDS, RESET_WARNING, SerialMonitor } from './serial.ts';
 import type { ToolId } from './tools.ts';
@@ -181,6 +182,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
+  const minds = new Minds(e, ollama); on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });
   on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1'), harnesses: await harnesses.status() }));
@@ -192,7 +194,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/serial/read', (c) => { const n = Number(c.url.searchParams.get('after') ?? 0); return serial.read(Number.isInteger(n) && n >= 0 ? n : 0); });
   on('GET', '/api/serial/export', (c) => { const b = Buffer.from(serial.text()); c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="serial-log.txt"', 'content-length': b.length }); c.res.end(b); });
   on('POST', '/api/serial/close', () => { serial.close(); return serial.state(); });
-  on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('research.outside'), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
+  on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('research.outside'), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('talk.model'), value: z.string().min(1).max(120) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new UserError('Send JSON', 415);

@@ -13,6 +13,7 @@ import { alternatives } from '../core/replace.ts';
 import type { ProjectDoc } from '../core/project.ts';
 import { and, count, cut, type Block, type Button } from '../core/talk.ts';
 import { UserError } from './files.ts';
+import type { Minds } from './minds.ts';
 import { Loose, Registry, type CallCtx, type Entry } from './registry.ts';
 
 const project = z.string().min(1).max(80); const ref = z.string().max(8); const refs = z.array(ref).max(12).default([]);
@@ -61,6 +62,10 @@ const PRESENT: Record<string, (r: never, c: CallCtx) => Block[]> = {
   research_search: (r: { status: string; summary: string | null; askTheOwner?: string; models?: string[]; results: { title: string; url: string; site?: string; publisher?: string; exact?: boolean }[] }) => [...(r.askTheOwner ? [say(`${r.askTheOwner} The name stands for several models: ${and(r.models ?? [])}.`), { t: 'do' as const, buttons: (r.models ?? []).slice(0, 6).map((m) => Q(m, `Research ${m}`)) }] : []), { t: 'hits', title: r.results.length ? 'Pages of makers and shops' : 'Nothing in the product lists', words: '', items: r.results.slice(0, 6).map((h) => ({ title: h.title, url: h.url, site: h.site ?? new URL(h.url).hostname.replace(/^www\./, ''), by: h.publisher ?? '', exact: !!h.exact })), note: r.results.length ? 'These are addresses. Nobody has opened or checked them yet.' : r.summary ?? '' }],
 };
 
+const asking = (minds: Minds): Entry => lab('question_answer', 'Ask the model on this computer', 'Answers an open question in words. Nobody has checked the answer.', { project: project.optional(), question: z.string().min(3).max(1500) }, async (c, a) => {
+  const model = await minds.model(); if (!model) throw new UserError('No local model is available right now. Start Ollama, or ask for something that can be worked out by rules.'); const p = a.project ? c.engine.store.project(a.project) : null; const t = await minds.answer(p?.doc ?? null, p?.id ?? null, a.question, model); return { status: t.status, summary: t.summary, ...(t.result as object | null) };
+}, { class: 'suggestion', needs: ['model'], timeoutMs: 150_000, onError: 'Nothing is made up. Requests that rules can handle still work.', present: (r: { answer: string; verify: string[]; model: string }) => [{ t: 'say', text: r.answer, model: r.model, verify: r.verify }] });
+
 /** All tools of ALCHEMAX in one place, with the look of their results. */
-export function labRegistry(more: Entry[] = []): Registry { const r = new Registry([...LAB, ...more]); for (const [n, f] of Object.entries(PRESENT)) { const e = r.list().find((x) => x.name === n); if (!e) throw new Error(`${n} is not a tool`); e.present = f; } return r; }
+export function labRegistry(minds?: Minds, more: Entry[] = []): Registry { const r = new Registry([...LAB, ...(minds ? [asking(minds)] : []), ...more]); for (const [n, f] of Object.entries(PRESENT)) { const e = r.list().find((x) => x.name === n); if (!e) throw new Error(`${n} is not a tool`); e.present = f; } return r; }
 export { lab, show, proposed, label };

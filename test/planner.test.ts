@@ -12,7 +12,7 @@ import { cyberdeck } from '../starters/cyberdeck.ts';
 import { Engine } from '../src/server/engine.ts';
 import { tmp } from './kit.ts';
 
-const e = new Engine(tmp()); afterAll(() => e.close()); e.store.setSetting('research.web', 'off'); const p = e.store.createProject(cyberdeck(e.store.parts()), { origin: 'test' }); const reg = labRegistry(); const o = new Orchestrator(e, reg); const extra = { desk: new Desk(e, e.dataDir), actor: 'owner' as const };
+const e = new Engine(tmp()); afterAll(() => e.close()); e.store.setSetting('research.outside', 'off'); const p = e.store.createProject(cyberdeck(e.store.parts()), { origin: 'test' }); const reg = labRegistry(); const o = new Orchestrator(e, reg); const extra = { desk: new Desk(e, e.dataDir), actor: 'owner' as const };
 const plan = (text: string, said: Partial<Said> = {}, got: Got = {}, open = true): Planned => new Planner(worldOf(e, open ? p.id : null, { ...nothingSaid(), ...said }, null), got).make(readRules(text).intents[0]!);
 const run = async (text: string, said: Partial<Said> = {}, got: Got = {}): Promise<{ status: string; blocks: Block[]; text: string; tools: string[] }> => { const x = plan(text, said, got); if (x.kind === 'ask') return { status: 'ask', blocks: [], text: x.ask, tools: [] }; if (x.kind === 'answer') return { status: 'answer', blocks: x.blocks, text: JSON.stringify(x.blocks), tools: [] }; const r = await o.run(x.plan, { projectId: p.id, extra }); const blocks = r.blocks.flatMap((b) => b.blocks); return { status: r.run.status, blocks, text: `${r.run.says} ${JSON.stringify(blocks)}`, tools: r.run.steps.map((s) => s.tool) }; };
 
