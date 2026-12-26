@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 /** Where a statement comes from. Every engineering claim in ALCHEMAX carries exactly one of these. */
-export const Basis = z.enum(['verified', 'user', 'calculated', 'assumption', 'ai', 'unknown']);
+export const Basis = z.enum(['verified', 'reported', 'user', 'calculated', 'assumption', 'ai', 'unknown']);
 export type Basis = z.infer<typeof Basis>;
 
 export const HttpUrl = z.string().max(600).regex(/^https?:\/\/[^\s"'<>]+$/, 'must be a web address');
@@ -25,6 +25,8 @@ export const FAMILIES = {
   fan: 'Fans and cooling',
   motor: 'Small motors and drivers',
   power: 'Power supplies and modules',
+  // Added in 1.1, for parts that come from research.
+  computer: 'Single-board computers', board: 'Other development boards', camera: 'Cameras', storage: 'Storage', ic: 'Integrated circuits', mechanical: 'Mechanical parts', other: 'Other parts',
 } as const;
 export const Family = z.enum(Object.keys(FAMILIES) as [keyof typeof FAMILIES, ...(keyof typeof FAMILIES)[]]);
 export type Family = z.infer<typeof Family>;
@@ -35,6 +37,8 @@ export const RATING_UNITS = {
   logicV: 'V', // nominal logic level of the part's I/O (typ)
   ioMaxV: 'V', // absolute or recommended maximum voltage on a signal pin (max)
   supplyMa: 'mA', // own current draw (typ / max)
+  recommendedSupplyMa: 'mA', // what the supply should be able to deliver (typ). Never the draw of the part itself
+  usbTotalMa: 'mA', // what all USB devices on a computer may draw together (max)
   gpioMaxMa: 'mA', // maximum current per I/O pin (max)
   outputV: 'V', // regulator or supply output (typ, or min/max if adjustable)
   outputMaxMa: 'mA', // regulator or supply rated output current (max)
@@ -52,6 +56,21 @@ export const RATING_UNITS = {
 } as const;
 export type RatingKey = keyof typeof RATING_UNITS;
 
+/** Where a figure was read. Kept with the value, so that it can be looked up again years later. */
+export const Proof = z.object({
+  /** The words of the document, not a summary. */
+  quote: z.string().max(400).default(''), where: z.string().max(200).default(''), title: z.string().max(300).default(''),
+  origin: z.enum(['maker', 'seller', 'third-party', 'your-file', 'you']), method: z.enum(['table', 'text', 'shop-data', 'model', 'by-hand']), conditions: z.string().max(300).optional(),
+  retrieved: z.string().max(40), /** When the owner approved it. */ reviewed: z.string().max(40).optional(),
+}).strict();
+export type Proof = z.infer<typeof Proof>;
+
+/** Properties that are words, not numbers. They matter when one part is to take the place of another. */
+export const TRAITS = { processor: 'Processor', memory: 'Memory', storage: 'Storage', usb: 'USB', network: 'Wired network', wireless: 'Wireless', video: 'Display outputs', camera: 'Camera input', audio: 'Sound', header: 'Pin header', powerInput: 'Power input', powerOutput: 'Power output', expansion: 'Expansion', fit: 'Made for', cooling: 'Cooling', connector: 'Connector', controller: 'Driver chip', resolution: 'Resolution', weight: 'Weight' } as const;
+export type TraitKey = keyof typeof TRAITS;
+export const Trait = z.object({ text: z.string().min(1).max(300), basis: Basis, src: HttpUrl.optional(), from: Proof.optional() }).strict().refine((t) => t.basis !== 'verified' || !!t.src, { message: 'a verified property needs a source URL' });
+export type Trait = z.infer<typeof Trait>;
+
 export const Rating = z
   .object({
     min: z.number().finite().optional(),
@@ -63,6 +82,7 @@ export const Rating = z
     /** What "max" means. An absolute maximum is where damage starts. It is never a value to design for. */
     limit: z.enum(['absolute', 'recommended']).optional(),
     note: z.string().max(400).optional(),
+    from: Proof.optional(),
   })
   .strict()
   .refine((r) => r.basis !== 'verified' || !!r.src, { message: 'a verified rating needs a source URL' })
@@ -127,7 +147,7 @@ export const CatalogPart = z
     pinsSrc: HttpUrl.optional(),
     /** Millimetres. */
     dims: z
-      .object({ l: z.number().positive(), w: z.number().positive(), h: z.number().positive().optional(), basis: Basis, src: HttpUrl.optional(), note: z.string().max(300).optional() })
+      .object({ l: z.number().positive(), w: z.number().positive(), h: z.number().positive().optional(), basis: Basis, src: HttpUrl.optional(), note: z.string().max(300).optional(), from: Proof.optional() })
       .strict()
       .optional(),
     package: z.string().max(120).default('unknown'),
@@ -136,6 +156,11 @@ export const CatalogPart = z
     lastVerified: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     confidence: z.enum(['official-docs', 'partial', 'unverified']),
     notes: z.array(z.string().max(400)).max(12).default([]),
+    // Added in 1.1. Older records do not have these.
+    traits: z.partialRecord(z.enum(Object.keys(TRAITS) as [TraitKey, ...TraitKey[]]), Trait).optional(),
+    /** Exact models this part is documented for. Absent means that nobody looked it up. */
+    fits: z.object({ models: z.array(z.string().min(1).max(120)).min(1).max(40), basis: Basis, src: HttpUrl.optional(), note: z.string().max(300).optional() }).strict().optional(),
+    research: z.object({ dossierId: z.string().max(60).optional(), documents: z.array(z.object({ title: z.string().max(300), url: HttpUrl.optional(), sha256: z.string().length(64), pages: z.number().int().nullable(), origin: Proof.shape.origin, retrieved: z.string().max(40), revision: z.string().max(80).optional() }).strict()).max(20), approved: z.string().max(40), /** What the documents did not say. */ missing: z.array(z.string().max(120)).max(30).default([]) }).strict().optional(),
   })
   .strict()
   .refine((p) => new Set(p.pins.map((x) => x.name)).size === p.pins.length, { message: 'pin names must be unique' })
@@ -155,6 +180,6 @@ export function ratingText(key: RatingKey, r: Rating | undefined): string {
   return parts.join(', ');
 }
 
-const CONTROLLERS: Family[] = ['esp32-board', 'arduino-board', 'raspberry-pi', 'rp2-board'];
+const CONTROLLERS: Family[] = ['esp32-board', 'arduino-board', 'raspberry-pi', 'rp2-board', 'computer', 'board'];
 /** A board that runs your code and has GPIO. A HAT in the same family does not count. */
 export const isController = (p: CatalogPart | undefined): boolean => !!p && CONTROLLERS.includes(p.family) && p.pins.some((x) => x.fns.includes('gpio'));

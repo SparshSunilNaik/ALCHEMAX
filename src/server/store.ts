@@ -9,6 +9,7 @@ import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type Event
 import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
 import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/project.ts';
 import { applyItems, OP_NAMES, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
+import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
 import { sha256, UserError, writeInside } from './files.ts';
@@ -91,12 +92,32 @@ export class Store {
   parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
   lookup: Lookup = (id) => (id ? this.byId.get(id) : undefined);
   isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
-  saveUserPart(raw: unknown): CatalogPart {
+  saveUserPart(raw: unknown, reason = 'Edited'): CatalogPart {
     const p = CatalogPart.parse(raw);
     if (this.catalog.some((c) => c.id === p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
-    this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, JSON.stringify(p), now());
-    this.reindex(); return p;
+    return this.db.tx(() => {
+      const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
+      // An earlier version is kept, because projects may have been checked against it.
+      if (old) this.db.run('INSERT INTO part_history(part_id,doc,reason,created) VALUES(?,?,?,?)', p.id, old, reason.slice(0, 300), now());
+      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); return p;
+    });
   }
+  partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
+
+  // Components under review
+  private ds(r: Record<string, unknown>): DossierRow { return { id: r.id, name: r.name, status: r.status, version: r.version, partId: r.part_id, projectId: r.project_id, created: r.created, updated: r.updated, doc: Dossier.parse(JSON.parse(r.doc as string)) } as DossierRow; }
+  dossiers(limit = 60): DossierRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM dossiers ORDER BY updated DESC, rowid DESC LIMIT ?', limit).map((r) => this.ds(r)); }
+  dossier(id: string): DossierRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM dossiers WHERE id=?', id); if (!r) throw new UserError('That research does not exist', 404); return this.ds(r); }
+  createDossier(doc: Dossier, projectId: string | null = null): DossierRow { if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM dossiers')!.n >= 500) throw new UserError('There are 500 pieces of research. Remove some that you do not need.', 429); const id = newId('rs'); const t = now(); const d = Dossier.parse(doc); this.db.run('INSERT INTO dossiers(id,name,doc,project_id,created,updated) VALUES(?,?,?,?,?,?)', id, d.identity.name || d.query, JSON.stringify(d), projectId, t, t); return this.dossier(id); }
+  updateDossier(id: string, version: number | null, change: (d: Dossier) => Dossier, o: { status?: DossierRow['status']; partId?: string } = {}): DossierRow {
+    return this.db.tx(() => { const r = this.dossier(id); if (version !== null && version !== r.version) throw new UserError('This research changed since you opened it. Load it again.', 409); let next: Dossier; try { next = change(structuredClone(r.doc)); } catch (e) { throw e instanceof UserError ? e : new UserError(e instanceof Error ? e.message : 'That did not work'); } const d = Dossier.parse(next); this.db.run('UPDATE dossiers SET doc=?, name=?, status=?, part_id=?, version=version+1, updated=? WHERE id=?', JSON.stringify(d), d.identity.name || d.query, o.status ?? r.status, o.partId ?? r.partId, now(), id); return this.dossier(id); });
+  }
+  /** Only research that never became a part can be removed. The rest is where approved values came from. */
+  deleteDossier(id: string) { const r = this.dossier(id); if (r.partId) throw new UserError('Values of a part in your library come from this research, so it stays.'); this.db.run('DELETE FROM dossiers WHERE id=?', id); }
+
+  // What left this computer
+  logNet(l: { at: string; host: string; path: string; purpose: string; status: number | null; bytes: number; problem: string | null }) { this.db.run('INSERT INTO net_log(at,host,path,purpose,status,bytes,problem) VALUES(?,?,?,?,?,?,?)', l.at, l.host, l.path, l.purpose, l.status, l.bytes, l.problem); this.db.run('DELETE FROM net_log WHERE id <= (SELECT MAX(id) FROM net_log) - 500'); }
+  netLog(limit = 100) { return this.db.all<{ at: string; host: string; path: string; purpose: string; status: number | null; bytes: number; problem: string | null }>('SELECT at,host,path,purpose,status,bytes,problem FROM net_log ORDER BY id DESC LIMIT ?', limit); }
 
   // Events
   emit<T extends EventType>(type: T, payload: EventPayload<T>, o: { projectId?: string | null; actor?: Actor } = {}): number {

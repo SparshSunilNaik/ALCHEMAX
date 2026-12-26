@@ -17,6 +17,9 @@ import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
 import { Harnesses } from './harness.ts';
+import { Desk, FILE_MAX } from './research/desk.ts';
+import { editDossier, FactSchema, Identity, OriginName, review } from '../core/research.ts';
+import { Pin } from '../core/catalog.ts';
 import { ask, Ollama, propose } from './ollama.ts';
 import { BAUDS, RESET_WARNING, SerialMonitor } from './serial.ts';
 import type { ToolId } from './tools.ts';
@@ -41,7 +44,7 @@ const HEAD = { 'content-security-policy': CSP, 'x-content-type-options': 'nosnif
 const LOCKED_HEAD = { ...HEAD, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
 const LOCKED = `<!doctype html><html lang="en"><meta charset="utf-8"><title>ALCHEMAX is locked</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12121a;color:#ecebf5;font:16px/1.6 system-ui"><main style="max-width:30rem;padding:2rem"><h1 style="font-size:1.5rem">This browser has no key yet</h1><p>ALCHEMAX only opens for the person who started it. Go to the terminal where it is running and open the link printed there, or run <code>npm start</code> again.</p><p>You need to do this once per browser.</p></main></html>`;
 
-export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses; serial?: SerialMonitor }
+export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses; serial?: SerialMonitor; desk?: Desk }
 export interface App { server: Server; token: string; url: () => string; close: () => Promise<void> }
 
 export async function startApp(o: AppOptions): Promise<App> {
@@ -50,13 +53,14 @@ export async function startApp(o: AppOptions): Promise<App> {
   const routes: [string, RegExp, Handler][] = [];
   const on = (m: string, path: string, h: Handler) => routes.push([m, new RegExp(`^${path.replaceAll(':id', '([\\w-]+)')}$`), h]);
   const job = <T>(f: () => T) => { if (!jobs.take()) throw new UserError('That is a lot of jobs at once. Wait a moment.', 429); return f(); };
+  const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
     return { project: p, revisions: s.revisions(p.id), evidence: s.evidenceList(p.id, { limit: 60 }).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
-  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), welcomed: s.setting('welcomed', 'no'), sound: 'off' } }));
+  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), welcomed: s.setting('welcomed', 'no'), research: s.setting('research.outside', 'on'), sound: 'off' } }));
   on('GET', '/api/catalog', () => ({ parts: s.parts(), own: s.userParts().map((p) => p.id) }));
   on('POST', '/api/catalog', async (c) => { const p = s.saveUserPart(await c.body()); return p; });
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
@@ -123,6 +127,25 @@ export async function startApp(o: AppOptions): Promise<App> {
   // Simulation
   on('POST', '/api/simulate', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string(), engine: z.enum(['analytical', 'simplified', 'ngspice']), params: z.record(z.string(), z.unknown()), text: z.string().max(2000).default('') }).strict().parse(await c.body()); return job(() => e.simulate(b.projectId, b.model, b.engine, b.params, b.text)); });
   on('POST', '/api/circuit', async (c) => { const b = z.object({ projectId: z.string().nullable(), circuit: z.unknown() }).strict().parse(await c.body()); return job(() => e.circuit(b.projectId, b.circuit)); });
+  // Component research. Nothing here runs without a click, and nothing of a project is sent.
+  const Rid = z.string().max(40).nullable().default(null); const started = (id: string | null) => { if (id) s.project(id); return id; };
+  on('GET', '/api/research', () => ({ ...desk.status(), dossiers: s.dossiers().map(({ doc, ...r }) => ({ ...r, documents: doc.documents.length, review: review(doc) })) }));
+  on('POST', '/api/research/lists', async (c) => { const b = z.object({ force: z.boolean().default(false) }).strict().parse(await c.body()); return job(() => desk.lists(b.force)); });
+  on('POST', '/api/research/search', async (c) => { const b = z.object({ query: z.string().max(200), web: z.boolean().default(false) }).strict().parse(await c.body()); return job(() => desk.search(b.query, b.web)); });
+  on('POST', '/api/research/open', async (c) => { const b = z.object({ url: z.string().max(600), query: z.string().max(200).default(''), name: z.string().trim().min(1).max(120).optional(), dossierId: Rid, projectId: Rid, origin: OriginName.exclude(['you', 'your-file']).optional() }).strict().parse(await c.body()); started(b.projectId); return job(() => desk.addUrl(b.url, b)); });
+  on('POST', '/api/research/file', async (c) => { const q = c.url.searchParams; const b = z.object({ name: z.string().trim().min(1).max(200), query: z.string().max(200).default(''), dossierId: Rid, projectId: Rid, origin: OriginName.exclude(['you']).optional(), url: z.string().max(600).optional() }).strict().parse(Object.fromEntries(q)); started(b.projectId); const { name, ...rest } = b; const body = await readRaw(c.req, FILE_MAX); return job(() => desk.addFile(body, { ...rest, title: name })); });
+  on('POST', '/api/research/keys', async (c) => { const b = z.object({ id: z.enum(['marginalia', 'brave', 'searxng']), value: z.string().max(300) }).strict().parse(await c.body()); desk.setKey(b.id, b.value); return {}; });
+  on('GET', '/api/research/:id', (c) => desk.view(c.p[0]!));
+  on('GET', '/api/research/:id/text/:id', (c) => { const m = s.dossier(c.p[0]!).doc.documents.find((x) => x.id === c.p[1]); const t = m && desk.text(m.sha256); if (!m || !t) throw new UserError('The text of this document is no longer kept here.', 404); const from = Math.max(0, Number(c.url.searchParams.get('from') ?? 0) || 0); const find = (c.url.searchParams.get('find') ?? '').toLowerCase().slice(0, 80); const list = t.blocks.map((x, i) => ({ i, where: x.where, kind: x.kind, text: x.text.slice(0, 1200) })).filter((x) => !find || x.text.toLowerCase().includes(find) || x.where.toLowerCase() === find); return { title: m.title, total: list.length, blocks: list.slice(from, from + 200) }; });
+  on('PUT', '/api/research/:id', async (c) => {
+    const b = z.object({ version: z.number().int(), identity: Identity.optional(), summary: z.string().max(400).optional(), decide: z.record(z.string().max(40), z.enum(['approved', 'rejected', 'unreviewed'])).optional(), edit: FactSchema.pick({ id: true, min: true, typ: true, max: true, text: true }).strict().optional(), add: FactSchema.pick({ key: true, min: true, typ: true, max: true, text: true, original: true, where: true, conditions: true, docId: true }).partial({ original: true, where: true, conditions: true, docId: true }).strict().optional(), origin: z.object({ docId: z.string().max(40), origin: OriginName.exclude(['you']) }).strict().optional(), pins: z.object({ like: z.string().max(60).optional(), list: z.array(Pin).max(120).default([]), src: z.string().max(600).optional() }).strict().nullable().optional() }).strict().parse(await c.body());
+    const row = s.dossier(c.p[0]!); const renamed = !!b.identity && b.identity.name !== row.doc.identity.name; s.updateDossier(row.id, b.version, (d) => editDossier(d, b, s.lookup)); if (renamed) desk.reread(row.id, null); return desk.view(row.id);
+  });
+  on('POST', '/api/research/:id/refresh', (c) => job(() => desk.refresh(c.p[0]!)));
+  on('POST', '/api/research/:id/newer', async (c) => { const b = z.object({ version: z.number().int(), docId: z.string().max(40) }).strict().parse(await c.body()); desk.useNewer(c.p[0]!, b.version, b.docId); return desk.view(c.p[0]!); });
+  on('POST', '/api/research/:id/save', async (c) => { const b = z.object({ version: z.number().int() }).strict().parse(await c.body()); const r = desk.save(c.p[0]!, b.version); return { part: r.part, updated: r.updated }; });
+  on('DELETE', '/api/research/:id', (c) => { s.deleteDossier(c.p[0]!); return {}; });
+  on('GET', '/api/catalog/:id/history', (c) => ({ history: s.partHistory(c.p[0]!) }));
   // Lab
   on('GET', '/api/tasks', (c) => { const q = c.url.searchParams; const pick = (k: string) => { const v = q.get(k); return v ? { [k]: v } : {}; }; return { tasks: s.tasks({ ...pick('projectId'), ...pick('engineer'), ...pick('room'), limit: 30 }) }; });
   on('GET', '/api/tasks/:id', (c) => s.task(c.p[0]!));
@@ -142,13 +165,19 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/serial/read', (c) => { const n = Number(c.url.searchParams.get('after') ?? 0); return serial.read(Number.isInteger(n) && n >= 0 ? n : 0); });
   on('GET', '/api/serial/export', (c) => { const b = Buffer.from(serial.text()); c.res.writeHead(200, { ...HEAD, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="serial-log.txt"', 'content-length': b.length }); c.res.end(b); });
   on('POST', '/api/serial/close', () => { serial.close(); return serial.state(); });
-  on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
+  on('POST', '/api/settings', async (c) => { const b = z.union([z.object({ key: z.literal('level'), value: z.enum(['beginner', 'intermediate', 'advanced']) }).strict(), z.object({ key: z.enum(['mcp.write', 'mcp.run']), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('research.outside'), value: z.enum(['on', 'off']) }).strict(), z.object({ key: z.literal('welcomed'), value: z.literal('yes') }).strict()]).parse(await c.body()); s.setSetting(b.key, b.value, b.key === 'level' || b.key === 'welcomed'); return {}; });
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new UserError('Send JSON', 415);
     const parts: Buffer[] = []; let n = 0;
     for await (const c of req as AsyncIterable<Buffer>) { n += c.length; if (n > max) { throw new UserError('That is too large', 413); } parts.push(c); }
     try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new UserError('That is not valid JSON'); }
+  }
+
+  /** For documents. A page of another site cannot send this type without asking first, and it is refused then. */
+  async function readRaw(req: IncomingMessage, max: number): Promise<Buffer> {
+    if (!/^application\/octet-stream\b/.test(req.headers['content-type'] ?? '')) throw new UserError('Send the file itself', 415); if (Number(req.headers['content-length']) > max) throw new UserError(`Documents can be up to ${Math.round(max / 1e6)} MB`, 413);
+    const parts: Buffer[] = []; let n = 0; for await (const c of req as AsyncIterable<Buffer>) { n += c.length; if (n > max) throw new UserError(`Documents can be up to ${Math.round(max / 1e6)} MB`, 413); parts.push(c); } return Buffer.concat(parts);
   }
 
   // Live events

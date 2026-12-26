@@ -6,7 +6,8 @@ Component Intelligence and a clearer way through the workspace. Each checkpoint 
 
 | # | Checkpoint | Commit | Checked | Left open |
 | --- | --- | --- | --- | --- |
-| 1 | Baseline and usability audit: repository, tags and data verified, data backed up, [findings and step counts](UX_AUDIT.md) recorded before any change | NEXT | 429 unit tests, 233 browser tests in three engines, every main page looked at in a browser | A review by the developer, not research with people |
+| 1 | Baseline and usability audit: repository, tags and data verified, data backed up, [findings and step counts](UX_AUDIT.md) recorded before any change | `5883627` | 429 unit tests, 233 browser tests in three engines, every main page looked at in a browser | A review by the developer, not research with people |
+| 2 | Research providers: a guarded reader for outside pages, lists from 14 makers and shops searched on this computer, Wikidata, Marginalia, optional Brave and SearXNG, provider status, a record of every request, review records and database schema 4 | NEXT | 29 new tests with a made-up internet. Real run: 51,468 list entries in 21 s, the official Raspberry Pi 3 Model B page and power table read | Marginalia is often out of free answers. Brave and SearXNG were tested with made-up answers only. No interface yet |
 
 ## 1.0.0
 

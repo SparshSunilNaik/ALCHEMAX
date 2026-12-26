@@ -252,6 +252,7 @@ export const PROOF_FOR: Record<'inspection' | 'calculation' | 'simulation' | 'to
 
 export const BASIS_INFO: Record<Basis, { label: string; says: string }> = {
   verified: { label: 'Verified spec', says: 'Read from a manufacturer or engineering document that is linked here.' },
+  reported: { label: 'Reported', says: 'Stated by a shop or another third party, not by the maker. Look for the maker\'s document before you rely on it.' },
   user: { label: 'Your requirement', says: 'You stated this.' },
   calculated: { label: 'Calculated', says: 'Computed by ALCHEMAX from other values in this project.' },
   assumption: { label: 'Assumption', says: 'A default or rule of thumb. Replace it when you know better.' },

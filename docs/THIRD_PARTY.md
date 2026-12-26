@@ -9,6 +9,8 @@ This repository contains no third-party source code or artwork. `npm install` do
 | @modelcontextprotocol/sdk | MCP server | MIT |
 | eecircuit-engine, with ngspice inside | Circuit simulation | MIT for the package. ngspice itself has several licences, mainly BSD |
 | manifold-3d | Solid geometry | Apache-2.0 |
+| unpdf, with a build of PDF.js inside | Reading text from PDF datasheets | MIT, PDF.js Apache-2.0 |
+| htmlparser2 | Reading text from web pages | MIT |
 | Hanken Grotesk, Martian Mono, Pixelify Sans (Fontsource) | Fonts | OFL-1.1 |
 
 Development only: Vite, Vitest, Playwright, axe-core, TypeScript and type packages.

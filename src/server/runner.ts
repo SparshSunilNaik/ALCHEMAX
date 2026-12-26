@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
 /** Where macOS, Xcode and Homebrew keep programs and libraries. */

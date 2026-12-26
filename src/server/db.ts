@@ -47,6 +47,21 @@ CREATE TABLE edits(id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NUL
 CREATE INDEX edits_project ON edits(project_id, id);
 `,
   },
+  {
+    // Component research, owned parts and the record of what left this computer. Nothing that existed before is touched.
+    name: 'component intelligence',
+    sql: `
+CREATE TABLE dossiers(id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', doc TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, part_id TEXT, project_id TEXT, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE part_history(id INTEGER PRIMARY KEY AUTOINCREMENT, part_id TEXT NOT NULL, doc TEXT NOT NULL, reason TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX part_history_part ON part_history(part_id, id);
+CREATE TRIGGER part_history_fixed BEFORE UPDATE ON part_history BEGIN SELECT RAISE(ABORT, 'the history of a part cannot be changed'); END;
+CREATE TRIGGER part_history_kept BEFORE DELETE ON part_history BEGIN SELECT RAISE(ABORT, 'the history of a part cannot be deleted'); END;
+CREATE TABLE owned(id TEXT PRIMARY KEY, doc TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE owned_log(id INTEGER PRIMARY KEY AUTOINCREMENT, owned_id TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX owned_log_item ON owned_log(owned_id, id);
+CREATE TABLE net_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, host TEXT NOT NULL, path TEXT NOT NULL, purpose TEXT NOT NULL, status INTEGER, bytes INTEGER NOT NULL, problem TEXT);
+`,
+  },
 ];
 
 export class Db {

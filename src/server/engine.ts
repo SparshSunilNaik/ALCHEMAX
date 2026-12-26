@@ -364,7 +364,7 @@ export class Engine {
   }
 
   // ---- Workers -----------------------------------------------------------
-  private async worker<T>(name: string, input: string, signal: AbortSignal, timeoutMs: number): Promise<T> {
+  async worker<T>(name: string, input: string | Buffer, signal: AbortSignal, timeoutMs: number): Promise<T> {
     // Node's permission model blocks writes, child processes and reads outside the app folder.
     const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000 });
     if (r.ended !== 'exit') throw new UserError(describeEnd(r, timeoutMs));

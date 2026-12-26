@@ -1,0 +1,116 @@
+// Where parts can be looked up. Each source says what it is, what leaves this computer, and whether it works right now.
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Parser } from 'htmlparser2';
+import type { Origin } from '../../core/extract.ts';
+import { exactVariant, match, words } from '../../core/identity.ts';
+import { NetError, type Net } from './net.ts';
+
+export interface Site { id: string; name: string; origin: Origin; hosts: string[]; maps?: string[]; /** A page that lists products, for makers whose sitemap leaves them out. */ lists?: string[]; want: RegExp; not?: RegExp; children?: RegExp; boards?: string }
+const LANG = /\/(en-[a-z]{2}|zh|zh-cn|cn|de|fr|es|it|ja|jp|ko|pt|pt-br|ru|nl|pl|tr|id|vi|ar)(\/|$)/i;
+const CHAFF = /\/(blog|blogs|news|tag|tags|author|category|collections|forum|events?|careers?|jobs|press|legal|policies|account|cart|search|testimonials?)(\/|$)/i;
+/** Lists that the makers publish for programs. They are kept here, so looking something up in them tells nobody what you are looking for. */
+export const SITES: Site[] = [
+  { id: 'raspberrypi', name: 'Raspberry Pi', origin: 'maker', hosts: ['raspberrypi.com', 'raspberrypi.org'], lists: ['https://www.raspberrypi.com/products/'], want: /\/products\/[^/]+\/?$/ },
+  { id: 'espressif', name: 'Espressif', origin: 'maker', hosts: ['espressif.com'], maps: ['https://www.espressif.com/sitemap.xml'], want: /\/(products|dev-board)/ },
+  { id: 'arduino', name: 'Arduino', origin: 'maker', hosts: ['arduino.cc'], maps: ['https://docs.arduino.cc/sitemap-0.xml', 'https://store.arduino.cc/sitemap.xml'], children: /products/, want: /\/(hardware|products)\/[^/]+\/?$/ },
+  { id: 'sparkfun', name: 'SparkFun', origin: 'maker', hosts: ['sparkfun.com'], maps: ['https://www.sparkfun.com/media/sitemap.xml'], want: /sparkfun\.com\/[^/]+(\.html)?$/ },
+  { id: 'seeed', name: 'Seeed Studio', origin: 'maker', hosts: ['seeedstudio.com'], maps: ['https://www.seeedstudio.com/sitemap.xml', 'https://wiki.seeedstudio.com/sitemap.xml'], want: /./ },
+  { id: 'waveshare', name: 'Waveshare', origin: 'maker', hosts: ['waveshare.com', 'waveshare.net'], maps: ['https://www.waveshare.com/sitemap.xml', 'https://docs.waveshare.com/sitemap.xml'], want: /./ },
+  { id: 'm5stack', name: 'M5Stack', origin: 'maker', hosts: ['m5stack.com'], maps: ['https://docs.m5stack.com/sitemap.xml'], want: /\/en\/|\/products\// },
+  { id: 'lilygo', name: 'LILYGO', origin: 'maker', hosts: ['lilygo.cc'], maps: ['https://lilygo.cc/sitemap.xml'], children: /products/, want: /\/products\// },
+  { id: 'beagle', name: 'BeagleBoard', origin: 'maker', hosts: ['beagleboard.org'], maps: ['https://www.beagleboard.org/product-sitemap.xml'], want: /./ },
+  { id: 'radxa', name: 'Radxa', origin: 'maker', hosts: ['radxa.com'], maps: ['https://docs.radxa.com/sitemap.xml'], want: /./ },
+  { id: 'elecrow', name: 'Elecrow', origin: 'seller', hosts: ['elecrow.com'], maps: ['https://www.elecrow.com/sitemap.xml'], want: /\.html$/ },
+  { id: 'pimoroni', name: 'Pimoroni', origin: 'seller', hosts: ['pimoroni.com'], maps: ['https://shop.pimoroni.com/sitemap.xml'], children: /products/, want: /\/products\// },
+  { id: 'pihut', name: 'The Pi Hut', origin: 'seller', hosts: ['thepihut.com'], maps: ['https://thepihut.com/sitemap.xml'], children: /products/, want: /\/products\// },
+  { id: 'platformio', name: 'PlatformIO board list', origin: 'third-party', hosts: ['platformio.org'], boards: 'https://api.registry.platformio.org/v2/boards', want: /./ },
+];
+const MAKER_HOSTS = ['bosch-sensortec.com', 'ti.com', 'st.com', 'nxp.com', 'microchip.com', 'analog.com', 'sensirion.com', 'noctua.at', 'pololu.com', 'solomon-systech.com', 'nordicsemi.com', 'infineon.com', 'onsemi.com', 'murata.com', 'vishay.com', 'diodes.com', 'nvidia.com', 'pine64.org', 'orangepi.org', 'hardkernel.com', 'dfrobot.com', 'adafruit.com', 'pjrc.com', 'maxbotix.com', 'melexis.com', 'jst.com', 'molex.com', 'te.com', 'sandisk.com', 'samsung.com', 'kingston.com', 'westerndigital.com', 'meanwell.com', 'wago.com', 'sunon.com', 'deltaww.com'];
+const SELLER_HOSTS = ['digikey.com', 'mouser.com', 'farnell.com', 'newark.com', 'rs-online.com', 'amazon.com', 'aliexpress.com', 'robu.in', 'reichelt.com', 'berrybase.de', 'lcsc.com', 'arrow.com', 'botland.store', 'kiwi-electronics.com', 'coolcomponents.co.uk', 'ebay.com'];
+const under = (host: string, list: string[]) => list.some((d) => host === d || host.endsWith(`.${d}`));
+/** Who is speaking on this page. A guess from the address, which the owner can correct. */
+export function originOf(url: string): Origin { let host = ''; try { host = new URL(url).hostname.toLowerCase(); } catch { return 'third-party'; } const s = SITES.find((x) => under(host, x.hosts)); return s ? s.origin : under(host, MAKER_HOSTS) ? 'maker' : under(host, SELLER_HOSTS) ? 'seller' : 'third-party'; }
+
+export interface Hit { url: string; title: string; site: string; origin: Origin; provider: ProviderId; score: number; exact: boolean; note?: string }
+export type ProviderId = 'library' | 'makers' | 'wikidata' | 'marginalia' | 'brave' | 'searxng' | 'address' | 'file' | 'model';
+export interface Provider { id: ProviderId; name: string; what: string; sends: string; key: 'none' | 'optional' | 'required'; web: boolean; home?: string }
+export const PROVIDERS: Provider[] = [
+  { id: 'library', name: 'Your library', what: 'The parts that come with ALCHEMAX and the ones you added.', sends: 'Nothing. It works without a connection.', key: 'none', web: false },
+  { id: 'makers', name: 'Maker and shop lists', what: `Product lists that ${SITES.length} makers, shops and registries publish for programs. ALCHEMAX keeps a copy and searches it here.`, sends: 'Nothing about your search. Only the lists themselves are downloaded, every two weeks at most.', key: 'none', web: false },
+  { id: 'address', name: 'A web address', what: 'Any public product page or datasheet you paste.', sends: 'One request to that site, as if you had opened the page.', key: 'none', web: false },
+  { id: 'file', name: 'Your own files', what: 'Datasheets and saved pages from your disk.', sends: 'Nothing. It works without a connection.', key: 'none', web: false },
+  { id: 'wikidata', name: 'Wikidata', what: 'A free database. It helps to find the exact name, the maker and the official page.', sends: 'The words you type.', key: 'none', web: true, home: 'https://www.wikidata.org/' },
+  { id: 'marginalia', name: 'Marginalia Search', what: 'A small independent web search. Its shared free access is often used up, and then it answers nothing. A key of your own is free and is asked for by email.', sends: 'The words you type.', key: 'optional', web: true, home: 'https://about.marginalia-search.com/article/api/' },
+  { id: 'brave', name: 'Brave Search', what: 'General web search with your own key. Brave may charge for it, so check your plan first.', sends: 'The words you type, with your key.', key: 'required', web: true, home: 'https://brave.com/search/api/' },
+  { id: 'searxng', name: 'SearXNG', what: 'General web search through a public SearXNG server that you trust and that allows JSON answers.', sends: 'The words you type.', key: 'required', web: true, home: 'https://docs.searxng.org/' },
+];
+export type ProviderState = 'ready' | 'needs-setup' | 'resting' | 'failed' | 'untried' | 'off';
+export interface ProviderNote { state: ProviderState; at: string; says: string }
+
+/** What may leave this computer as a search: short, and without addresses or numbers that identify somebody. */
+export function publicTerms(q: string): string { return q.replace(/[^\s@]+@[^\s@]+/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\b[0-9a-f]{12,}\b/gi, ' ').replace(/(?:\/[\w.-]+){2,}/g, ' ').replace(/["<>{}|\\^`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100); }
+
+const decode = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" })[e] ?? '').trim();
+const nameOf = (url: string) => { try { const seg = new URL(url).pathname.split('/').filter(Boolean); let last = seg.at(-1) ?? ''; if (/^(index|user_guide|introduction|overview|getting[-_]started|specification|datasheet)[\w.-]*$/i.test(last) && seg.length > 1) last = `${seg.at(-2)} ${last}`; return decodeURIComponent(last).replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); } catch { return ''; } };
+type Entry = [url: string, name: string, more?: string];
+interface Shelf { site: string; at: string; entries: Entry[] }
+const MAX_ENTRIES = 25_000; const FRESH_MS = 14 * 86_400_000;
+
+export class MakerIndex {
+  private dir: string; private net: Net; private sites: Site[]; private shelves = new Map<string, Shelf | null>(); notes = new Map<string, string>(); private busy: Promise<unknown> | null = null;
+  constructor(cacheDir: string, net: Net, sites = SITES) { this.dir = join(cacheDir, 'lists'); this.net = net; this.sites = sites; }
+  private shelf(id: string): Shelf | null { if (!this.shelves.has(id)) { const f = join(this.dir, `${id}.json`); let s: Shelf | null = null; try { if (existsSync(f)) { const v = JSON.parse(readFileSync(f, 'utf8')) as Shelf; if (Array.isArray(v.entries)) s = v; } } catch { /* a damaged copy is fetched again */ } this.shelves.set(id, s); } return this.shelves.get(id)!; }
+  status() { return this.sites.map((s) => { const x = this.shelf(s.id); return { id: s.id, name: s.name, origin: s.origin, entries: x?.entries.length ?? 0, at: x?.at ?? null, stale: !!x && Date.now() - Date.parse(x.at) > FRESH_MS, problem: this.notes.get(s.id) ?? null }; }); }
+  get entries() { return this.sites.reduce((n, s) => n + (this.shelf(s.id)?.entries.length ?? 0), 0); }
+  /** Lists that are missing or old. */
+  due(force = false) { return this.sites.filter((s) => { const x = this.shelf(s.id); return force || !x || Date.now() - Date.parse(x.at) > FRESH_MS; }); }
+  /** Four sites at a time, one request at a time per site. A site that fails keeps its old copy. */
+  async refresh(o: { force?: boolean; signal?: AbortSignal; budgetMs?: number } = {}): Promise<{ read: number; failed: string[] }> {
+    if (this.busy) await this.busy.catch(() => undefined); const work = this.run(o); this.busy = work; try { return await work; } finally { if (this.busy === work) this.busy = null; }
+  }
+  private async run(o: { force?: boolean; signal?: AbortSignal; budgetMs?: number }) {
+    const todo = this.due(o.force); const failed: string[] = []; let read = 0; const limit = AbortSignal.any([AbortSignal.timeout(o.budgetMs ?? 60_000), ...(o.signal ? [o.signal] : [])]); const queue = [...todo];
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let s = queue.shift(); s; s = queue.shift()) try { const entries = await this.fetchSite(s, limit); if (!entries.length) throw new NetError('type', 'The list was empty.'); mkdirSync(this.dir, { recursive: true, mode: 0o700 }); const shelf: Shelf = { site: s.id, at: new Date().toISOString(), entries }; const f = join(this.dir, `${s.id}.json`); writeFileSync(`${f}.tmp`, JSON.stringify(shelf), { mode: 0o600 }); renameSync(`${f}.tmp`, f); this.shelves.set(s.id, shelf); this.notes.delete(s.id); read++; } catch (e) { if (o.signal?.aborted) throw e; this.notes.set(s.id, e instanceof Error ? e.message : 'It could not be read.'); failed.push(s.name); } }));
+    return { read, failed };
+  }
+  private async fetchSite(s: Site, signal: AbortSignal): Promise<Entry[]> {
+    const out = new Map<string, Entry>(); const mine = (u: string) => { try { return under(new URL(u).hostname.toLowerCase(), s.hosts); } catch { return false; } };
+    const put = (url: string, name: string, more?: string) => { if (out.size < MAX_ENTRIES && url.length < 400 && mine(url) && s.want.test(url) && !s.not?.test(url) && !LANG.test(new URL(url).pathname) && !CHAFF.test(new URL(url).pathname)) { const n = name.replace(/\s+/g, ' ').trim().slice(0, 200) || nameOf(url); if (n.length > 1 && !(out.get(url)?.[1].length ?? 0 > n.length)) out.set(url, more ? [url, n, more.slice(0, 120)] : [url, n]); } };
+    if (s.boards) { const r = await this.net.get(s.boards, { purpose: `board list of ${s.name}`, mode: 'api', maxBytes: 4_000_000, signal, timeoutMs: 40_000 }); const list = JSON.parse(r.body.toString('utf8')) as { name?: string; vendor?: string; mcu?: string; url?: string }[]; for (const b of Array.isArray(list) ? list.slice(0, MAX_ENTRIES) : []) if (typeof b.url === 'string' && /^https?:/.test(b.url) && typeof b.name === 'string') out.set(`${b.url}#${b.name}`, [b.url.slice(0, 400), `${b.vendor && !b.name.toLowerCase().startsWith(String(b.vendor).toLowerCase()) ? `${b.vendor} ` : ''}${b.name}`.slice(0, 200), String(b.mcu ?? '').slice(0, 60)]); return [...out.values()]; }
+    let worked = false; let last: unknown = null;
+    for (const first of s.maps ?? []) try {
+      const queue = [first]; for (let n = 0; queue.length && n < 12; n++) { const r = await this.net.get(queue.shift()!, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 30_000_000, signal, timeoutMs: 40_000 }); const xml = r.body.toString('utf8'); worked = true;
+        if (/<sitemapindex/i.test(xml.slice(0, 2000))) { for (const m of xml.matchAll(/<loc>([^<]{1,600})<\/loc>/g)) { const u = decode(m[1]!); if (queue.length < 12 && mine(u) && (!s.children || s.children.test(u))) queue.push(u); } continue; }
+        for (const m of xml.split(/<url[\s>]/).slice(1, MAX_ENTRIES + 1)) { const loc = /<loc>\s*([^<]{1,600})\s*<\/loc>/.exec(m)?.[1]; if (loc) put(decode(loc), decode(/<image:title>([^<]{1,300})<\/image:title>/.exec(m)?.[1] ?? '')); } }
+    } catch (e) { last = e; if (signal.aborted) break; }
+    for (const page of s.lists ?? []) try { const r = await this.net.get(page, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 6_000_000, signal, timeoutMs: 25_000 }); worked = true; for (const l of anchors(r.body.toString('utf8'), r.url)) put(l.url, /user.?guide|getting.?started|^\s*v?\d+\.\d+\s*$/i.test(l.text) ? `${nameOf(l.url)} ${l.text}` : l.text.length > 3 && l.text.length < 90 ? `${l.text}` : ''); } catch (e) { last = e; if (signal.aborted) break; }
+    if (!worked) throw last ?? new Error('Nothing was read.'); return [...out.values()];
+  }
+  search(q: string, max = 40): Hit[] {
+    const hits: Hit[] = []; const asked = new Set(words(q));
+    for (const s of this.sites) for (const [url, name, more] of this.shelf(s.id)?.entries ?? []) { const m = match(q, name, `${s.name} ${more ?? ''}`); const bare = m.score ? m : match(q, `${s.name} ${name}`, more); if (bare.score < 38) continue; const own = words(s.name).every((w) => asked.has(w)); hits.push({ url, title: name, site: s.name, origin: originOf(url), provider: 'makers', score: bare.score + (own ? 12 : 0) + (s.origin === 'maker' ? 4 : 0) - (/user.?guide|\/hardware\/|\/products?\//i.test(url) ? 0 : 3), exact: bare.exact, ...(bare.lacks.length ? { note: `Its name does not say ${bare.lacks.join(' or ')}.` } : {}) }); }
+    const seen = new Set<string>(); return hits.sort((a, b) => Number(b.exact) - Number(a.exact) || b.score - a.score || a.title.length - b.title.length).filter((h) => { const k = h.url.replace(/[#?].*$/, ''); return !seen.has(k) && !!seen.add(k); }).slice(0, max);
+  }
+  knows(url: string) { return this.sites.some((s) => this.shelf(s.id)?.entries.some(([u]) => u === url)); }
+}
+function anchors(html: string, base: string) { const out: { url: string; text: string }[] = []; let cur: { url: string; text: string } | null = null; const p = new Parser({ onopentag(n, a) { if (n === 'a' && a.href && out.length < 5000) try { const u = new URL(a.href, base); u.hash = ''; cur = { url: u.href, text: '' }; } catch { cur = null; } }, ontext(t) { if (cur && cur.text.length < 200) cur.text += t; }, onclosetag(n) { if (n === 'a' && cur) { out.push({ url: cur.url, text: cur.text.replace(/\s+/g, ' ').trim() }); cur = null; } } }, { decodeEntities: true }); p.write(html.slice(0, 5_000_000)); p.end(); return out; }
+
+const text = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : ''); const webUrl = (x: unknown) => (typeof x === 'string' && /^https?:\/\//.test(x) && x.length < 500 ? x.replace(/^http:/, 'https:') : null);
+/** Services that receive the words. Each one returns what it found or throws with a reason a person can read. */
+export async function askWeb(id: ProviderId, q: string, net: Net, keys: Record<string, string>, signal?: AbortSignal): Promise<Hit[]> {
+  const opts = { purpose: `search with ${PROVIDERS.find((p) => p.id === id)!.name}`, mode: 'api' as const, maxBytes: 2_000_000, timeoutMs: 12_000, signal, okStatus: [401, 402, 403, 422, 429, 503] }; const get = async (url: string, headers?: Record<string, string>) => { const r = await net.get(url, { ...opts, ...(headers ? { headers } : {}) }); if (r.status === 429 || r.status === 503) throw new NetError('busy', 'Its limit is used up at the moment. Try again later, or use one of the other sources.', 429); if (r.status !== 200) throw new NetError('status', r.status === 422 || r.status === 401 || r.status === 403 ? 'It refused the request. Check the key.' : 'It did not accept the request.'); try { return JSON.parse(r.body.toString('utf8')) as Record<string, unknown>; } catch { throw new NetError('type', 'Its answer could not be read.'); } };
+  const list = (rows: unknown, pick: (r: Record<string, unknown>) => { url: unknown; title: unknown; note: unknown }): Hit[] => (Array.isArray(rows) ? rows.slice(0, 20) : []).flatMap((r) => { if (!r || typeof r !== 'object') return []; const v = pick(r as Record<string, unknown>); const url = webUrl(v.url); const title = text(v.title, 200); if (!url || !title) return []; const m = match(q, title, text(v.note, 400)); return [{ url, title, site: new URL(url).hostname.replace(/^www\./, ''), origin: originOf(url), provider: id, score: m.score, exact: m.exact, ...(text(v.note, 240) ? { note: text(v.note, 240) } : {}) }]; });
+  const e = encodeURIComponent(q);
+  if (id === 'marginalia') { const v = await get(`https://api2.marginalia-search.com/search?query=${e}&count=20`, { 'API-Key': keys.marginalia || 'public' }); return list(v.results, (r) => ({ url: r.url, title: r.title, note: r.description })); }
+  if (id === 'brave') { if (!keys.brave) throw new NetError('off', 'Add your key first.'); const v = await get(`https://api.search.brave.com/res/v1/web/search?q=${e}&count=20`, { 'X-Subscription-Token': keys.brave }); return list((v.web as { results?: unknown } | undefined)?.results, (r) => ({ url: r.url, title: r.title, note: r.description })); }
+  if (id === 'searxng') { if (!keys.searxng) throw new NetError('off', 'Add the address of a server first.'); const v = await get(`${keys.searxng.replace(/\/+$/, '')}/search?q=${e}&format=json`); return list(v.results, (r) => ({ url: r.url, title: r.title, note: r.content })); }
+  if (id === 'wikidata') {
+    const api = 'https://www.wikidata.org/w/api.php?format=json&'; const v = await get(`${api}action=wbsearchentities&language=en&uselang=en&type=item&limit=8&search=${e}`); const found = (Array.isArray(v.search) ? v.search : []).filter((x): x is { id: string; label?: string; description?: string } => !!x && typeof (x as { id?: unknown }).id === 'string' && /^Q\d+$/.test((x as { id: string }).id)); if (!found.length) return [];
+    const d = await get(`${api}action=wbgetentities&props=claims&ids=${found.map((x) => x.id).join('%7C')}`); const ents = (d.entities ?? {}) as Record<string, { claims?: Record<string, { mainsnak?: { datavalue?: { value?: unknown } } }[]> }>;
+    return found.flatMap((x) => { const site = webUrl(ents[x.id]?.claims?.P856?.[0]?.mainsnak?.datavalue?.value); const title = text(x.label, 200); if (!title || !site) return []; const m = match(q, title, text(x.description, 200)); return m.score < 40 ? [] : [{ url: site, title, site: new URL(site).hostname.replace(/^www\./, ''), origin: originOf(site), provider: 'wikidata' as const, score: m.score, exact: m.exact, note: `${text(x.description, 200)}. Official page according to Wikidata (${x.id}).` }]; });
+  }
+  return [];
+}
+/** The maker's own page of an exactly named model, when ALCHEMAX already knows its address. */
+export function knownPage(q: string): Hit[] { const v = exactVariant(q); return v?.url ? [{ url: v.url, title: v.name, site: new URL(v.url).hostname.replace(/^www\./, ''), origin: 'maker', provider: 'makers', score: 130, exact: true, note: v.tell }] : []; }

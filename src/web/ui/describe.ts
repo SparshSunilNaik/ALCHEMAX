@@ -44,6 +44,10 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'serial.closed': return `Closed ${e.payload.port} after ${e.payload.lines} lines. ${e.payload.reason}`;
     case 'data.backed-up': return `Backed up ${e.payload.projects} ${e.payload.projects === 1 ? 'project' : 'projects'}`;
     case 'project.verified': return `Checked ${e.payload.files} stored files${on}: ${e.payload.damaged ? `${e.payload.damaged} damaged` : 'all intact'}`;
+    case 'research.document': return `Read ${e.payload.title}: ${e.payload.facts} statements to review`;
+    case 'part.saved': return `${e.payload.updated ? 'Updated' : 'Added'} ${e.payload.name} in the library${e.payload.missing ? `, ${e.payload.missing} values still unknown` : ''}`;
+    case 'part.replaced': return `Replaced ${e.payload.ref}${on}: ${e.payload.to} instead of ${e.payload.from}. ${e.payload.kept} of ${e.payload.wires} wires kept`;
+    case 'owned.changed': return `Your parts: ${e.payload.name} ${({ added: 'added', edited: 'edited', removed: 'removed', allocated: 'set aside for a project', released: 'free again', imported: 'imported' })[e.payload.action]}`;
     case 'mcp.call': return `${e.payload.client} used ${e.payload.tool}${e.payload.ok ? '' : `, refused: ${e.payload.detail ?? ''}`}`;
     case 'settings.changed': return `Setting ${e.payload.key} is now ${e.payload.value}`;
   }
