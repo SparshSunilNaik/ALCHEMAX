@@ -137,7 +137,8 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 | --- | --- |
 | Unit and integration tests | 429 passed |
 | Browser tests | 85 passed in Chromium, 74 in Firefox, 74 in WebKit |
-| Accessibility (axe) | No violations on any page |
+| Automatic accessibility check (axe) | No violations on 22 pages |
+| Half an hour of steady use, with a crash halfway | 805 actions, 0 problems, memory level |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).

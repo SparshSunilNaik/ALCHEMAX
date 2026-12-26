@@ -30,9 +30,27 @@ An AI client cannot store anything as verified. Whatever it writes becomes an AI
 
 A check in the test plan can be passed only by evidence of a fitting kind. A measurement needs a measurement. A simulation never settles it.
 
+A reading is compared with what you expected, including its uncertainty. See [MEASUREMENTS.md](MEASUREMENTS.md).
+
+## Who may change what
+
+| | You | Rules | AI client or model |
+| --- | --- | --- | --- |
+| Change the design | Yes | Propose | Add suggestions, or propose |
+| Accept a proposal or requirement | Yes | No | No |
+| Finish an assembly step or a stage | Yes | No | No |
+| Take a reading | Yes | No | Only a note, until you confirm it |
+| Delete evidence or readings | No | No | No |
+
+## Limits
+
+A rating is marked as a recommended range, a typical value or a damage limit. Single pins can have limits of their own. A damage limit is never treated as a value to design for.
+
 ## Stages
 
 Idea, requirements, architecture, design, validation, assembly, testing, revision. You can move forwards and back. Sealing a revision stores a snapshot you can restore.
+
+A project can also have stages of its own, such as "Bench prototype", each with conditions that you confirm.
 
 ## Power budget
 
@@ -44,7 +62,7 @@ For each rail, ALCHEMAX adds typical and peak current of every part on it.
 
 ## Electrical rules
 
-Twenty-nine rules run over the parts and connections. Each finding shows its inputs, their origin, the calculation, the assumptions and what to do. Parts you rejected count as not fitted.
+Twenty-nine rules run over the parts and connections. Each finding shows its inputs, their origin, the calculation, the assumptions, why it matters, what to do and what the rule cannot see. Parts you rejected count as not fitted.
 
 | Area | Rules |
 | --- | --- |

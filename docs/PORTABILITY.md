@@ -57,3 +57,7 @@ On import, a project does not bring trust with it:
 - **ALCHEMAX stopped during a job.** The job is marked as interrupted on the next start, and nothing is concluded from it.
 - **A generated file was changed by hand.** Open the project, then History, then "Compare with their checksums".
 - **A backup or restore stopped halfway.** What was unfinished has a name that ends in `.partial`. It is never used.
+
+## Updating from 0.9
+
+The first start of 1.0 upgrades the database. It first copies the old one to `data/alchemax.db.before-v3`. Version 0.9 cannot open the upgraded database and says so. To go back, stop ALCHEMAX, move the new database away and rename the copy to `alchemax.db`. Anything you added since is only in the new one.
