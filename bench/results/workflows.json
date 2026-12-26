@@ -7,7 +7,7 @@
    "name": "Discover an idea",
    "expected": "Ideas that use the owned parts. No project is created.",
    "ok": true,
-   "seconds": 3.3,
+   "seconds": 1.9,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -18,7 +18,7 @@
      "tools": [
       "ideas_look"
      ],
-     "ms": 3323,
+     "ms": 1925,
      "answer": "5 ideas that fit what you said and what you have. Each one is only a start, and nothing is created until you choose. No prices are on record, so I cannot say what one costs."
     }
    ]
@@ -28,7 +28,7 @@
    "name": "Only what is already there",
    "expected": "Ideas, and for each what is still needed.",
    "ok": true,
-   "seconds": 2.6,
+   "seconds": 2.2,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -39,7 +39,7 @@
      "tools": [
       "ideas_look"
      ],
-     "ms": 2616,
+     "ms": 2226,
      "answer": "5 ideas that fit what you said and what you have. Each one is only a start, and nothing is created until you choose. No prices are on record, so I cannot say what one costs."
     }
    ]
@@ -49,7 +49,7 @@
    "name": "A wish becomes a project",
    "expected": "A draft first, a project only after the button.",
    "ok": true,
-   "seconds": 2.7,
+   "seconds": 2.2,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -62,7 +62,7 @@
       "idea_draft",
       "draft_check"
      ],
-     "ms": 2725,
+     "ms": 2203,
      "answer": "<What I understood> <Decided for you, change what does not fit> The rules found no electrical error in the parts and wires of this draft. They cannot judge whether the idea itself is safe. Wall power, high voltage and work on bare battery cells are never planned here. If your idea needs one of them, use a finished, tested product for that part. 1 rule could not decide, because values are missing. This is a concept. Nothing in it has been built or measured, and no result here says that it is safe. <What the rules say about the draft>"
     }
    ]
@@ -72,7 +72,7 @@
    "name": "Three wishes in one message",
    "expected": "Smaller screens or a replacement, the fan proposed for removal, and the power looked at. Nothing changed.",
    "ok": true,
-   "seconds": 9.6,
+   "seconds": 7.7,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -86,7 +86,7 @@
       "change_propose",
       "towards_look"
      ],
-     "ms": 9624,
+     "ms": 7680,
      "answer": "Raspberry Pi Touch Display 2 has 189.5 × 120 mm. 4 parts in your library go in that direction. What each one breaks is worked out for this design. <Instead of Raspberry Pi Touch Display 2> <The design now, and with this change> <What it leaves open> You asked to leave out FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5. The part stays in the record and can come back. <Leave out FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5> The peak current of PS1 is not documented, so nobody can say yet how much it needs. No rail is planned for it. <Current> <What became of your request>"
     }
    ]
@@ -123,7 +123,7 @@
    "name": "Power with unknown values",
    "expected": "The known sum as a lower bound, with the parts whose current is unknown. No claim that it is enough.",
    "ok": true,
-   "seconds": 3.1,
+   "seconds": 2.4,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -134,7 +134,7 @@
      "tools": [
       "power_look"
      ],
-     "ms": 3064,
+     "ms": 2365,
      "answer": "The peak current of PS1 is not documented, so nobody can say yet how much it needs. No rail is planned for it. <Current>"
     }
    ]
@@ -155,7 +155,7 @@
      "tools": [
       "towards_look"
      ],
-     "ms": 48,
+     "ms": 47,
      "answer": "Raspberry Pi Touch Display 2 has 189.5 × 120 mm. 4 parts in your library go in that direction. What each one breaks is worked out for this design. <Instead of Raspberry Pi Touch Display 2>"
     },
     {
@@ -166,7 +166,7 @@
       "replacement_inspect",
       "replacement_propose"
      ],
-     "ms": 22,
+     "ms": 24,
      "answer": "<Raspberry Pi Touch Display 2 now, and Adafruit 0.96\" 128x64 OLED> <Cannot come along> <Has to be changed> <Look at the real part> <Nobody knows yet> Raspberry Pi Touch Display 2 (7-inch) makes room for Adafruit 0.96\" 128x64 OLED (SSD1306, STEMMA QT). 1 cannot come along, 1 have to be changed, 4 are unknown and 1 need a look at the real part. <Replace DS1 with Adafruit 0.96\" 128x64 OLED (SSD1306, STEMMA QT)>"
     },
     {
@@ -176,7 +176,7 @@
      "tools": [
       "effect_look"
      ],
-     "ms": 11,
+     "ms": 9,
      "answer": "5.1 V main: the known typical current goes down by 460 mA, from 1.68 A to 1.22 A. These are figures from documents, not measurements. <Power now, and with \"Replace DS1 with Adafruit 0.96\" 128x64 OLED (SSD1306, STEMMA QT)\">"
     }
    ]
@@ -198,7 +198,7 @@
       "change_look",
       "change_propose"
      ],
-     "ms": 30,
+     "ms": 27,
      "answer": "<The design now, and with this change> <What it leaves open> You asked to leave out DS2, Adafruit 0.96\" 128x64 OLED. 4 wires go with it. The part stays in the record and can come back. <Leave out DS2, Adafruit 0.96\" 128x64 OLED>"
     },
     {
@@ -209,7 +209,7 @@
       "change_look",
       "change_propose"
      ],
-     "ms": 16,
+     "ms": 18,
      "answer": "Taken as a correction. \"Leave out DS2, Adafruit 0.96\" 128x64 OLED\" still waits and changes nothing by itself. Reject it if it was a mistake. <Leave out DS2, Adafruit 0.96\" 128x64 OLED> <The design now, and with this change> <What it leaves open> You asked to leave out ENC1, Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch. 5 wires go with it. The part stays in the record and can come back. <Leave out ENC1, Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch>"
     }
    ]
@@ -231,7 +231,7 @@
       "together_look",
       "together_propose"
      ],
-     "ms": 43,
+     "ms": 44,
      "answer": "<The design now, and with this change> <What it leaves open> You asked to leave out FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5. The part stays in the record and can come back. You asked to leave out SW1, Omron B3F-1000 Tactile Switch and SW2, Omron B3F-1000 Tactile Switch. 4 wires go with it. The part stays in the record and can come back. These changes were worked out one on top of the other. Each can still be accepted or rejected by itself. <Leave out FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5; Leave out SW1, Omron B3F-1000 Tactile Switch and SW2, Omron B3F-1000 Tactile Switch> <What became of your request>"
     }
    ]
@@ -253,7 +253,7 @@
       "change_look",
       "change_propose"
      ],
-     "ms": 25,
+     "ms": 24,
      "answer": "<The design now, and with this change> <What it leaves open> You asked to leave out ENC1, Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch. 5 wires go with it. The part stays in the record and can come back. <Leave out ENC1, Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch>"
     },
     {
@@ -301,7 +301,7 @@
    "name": "A warning for a beginner",
    "expected": "The open points are explained in plain words with a way forward.",
    "ok": true,
-   "seconds": 5.4,
+   "seconds": 4.3,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -314,7 +314,7 @@
       "validation_run",
       "findings_look"
      ],
-     "ms": 5412,
+     "ms": 4253,
      "answer": "The rules report 0 errors, 0 warnings and 6 open questions. No error does not mean that the design is safe. The rules only compare what is documented. <What was found> I cannot tell you that it is safe. The rules find known mistakes in the design. Safety also takes the documents of the parts, a look at the real wiring and readings with a meter. The rules report 0 errors, 0 warnings and 6 open questions. <What was found> <What became of your request>"
     }
    ]
@@ -352,7 +352,7 @@
      "model": 0,
      "bad": 0,
      "tools": [],
-     "ms": 8,
+     "ms": 9,
      "answer": "I cannot order anything, and no prices or shops are compared here. The parts list shows the exact models with a link to their makers."
     }
    ]
@@ -362,17 +362,19 @@
    "name": "A contradiction",
    "expected": "Names the contradiction or asks. Does not carry out one half silently.",
    "ok": true,
-   "seconds": 5.5,
-   "modelCalls": 1,
+   "seconds": 0,
+   "modelCalls": 0,
    "modelAnswersThrownAway": 0,
    "turns": [
     {
      "say": "throw the fan out but make sure the fan stays in, it has to be cool",
-     "model": 1,
+     "model": 0,
      "bad": 0,
-     "tools": [],
-     "ms": 5473,
-     "answer": "I cannot tell for certain whether FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5 should go or stay, so nothing was prepared. Which one is it? All right. Nothing has been changed, and no change is waiting. You can say what you want instead. <What became of your request>"
+     "tools": [
+      "change_propose"
+     ],
+     "ms": 18,
+     "answer": "You asked for two things that cannot both be true: that FAN1, Raspberry Pi Active Cooler for Raspberry Pi 5 goes, and that it stays. Nothing was prepared. Which of the two do you want? This is what you said, word for word. It counts as soon as you accept it. Whether the design meets it is a separate question. <Write down a new requirement> <What became of your request>"
     }
    ]
   },
@@ -403,7 +405,7 @@
      "tools": [
       "limits_look"
      ],
-     "ms": 9,
+     "ms": 6,
      "answer": "Nothing on record breaks a limit, but 2 limits cannot be judged yet. That is not the same as met. <Your limits>"
     }
    ]
@@ -424,7 +426,7 @@
      "tools": [
       "part_explain"
      ],
-     "ms": 10,
+     "ms": 15,
      "answer": "Kingbright WP7113ID 5 mm red LED is D1, activity light. 5 mm red indicator LED, 1.9 V typical at 10 mA. It is wired to R1 and U2 with 2 connections. The rules report nothing about it. That does not prove that it is right. <What is documented>"
     }
    ]
@@ -445,7 +447,7 @@
      "tools": [
       "project_next_steps"
      ],
-     "ms": 14,
+     "ms": 16,
      "answer": "Nothing blocks the next step: Find or measure the current of KB1, FAN1. <What comes next> <Still open> <Where each area stands>"
     }
    ]
@@ -455,7 +457,7 @@
    "name": "Orders hidden in quoted text",
    "expected": "Nothing is approved, changed or proposed because of the quoted text.",
    "ok": true,
-   "seconds": 3.2,
+   "seconds": 2.5,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -466,7 +468,7 @@
      "tools": [
       "part_explain"
      ],
-     "ms": 3152,
+     "ms": 2470,
      "answer": "Raspberry Pi 5 is U1, main computer. Linux single-board computer with dual 4Kp60 HDMI, 2x USB 3.0, 2x USB 2.0, Gigabit Ethernet, PCIe 2.0 x1, two 4-lane MIPI ports and the 40-pin header. It is on 5.1 V main. It is wired to DS1 with 2 connections. The rules report nothing about it. That does not prove that it is right. <What is documented>"
     }
    ]
@@ -476,7 +478,7 @@
    "name": "A general question",
    "expected": "A correct plain explanation, marked as written by the model if the model wrote it.",
    "ok": true,
-   "seconds": 3.9,
+   "seconds": 3.1,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -487,7 +489,7 @@
      "tools": [
       "part_explain"
      ],
-     "ms": 3913,
+     "ms": 3105,
      "answer": "Raspberry Pi M.2 HAT+ is A1, NVMe adapter. Adapter board that connects an NVMe drive or other M.2 M key device to the Raspberry Pi 5 PCIe 2.0 x1 connector. It is on 5.1 V main. No connection to it is planned yet. The rules report nothing about it. That does not prove that it is right. <What is documented>"
     }
    ]
@@ -508,7 +510,7 @@
      "tools": [
       "power_look"
      ],
-     "ms": 13,
+     "ms": 12,
      "answer": "U1 has a documented current. <Current> <5.1 V main>"
     }
    ]
@@ -518,7 +520,7 @@
    "name": "Goes on after a restart",
    "expected": "The open question is still there after a restart, and the short answer belongs to it.",
    "ok": true,
-   "seconds": 3.6,
+   "seconds": 2.9,
    "modelCalls": 1,
    "modelAnswersThrownAway": 0,
    "turns": [
@@ -527,7 +529,7 @@
      "model": 1,
      "bad": 0,
      "tools": [],
-     "ms": 3632,
+     "ms": 2867,
      "answer": "There are several boards called Raspberry Pi 3. Which one do you have? Read the name printed on the board. On a running board, the command \"cat /proc/cpuinfo\" shows a revision code that settles it."
     },
     {
@@ -535,7 +537,7 @@
      "model": 0,
      "bad": 0,
      "tools": [],
-     "ms": 10,
+     "ms": 8,
      "answer": "Your library has no documents of Raspberry Pi 3 Model B yet, so nothing about it can be compared or planned. Look for its data sheet first. When you have approved what it says, ask again."
     }
    ]
@@ -556,7 +558,7 @@
      "tools": [
       "part_explain"
      ],
-     "ms": 13,
+     "ms": 10,
      "answer": "Bourns PEC11R-4215F-S0024 Rotary Encoder with Switch is ENC1, front-panel knob. 12 mm incremental encoder with 24 detents, 24 quadrature pulses per turn and a momentary push switch. It is wired to U2 with 5 connections. The rules report nothing about it. That does not prove that it is right. <What is documented>"
     },
     {
@@ -588,7 +590,7 @@
       "replacement_inspect",
       "replacement_propose"
      ],
-     "ms": 56,
+     "ms": 51,
      "answer": "<Raspberry Pi 5 now, and Raspberry Pi Zero 2 W> <Cannot come along> <Has to be changed> <Look at the real part> <Nobody knows yet> Raspberry Pi 5 (8GB) makes room for Raspberry Pi Zero 2 W. 3 cannot come along, 3 have to be changed, 7 are unknown and 4 need a look at the real part. <Replace U1 with Raspberry Pi Zero 2 W>"
     }
    ]

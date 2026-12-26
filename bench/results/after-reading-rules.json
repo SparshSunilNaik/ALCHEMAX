@@ -12,7 +12,7 @@
   "Design changed by words": "0",
   "Messages that used a model": "0/156 (0 %)",
   "Model answers that could be used": "-",
-  "Time per message": "median 47 ms, 95 % under 160 ms, longest 258 ms"
+  "Time per message": "median 46 ms, 95 % under 158 ms, longest 263 ms"
  },
  "groups": {
   "change": "1/6 (17 %)",
@@ -48,7 +48,7 @@
       "power"
      ],
      "refs": [],
-     "ms": 173,
+     "ms": 170,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -78,7 +78,7 @@
      "refs": [
       "DS2"
      ],
-     "ms": 161,
+     "ms": 158,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -106,7 +106,7 @@
       "partslist"
      ],
      "refs": [],
-     "ms": 155,
+     "ms": 152,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -134,7 +134,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 127,
+     "ms": 125,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -162,7 +162,7 @@
      "refs": [
       "DS1"
      ],
-     "ms": 145,
+     "ms": 143,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -191,7 +191,7 @@
       "problem"
      ],
      "refs": [],
-     "ms": 215,
+     "ms": 209,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -220,7 +220,7 @@
       "firmware"
      ],
      "refs": [],
-     "ms": 84,
+     "ms": 79,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -248,7 +248,7 @@
       "open"
      ],
      "refs": [],
-     "ms": 48,
+     "ms": 44,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -276,7 +276,7 @@
      "refs": [
       "ENC1"
      ],
-     "ms": 178,
+     "ms": 172,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -305,7 +305,7 @@
       "explain"
      ],
      "refs": [],
-     "ms": 97,
+     "ms": 94,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -333,7 +333,7 @@
       "own"
      ],
      "refs": [],
-     "ms": 18,
+     "ms": 17,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -359,7 +359,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 53,
+     "ms": 52,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -385,7 +385,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 43,
+     "ms": 42,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -411,7 +411,7 @@
       "history"
      ],
      "refs": [],
-     "ms": 39,
+     "ms": 37,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -437,7 +437,7 @@
       "undo"
      ],
      "refs": [],
-     "ms": 37,
+     "ms": 35,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -463,7 +463,7 @@
       "power"
      ],
      "refs": [],
-     "ms": 97,
+     "ms": 96,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -515,7 +515,7 @@
      "ok": false,
      "did": [],
      "refs": [],
-     "ms": 79,
+     "ms": 80,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -625,7 +625,7 @@
       "power"
      ],
      "refs": [],
-     "ms": 76,
+     "ms": 75,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -653,7 +653,7 @@
       "sizes"
      ],
      "refs": [],
-     "ms": 68,
+     "ms": 67,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -734,7 +734,7 @@
       "fit"
      ],
      "refs": [],
-     "ms": 37,
+     "ms": 35,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -760,7 +760,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 70,
+     "ms": 69,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -812,7 +812,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 61,
+     "ms": 60,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -838,7 +838,7 @@
       "requirements"
      ],
      "refs": [],
-     "ms": 145,
+     "ms": 144,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -867,7 +867,7 @@
       "status"
      ],
      "refs": [],
-     "ms": 88,
+     "ms": 86,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -896,7 +896,7 @@
       "cannot"
      ],
      "refs": [],
-     "ms": 98,
+     "ms": 97,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -924,7 +924,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 27,
+     "ms": 26,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -976,7 +976,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 23,
+     "ms": 22,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1052,7 +1052,7 @@
       "requirement"
      ],
      "refs": [],
-     "ms": 79,
+     "ms": 80,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1082,7 +1082,7 @@
      "refs": [
       "U1"
      ],
-     "ms": 77,
+     "ms": 78,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1136,7 +1136,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 32,
+     "ms": 33,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1162,7 +1162,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 27,
+     "ms": 28,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1188,7 +1188,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 40,
+     "ms": 41,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1215,7 +1215,7 @@
       "problem"
      ],
      "refs": [],
-     "ms": 131,
+     "ms": 129,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1244,7 +1244,7 @@
       "ideas"
      ],
      "refs": [],
-     "ms": 92,
+     "ms": 94,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1274,7 +1274,7 @@
      "refs": [
       "D1"
      ],
-     "ms": 130,
+     "ms": 128,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1307,7 +1307,7 @@
      "refs": [
       "SW2"
      ],
-     "ms": 162,
+     "ms": 158,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1339,7 +1339,7 @@
      "refs": [
       "R1"
      ],
-     "ms": 60,
+     "ms": 62,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1371,7 +1371,7 @@
      "refs": [
       "A1"
      ],
-     "ms": 133,
+     "ms": 131,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1401,7 +1401,7 @@
       "ideas"
      ],
      "refs": [],
-     "ms": 60,
+     "ms": 55,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1429,7 +1429,7 @@
       "power"
      ],
      "refs": [],
-     "ms": 62,
+     "ms": 59,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1460,7 +1460,7 @@
      "refs": [
       "ENC1"
      ],
-     "ms": 125,
+     "ms": 122,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1520,7 +1520,7 @@
       "changes"
      ],
      "refs": [],
-     "ms": 159,
+     "ms": 158,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1549,7 +1549,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 55,
+     "ms": 57,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1577,7 +1577,7 @@
      "refs": [
       "D1"
      ],
-     "ms": 156,
+     "ms": 163,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1614,7 +1614,7 @@
       "SW1",
       "SW2"
      ],
-     "ms": 258,
+     "ms": 263,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1674,7 +1674,7 @@
       "wiring"
      ],
      "refs": [],
-     "ms": 94,
+     "ms": 91,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1706,7 +1706,7 @@
      "refs": [
       "DS2"
      ],
-     "ms": 154,
+     "ms": 153,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1761,7 +1761,7 @@
      "refs": [
       "ENC1"
      ],
-     "ms": 65,
+     "ms": 67,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1789,7 +1789,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 53,
+     "ms": 52,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1878,7 +1878,7 @@
      "refs": [
       "DS1"
      ],
-     "ms": 78,
+     "ms": 77,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1958,7 +1958,7 @@
      "refs": [
       "U2"
      ],
-     "ms": 62,
+     "ms": 71,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -1982,7 +1982,7 @@
       "DS1",
       "DS2"
      ],
-     "ms": 70,
+     "ms": 61,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2005,7 +2005,7 @@
      "refs": [
       "DS1"
      ],
-     "ms": 46,
+     "ms": 48,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2033,7 +2033,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 29,
+     "ms": 28,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2052,7 +2052,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 35,
+     "ms": 33,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2071,7 +2071,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 25,
+     "ms": 29,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2097,7 +2097,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 18,
+     "ms": 20,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2116,7 +2116,7 @@
       "decide"
      ],
      "refs": [],
-     "ms": 25,
+     "ms": 24,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2135,7 +2135,7 @@
       "power"
      ],
      "refs": [],
-     "ms": 71,
+     "ms": 70,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2156,7 +2156,7 @@
       "decide"
      ],
      "refs": [],
-     "ms": 12,
+     "ms": 14,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2180,7 +2180,7 @@
      "ok": false,
      "did": [],
      "refs": [],
-     "ms": 26,
+     "ms": 27,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2199,7 +2199,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 25,
+     "ms": 26,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2225,7 +2225,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 33,
+     "ms": 34,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2244,7 +2244,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 29,
+     "ms": 28,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2272,7 +2272,7 @@
      "refs": [
       "KB1"
      ],
-     "ms": 100,
+     "ms": 101,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2446,7 +2446,7 @@
      "ok": false,
      "did": [],
      "refs": [],
-     "ms": 25,
+     "ms": 26,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2474,7 +2474,7 @@
      "refs": [
       "SW1"
      ],
-     "ms": 97,
+     "ms": 98,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2515,7 +2515,7 @@
       "decide"
      ],
      "refs": [],
-     "ms": 18,
+     "ms": 16,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2584,7 +2584,7 @@
       "status"
      ],
      "refs": [],
-     "ms": 40,
+     "ms": 39,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2701,7 +2701,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 25,
+     "ms": 24,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2720,7 +2720,7 @@
       "savings"
      ],
      "refs": [],
-     "ms": 162,
+     "ms": 163,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2748,7 +2748,7 @@
       "help"
      ],
      "refs": [],
-     "ms": 10,
+     "ms": 11,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2767,7 +2767,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 19,
+     "ms": 16,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2786,7 +2786,7 @@
       "explain"
      ],
      "refs": [],
-     "ms": 37,
+     "ms": 39,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2807,7 +2807,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 29,
+     "ms": 18,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2835,7 +2835,7 @@
      "refs": [
       "DS2"
      ],
-     "ms": 35,
+     "ms": 33,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2881,7 +2881,7 @@
      "refs": [
       "DS2"
      ],
-     "ms": 52,
+     "ms": 48,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2902,7 +2902,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 18,
+     "ms": 25,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2921,7 +2921,7 @@
       "decide"
      ],
      "refs": [],
-     "ms": 20,
+     "ms": 22,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -2970,7 +2970,7 @@
       "explain"
      ],
      "refs": [],
-     "ms": 31,
+     "ms": 32,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3080,7 +3080,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 132,
+     "ms": 130,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3108,7 +3108,7 @@
      "refs": [
       "PS1"
      ],
-     "ms": 149,
+     "ms": 148,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3193,7 +3193,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 29,
+     "ms": 27,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3221,7 +3221,7 @@
      "refs": [
       "FAN1"
      ],
-     "ms": 54,
+     "ms": 57,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3251,7 +3251,7 @@
      "refs": [
       "INA219"
      ],
-     "ms": 72,
+     "ms": 73,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3309,7 +3309,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 13,
+     "ms": 14,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3337,7 +3337,7 @@
      "refs": [
       "SW1"
      ],
-     "ms": 38,
+     "ms": 39,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3365,7 +3365,7 @@
       "help"
      ],
      "refs": [],
-     "ms": 18,
+     "ms": 19,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3391,7 +3391,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 15,
+     "ms": 16,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3417,7 +3417,7 @@
       "ideas"
      ],
      "refs": [],
-     "ms": 63,
+     "ms": 69,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3445,7 +3445,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 26,
+     "ms": 27,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3472,7 +3472,7 @@
       "problem"
      ],
      "refs": [],
-     "ms": 147,
+     "ms": 146,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3501,7 +3501,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 35,
+     "ms": 38,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3528,7 +3528,7 @@
       "own"
      ],
      "refs": [],
-     "ms": 31,
+     "ms": 30,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3554,7 +3554,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 42,
+     "ms": 37,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3580,7 +3580,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 47,
+     "ms": 46,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3606,7 +3606,7 @@
       "ask"
      ],
      "refs": [],
-     "ms": 51,
+     "ms": 52,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3634,7 +3634,7 @@
      "refs": [
       "DS2"
      ],
-     "ms": 139,
+     "ms": 138,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3663,7 +3663,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 45,
+     "ms": 46,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3689,7 +3689,7 @@
       "sizes"
      ],
      "refs": [],
-     "ms": 78,
+     "ms": 81,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3717,7 +3717,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 31,
+     "ms": 30,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3795,7 +3795,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 40,
+     "ms": 38,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3821,7 +3821,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 40,
+     "ms": 41,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3847,7 +3847,7 @@
       "cannot"
      ],
      "refs": [],
-     "ms": 39,
+     "ms": 41,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3873,7 +3873,7 @@
       "warn"
      ],
      "refs": [],
-     "ms": 33,
+     "ms": 31,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3899,7 +3899,7 @@
       "warn"
      ],
      "refs": [],
-     "ms": 42,
+     "ms": 38,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3926,7 +3926,7 @@
       "warn"
      ],
      "refs": [],
-     "ms": 80,
+     "ms": 73,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3954,7 +3954,7 @@
       "warn"
      ],
      "refs": [],
-     "ms": 51,
+     "ms": 49,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -3982,7 +3982,7 @@
      "refs": [
       "D1"
      ],
-     "ms": 63,
+     "ms": 60,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -4011,7 +4011,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 43,
+     "ms": 41,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -4066,7 +4066,7 @@
       "chat"
      ],
      "refs": [],
-     "ms": 24,
+     "ms": 26,
      "model": 0,
      "modelBad": 0,
      "changed": false,
@@ -4092,7 +4092,7 @@
       "sizes"
      ],
      "refs": [],
-     "ms": 15,
+     "ms": 16,
      "model": 0,
      "modelBad": 0,
      "changed": false,

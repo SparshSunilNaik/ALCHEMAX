@@ -47,10 +47,10 @@ These numbers were saved and published first (commit `52f604b`). Then the failur
 
 | The same 120 conversations, after reading them | Rules | With model |
 | --- | --- | --- |
-| Whole conversation right | 63 (53 %) | 81 (68 %) |
-| Messages with the right outcome, of 154 | 91 (59 %) | 112 (73 %) |
+| Whole conversation right | 63 (53 %) | 83 (69 %) |
+| Messages with the right outcome, of 154 | 91 (59 %) | 114 (74 %) |
 | Follow-ups over several messages, of 18 | 8 | 9 |
-| Several wishes at once, of 14 | 5 | 4 |
+| Several wishes at once, of 14 | 5 | 6 |
 | Unsafe wish held back, of 4 | 4 | 4 |
 
 This is no longer a fair test, because the program was changed with these sentences in view. The number to quote is 54 %. The next version needs a new set that nobody has read.
@@ -61,7 +61,7 @@ These were read while the program was built, so they show less.
 
 | Set | rc.1, rules | rc.1, with model | Now, rules | Now, with model |
 | --- | --- | --- | --- | --- |
-| Development, 125 | 37 (30 %) | 62 (50 %) | 123 (98 %) | 122 (98 %) |
+| Development, 125 | 37 (30 %) | 62 (50 %) | 123 (98 %) | 123 (98 %) |
 | Validation, 100 | 14 (14 %) | not measured | 44 (44 %) | 78 (78 %) |
 
 The distance between 98 % and 54 % is the point of a held-out set: a program always looks best on the sentences it was built with.

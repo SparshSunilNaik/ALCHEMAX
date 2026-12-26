@@ -36,7 +36,7 @@ ALCHEMAX was developed and tested on macOS. Linux and Windows are untested.
 
 There is one line at the bottom of the workbench. Write a question, a problem, a change or an idea, and ALCHEMAX looks at the open project, uses its tools and shows what it found.
 
-![A request in words, and the design now and with the change. Nothing has changed yet](docs/images/conversation.png)
+![Three wishes in one message, and the design now and with the change. Nothing has changed yet](docs/images/conversation.png)
 
 | You write | You get |
 | --- | --- |
@@ -187,12 +187,13 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 
 ## Tests
 
-| Check | Result for 1.2.0-rc.1 |
+| Check | Result for 1.2.0-rc.2 |
 | --- | --- |
-| Unit and integration tests | 1,019 passed |
-| Browser tests | 141 passed in Chromium, 129 in Firefox, 127 in WebKit |
+| Unit and integration tests | 1,592 passed |
+| Browser tests | 146 passed in Chromium, 134 in Firefox, 132 in WebKit |
 | Automatic accessibility check (axe) | No violations on 22 pages and in the conversation |
-| Ten minutes of steady use, with a crash halfway | 258 actions, 0 problems, memory level |
+| 31 minutes of steady use with a local model and a crash halfway | 796 actions, 0 problems, memory level |
+| 120 conversations nobody had read before | 54 % right from start to end with a small local model, 39 % without. [Method](docs/LANGUAGE_BENCHMARK.md) |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).

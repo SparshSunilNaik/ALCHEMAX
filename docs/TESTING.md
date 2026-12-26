@@ -19,24 +19,26 @@
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
-## Results for 1.2.0-rc.1
+## Results for 1.2.0-rc.2
 
-Run on 26 December 2026 on macOS, Apple M4, Node 26.15.1.
+Run on 27 December 2026 on macOS, Apple M4, Node 26.15.1.
 
 | Check | Result |
 | --- | --- |
 | Types | No errors |
-| Unit and integration | 1,019 passed, 0 failed |
-| Chromium | 141 passed, 0 failed |
-| Firefox | 129 passed, 0 failed |
-| WebKit | 127 passed, 0 failed |
+| Unit and integration | 1,592 passed, 0 failed |
+| Chromium | 146 passed, 0 failed |
+| Firefox | 134 passed, 0 failed |
+| WebKit | 132 passed, 0 failed |
 | Accessibility, axe on 22 pages and the conversation | No violations |
 | Page width at 390, 820 and 1920 px | Nothing runs off the side |
 | Catalogue | 67 parts, 0 problems |
 | `npm audit` | 0 vulnerabilities |
 | Scan for private data, all commits | Nothing found |
 
-The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 1,012 passed and 7 skipped. Two keyboard tests do not run in WebKit, because Safari reaches buttons with the Tab key only after a system setting is changed.
+The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 1,585 passed and 7 skipped. Two keyboard tests do not run in WebKit, because Safari reaches buttons with the Tab key only after a system setting is changed.
+
+One WebKit test failed once in an earlier run and in none of 235 repeats: the text that was typed into the line was gone. The cause is not known. The test now checks the typed text first.
 
 The browser tests use a made-up internet. Real pages were read by hand, as described in [Component Intelligence](COMPONENT_INTELLIGENCE.md#what-came-out-for-the-raspberry-pi-5-and-a-raspberry-pi-3-model-b).
 
@@ -66,7 +68,7 @@ The database grows because evidence, messages and events are never deleted. Half
 - **Work at the bench**: assembly log, readings, uncertainty, striking out, proposals item by item, undo
 - **Component research**: telling models apart, reading tables and sentences, damage limits, contradictions, who published a page, searches that fail, newer copies, working offline
 - **Web safety**: private addresses, changing names, redirects, sizes, time limits, packed bombs, scripts in pages, addresses offered to AI clients
-- **Sentences**: more than 200 with their meaning, unclear references, several requests in one sentence, numbers with two meanings, questions about safety
+- **Sentences**: several hundred with their meaning, unclear references, several requests in one sentence, numbers with two meanings, questions about safety
 - **Conversation**: one question at a time, restart, cancelling, buttons, memory, isolation between projects, nineteen demonstrations from the sentence to the record
 - **Several wishes at once**: contradictions, partial failure, accepting one wish of three, words that were not understood
 - **Refusals and exceptions**: more than a hundred ways to say that a part should stay, go or be asked about

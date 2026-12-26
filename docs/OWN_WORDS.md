@@ -37,6 +37,8 @@ Above the line you see what is **In mind**, for example: "it" is ENC1, a waiting
 
 You get one proposal with both changes, the power before and after, and a list called **What became of your request**. If a part of your message was not understood or could not be done, it is in that list.
 
+![The list with one line for each wish: two are prepared and wait for a decision, one is done](images/own-words.png)
+
 > actually leave the fan in
 
 Nothing is decided by that sentence. It tells you which tick to take away. The wires of the fan then stay too.
