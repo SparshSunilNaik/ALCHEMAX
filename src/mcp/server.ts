@@ -15,7 +15,7 @@ const LIMIT = 100_000;
 
 export function buildMcp(engine: Engine, o: { limits?: { all: Bucket; write: Bucket }; desk?: Desk } = {}): McpServer {
   const desk = o.desk ?? new Desk(engine, engine.dataDir);
-  const s = engine.store; const lim = o.limits ?? { all: new Bucket(60, 2), write: new Bucket(25, 0.5) };
+  const s = engine.store; const lim = o.limits ?? { all: new Bucket(60, 2), write: new Bucket(25, 0.5) }; let quiet = 0;
   const server = new McpServer({ name: 'alchemax', version: VERSION }, { instructions: INSTRUCTIONS });
   const allowed = (g: Grant): string | null => (g === 'write' && s.setting('mcp.write', 'on') !== 'on' ? 'AI clients may only read right now. The owner can allow suggestions under Settings.' : g === 'run' && s.setting('mcp.run', 'off') !== 'on' ? 'Running build tools is switched off for AI clients. The owner can allow it under Settings, because a build can execute code from the project.' : null);
   for (const t of MCP_TOOLS) {
@@ -23,8 +23,9 @@ export function buildMcp(engine: Engine, o: { limits?: { all: Bucket; write: Buc
       const client = (server.server.getClientVersion()?.name ?? 'unknown client').slice(0, 60);
       const log = (ok: boolean, detail?: string) => { try { s.emit('mcp.call', { tool: t.name, ok, client, ...(detail ? { detail: detail.slice(0, 300) } : {}) }, { actor: 'mcp' }); } catch { /* never let logging break a call */ } };
       const refuse = (m: string) => { log(false, m); return { isError: true, content: [{ type: 'text' as const, text: m }] }; };
-      const no = allowed(t.grant); if (no) return refuse(no);
-      if (!lim.all.take() || (t.grant !== 'read' && !lim.write.take())) return refuse('Too many calls. Wait a few seconds.');
+      /* Refusals for speed are written down now and then only, so that nobody can fill the log with them. */ const slow = () => { const m = 'Too many calls. Wait a few seconds.'; if (Date.now() - quiet > 10_000) { quiet = Date.now(); log(false, m); } return { isError: true, content: [{ type: 'text' as const, text: m }] }; };
+      if (!lim.all.take()) return slow(); const no = allowed(t.grant); if (no) return refuse(no);
+      if (t.grant !== 'read' && !lim.write.take()) return slow();
       try {
         const r = await t.run(engine, args as never, { desk }); let text = JSON.stringify(r, null, 1) ?? 'null';
         if (text.length > LIMIT) text = `${text.slice(0, LIMIT)}\n... cut off at ${LIMIT} characters`;

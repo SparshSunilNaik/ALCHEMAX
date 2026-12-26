@@ -22,10 +22,12 @@ export type Aim = keyof typeof AIMS;
 export const PLACES = ['power', 'rules', 'pins', 'datasheet', 'build', 'readings', 'notes', 'proposals', 'activity', 'electronics', 'firmware', 'fabrication', 'components', 'experiments', 'intelligence', 'settings', 'projects', 'studio', 'owned', 'revisions', 'requirements', 'assembly', 'exploded', 'architecture', 'electrical', 'diagnostics', 'builds'] as const;
 
 const Phrase = z.string().trim().min(1).max(160);
+/** So many parts can be named in one wish. What cannot be carried out at once is refused by name, never dropped. */
+export const MANY = 24;
 export const Intent = z.object({
   kind: z.enum(INTENT_KINDS),
   /** Parts, as the sentence calls them. */
-  about: z.array(Phrase).max(6).default([]),
+  about: z.array(Phrase).max(MANY).default([]),
   /** The new part of a replacement, or the other end of a connection. */
   to: Phrase.optional(),
   aim: z.enum(Object.keys(AIMS) as [Aim, ...Aim[]]).optional(),
@@ -60,7 +62,7 @@ const OWNS = /\b(?:i|we)(?:'ve| have)?\s+(?:already\s+|also\s+|still\s+)?(?:own|
 export function ownedIn(text: string): string[] { const out: string[] = []; for (const m of text.replace(/[’`]/g, "'").matchAll(OWNS)) for (const x of list(m[1]!)) { const n = spelled(x); if (n.length > 1 && !out.some((y) => y.toLowerCase() === n.toLowerCase())) out.push(n); } return out.slice(0, 12); }
 
 type Rule = (t: string, low: string) => Intent | null;
-const make = (x: Partial<Intent> & { kind: IntentKind }): Intent => Intent.parse({ about: [], ...x, ...(x.about ? { about: x.about.map((a) => a.trim().slice(0, 160)).filter(Boolean).slice(0, 6) } : {}) });
+const make = (x: Partial<Intent> & { kind: IntentKind }): Intent => Intent.parse({ about: [], ...x, ...(x.about ? { about: x.about.map((a) => a.trim().slice(0, 160)).filter(Boolean).slice(0, MANY) } : {}) });
 const POLITE = /^(?:(?:ok(?:ay)?|hey|hi|hello|well|so|now|then|and|also|please|alchemax)[\s,]+)*(?:(?:can|could|would|will) you (?:please )?|(?:i|we)(?:'d| would) like (?:you )?to |(?:i|we) (?:want|need) (?:you )?to |let(?:'s| us) |help me (?:to )?|please |go ahead and |just )*/i;
 
 const CREATE: Rule = (t, l) => { if (!/\b(?:build|make|design|invent|create|want|need|develop|prototype|construct|idea for|turn)\b/.test(l) || !THING.test(t) || /\?$/.test(t)) return null; return /\b(?:build|make|design|invent|create|want|need|develop|prototype|construct|idea for)\b\s+(?:me\s+)?(?:an?|the|my|some|something|one|to|small|simple)\b|\bturn\b.+\binto\b/i.test(t) ? make({ kind: 'create', text: t }) : null; };

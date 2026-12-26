@@ -40,9 +40,9 @@ export const Op = z.discriminatedUnion('op', [
   z.object({ op: z.literal('firmware.file'), path: T(240), text: z.string().max(100_000), /** Checksum of the file this replaces. Null means it must not exist yet. */ replaces: z.string().length(64).nullable().default(null) }).strict(),
 ]);
 export type Op = z.infer<typeof Op>;
-export const ProposalItem = z.object({ id: Id, op: Op, why: z.string().max(1000).default('') }).strict();
+export const ProposalItem = z.object({ id: Id, op: Op, why: z.string().max(1000).default(''), /** Items without which this one would leave a wrong record, such as the wires of a part that leaves. */ needs: z.array(Id).max(120).optional() }).strict();
 export type ProposalItem = z.infer<typeof ProposalItem>;
-export const ProposalInput = z.object({ title: T(200), reason: z.string().max(4000).default(''), items: z.array(ProposalItem).min(1).max(120) }).strict().superRefine((p, c) => { const seen = new Set<string>(); p.items.forEach((x, i) => { if (seen.has(x.id)) c.addIssue({ code: 'custom', message: `"${x.id}" is used twice`, path: ['items', i, 'id'] }); seen.add(x.id); }); });
+export const ProposalInput = z.object({ title: T(200), reason: z.string().max(4000).default(''), items: z.array(ProposalItem).min(1).max(120) }).strict().superRefine((p, c) => { const seen = new Set<string>(); p.items.forEach((x, i) => { if (seen.has(x.id)) c.addIssue({ code: 'custom', message: `"${x.id}" is used twice`, path: ['items', i, 'id'] }); seen.add(x.id); }); p.items.forEach((x, i) => { if (x.needs?.some((n) => n === x.id || !seen.has(n))) c.addIssue({ code: 'custom', message: `"${x.id}" needs an item that is not here`, path: ['items', i, 'needs'] }); }); });
 export type ProposalInput = z.infer<typeof ProposalInput>;
 export type ProposalSource = 'rules' | 'model' | 'client' | 'owner';
 /** What an accepted item is marked with. The owner's own words stay the owner's. */
@@ -125,6 +125,16 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
 export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 /** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. This names it, in a proposal with one wish or with several. */
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
+/** Everything that has to be accepted together with this item. */
+export function needsOf(p: { source: string; items: ProposalItem[] }, id: string): string[] { const out = new Set<string>(); const go = (x: string) => { for (const n of [leadFor(p, x), ...(p.items.find((i) => i.id === x)?.needs ?? [])]) if (n && n !== id && !out.has(n)) { out.add(n); go(n); } }; go(id); return [...out]; }
+/** The ticked items after one is ticked or taken away. What it needs comes along, and what needs it goes. */
+export function tick(p: { source: string; items: ProposalItem[]; decisions: Record<string, unknown> }, on: Set<string>, ids: string[], yes: boolean): Set<string> { const n = new Set(on); if (yes) for (const id of ids) for (const x of [id, ...needsOf(p, id)]) { if (!p.decisions[x]) n.add(x); } else { for (const id of ids) n.delete(id); for (const x of p.items) if (needsOf(p, x.id).some((q) => ids.includes(q))) n.delete(x.id); } return n; }
+/** One click, with a memory: what only went because of another item comes back with it, and what the owner took away stays away. */
+export function click(p: Parameters<typeof tick>[0], on: Set<string>, fell: Set<string>, ids: string[], yes: boolean): { on: Set<string>; fell: Set<string> } {
+  const n = tick(p, on, ids, yes); const f = new Set(fell); for (const id of ids) f.delete(id); if (!yes) { for (const id of on) if (!n.has(id) && !ids.includes(id)) f.add(id); return { on: n, fell: f }; }
+  for (let more = true; more; ) { more = false; for (const id of f) if (n.has(id) || needsOf(p, id).every((q) => n.has(q) || p.decisions[q] === 'accepted')) { n.add(id); f.delete(id); more = true; } }
+  return { on: n, fell: f };
+}
 export interface ItemResult { id: string; ok: boolean; error: string | null }
 /** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
 export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): { doc: ProjectDoc; results: ItemResult[] } {

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { Intent, subjectOf, type Aim, type IntentKind, type Reading } from './intent.ts';
 import { nounRefs, spot } from './nouns.ts';
+import { forbids } from './forbid.ts';
 import type { Said } from './refer.ts';
 import type { World } from './wish.ts';
 
@@ -72,7 +73,7 @@ export function fromSorted(raw: unknown, text: string, w: World, said: Said): (R
     else if (x.kind === 'fits_together') { if (!about.length && fresh) about = [fresh]; else if (about.length === 1 && fresh) base.to = fresh; else if (about.length >= 2) { base.to = about[1]!; about = [about[0]!]; } }
     else if (x.kind === 'add') { if (!fresh) { if (!about.length) continue; } else about = [fresh]; }
     else if (x.kind === 'look_up' || x.kind === 'i_have' || x.kind === 'compare' || x.kind === 'explain') { if (fresh) about = x.kind === 'compare' ? [...about, fresh] : about.length ? about : [fresh]; if (x.kind === 'look_up' && !about.length || x.kind === 'compare' && !about.length) continue; }
-    if (CHANGE.has(kind) && !about.length) continue; if (kind === 'modify') base.aim = GOAL[x.kind]!; if (x.kind === 'safety') { base.topic = 'safe'; about = []; } if (x.kind === 'part_list') base.topic = 'list'; if (x.kind === 'cannot_do') base.topic = 'order'; if (x.kind === 'price') base.topic = 'price'; if (x.kind === 'explain') { const s = subjectOf(low); if (s && !about.length) base.topic = s; else if (!about.length) { out.push(Intent.parse({ kind: 'question', about: [], text: quote })); continue; } }
+    if (CHANGE.has(kind) && !about.length) continue; /* A model misses a "not" now and then. */ if (['remove', 'replace', 'disconnect'].includes(kind) && forbids(quote)) { out.push(Intent.parse({ kind: 'drop', topic: 'keep', about: about.slice(0, 6), text: quote.slice(0, 2000) })); continue; } if (kind === 'modify') base.aim = GOAL[x.kind]!; if (x.kind === 'safety') { base.topic = 'safe'; about = []; } if (x.kind === 'part_list') base.topic = 'list'; if (x.kind === 'cannot_do') base.topic = 'order'; if (x.kind === 'price') base.topic = 'price'; if (x.kind === 'explain') { const s = subjectOf(low); if (s && !about.length) base.topic = s; else if (!about.length) { out.push(Intent.parse({ kind: 'question', about: [], text: quote })); continue; } }
     const v = Intent.safeParse({ kind, about: ['check', 'readiness', 'missing', 'assembly', 'firmware', 'tests', 'help', 'ideas', 'create', 'requirement', 'undo', 'decide', 'changes', 'architecture', 'question', 'drop'].includes(kind) ? [] : about.slice(0, 6), ...base }); if (v.success && !out.some((o) => JSON.stringify(o) === JSON.stringify(v.data))) out.push(v.data);
   }
   if (!out.length && maybe.length) out.push(Intent.parse({ kind: 'question', about: [], text })); return out.length ? { intents: out.slice(0, 4), by: 'model', sure: true, maybe: [...new Set(maybe)] } : null;

@@ -11,8 +11,8 @@ export function words(s: string): string[] {
 const FILLER = new Set(['the', 'a', 'an', 'for', 'with', 'and', 'of', 'buy', 'model', 'board', 'module', 'development', 'dev', 'kit', 'inch', 'new', 'official', 'compatible', 'v', 'low', 'voltage']);
 const GENERIC = new Set(['development', 'dev', 'kit', 'board', 'module', 'compatible']);
 const core = (w: string[]) => w.filter((x) => !FILLER.has(x) || x === 'a');
-/** Words that decide which product it is: anything with a digit, and the short letters after one. */
-const decisive = (w: string[]) => w.filter((x, i) => /\d/.test(x) || x === 'plus' || (x.length <= 2 && /^[a-z]+$/.test(x) && /\d/.test(w[i - 1] ?? '')) || /^(mini|zero|pro|lite|max|nano|pico)$/.test(x));
+/** Words that decide which product it is: anything with a digit, and the short letters after one, or after "Pico" and "Zero". */
+const decisive = (w: string[]) => w.filter((x, i) => /\d/.test(x) || x === 'plus' || (x.length <= 2 && /^[a-z]+$/.test(x) && (/\d/.test(w[i - 1] ?? '') || /^wh?$|^h$/.test(x) && /^(?:pico|zero)$/.test(w[i - 1] ?? ''))) || /^(mini|zero|pro|lite|max|nano|pico)$/.test(x));
 
 /** Does this text name exactly this model? "Raspberry Pi 3 Model B" does not name "Raspberry Pi 3 Model B+", and the other way round. */
 export function names(text: string, model: string): boolean {

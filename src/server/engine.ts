@@ -292,7 +292,7 @@ export class Engine {
       const root = this.fwRoot(p); const files = listFiles(root, FW_SKIP);
       if (!files.length) fail('There is no firmware yet. Set up a project first.');
       const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = []; let image: Record<string, unknown> | null = null;
-      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string>; readable?: string[] } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, join(tmp, 'src'), tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), join(tmp, 'src'), join(realpathSync(tmp), 'src'), tmp, realpathSync(tmp)])); return last; };
+      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; alone?: boolean; env?: Record<string, string>; readable?: string[] } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, join(tmp, 'src'), tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), join(tmp, 'src'), join(realpathSync(tmp), 'src'), tmp, realpathSync(tmp)])); return last; };
       this.store.emit('firmware.build.started', { tool: st.name }, { projectId: p.id, actor });
       try {
         // Compilers work on a copy inside the sandbox, so an #include cannot pull private files into the stored output.
@@ -302,7 +302,7 @@ export class Engine {
           if (!src.tests.length) fail('There are no tests. Add a .cpp file with a main() in the test folder.');
           const out = join(tmp, process.platform === 'win32' ? 'test.exe' : 'test');
           const c = await go(bin!, ['-std=c++17', '-Wall', '-Wextra', '-O1', '-g0', '-o', out, ...[...src.portable, ...src.tests].map((f) => inside(copy, f))], tmp, 60_000, boxed);
-          if (c.ended === 'exit' && c.code === 0) { const r = await go(out, [], tmp, 10_000, { sandboxDir: tmp }); ok = r.ended === 'exit' && r.code === 0; }
+          if (c.ended === 'exit' && c.code === 0) { const r = await go(out, [], tmp, 10_000, { sandboxDir: tmp, alone: true }); ok = r.ended === 'exit' && r.code === 0; }
         } else if (tool === 'clang-cortexm') {
           if (!src.portable.length) fail('No board-independent source files were found.');
           ok = true;
@@ -425,7 +425,8 @@ export class Engine {
 
   // ---- Workers -----------------------------------------------------------
   async worker<T>(name: string, input: string | Buffer, signal: AbortSignal, timeoutMs: number): Promise<T> {
-    // Node's permission model blocks writes, child processes and reads outside the app folder.
+    // Node's permission model blocks writes, child processes, the network and reads outside the app folder. Before version 25 it did not cover the network.
+    if (Number(process.versions.node.split('.')[0]) < 25) throw new UserError('Reading documents needs Node.js 25 or newer, because older versions cannot keep the reader away from the network.');
     const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000, maxMemMb: 1200 });
     if (r.ended !== 'exit') throw new UserError(describeEnd(r, timeoutMs));
     try { return JSON.parse(r.stdout) as T; } catch { throw new UserError(`The ${name} process ended without a usable result. ${scrub(r.stderr, [ROOT]).split('\n').find((l) => /Error/.test(l))?.slice(0, 200) ?? ''}`.trim()); }

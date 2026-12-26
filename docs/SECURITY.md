@@ -10,13 +10,13 @@ ALCHEMAX runs on your computer for one person. It is not built to be a shared or
 | Another website in your browser | A session key in an `HttpOnly`, `SameSite=Strict` cookie, plus checks of `Origin`, `Sec-Fetch-Site` and a request marker |
 | A hostile name that points to 127.0.0.1 | Requests with an unknown `Host` header are refused |
 | Script inside a project, part or model answer | React escapes text, and the content policy allows no inline script, no `eval` and no outside address. Artifacts are always downloads |
-| A project file from someone else | Size limits, schema validation, checksums and path checks. Its evidence is history only. Building is blocked until you trust the project |
+| A project file from someone else | Size limits, schema validation, checksums and path checks. Its evidence is history only, and "verified" in it becomes "reported". Building is blocked until you trust the project |
 | Paths that lead out of a project | Every path is resolved and checked, including symbolic links |
-| Build tools | Programs start from a fixed list, without a shell, with limits on time and output |
-| Logic tests, the Pico build and OpenSCAD | On macOS they run in a closed sandbox: everything is refused except system folders, their own folder and the program itself. No network, no other programs |
+| Build tools | Programs start from a fixed list, without a shell, with limits on time and output. What they started ends with them |
+| Logic tests, the Pico build and OpenSCAD | On macOS they run in a closed sandbox: everything is refused except system folders, their own folder and the program itself. No network. A logic test cannot start other programs either |
 | An AI client that changes how a build runs | It cannot write build files such as `platformio.ini` or `CMakeLists.txt`. It can only propose them |
 | A crafted build log | Lines are cut before they are searched, so a log cannot block the server |
-| A backup from someone else | `npm run restore -- <backup> <folder> --untrusted` removes trust and AI permissions. Folder names from the database are checked |
+| A backup from someone else | `npm run restore -- <backup> <folder> --untrusted` removes trust and AI permissions. A database with a table, view or trigger that ALCHEMAX did not make is refused. Folder names from the database are checked |
 | AI clients | A fixed list of tools, no shell tool, rate limits, permissions and a log. Everything they write is marked as an AI suggestion |
 | Runaway requests | Limits on writes, jobs, windows and request size |
 | Editing history | The database refuses changes to events, evidence and revisions |
@@ -144,6 +144,41 @@ Small gaps that stay open: a check that names a part only in words, such as "the
 What held: no sentence, model answer or made-up button changed a design. No plan could use a tool outside its list or reach another project. Messages of thousands of characters did not hold up the program. The checks of the local server and the storage of keys held too.
 
 Not covered: the agent never used a real browser, and it tried the limit of four requests at the same time only by reading the code.
+
+## Review before 1.2.0-rc.2
+
+Two separate AI agents attacked the program again. One took the way from a sentence to a changed record. The other took everything that touches the outside: search, web pages, backups, project files, AI clients and started programs. They wrote their own small programs with made-up services. Nobody reviewed this by hand.
+
+They found nothing critical, seven high, fifteen medium and twenty low problems. One was found by both. No sentence, model answer or made-up button changed a design.
+
+| Problem | Severity |
+| --- | --- |
+| The parts page said that Wikidata and Marginalia receive the words of a search. GitHub and Stack Exchange received them too | High |
+| A backup with hidden rules in its database could keep trust and AI permissions although `--untrusted` was used | High |
+| "I want a lamp that runs on 230 V" gave a draft and no warning | High |
+| "I wouldn't remove the fan" prepared the removal of the fan | High |
+| "Remove the fan but not the encoder" prepared the removal of both | High |
+| "Replace R1 with a 10 ohm resistor" offered 10 kΩ, because only the number was compared | High |
+| Of eight named parts only six were removed, and nothing said so. The same held for many wishes in one message | High |
+| The services named on a search card could differ from the ones that got the words | Medium |
+| The name of a project could go out when it was short or held signs such as quotes | Medium |
+| An error of a search service was kept for a day as "knows nothing", and answers of one server were shown for another | Medium |
+| After a restore, git saw the folder with the old data, keys included | Medium |
+| The copy before a database upgrade could be damaged while another program was reading | Medium |
+| Programs that were started could leave others running | Medium |
+| "Verified" in a project file from somebody else stayed "verified" | Medium |
+| "I want a clock but not with an ESP32" drafted one with an ESP32, and a voltage in an idea was dropped | Medium |
+| Limits such as "under 1/4 inch", "1,000 mA" and "30 cm x 10 cm x 3 cm" were misread | Medium |
+| Half of a change could be accepted and leave a wrong record, such as a part wired to two boards | Medium |
+| A moved part stayed in the power budget of its old board, and a rail outlived the board that made it | Medium |
+
+All high and medium problems are fixed, and most of the low ones. `test/review-rc2-words.test.ts` and `test/review-rc2-outside.test.ts` replay them.
+
+Low problems that stay:
+
+- A search that needs the lists of makers and shops fetches these lists first when there is no copy. Your words are not part of that. The switch for outside sources stops it
+- The session cookie is valid for this computer, not for one port. Another program on this computer that you open in the same browser could receive it. It cannot be read by web pages
+- The separate process that reads documents may send signals to the main program. It has no access to files, to the network or to other programs
 
 ## Checks
 

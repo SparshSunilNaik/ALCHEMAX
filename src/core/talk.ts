@@ -8,8 +8,8 @@ export interface Choice { id: string; name: string; note?: string }
 /** What a button does. A sentence never does any of this by itself. */
 export type Act =
   | { act: 'say'; text: string } | { act: 'part'; ref: string } | { act: 'open'; place: (typeof PLACES)[number]; ref?: string } | { act: 'go'; to: string }
-  | { act: 'undo' | 'redo'; /** The design it was offered for. When that has changed, nothing happens. */ version: number } | { act: 'restore'; revision: number } | { act: 'web'; words: string } | { act: 'job'; job: 'validate' | 'budget' }
-  | { act: 'reading'; name: string; value: number; unit: string } | { act: 'own'; items: { name: string; componentId?: string }[] } | { act: 'remember'; kind: MemoryKind; text: string };
+  | { act: 'undo' | 'redo'; /** The design it was offered for. When that has changed, nothing happens. */ version: number } | { act: 'restore'; revision: number; version?: number } | { act: 'web'; words: string; /** Who may receive them. Filled in by the server from the card that was shown. */ to?: string[] } | { act: 'job'; job: 'validate' | 'budget' }
+  | { act: 'reading'; name: string; value: number; unit: string } | { act: 'own'; items: { name: string; componentId?: string; quantity?: number }[] } | { act: 'remember'; kind: MemoryKind; text: string };
 export interface Button { label: string; do: Act; main?: boolean }
 export type Block =
   | { t: 'say'; text: string; /** Written by a model. Nobody has checked it. */ model?: string; verify?: string[] }

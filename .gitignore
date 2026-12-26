@@ -2,6 +2,14 @@ node_modules/
 dist/
 dist-showcase/
 data/
+# What a restore moves aside, and what must never be published wherever it lies
+data.*/
+*.partial/
+provider-keys.json
+session-token
+*.db
+*.db-*
+*.db.*
 .env*
 *.log
 .DS_Store

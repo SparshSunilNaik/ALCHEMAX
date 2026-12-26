@@ -1,4 +1,5 @@
 // Project export and import. One JSON file: readable, diffable, and with no archive format to exploit.
+import { readdirSync, rmSync } from 'node:fs';
 import { z } from 'zod';
 import { CatalogPart } from '../core/catalog.ts';
 import { DOC_VERSION, ProjectDoc, Stage } from '../core/project.ts';
@@ -16,7 +17,7 @@ export const Bundle = z.object({
   format: z.literal('alchemax-project'), version: z.union([z.literal(1), z.literal(2), z.literal(3)]), app: z.string().max(40), exported: z.string().max(40),
   project: z.object({ name: z.string().max(200), stage: Stage, doc: z.unknown() }).strict(),
   parts: z.array(CatalogPart).max(200),
-  revisions: z.array(z.object({ number: z.number().int().positive(), label: z.string().max(200), note: z.string().max(2000), stage: Stage, created: z.string().max(40), doc: z.unknown() }).strict()).max(500),
+  revisions: z.array(z.object({ number: z.number().int().positive().max(1_000_000), label: z.string().max(200), note: z.string().max(2000), stage: Stage, created: z.string().max(40), doc: z.unknown() }).strict()).max(500),
   /** History for reading only. Imported evidence is never counted as evidence here, because nobody on this machine saw it happen. */
   history: z.object({ evidence: z.array(Rec).max(2000), measurements: z.array(Rec).max(2000), notes: z.array(z.object({ kind: z.string().max(20), title: z.string().max(300), body: z.string().max(20_000), created: z.string().max(40) }).strict()).max(2000), /** Since version 2. */ assembly: z.array(Rec).max(5000).optional(), proposals: z.array(Rec).max(1000).optional() }).strict(),
   files: z.array(File).max(2000),
@@ -40,8 +41,11 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
   return { ...body, exported: new Date().toISOString(), hash: digest(body) };
 }
 
+/** "Verified" was true for somebody else. The values stay, and say that they were reported. What a person stated about parts, rails, wires and sizes counts as reported too. Wishes keep their words and their mark. */
+function lower<T>(v: T, person = false): T { if (Array.isArray(v)) return v.map((x) => lower(x, person)) as T; if (!v || typeof v !== 'object') return v; return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:basis|\w+Basis)$/.test(k) ? (x === 'verified' || x === 'calculated' || person && x === 'user' ? 'reported' : x) : lower(x, person)])) as T; }
+const claims = (d: ProjectDoc): ProjectDoc => ({ ...lower(d), parts: lower(d.parts, true), rails: lower(d.rails, true), connections: lower(d.connections, true), envelope: lower(d.envelope, true) });
 /** Results from another computer are open questions here. This holds for old revisions too, or going back to one would bring them in. */
-const reopen = (d: ProjectDoc): ProjectDoc => ({ ...d, steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
+const reopen = (d: ProjectDoc): ProjectDoc => claims({ ...d, envelope: d.envelope.map(({ measured: _m, ...x }) => x), steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
 /** A review is stored on one computer only, so a link to it would lead nowhere elsewhere. Sources and quotes travel with the part. */
 const portable = (p: CatalogPart): CatalogPart => { if (!p.research?.dossierId) return p; const { dossierId: _d, ...research } = p.research; return { ...p, research }; };
 /** Whoever wrote the file also wrote its checksum, so "verified" is only a claim here, and "you" is somebody else. Values, sources and quotes stay, and the owner can read the documents again. */
@@ -66,21 +70,23 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
     const path = cleanRel(f.path); if (seen.has(path.toLowerCase())) throw new UserError(`The project file lists ${path} twice`); seen.add(path.toLowerCase());
     const data = Buffer.from(f.base64, 'base64'); if (sha256(data) !== f.sha256) throw new UserError(`${path} is damaged`); return { path, data };
   });
+  for (const f of files) if (files.some((g) => g !== f && g.path.toLowerCase().startsWith(`${f.path.toLowerCase()}/`))) throw new UserError(`The project file uses ${f.path} as a file and as a folder`);
   const dup = s.db.get<{ name: string }>('SELECT name FROM projects WHERE import_hash=?', b.hash);
   if (dup && !o.allowDuplicate) throw new UserError(`This file was already imported as "${dup.name}". Import it again to make a second copy.`, 409);
   for (const p of b.parts) { const have = s.lookup(p.id); const mine = have && JSON.stringify(CatalogPart.parse(portable(have))); if (mine && mine !== JSON.stringify(portable(p)) && mine !== JSON.stringify(foreign(p)) && JSON.stringify(foreign(have)) !== JSON.stringify(foreign(p))) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
   const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
   const clean: ProjectDoc = { ...reopen(doc.data), name };
-  return s.db.tx(() => {
+  let made: string | null = null;
+  try { return s.db.tx(() => {
     for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(foreign(p), 'Imported with a project', false);
-    const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });
+    const p = s.createProject(clean, { origin: 'import', trusted: false, stage: ['assembly', 'testing', 'validation', 'revision'].includes(b.project.stage) ? 'design' : b.project.stage, importHash: b.hash });
     for (const x of revs) s.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${p.id}:${x.number}`).slice(0, 20)}`, p.id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created);
-    const root = s.projectDir(p); for (const f of files) writeInside(root, f.path, f.data);
-    for (const n of b.history.notes) s.addNote(p.id, { kind: ['observation', 'diagnostic', 'decision', 'lesson'].includes(n.kind) ? (n.kind as 'observation') : 'observation', title: n.title, body: n.body }, 'owner');
+    const root = s.projectDir(p); if (!readdirSync(root).length) made = root; for (const f of files) writeInside(root, f.path, f.data);
+    for (const n of b.history.notes) s.addNote(p.id, { kind: ['observation', 'diagnostic', 'decision', 'lesson'].includes(n.kind) ? (n.kind as 'observation') : 'observation', title: n.title, body: n.body }, 'system');
     if (b.history.evidence.length || b.history.measurements.length || b.history.assembly?.length || b.history.proposals?.length) { writeInside(root, 'artifacts/imported-history.json', JSON.stringify(b.history, null, 2)); s.addNote(p.id, { kind: 'observation', title: 'History from the original project', body: `${b.history.evidence.length} evidence records, ${b.history.measurements.length} measurements, ${b.history.assembly?.length ?? 0} assembly entries and ${b.history.proposals?.length ?? 0} proposals came with this file. They are kept in artifacts/imported-history.json for reading and do not count as evidence on this computer. Checks, assembly steps and stages were set back to open. To move your own work with everything counted, use a backup instead.` }, 'system'); }
     s.emit('project.imported', { name: p.name, files: files.length }, { projectId: p.id, actor: 'owner' });
     return s.project(p.id);
-  });
+  }); } catch (e) { /* The database is back to what it was, and the new folder goes with it. */ if (made) rmSync(made, { recursive: true, force: true }); throw e; }
 }
 export { DOC_VERSION };

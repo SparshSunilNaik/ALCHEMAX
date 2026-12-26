@@ -42,3 +42,5 @@ const dirs: string[] = []; const open: Engine[] = [];
 export function tmp() { const d = mkdtempSync(join(tmpdir(), 'alchemax-test-')); dirs.push(d); return d; }
 export function engine(o: { toolPath?: string; dir?: string } = {}) { const e = new Engine(o.dir ?? tmp(), o.toolPath === undefined ? {} : { toolPath: o.toolPath }); open.push(e); return e; }
 afterEach(() => { for (const e of open.splice(0)) try { e.close(); } catch { /* closed by the test */ } for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+/** A design without its marks of origin, for comparing one that travelled as a file. */
+export const bare = <T>(v: T): unknown => JSON.parse(JSON.stringify(v, (k, x) => (/^(?:basis|\w+Basis|measured)$/.test(k) ? undefined : x)));

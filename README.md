@@ -11,7 +11,7 @@ ALCHEMAX is made for people who know software and are starting with hardware. It
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 24 or newer.
+You need [Node.js](https://nodejs.org) 25 or newer.
 
 ```
 git clone https://github.com/SparshSunilNaik/ALCHEMAX.git

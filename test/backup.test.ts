@@ -9,7 +9,7 @@ import { MIGRATIONS } from '../src/server/db.ts';
 import { Engine, ROOT } from '../src/server/engine.ts';
 import { sha256 } from '../src/server/files.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { engine, tmp } from './kit.ts';
+import { bare, engine, tmp } from './kit.ts';
 
 /** A fictional project with something of every kind in it. */
 async function full(dir = tmp()) {
@@ -46,7 +46,7 @@ describe('moving one project as a file', () => {
   });
   it('carries the whole design, and counts nothing it cannot vouch for', async () => {
     const { e, s, id } = await full(); const b = JSON.parse(JSON.stringify(exportBundle(s, id, 'x'))); expect(Bundle.parse(b).version).toBe(3); expect(JSON.stringify(b)).not.toContain(e.store.projectDir(s.project(id))); const o = engine(); const q = importBundle(o.store, b); const d = o.store.project(q.id).doc; const was = s.project(id).doc;
-    const open = { ...was, steps: was.steps.map((x) => ({ ...x, done: false })) }; expect(d).toEqual(open); expect(was.steps[0]!.done).toBe(true); expect(o.store.project(q.id).trusted).toBe(false); expect(o.store.revisions(q.id)).toHaveLength(1); expect([o.store.measurements(q.id), o.store.evidenceList(q.id), o.store.assemblyLog(q.id), o.store.proposals(q.id)]).toEqual([[], [], [], []]);
+    const open = { ...was, steps: was.steps.map((x) => ({ ...x, done: false })) }; expect(bare(d)).toEqual(bare(open)); expect(d.parts.every((x) => x.currentBasis !== 'verified' && x.basis !== 'user')).toBe(true); expect(was.steps[0]!.done).toBe(true); expect(o.store.project(q.id).trusted).toBe(false); expect(o.store.revisions(q.id)).toHaveLength(1); expect([o.store.measurements(q.id), o.store.evidenceList(q.id), o.store.assemblyLog(q.id), o.store.proposals(q.id)]).toEqual([[], [], [], []]);
     const h = JSON.parse(readFileSync(join(o.store.projectDir(o.store.project(q.id)), 'artifacts/imported-history.json'), 'utf8')); expect([h.measurements.length, h.assembly.length, h.proposals.length]).toEqual([1, 1, 1]); expect(h.measurements[0]).toMatchObject({ value: 5.08, uncertainty: 0.01 }); e.close();
   });
   it('still reads version 1, and refuses a later one', async () => {

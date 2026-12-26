@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
@@ -103,6 +103,18 @@ export class Db {
   close() { this.raw.close(); }
 }
 
+/** Every table, index, trigger and view, as one line each. Two databases of the same version have the same lines. */
+export const layoutOf = (db: DatabaseSync): string[] => (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as { type: string; name: string; tbl_name: string; sql: string | null }[]).filter((r) => r.name !== 'sqlite_stat1' && r.name !== 'sqlite_stat4').map((r) => JSON.stringify([r.type, r.name, r.tbl_name, (r.sql ?? '').replace(/\s+/g, ' ').trim()])).sort();
+
+/** A copy from one consistent moment, checked before it gets its name. An earlier copy is never overwritten. */
+function keepCopy(file: string, to: number, have: number) {
+  const part = `${file}.copy-${process.pid}`; rmSync(part, { force: true }); const db = new DatabaseSync(file, { readOnly: true }); try { db.exec('PRAGMA busy_timeout=5000'); db.prepare('VACUUM INTO ?').run(part); } finally { db.close(); }
+  const c = new DatabaseSync(part, { readOnly: true }); let v: number; let ok: boolean; try { v = (c.prepare('PRAGMA user_version').get() as { user_version: number }).user_version; ok = (c.prepare('PRAGMA quick_check').get() as { quick_check: string }).quick_check === 'ok'; } finally { c.close(); }
+  // Another process has brought it forward in the meantime, and made its own copy before that.
+  if (v !== have) { rmSync(part, { force: true }); return; } if (!ok) { rmSync(part, { force: true }); throw new Error('The safety copy of the database is damaged, so it was not upgraded.'); }
+  chmodSync(part, 0o600); let name = `${file}.before-v${to}`; for (let i = 2; existsSync(name); i++) name = `${file}.before-v${to}-${i}`; renameSync(part, name);
+}
+
 export function openDb(dir: string, migrations = MIGRATIONS): Db {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, 'alchemax.db');
@@ -113,7 +125,7 @@ export function openDb(dir: string, migrations = MIGRATIONS): Db {
   const have = version();
   if (have > migrations.length) { db.close(); throw new Error(`This data was written by a newer ALCHEMAX (schema ${have}, this version knows ${migrations.length}). Update ALCHEMAX to open it.`); }
   if (have < migrations.length) {
-    if (existed && have > 0) { db.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); copyFileSync(file, `${file}.before-v${migrations.length}`); }
+    if (existed && have > 0) try { keepCopy(file, migrations.length, have); } catch (e) { db.close(); throw e; }
     db.tx(() => {
       // Read again inside the lock: another process may have migrated first.
       for (let v = version(); v < migrations.length; v++) { db.raw.exec(migrations[v]!.sql); db.raw.exec(`PRAGMA user_version=${v + 1}`); }

@@ -121,6 +121,8 @@ export const budgetRows = (b: RailBudget[]) => b.map((x) => ({ rail: x.rail.name
 /** The smaller of what the rail entry says and what the regulator is rated for. */
 export function railCapacity(rail: Rail, doc: ProjectDoc, lookup: Lookup): number | null {
   const part = doc.parts.find((p) => p.ref === rail.partRef);
+  // A part that was left out gives nothing, so its old limit says nothing.
+  if (rail.partRef && (!part || part.status === 'rejected')) return null;
   const rated = lookup(part?.componentId)?.ratings.outputMaxMa;
   const xs = [rail.maxMa, rated && rated.basis !== 'unknown' ? (rated.max ?? rated.typ) : undefined].filter((x): x is number => x !== undefined);
   return xs.length ? Math.min(...xs) : null;

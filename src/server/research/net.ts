@@ -65,7 +65,7 @@ export class Net {
       let url = cleanUrl(raw);
       for (let hop = 0; ; hop++) {
         if (hop > HOPS) throw new NetError('redirects', 'This address sends the reader in circles.');
-        if (o.mode !== 'api' && !(await this.allowed(url, o.mode ?? 'open', signal))) throw new NetError('robots', `${url.hostname} asks programs not to read this page. Open it in your browser, save the document and add the file here.`, 403);
+        if (o.mode !== 'api' && !(await this.allowed(url, o.mode ?? 'open', signal, o.follow))) throw new NetError('robots', `${url.hostname} asks programs not to read this page. Open it in your browser, save the document and add the file here.`, 403);
         const r = await this.once(url, o, signal);
         if ('to' in r) { url = cleanUrl(new URL(r.to, url).href); if (o.follow && !o.follow(url)) throw new NetError('redirects', `This address leads on to ${url.hostname}, which an AI client may not open. Open it yourself if you trust it.`, 403); continue; }
         return r;
@@ -109,14 +109,14 @@ export class Net {
     const next = Math.max(Date.now(), (this.last.get(host) ?? 0) + this.gap); this.last.set(host, next); const ms = next - Date.now();
     if (ms > 0) await new Promise<void>((ok, no) => { const t = setTimeout(() => { signal.removeEventListener('abort', a); ok(); }, ms); const a = () => { clearTimeout(t); no(signal.reason as Error); }; signal.addEventListener('abort', a, { once: true }); });
   }
-  private async allowed(url: URL, mode: 'open' | 'index', signal: AbortSignal): Promise<boolean> {
+  private async allowed(url: URL, mode: 'open' | 'index', signal: AbortSignal, follow?: (to: URL) => boolean): Promise<boolean> {
     if (url.pathname === '/robots.txt') return true;
     let r = this.rules.get(url.host);
     if (!r || Date.now() - r.at > 3_600_000) {
       let rules: Robots | 'unreachable' = [];
       try {
-        let at = new URL('/robots.txt', url); for (let hop = 0; hop <= HOPS; hop++) { const f = await this.once(at, { purpose: 'site rules', maxBytes: 600_000, okStatus: [400, 401, 403, 404, 405, 410, 451] }, AbortSignal.any([signal, AbortSignal.timeout(5000)])); if ('to' in f) { at = cleanUrl(new URL(f.to, at).href); continue; } rules = f.status === 200 ? parseRobots(f.body.toString('utf8')) : []; break; }
-      } catch (e) { if (signal.aborted) throw e; if (e instanceof NetError && (e.code === 'private' || e.code === 'dns')) throw e; rules = 'unreachable'; }
+        let at = new URL('/robots.txt', url); for (let hop = 0; hop <= HOPS; hop++) { const f = await this.once(at, { purpose: 'site rules', maxBytes: 600_000, okStatus: [400, 401, 403, 404, 405, 410, 451] }, AbortSignal.any([signal, AbortSignal.timeout(5000)])); if ('to' in f) { at = cleanUrl(new URL(f.to, at).href); if (follow && !follow(at)) throw new NetError('redirects', 'The rules of this site lie at an address that an AI client may not open.', 403); continue; } rules = f.status === 200 ? parseRobots(f.body.toString('utf8')) : []; break; }
+      } catch (e) { if (signal.aborted) throw e; if (e instanceof NetError && (e.code === 'private' || e.code === 'dns' || e.code === 'redirects' && follow)) throw e; rules = 'unreachable'; }
       r = { at: Date.now(), rules }; if (this.rules.size > 200) this.rules.clear(); this.rules.set(url.host, r);
     }
     // Without rules a single page that a person asked for may be read. Working through a list may not start.

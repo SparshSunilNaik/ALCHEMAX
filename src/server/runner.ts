@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'memory' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it holds more memory than this. Looked at five times a second, not on Windows. */ maxMemMb?: number; signal?: AbortSignal | undefined; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it holds more memory than this. Looked at five times a second, not on Windows. */ maxMemMb?: number; /** The program may not start others, so nothing of it can outlive its time. Only with a sandbox. */ alone?: boolean; signal?: AbortSignal | undefined; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
 /** Where macOS, Xcode and Homebrew keep programs and libraries. */
@@ -19,7 +19,7 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
     const work = quote(realpathSync(o.sandboxDir));
     // Everything that is not named here is refused: network, system services, other temporary folders, other disks, other processes.
     const read = [...SYSTEM.filter((d) => existsSync(d)), ...(o.readable ?? [])].map((d) => `(subpath ${quote(realpathSync(d))})`).concat(existsSync(file) ? [`(literal ${quote(realpathSync(file))})`] : []).join(' ');
-    const profile = `(version 1)(deny default)(allow process-fork)(allow process-exec* ${read} (subpath ${work}))(allow signal (target same-sandbox))(allow process-info* (target same-sandbox))(allow sysctl-read)(allow file-read-metadata)(allow file-read* (literal "/") ${read} (subpath ${work}) (subpath "/dev/fd") (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom"))(allow file-write* (subpath ${work}) (literal "/dev/null"))`;
+    const profile = `(version 1)(deny default)${o.alone ? '' : '(allow process-fork)'}(allow process-exec* ${read} (subpath ${work}))(allow signal (target same-sandbox))(allow process-info* (target same-sandbox))(allow sysctl-read)(allow file-read-metadata)(allow file-read* (literal "/") ${read} (subpath ${work}) (subpath "/dev/fd") (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom"))(allow file-write* (subpath ${work}) (literal "/dev/null"))`;
     argv = ['-p', profile, file, ...args]; cmd = SANDBOX;
   }
   return new Promise((resolve) => {
@@ -44,7 +44,7 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
     child.on('error', (e) => { ended = 'spawn-error'; err.push(Buffer.from(e.message)); finish(null); });
     child.on('close', finish);
     // A program that got away can keep the output open for ever. The result does not wait for it.
-    child.on('exit', (code) => setTimeout(() => { if (done) return; child.stdout.destroy(); child.stderr.destroy(); finish(code); }, 1500).unref());
+    child.on('exit', (code) => { /* What it started ends with it. */ try { if (posix && child.pid) process.kill(-child.pid, 'SIGKILL'); } catch { /* nothing was left */ } setTimeout(() => { if (done) return; child.stdout.destroy(); child.stderr.destroy(); finish(code); }, 1500).unref(); });
     child.stdin.on('error', () => { /* the program closed its input early */ });
     child.stdin.end(o.stdin ?? '');
   });

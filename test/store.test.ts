@@ -7,7 +7,7 @@ import { MIGRATIONS, openDb } from '../src/server/db.ts';
 import { cleanRel, inside, listFiles, readInside, sha256, writeInside } from '../src/server/files.ts';
 import { restrainAgent } from '../src/server/store.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { engine, tmp } from './kit.ts';
+import { bare, engine, tmp } from './kit.ts';
 
 const make = () => { const e = engine(); const p = e.store.createProject(emptyDoc('Lamp'), { origin: 'test' }); return { e, s: e.store, p }; };
 const req = (id: string, x: object = {}) => ({ id, text: `Need ${id}`, kind: 'functional', priority: 'must', basis: 'user', status: 'proposed', ...x }) as Doc['requirements'][number];
@@ -41,7 +41,7 @@ describe('what an AI writes', () => {
 
 describe('project files', () => {
   const full = () => { const e = engine(); const s = e.store; const p = s.createProject(cyberdeck(s.parts()), { origin: 'test', stage: 'design' }); s.createRevision(p.id, 'A'); writeInside(s.projectDir(p), 'firmware/src/main.cpp', 'int main(){}'); s.addNote(p.id, { kind: 'lesson', title: 'L', body: 'B' }, 'owner'); s.recordMeasurement(p.id, { name: 'R', value: 1, unit: 'V', instrument: 'M' }, 'owner'); return { s, p, b: JSON.parse(JSON.stringify(exportBundle(s, p.id, '0'))) }; };
-  it('round-trips into another data folder', () => { const { p, b } = full(); const s2 = engine().store; const q = importBundle(s2, b); expect(q.doc).toEqual(p.doc); expect(q.stage).toBe('design'); expect(q.trusted).toBe(false); expect(s2.revisions(q.id)).toHaveLength(1); expect(readInside(s2.projectDir(q), 'firmware/src/main.cpp').toString()).toBe('int main(){}'); expect(s2.measurements(q.id)).toHaveLength(0); expect(s2.notes(q.id).some((n) => n.title === 'L')).toBe(true); });
+  it('round-trips into another data folder', () => { const { p, b } = full(); const s2 = engine().store; const q = importBundle(s2, b); expect(bare(q.doc)).toEqual(bare(p.doc)); expect(JSON.stringify(q.doc)).not.toMatch(/"(?:basis|\w+Basis)":"(?:verified|calculated)"/); expect(q.stage).toBe('design'); expect(q.trusted).toBe(false); expect(s2.revisions(q.id)).toHaveLength(1); expect(readInside(s2.projectDir(q), 'firmware/src/main.cpp').toString()).toBe('int main(){}'); expect(s2.measurements(q.id)).toHaveLength(0); expect(s2.notes(q.id).some((n) => n.title === 'L')).toBe(true); });
   it('asks before importing the same file twice', () => { const { b } = full(); const s = engine().store; importBundle(s, b); expect(() => importBundle(s, b)).toThrow(/already imported/); expect(importBundle(s, b, { allowDuplicate: true }).name).toMatch(/\(copy\)$/); });
   it('notices any change to the file', () => { const { b } = full(); for (const f of [(x: any) => { x.project.doc.summary = 'evil'; }, (x: any) => { x.project.stage = 'testing'; }, (x: any) => { x.hash = '0'.repeat(64); }, (x: any) => { x.files[0].path = 'firmware/other.cpp'; }]) { const c = structuredClone(b); f(c); expect(() => importBundle(engine().store, c)).toThrow(/changed or damaged/); } });
   it.each([null, 1, 'x', [], {}, { format: 'alchemax-project' }, { format: 'alchemax-project', version: 99 }])('refuses %j', (x) => { const s = engine().store; expect(() => importBundle(s, x)).toThrow(); expect(s.projects()).toHaveLength(0); });

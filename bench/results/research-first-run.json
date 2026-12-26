@@ -1,0 +1,512 @@
+{
+ "total": {
+  "date": "2026-12-26",
+  "questions": 25,
+  "right": 22,
+  "withPageOfMaker": 15,
+  "firstQuestionMs": 24725,
+  "medianMs": 626,
+  "repeatedMs": 759,
+  "seconds": 116,
+  "general": false
+ },
+ "services": {
+  "Maker and shop lists": {
+   "asked": 25,
+   "answered": 25,
+   "live": 0,
+   "found": 22,
+   "says": ""
+  },
+  "Electronics Stack Exchange": {
+   "asked": 25,
+   "answered": 7,
+   "live": 7,
+   "found": 5,
+   "says": "It asked for a pause. The next try is possible in 5 min."
+  },
+  "Marginalia Search": {
+   "asked": 25,
+   "answered": 0,
+   "live": 0,
+   "found": 0,
+   "says": "It asked for a pause. The next try is possible in 4 min."
+  },
+  "GitHub": {
+   "asked": 25,
+   "answered": 7,
+   "live": 7,
+   "found": 7,
+   "says": "It asked for a pause. The next try is possible in 5 min."
+  },
+  "Wikidata": {
+   "asked": 25,
+   "answered": 6,
+   "live": 6,
+   "found": 3,
+   "says": "It asked for a pause. The next try is possible in 5 min."
+  }
+ },
+ "questions": [
+  {
+   "question": "Raspberry Pi 3 Model B",
+   "sent": "Raspberry Pi 3 Model B",
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 24725,
+   "first": [
+    "Raspberry Pi 3 Model B (makers, maker)",
+    "Raspberry Pi 3 Model B (makers, maker)",
+    "Raspberry Pi 3 Model B (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi 3 Model B+",
+   "sent": "Raspberry Pi 3 Model B+",
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 2923,
+   "first": [
+    "Raspberry Pi 3 Model B+ (makers, maker)",
+    "Raspberry Pi 3 B+ (makers, seller)",
+    "Raspberry Pi 3 Model B+ (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi 5 8GB",
+   "sent": "Raspberry Pi 5 8GB",
+   "hits": 13,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 2634,
+   "first": [
+    "Raspberry Pi 5 - 8GB (makers, seller)",
+    "Raspberry Pi 5 Basic Kit - 8GB (makers, seller)",
+    "Raspberry Pi 5 Essential Kit - 8GB (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi Zero 2 W",
+   "sent": "Raspberry Pi Zero 2 W",
+   "hits": 27,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 2448,
+   "first": [
+    "Raspberry Pi Zero 2 W (makers, maker)",
+    "Raspberry Pi Zero 2 W (makers, seller)",
+    "Raspberry Pi Zero 2 W (makers, seller)"
+   ]
+  },
+  {
+   "question": "ESP32-S3-DevKitC-1",
+   "sent": "ESP32-S3-DevKitC-1",
+   "hits": 16,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 1450,
+   "first": [
+    "ESP32-S3-DevKitC-1 (makers, maker)",
+    "ESP32-S3-DevKitC-1 Development Board (makers, seller)",
+    "Yousef4008/ESP32-S3-DevKitC-1-PCB (github, third-party)"
+   ]
+  },
+  {
+   "question": "ESP32-C3 development board",
+   "sent": "ESP32-C3 development board",
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 1690,
+   "first": [
+    "esp32 c3 (makers, maker)",
+    "esp32 c3 (makers, seller)",
+    "ESP32 C3 (makers, seller)"
+   ]
+  },
+  {
+   "question": "Seeed XIAO ESP32C6",
+   "sent": "Seeed XIAO ESP32C6",
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 2041,
+   "first": [
+    "Seeed XIAO ESP32C6 (makers, seller)",
+    "Seeed Studio XIAO ESP32C6 (makers, maker)",
+    "xiao esp32c6 kafka (makers, maker)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi Pico 2 W",
+   "sent": "Raspberry Pi Pico 2 W",
+   "hits": 11,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 1209,
+   "first": [
+    "Raspberry Pi Pico 2 W (makers, maker)",
+    "Raspberry Pi Pico 2 W (makers, seller)",
+    "Raspberry Pi Pico 2 W (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi Pico WH",
+   "sent": null,
+   "hits": 39,
+   "place": 27,
+   "right": false,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 984,
+   "first": [
+    "Raspberry Pi Pico (makers, maker)",
+    "cooler (makers, maker)",
+    "raspberry pi pico 2 (makers, maker)"
+   ]
+  },
+  {
+   "question": "SSD1306 OLED 128x64",
+   "sent": null,
+   "hits": 13,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": true,
+   "ms": 130,
+   "first": [
+    "128x64 Monochrome OLED Breakout (makers, seller)",
+    "Adafruit 128x64 OLED Bonnet for Raspberry Pi (makers, seller)",
+    "Adafruit 128x64 OLED Bonnet for Raspberry Pi (makers, seller)"
+   ]
+  },
+  {
+   "question": "SH1106 1.3 inch OLED",
+   "sent": null,
+   "hits": 3,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 272,
+   "first": [
+    "1.3 inch OLED Screen For Arduino® (SH1106 Driver, SPI) (makers, seller)",
+    "Monochrome 1.3\" 128x64 SH1106G SPI OLED Monochrome Display (makers, seller)",
+    "TO ESP8266 OLED SH1106 (makers, maker)"
+   ]
+  },
+  {
+   "question": "TPS63020 buck-boost converter",
+   "sent": null,
+   "hits": 0,
+   "place": null,
+   "right": false,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 375,
+   "first": []
+  },
+  {
+   "question": "LM2596 step-down module",
+   "sent": null,
+   "hits": 2,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 626,
+   "first": [
+    "DC-DC Adjustable Voltage Step Down Module LM2596S (makers, seller)",
+    "LM2596S-5 (makers, maker)"
+   ]
+  },
+  {
+   "question": "AMS1117-3.3 regulator",
+   "sent": null,
+   "hits": 2,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 761,
+   "first": [
+    "AMS1117-3.3 (makers, third-party)",
+    "AMS1117 Adjustable Voltage Regulator (makers, seller)"
+   ]
+  },
+  {
+   "question": "EC11 rotary encoder",
+   "sent": null,
+   "hits": 3,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 240,
+   "first": [
+    "EC11 Rotary Encoder Module (makers, seller)",
+    "Fermion: EC11 Rotary Encoder Module (Breakout) (makers, seller)",
+    "Surface Mount Rotary Encoder - EC11J (makers, seller)"
+   ]
+  },
+  {
+   "question": "PEC11R rotary encoder",
+   "sent": null,
+   "hits": 0,
+   "place": null,
+   "right": false,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 406,
+   "first": []
+  },
+  {
+   "question": "BME280 temperature sensor",
+   "sent": null,
+   "hits": 18,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 482,
+   "first": [
+    "BME280 Temperature, Humidity And Pressure Sensor (makers, seller)",
+    "Grove - Temperature Humidity Barometer Sensor (BME280) (makers, seller)",
+    "BME280 Breakout - Temperature, Pressure, Humidity Sensor (makers, seller)"
+   ]
+  },
+  {
+   "question": "DS18B20 waterproof",
+   "sent": null,
+   "hits": 15,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 113,
+   "first": [
+    "Waterproof DS18B20-compatible Temperature Sensor (makers, seller)",
+    "Waterproof DS18B20-Compatible Temperature Sensor (makers, seller)",
+    "Temperature Sensor - Waterproof (DS18B20) (makers, seller)"
+   ]
+  },
+  {
+   "question": "SHT45 humidity sensor",
+   "sent": null,
+   "hits": 6,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 166,
+   "first": [
+    "Adafruit SHT45 Trinkey - USB Temperature and Humidity Sensor (makers, seller)",
+    "Adafruit Sensirion SHT45 Precision Temperature & Humidity Sensor (makers, seller)",
+    "Adafruit SHT45 Trinkey - USB Temp and Humidity Sensor with PTFE (makers, seller)"
+   ]
+  },
+  {
+   "question": "microSD breakout board",
+   "sent": null,
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 214,
+   "first": [
+    "MicroSD Breakout (makers, seller)",
+    "MicroSD Breakout Board (makers, seller)",
+    "SparkFun microSD Transflash Breakout (makers, maker)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi M.2 HAT+",
+   "sent": null,
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 809,
+   "first": [
+    "Raspberry Pi M.2 HAT+ (makers, seller)",
+    "Raspberry Pi M.2 HAT+ (makers, seller)",
+    "raspberry pi m.2 hat plus (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi 27W USB-C power supply",
+   "sent": null,
+   "hits": 4,
+   "place": 1,
+   "right": true,
+   "maker": false,
+   "exactMarked": true,
+   "askedWhich": false,
+   "ms": 571,
+   "first": [
+    "Raspberry Pi 27W USB-C Power Supply (makers, seller)",
+    "Raspberry Pi 27W USB-C PD Power Supply - White (makers, seller)",
+    "Raspberry Pi 27W USB-C PD Power Supply - Black (makers, seller)"
+   ]
+  },
+  {
+   "question": "Raspberry Pi Active Cooler",
+   "sent": null,
+   "hits": 40,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 837,
+   "first": [
+    "Raspberry Pi Active Cooler (makers, seller)",
+    "active cooler (makers, maker)",
+    "Cover for Raspberry Pi Active Cooler (makers, seller)"
+   ]
+  },
+  {
+   "question": "INA219 current sensor",
+   "sent": null,
+   "hits": 4,
+   "place": 1,
+   "right": true,
+   "maker": true,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 359,
+   "first": [
+    "INA219 Current Sensor Module for RASPBERRY PI PICO (makers, seller)",
+    "INA219AxD (makers, maker)",
+    "INA219 High Side DC Current Sensor Breakout - 26V ±3.2A Max (makers, seller)"
+   ]
+  },
+  {
+   "question": "ZX9999Q does not exist",
+   "sent": null,
+   "hits": 0,
+   "place": null,
+   "right": true,
+   "maker": false,
+   "exactMarked": false,
+   "askedWhich": false,
+   "ms": 130,
+   "first": []
+  }
+ ],
+ "read": [
+  {
+   "question": "ESP32-S3-DevKitC-1",
+   "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html",
+   "ok": true,
+   "says": "Read ESP32-S3-DevKitC-1 v1.1 - ESP32-S3 -. 2 statements are waiting for your review.",
+   "values": 2,
+   "withSource": 2,
+   "alreadyVerified": 0,
+   "example": "interface: \"Connect the board with the computer using USB-to-UART Port or ESP32-S3 USB Port. In subsequent steps, USB-to-UART Port will be used by default.\" (Start Application Development, Hardware S",
+   "datasheets": 9,
+   "ms": 1572
+  },
+  {
+   "question": "Raspberry Pi 3 Model B+",
+   "url": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/",
+   "ok": true,
+   "says": "Read Buy a Raspberry Pi 3 Model B+ – Raspberry Pi. 27 statements are waiting for your review.",
+   "values": 27,
+   "withSource": 27,
+   "alreadyVerified": 0,
+   "example": "processor: \"1.4GHz 64-bit quad-core processor, dual-band wireless LAN, Bluetooth 4.2/BLE, faster Ethernet, and Power-over-Ethernet support (with separate PoE HAT)\" (Raspberry Pi 3 Model B+)",
+   "datasheets": 4,
+   "ms": 2243
+  },
+  {
+   "question": "BME280 temperature sensor",
+   "url": "https://www.sparkfun.com/sparkfun-atmospheric-sensor-breakout-bme280.html",
+   "ok": true,
+   "says": "Read SparkFun Atmospheric Sensor Breakout - BME280 - SparkFun Electronics. 2 statements are waiting for your review.",
+   "values": 2,
+   "withSource": 2,
+   "alreadyVerified": 0,
+   "example": "interface: \"I2C & SPI Communications Interface\" (SparkFun Atmospheric Sensor Breakout - BME280, Product Overview)",
+   "datasheets": 2,
+   "ms": 3542
+  },
+  {
+   "question": "INA219 current sensor",
+   "url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+   "ok": true,
+   "says": "Read INA219 Zerø-Drift, Bidirectional Current/Power Monitor With I2C Interface datasheet (Rev. G). 17 statements are waiting for your review.",
+   "values": 17,
+   "withSource": 17,
+   "alreadyVerified": 0,
+   "example": "interface: \"with an I2C- or SMBUS-compatible interface. The\" (page 1)",
+   "datasheets": 0,
+   "ms": 4861
+  },
+  {
+   "question": "Raspberry Pi Active Cooler",
+   "url": "https://www.raspberrypi.com/products/active-cooler/",
+   "ok": true,
+   "says": "Read Buy a Raspberry Pi Active Cooler – Raspberry Pi. 5 statements are waiting for your review.",
+   "values": 5,
+   "withSource": 5,
+   "alreadyVerified": 0,
+   "example": "cooling: \"Raspberry Pi Active Cooler\" (Raspberry Pi Active Cooler)",
+   "datasheets": 2,
+   "ms": 4895
+  },
+  {
+   "question": "DS18B20 waterproof",
+   "url": "https://shop.pimoroni.com/products/ds18b20-programmable-resolution-1-wire-digital-thermometer",
+   "ok": true,
+   "says": "Read Waterproof DS18B20-compatible Temperature Sensor - Pimoroni. 1 statements are waiting for your review.",
+   "values": 1,
+   "withSource": 1,
+   "alreadyVerified": 0,
+   "example": "interface: \"1-Wire interface requires only one data line (and ground) for communication - each device has a unique 64-Bit serial code stored in on-board ROM\" (Key Features)",
+   "datasheets": 1,
+   "ms": 6108
+  }
+ ]
+}

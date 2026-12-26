@@ -92,7 +92,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - AI clients propose changes, and cannot write files that steer a build
 - Restoring a backup never overwrites anything by itself
 - Outside sources are on, because a search without them finds only the library. One switch under **Components, Sources** turns them off
-- A keyword search asks Wikidata and Marginalia as well, with the words you type. One tick box stops that
+- A keyword search on the parts page also asks the search services that are set up. The tick box beside it names every one of them, and stops them
 
 ## Your first steps with real hardware
 

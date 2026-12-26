@@ -1,23 +1,25 @@
 // A backup is a folder: a consistent copy of the database, the project files, and a list of checksums. It can be made while ALCHEMAX runs.
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { MIGRATIONS } from './db.ts';
+import { layoutOf, MIGRATIONS } from './db.ts';
 import { sha256, UserError } from './files.ts';
 
 const Manifest = z.object({ format: z.literal('alchemax-backup'), version: z.literal(1), app: z.string().max(40), created: z.string().max(40), schema: z.number().int().positive(), projects: z.number().int().min(0), files: z.array(z.object({ path: z.string().max(400), bytes: z.number().int().min(0), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).strict()).max(200_000) }).strict();
 export type Manifest = z.infer<typeof Manifest>;
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19); const DB = 'alchemax.db';
+const BUILT = /^(?:\.pio|managed_components|__pycache__)$/;
 /** Every ordinary file below a folder. Links are refused instead of followed or silently left out. */
-function walk(root: string, rel = ''): string[] { return readdirSync(join(root, rel), { withFileTypes: true }).flatMap((e) => { const p = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) return walk(root, p); if (!e.isFile()) throw new UserError(`${p} is a link or a special file. Backups hold ordinary files only.`); return [p]; }); }
+function walk(root: string, rel = ''): string[] { return readdirSync(join(root, rel), { withFileTypes: true }).flatMap((e) => { const p = rel ? `${rel}/${e.name}` : e.name; /* What a build tool makes can be made again, and it is full of links. */ if (e.isDirectory() && BUILT.test(e.name)) return []; if (e.isDirectory()) return walk(root, p); if (!e.isFile()) throw new UserError(`${p} is a link or a special file. Backups hold ordinary files only.`); return [p]; }); }
 /** Joins a listed path to its folder and refuses every way out of it. */
 function within(root: string, rel: string): string { const s = rel.split('/'); if (s.some((x) => !x || x === '.' || x === '..' || /[\\\0]/.test(x))) throw new UserError(`The backup lists a path that is not allowed: ${rel.slice(0, 60)}`); let at = root; for (const x of s) { at = join(at, x); if (existsSync(at) && lstatSync(at).isSymbolicLink()) throw new UserError(`${rel.slice(0, 60)} is a link`); } return at; }
 /** Copies nothing but project data. The session key stays behind, and so do earlier backups. */
 export function makeBackup(dataDir: string, app: string, to?: string): { dir: string; manifest: Manifest } {
   const src = join(dataDir, DB); if (!existsSync(src)) throw new UserError('There is no ALCHEMAX data in that folder');
   let dir = resolve(to ?? join(dataDir, 'backups', stamp())); if (!to) for (let i = 2; existsSync(dir); i++) dir = join(dataDir, 'backups', `${stamp()}-${i}`); if (existsSync(dir)) throw new UserError('That folder already exists. Choose a new one, so that no backup is overwritten.');
-  const part = `${dir}.partial`; rmSync(part, { recursive: true, force: true }); mkdirSync(part, { recursive: true, mode: 0o700 });
+  const part = `${dir}.${randomBytes(4).toString('hex')}.partial`; mkdirSync(part, { recursive: true, mode: 0o700 });
   try {
     const db = new DatabaseSync(src, { readOnly: true }); let schema = 0; let projects = 0;
     // VACUUM INTO writes one consistent moment, even while another process is saving.
@@ -45,7 +47,9 @@ export function restoreBackup(from: string, to: string, o: { replace?: boolean; 
   if (full && !existsSync(join(target, DB))) throw new UserError('That folder is not an ALCHEMAX data folder, so it will not be replaced'); if (resolve(from).startsWith(`${target}/`) && !full) throw new UserError('Choose a folder outside the backup'); if (full && inUse(target)) throw new UserError('ALCHEMAX is running with this data. Stop it first.');
   const part = `${target}.partial`; if (existsSync(part)) throw new UserError(`An earlier restore did not finish. Look at ${basename(part)} and remove it first.`); mkdirSync(part, { recursive: true, mode: 0o700 });
   try { for (const f of m.files) { const out = within(part, f.path); mkdirSync(dirname(out), { recursive: true }); copyFileSync(within(from, f.path), out); if (sha256(readFileSync(out)) !== f.sha256) throw new UserError(`${f.path} changed while it was copied`); } } catch (e) { rmSync(part, { recursive: true, force: true }); throw e; }
-  if (o.untrusted) { const db = new DatabaseSync(join(part, DB)); try { db.exec("UPDATE projects SET trusted=0; DELETE FROM settings WHERE key LIKE 'mcp.%'; INSERT INTO settings(key,value) VALUES('mcp.write','off')"); } finally { db.close(); } }
+  // The checksums come from whoever made the backup. Rules inside the database, such as triggers, could undo every setting below, so none may be there that ALCHEMAX did not make.
+  try { const db = new DatabaseSync(join(part, DB), { readOnly: true }); let seen: string[]; let v: number; try { v = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version; seen = layoutOf(db); } finally { db.close(); } const want = new DatabaseSync(':memory:'); try { if (v < 1 || v > MIGRATIONS.length) throw new UserError('The database in this backup has no version that is known here'); for (const m of MIGRATIONS.slice(0, v)) want.exec(m.sql); const right = layoutOf(want); if (seen.length !== right.length || seen.some((x, i) => x !== right[i])) throw new UserError('The database in this backup holds something that ALCHEMAX did not put there. It was not restored.'); } finally { want.close(); } } catch (e) { rmSync(part, { recursive: true, force: true }); throw e instanceof UserError ? e : new UserError('The database in this backup cannot be read'); }
+  if (o.untrusted) { const db = new DatabaseSync(join(part, DB)); try { db.exec("UPDATE projects SET trusted=0; DELETE FROM settings WHERE key LIKE 'mcp.%'; INSERT INTO settings(key,value) VALUES('mcp.write','off')"); if ((db.prepare('SELECT count(*) AS n FROM projects WHERE trusted<>0').get() as { n: number }).n || (db.prepare("SELECT count(*) AS n FROM settings WHERE key LIKE 'mcp.%' AND value<>'off'").get() as { n: number }).n) throw new UserError('The permissions could not be removed, so nothing was restored'); } catch (e) { db.close(); rmSync(part, { recursive: true, force: true }); throw e; } db.close(); }
   let kept: string | null = null; if (full) { kept = `${target}.before-restore-${stamp()}`; renameSync(target, kept); } else rmSync(target, { recursive: true, force: true });
   try { renameSync(part, target); } catch (e) { if (kept) renameSync(kept, target); throw e; } return { manifest: m, kept };
 }

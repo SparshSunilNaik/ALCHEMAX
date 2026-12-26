@@ -151,10 +151,20 @@ export function pinRail(spec: CatalogPart, volts: number): Pin | undefined {
   return spec.pins.find((p) => p.role === 'power-out' && p.volts === volts && !/ref/i.test(p.name)) ?? spec.pins.find((p) => (p.role === 'power-out' || p.role === 'power-in') && p.volts === volts);
 }
 
+/** Words before a name that turn it into its opposite. "Not only" is none of them. */
+const AGAINST = /\b(not|no|without|never|(?:do|does|did|would|should|must|can|could|is|are)(?:n['’]?t| not)|isn['’]?t|cannot|instead of|rather than|avoid|hate|dislike)(?:\s+(?:a|an|the|any|my|be|being|it|to|have|having|own|need|needs|want|like|use|using|used|with|around|on|based|build|built|run|running|runs|powered|by|from|in|for|another|old|really|that|is|mind|care|about|necessarily|made|of|more|at|all|depend|rely|require|requires|kind|sort))*\s*$/i;
+/** What the idea says it is not. These words choose nothing, and they are shown as heard. */
+function setAside(idea: string): { idea: string; out: { phrase: string; name: string; mind: boolean; re: RegExp }[] } {
+  let t = idea; const out: { phrase: string; name: string; mind: boolean; re: RegExp }[] = []; const all: [RegExp, string][] = [...COMPUTE.map((c): [RegExp, string] => [c.re, c.label]), ...COMMS.map((c): [RegExp, string] => [c.re, c.label]), ...FORMS.map((f): [RegExp, string] => [f.re, f.label]), [CELLS, 'a battery'], [USB_FED, 'USB power']];
+  for (const [re, name] of all) for (const m of [...t.matchAll(new RegExp(re.source, 'gi'))]) { const before = t.slice(0, m.index).split(/[.;!?,]|\bbut\b(?! not\b)/i).at(-1)!; const no = AGAINST.exec(before); if (!no) continue; out.push({ phrase: `${no[0].trim()} ${m[0]}`.replace(/\s+/g, ' ').slice(0, 120), name, mind: /\b(?:mind|necessarily|need|have to|depend)\b/i.test(no[0]), re }); t = t.slice(0, m.index) + ' '.repeat(m[0].length) + t.slice(m.index + m[0].length); }
+  return { idea: t, out };
+}
+const CELLS = /\b(?:battery|batteries|li-?po|li-?ion|rechargeable|cordless)\b/i; const USB_FED = /\busb[- ]?(?:c )?powered\b|\bpowered (?:by|over|from) usb\b/i;
+
 export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide = {}): Draft {
   const goal = text.trim().slice(0, 2000); const doc = emptyDoc(opts.name?.trim() || titleFrom(opts.wish ?? goal), goal);
   // Answers to the questions are read by the same rules as the idea itself.
-  const idea = spell([opts.wish ?? goal, opts.main ? `It is built around a ${opts.main}` : '', opts.place, opts.power].filter((x): x is string => !!x?.trim()).map((x) => x.trim().replace(/[.\s]+$/, '')).join('. ')); const shelf = new Set([...(opts.own ?? []).map((o) => o.componentId), ...(opts.prefer ?? [])].filter((x): x is string => !!x));
+  const whole = spell([opts.wish ?? goal, opts.main ? `It is built around a ${opts.main}` : '', opts.place, opts.power].filter((x): x is string => !!x?.trim()).map((x) => x.trim().replace(/[.\s]+$/, '')).join('. ')); const aside = setAside(whole); const idea = aside.idea; const banned = (c: CatalogPart) => aside.out.some((o) => COMPUTE.some((x) => x.re === o.re && (x.pick.test(`${c.name} ${c.mpn}`) || x.re.test(c.name)))); const shelf = new Set([...(opts.own ?? []).map((o) => o.componentId), ...(opts.prefer ?? [])].filter((x): x is string => !!x));
   if (opts.budget) doc.budget = opts.budget;
   const heard: Heard[] = []; const decisions: string[] = []; const missing: string[] = [];
   let rn = 0;
@@ -163,6 +173,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   const claim = (list: Claim[], t: string, basis: Claim['basis'], note?: string) => { list.push({ id: `c${++cn}`, text: t, basis, status: 'proposed', ...(note ? { note } : {}) }); };
   const find = (f: Family, re: RegExp) => { const fit = catalog.filter((c) => c.family === f && re.test(`${c.name} ${c.mpn}`)); return fit.find((c) => shelf.has(c.id)) ?? fit[0]; };
 
+  for (const o of aside.out) heard.push({ phrase: o.phrase, meaning: o.mind ? `Not a must, so ${o.name.replace(/^It (?:is|sits|hangs|lives) /, '')} is not planned` : `Left out: ${o.name.replace(/^It (?:is|sits|hangs|lives) /, '')}` });
   if (goal) req(goal, 'goal', 'user'); for (const l of opts.limits ?? []) if (l.trim()) req(l.trim().slice(0, 400), 'constraint', 'user', 'must', 'A limit you set at the start.');
 
   // Compute
@@ -172,7 +183,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   for (const j of jobs) { heard.push({ phrase: j.re.exec(idea)![0].split(/,\s*|\s+and\s+/).at(-1)!, meaning: j.meaning }); req(j.text, 'functional', 'user'); if (j.open && !(j.key === 'time' && (comms.some((c) => c.id === 'wifi') || jobs.some((x) => x.net)))) claim(doc.unknowns, j.open, 'unknown'); }
   const net = jobs.filter((j) => j.net); if (net.length && opts.offline) claim(doc.unknowns, `It should work without a network, but ${net.map((j) => j.net).join(', and ')}. One of the two has to change.`, 'unknown');
   else if (net.length && !comms.some((c) => ['wifi', 'ethernet'].includes(c.id))) { comms.push(COMMS[0]!); req('Connects over Wi-Fi.', 'functional', 'assumption', 'must', `Follows from what it does: ${net.map((j) => j.net).join(', and ')}.`); decisions.push(`A network connection was added, because ${net.map((j) => j.net).join(', and ')}.`); }
-  const kin = boardFamily(idea, catalog); const asked = COMPUTE.find((c) => c.re.test(idea)); const picked = opts.board ? catalog.find((c) => c.id === opts.board && isController(c)) : undefined; const boards = (opts.own ?? []).map((o) => catalog.find((c) => c.id === o.componentId)).filter((c): c is CatalogPart => !!c && isController(c));
+  const kin = boardFamily(idea, catalog); const asked = COMPUTE.find((c) => c.re.test(idea)); const picked = opts.board ? catalog.find((c) => c.id === opts.board && isController(c)) : undefined; const boards = (opts.own ?? []).map((o) => catalog.find((c) => c.id === o.componentId)).filter((c): c is CatalogPart => !!c && isController(c) && !banned(c));
   // "My old Raspberry Pi" with one on the shelf means that one, not the newest model.
   const anyPi = !!asked && asked.pick.test('Raspberry Pi 5') && !/\bpi ?5\b/i.test(idea) && !kin; const shelfPi = anyPi ? boards.find((c) => c.family === 'raspberry-pi') : undefined; const named = anyPi && (shelfPi || (opts.own ?? []).some((o) => !o.componentId && /raspberry pi (?!pico)/i.test(o.name))) ? undefined : asked; const mine = shelfPi ?? (anyPi && !named ? undefined : boards[0]);
   const senses = /\b(?:measures?|measuring|senses?|sensing|detects?|detecting|monitors?|monitoring|tracks?|tracking|watch(?:es)?|notices?)\b/i.exec(idea);
@@ -192,7 +203,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
     if (mcu) decisions.push(`You named ${named.label}. I picked the exact board ${mcu.name}, because ratings and pinouts belong to exact boards. Change it if yours differs.`); if (kin?.options.length) claim(doc.unknowns, `Which ${kin.name} it is: ${kin.options.join(', ')}.`, 'unknown');
   } else if (grasped) {
     const re = heavy ? /raspberry pi 5/i : comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth') ? /devkitc v4|esp32-devkitc(?!.*s3)/i : /pico(?! 2)/i;
-    mcu = catalog.find((c) => isController(c) && re.test(`${c.name} ${c.mpn}`));
+    const radio = comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth'); for (const r of [re, ...(aside.out.length ? heavy ? [] : radio ? [/pico w/i, /esp32-devkitc/i] : [/pico(?! 2)/i, /uno r3/i, /esp32-devkitc/i] : [])]) { mcu = catalog.find((c) => isController(c) && !banned(c) && r.test(`${c.name} ${c.mpn}`)); if (mcu) break; }
     if (mcu) decisions.push(`You did not name a controller. ${mcu.name} is assumed because ${heavy ? 'this needs a full operating system' : comms.length ? 'it has radio built in' : 'nothing here needs a radio'}.`);
   }
   const mcuBasis = named || picked || kin ? 'user' as const : 'assumption' as const;
@@ -206,8 +217,8 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
 
   // Rails
   const isPi = mcu?.family === 'raspberry-pi' || (!!open && /raspberry pi (?!pico)/i.test(open));
-  const usb = /\busb[- ]?(?:c )?powered\b|\bpowered (?:by|over|from) usb\b/i.exec(idea);
-  const battery = /\b(?:battery|batteries|li-?po|li-?ion|rechargeable|cordless)\b/i.exec(idea);
+  const usb = USB_FED.exec(idea);
+  const battery = CELLS.exec(idea);
   if (usb) { heard.push({ phrase: usb[0], meaning: 'Power over USB' }); req('Runs from a USB supply.', 'electrical', 'user'); }
   if (battery) { heard.push({ phrase: battery[0], meaning: 'Battery power, planned for a later phase' }); req('Runs from a battery in its final form.', 'electrical', 'user', 'should', 'Postponed. The first prototype is bench or USB powered.'); decisions.push('You asked for a battery. The draft starts with an external supply and keeps the battery as a separate, reviewed step.'); }
   const rec = mcu?.ratings.recommendedSupplyMa?.typ; const want5 = rec ?? (isPi || open ? undefined : 500);
@@ -317,6 +328,9 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   if (/\bcyberdeck\b/i.test(idea) && !isPi) claim(doc.unknowns, `Which computer runs the deck itself. ${mcu?.name ?? 'The controller'} can handle controls and small displays, not a desktop.`, 'unknown');
   if (/\b(?:portable|hand-?held|pocket|wearable|outdoors?)\b/i.test(idea) && !battery && !usb) claim(doc.unknowns, 'How it is powered away from a wall socket.', 'unknown');
   if (grasped && !doc.budget.amount) claim(doc.unknowns, 'What it may cost. No price is entered yet.', 'unknown');
+
+  // A voltage that was named and that nothing here has is said, not forgotten.
+  for (const v of new Set([...whole.matchAll(/(?<![\w.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*v(?:olts?|dc|ac)?\b/gi)].map((m) => Number(m[1]!.replace(',', '.'))))) if (v > 0 && !doc.rails.some((r) => Math.abs(r.volts - v) < 0.05)) claim(doc.unknowns, v > 50 ? `You named ${v} V. Nothing here is planned at that voltage, and nobody should build it from a draft like this.` : `You named ${v} V. No supply of this draft has it. What needs ${v} V, and where does it come from?`, 'unknown');
 
   // Form and mechanics
   for (const f of FORMS) { const m = f.re.exec(idea); if (m) { heard.push({ phrase: m[0], meaning: f.label }); req(`${f.label}.`, 'mechanical', 'user', 'should', f.note); } }

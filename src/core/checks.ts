@@ -649,6 +649,9 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     }
   }
 
+  // A supply that was left out feeds nothing
+  for (const r of doc.rails) { if (!r.partRef) continue; const maker = doc.parts.find((p) => p.ref === r.partRef); if (maker && maker.status !== 'rejected') continue; const fed = active.filter((p) => p.railId === r.id).map((p) => p.ref); if (fed.length) push({ rule: 'power.sources', severity: 'error', refs: fed, title: `Nothing feeds ${r.name} any more`, explain: `${r.partRef} made this rail and is not in the design any more. ${fed.join(', ')} still ${fed.length === 1 ? 'counts' : 'count'} on it.`, action: 'Choose what feeds these parts now, or move them to another rail.' }); }
+
   // Mated connectors
   for (const c of wires) {
     const a = partOf(c.from.ref)!; const b = partOf(c.to.ref)!; if (a.ref !== b.ref && a.componentId && a.componentId === b.componentId && lookup(a.componentId)?.family === 'connector') look('connector.pins');

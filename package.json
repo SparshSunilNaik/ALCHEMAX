@@ -5,7 +5,7 @@
   "description": "Local-first hardware engineering workspace: from a sentence to a documented, checked, buildable prototype.",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=25"
   },
   "scripts": {
     "start": "node scripts/start.ts",
