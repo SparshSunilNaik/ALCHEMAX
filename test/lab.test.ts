@@ -10,6 +10,7 @@ import { convert, judge, parseReadings } from '../src/core/measure.ts';
 import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
 import { applyItems, type Op, type ProposalItem } from '../src/core/proposal.ts';
 import { openDb } from '../src/server/db.ts';
+import { restrainAgent } from '../src/server/store.ts';
 import { cleanLine, SerialMonitor } from '../src/server/serial.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { design, engine, lookup, tmp } from './kit.ts';
@@ -59,6 +60,11 @@ describe('advice from rules', () => {
   const cat = engineParts(); function engineParts() { const e = engine(); const x = e.store.parts(); return (id: string | undefined) => x.find((p) => p.id === id) ?? lookup(id); }
   it('puts a missing resistor into the path of an LED, and the finding goes away', () => { const d = design({ parts: ['U1=mcu3@r3', 'D1=led'], wires: ['U1.IO1-D1.A:gpio', 'U1.GND-D1.K:ground'] }); const p = advise(d, cat, 'fixes')!; const r = applyItems(d, p.items, cat, 'calculated', ''); expect(r.results.every((x) => x.ok)).toBe(true); expect(r.doc.connections).toHaveLength(3); expect(advise(r.doc, cat, 'fixes')).toBeNull(); });
   it('moves a part to a rail inside its range', () => { const d = design({ parts: ['U1=mcu3@r5'] }); expect(advise(d, cat, 'fixes')!.items.map((i) => i.op)).toEqual([{ op: 'part.set', ref: 'U1', railId: 'r3' }]); });
+  it('proposes stages once, and only the owner closes one', () => {
+    const d = design({ parts: ['U1=mcu3@r3', 'U2=mcu5@r5'] }); const p = advise(d, lookup, 'stages')!; expect(p.items.map((i) => i.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((x) => `stage-${x}`)); expect(advise(design({ parts: ['U1=mcu3@r3'] }), lookup, 'stages')!.items).toHaveLength(6);
+    const r = applyItems(d, p.items, lookup, 'calculated', '2026-01-01T00:00:00.000Z').doc; expect(r.milestones.every((m) => m.status === 'open' && m.basis === 'calculated')).toBe(true); expect(advise(r, lookup, 'stages')).toBeNull();
+    const sly = restrainAgent(r, { ...r, milestones: r.milestones.map((m) => ({ ...m, status: 'done' as const })) }); expect(sly.milestones.every((m) => m.status === 'open')).toBe(true);
+  });
   it('plans an assembly in which ground comes before power and power before signals', () => { const d = design({ parts: ['U1=mcu3@r3', 'U2=i2cdev@r3'], wires: ['U1.IO1-U2.SDA:i2c', 'U1.3V3-U2.VCC:power', 'U1.GND-U2.GND:ground'] }); const p = assemblyPlan(d, lookup)!; const t = p.items.map((i) => (i.op as Extract<Op, { op: 'step.add' }>).step.title); expect(t[0]).toMatch(/Disconnect/); expect(t.findIndex((x) => /grounds/.test(x))).toBeLessThan(t.findIndex((x) => /supply/.test(x))); expect(t.at(-1)).toBe('First power-up'); const r = applyItems(d, p.items, lookup, 'calculated', ''); expect(r.results.every((x) => x.ok)).toBe(true); expect(r.doc.steps.every((s) => !s.done)).toBe(true); expect(assemblyPlan(r.doc, lookup)).toBeNull(); });
   it('plans nothing above 24 V', () => expect(assemblyPlan(design({ parts: ['U1=mcu3@a'], rails: [{ id: 'a', name: 'A', volts: 48 }] }), lookup)).toBeNull());
   it('has nothing to say about an empty project', () => { for (const t of ['fixes', 'assembly', 'firmware'] as const) expect(advise(emptyDoc('x'), lookup, t)).toBeNull(); });

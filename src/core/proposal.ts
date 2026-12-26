@@ -4,7 +4,7 @@ import type { Lookup } from './wiring.ts';
 import { pinsOf } from './wiring.ts';
 import { runChecks, type Finding } from './checks.ts';
 import { diffDocs, diffFindings, type Change } from './diff.ts';
-import { Annotation, CheckItem, Connection, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
+import { Annotation, CheckItem, Connection, Milestone, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
 
 const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const T = (n: number) => z.string().min(1).max(n);
 const Mm = z.number().finite().min(0).max(2000);
@@ -19,6 +19,7 @@ export const Op = z.discriminatedUnion('op', [
   z.object({ op: z.literal('rail.add'), id: Id, name: T(200), volts: z.number().finite().min(-60).max(60), maxMa: z.number().finite().min(0).max(1e5).optional(), source: Rail.shape.source.default('external'), inputRailId: Id.optional(), partRef: Ref.optional(), conversion: z.enum(['none', 'linear', 'switching']).default('none') }).strict(),
   z.object({ op: z.literal('check.add'), text: T(2000), method: CheckItem.shape.method, expected: z.string().max(500).optional() }).strict(),
   z.object({ op: z.literal('step.add'), step: Step.omit({ done: true, basis: true }) }).strict(),
+  z.object({ op: z.literal('stage.add'), stage: Milestone.omit({ status: true, basis: true }) }).strict(),
   z.object({ op: z.literal('risk.add'), title: T(200), area: Risk.shape.area, likelihood: z.number().int().min(1).max(5), impact: z.number().int().min(1).max(5), mitigation: z.string().max(2000).default('') }).strict(),
   z.object({ op: z.literal('question.add'), text: T(2000), note: z.string().max(2000).optional() }).strict(),
   z.object({ op: z.literal('assumption.add'), area: z.enum(['electrical', 'software', 'mechanical']), text: T(2000), note: z.string().max(2000).optional() }).strict(),
@@ -35,11 +36,11 @@ export type ProposalInput = z.infer<typeof ProposalInput>;
 export type ProposalSource = 'rules' | 'model' | 'client' | 'owner';
 export type ItemState = 'open' | 'accepted' | 'rejected';
 
-export const OP_NAMES: Record<Op['op'], string> = { 'requirement.add': 'New requirement', 'requirement.edit': 'Changed requirement', 'part.add': 'New part', 'part.set': 'Changed part', 'part.reject': 'Part to leave out', 'connection.add': 'New connection', 'connection.remove': 'Connection to remove', 'rail.add': 'New supply rail', 'check.add': 'New check', 'step.add': 'New assembly step', 'risk.add': 'New risk', 'question.add': 'Open question', 'assumption.add': 'Assumption', 'reference.add': 'Reference', 'note.add': 'Note', 'enclosure.set': 'Enclosure dimensions', 'firmware.file': 'Firmware file' };
+export const OP_NAMES: Record<Op['op'], string> = { 'requirement.add': 'New requirement', 'requirement.edit': 'Changed requirement', 'part.add': 'New part', 'part.set': 'Changed part', 'part.reject': 'Part to leave out', 'connection.add': 'New connection', 'connection.remove': 'Connection to remove', 'rail.add': 'New supply rail', 'check.add': 'New check', 'step.add': 'New assembly step', 'stage.add': 'New stage', 'risk.add': 'New risk', 'question.add': 'Open question', 'assumption.add': 'Assumption', 'reference.add': 'Reference', 'note.add': 'Note', 'enclosure.set': 'Enclosure dimensions', 'firmware.file': 'Firmware file' };
 export function opTitle(o: Op): string {
   switch (o.op) {
     case 'part.add': return `${o.ref}: ${o.componentId}${o.qty > 1 ? ` × ${o.qty}` : ''}`; case 'part.set': return `${o.ref}: ${[o.componentId, o.railId === null ? 'no rail' : o.railId ? `rail ${o.railId}` : '', o.qty ? `quantity ${o.qty}` : ''].filter(Boolean).join(', ')}`; case 'part.reject': return o.ref;
-    case 'connection.add': return `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}, ${o.signal}`; case 'connection.remove': return `Connection ${o.id}`; case 'rail.add': return `${o.name}, ${o.volts} V`; case 'step.add': return o.step.title; case 'risk.add': case 'reference.add': return o.title; case 'firmware.file': return o.path;
+    case 'connection.add': return `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}, ${o.signal}`; case 'connection.remove': return `Connection ${o.id}`; case 'rail.add': return `${o.name}, ${o.volts} V`; case 'step.add': return o.step.title; case 'stage.add': return o.stage.title; case 'risk.add': case 'reference.add': return o.title; case 'firmware.file': return o.path;
     case 'enclosure.set': return Object.entries(o).filter(([k, v]) => k !== 'op' && v !== undefined).map(([k, v]) => `${k} ${String(v)} mm`).join(', '); default: return o.text;
   }
 }
@@ -65,6 +66,7 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: 'ai' 
     case 'rail.add': { if (d.rails.some((r) => r.id === o.id)) no(`A rail "${o.id}" already exists`); const { op: _op, ...r } = o; d.rails.push(Rail.parse({ ...r, basis })); break; }
     case 'check.add': d.checks.push({ id: free(d.checks), text: o.text, method: o.method, status: 'pending', ...(o.expected ? { expected: o.expected } : {}) }); break;
     case 'step.add': { if (d.steps.some((s) => s.id === o.step.id)) no('A step with this id already exists'); for (const c of o.step.connections ?? []) if (!d.connections.some((x) => x.id === c)) no(`The step names connection ${c}, which does not exist`); for (const r of o.step.parts ?? []) part(r); d.steps.push({ ...o.step, done: false, basis }); break; }
+    case 'stage.add': if (d.milestones.some((m) => m.id === o.stage.id)) no('A stage with this id already exists'); d.milestones.push({ ...o.stage, status: 'open', basis }); break;
     case 'risk.add': d.risks.push({ id: free(d.risks), title: o.title, area: o.area, likelihood: o.likelihood, impact: o.impact, mitigation: o.mitigation, status: 'open', basis }); break;
     case 'question.add': d.unknowns.push({ id: free(d.unknowns), text: o.text, basis, status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;
     case 'assumption.add': d.architecture[o.area].push({ id: free(d.architecture[o.area]), text: o.text, basis: basis === 'ai' ? 'ai' : 'assumption', status: 'accepted', ...(o.note ? { note: o.note } : {}) }); break;

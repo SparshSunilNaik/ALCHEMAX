@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { DECK, expect, test } from './kit.ts';
 
@@ -45,3 +46,12 @@ test('a serial port opens only after a choice and a warning, and nothing can be 
   await expect(r.locator('input[type=text], textarea')).toHaveCount(0); await r.getByRole('button', { name: 'Close the port' }).click(); await expect(r).toContainText('You closed it.'); expect(new Set(seen)).toEqual(new Set(['GET /api/serial/ports', 'POST /api/serial/open', 'GET /api/serial/read', 'POST /api/serial/close']));
 });
 test('steps can be planned from the project page too', async ({ page, lab }) => { await page.goto(`${lab.url}${DECK}/assembly`); await expect(page.locator('main .steps li').first()).toBeVisible(); await page.getByRole('button', { name: 'Add a step' }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Title').fill('Label the wires'); await d.getByLabel('What to do').fill('Put a label on both ends.'); await d.getByRole('button', { name: 'Save the step' }).click(); await expect(page.locator('main .steps')).toContainText('Label the wires'); });
+test('quotes are typed in, chosen by hand and never converted', async ({ page, lab }) => {
+  await page.goto(`${lab.url}${DECK}/sourcing`); const main = page.locator('main'); await expect(main).toContainText('looks up no prices'); const part = async () => (await lab.get(deck)).project.doc.parts.find((p: { ref: string }) => p.ref === 'D1'); const quote = async (who: string, price: string, cur?: string) => { await page.getByRole('button', { name: 'Add a quote for D1', exact: true }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Supplier').fill(who); await d.getByLabel('Price for one').fill(price); if (cur) await d.getByLabel('Currency').fill(cur); await d.getByRole('button', { name: 'Add the quote' }).click(); await expect(d).toBeHidden(); };
+  await quote('=Example shop', '0.35'); await quote('Far away', '9', cur(await lab.get(deck))); const row = main.locator('tr', { has: page.locator('strong', { hasText: /^D1$/ }) }); await expect(row).toContainText('other currency'); expect((await part()).unitCost).toBeUndefined(); await row.getByRole('button', { name: 'Use this price' }).click(); await expect.poll(async () => (await part()).unitCost).toBe(0.35); await expect(main).toContainText('so the real total is higher');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as CSV' }).click()]); const text = readFileSync(await file.path(), 'utf8'); expect(text).toContain("'=Example shop"); expect(text.split('\r\n')[0]).toContain('Ref,Part');
+});
+const cur = (v: { project: { doc: { budget: { currency: string } } } }) => (v.project.doc.budget.currency === 'USD' ? 'EUR' : 'USD');
+test('a stage closes only when the owner confirms every condition', async ({ page, lab }) => {
+  await page.goto(`${lab.url}${DECK}`); const main = page.locator('main'); await expect(main.locator('.stages > li')).toHaveCount(7); await expect(main).toContainText('0 of 7 closed'); await main.getByRole('button', { name: 'Close this stage' }).first().click(); const d = page.getByRole('dialog'); const go = d.getByRole('button', { name: 'Close the stage' }); await expect(go).toBeDisabled(); for (const b of await d.getByRole('checkbox').all()) await b.check(); await go.click(); await expect(main).toContainText('1 of 7 closed'); expect((await lab.get(deck)).project.doc.requirements.every((r: { status: string }) => r.status === 'proposed')).toBe(true);
+});

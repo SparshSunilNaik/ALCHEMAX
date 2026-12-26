@@ -167,3 +167,4 @@ input[type='checkbox'] { width: 24px; height: 24px; }
 tr[data-struck] td { opacity: .7; } tr[data-struck] td:first-child, tr[data-struck] strong { text-decoration: line-through; } tr[data-struck] td:first-child div { text-decoration: none; }
 .circuit input, .circuit select { height: 32px; padding: 4px 8px; min-width: 64px; width: 100%; } .circuit td { padding: 4px 6px 4px 0; } .circuit .check { font-size: 12px; margin-top: 4px; } .count { color: var(--amber); font-variant-numeric: tabular-nums; }
 .shelf button { padding-inline: 7px; } .askbar { flex-basis: 170px; min-width: 170px; } .decide { position: sticky; bottom: -14px; padding: 10px 0; background: var(--hall); border-top: 1px solid var(--line-soft); }
+.stages { list-style: none; padding: 0; } .stages summary { cursor: pointer; }

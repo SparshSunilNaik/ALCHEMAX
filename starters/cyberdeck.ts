@@ -1,14 +1,15 @@
 // CYBERDECK, Prototype Zero. Exploratory data, not a finished design: nothing here is marked accepted, because the owner has not chosen yet.
 import type { CatalogPart, Basis } from '../src/core/catalog.ts';
 import { arrangeParts } from '../src/core/invention.ts';
-import { emptyDoc, ProjectDoc, type Claim, type Connection, type Requirement } from '../src/core/project.ts';
+import { emptyDoc, ProjectDoc, type Claim, type Connection, type Requirement, type Step } from '../src/core/project.ts';
+import { stagesFor } from '../src/core/stages.ts';
 
 export const CYBERDECK_NAME = 'CYBERDECK — Prototype Zero';
 const PI = 'https://www.raspberrypi.com/documentation/computers/raspberry-pi.html';
 
 export function cyberdeck(catalog: CatalogPart[]): ProjectDoc {
   const d = emptyDoc(CYBERDECK_NAME, 'A self-contained, repairable computer built around documented modules. Prototype Zero stays on the bench and runs from an approved wall supply. Its job is to prove the electronics before anything portable is attempted.');
-  const spec = (id: string) => catalog.find((c) => c.id === id);
+  const spec = (id: string | undefined) => catalog.find((c) => c.id === id);
   d.intendedUse = 'Bench computer for writing firmware, driving lab instruments and running local tools. Portable use comes later.';
   d.targetHardware = 'Raspberry Pi 5 with an optional ESP32 for front-panel controls';
 
@@ -166,16 +167,18 @@ export function cyberdeck(catalog: CatalogPart[]): ProjectDoc {
   chk('Current from the wall supply while idle', 'measurement', 'Compare with the typical figure in the power budget'); chk('Current from the wall supply under full load', 'measurement', 'Below 4 A, which is 80 % of the rating');
   chk('Processor temperature after one hour of load, case closed', 'measurement', 'Below the throttling point given in the Pi documentation'); chk('Front panel works after unplugging and reconnecting it', 'measurement', 'Controls come back without a reboot');
 
-  const step = (title: string, detail: string, o: { warning?: string; verify?: string } = {}) => d.steps.push({ id: `s${d.steps.length + 1}`, title, detail, done: false, ...o });
-  step('Choose a concept', 'Compare the three concepts and mark one as selected. Set the others aside, do not delete them.');
-  step('Boot the bare Pi', 'Raspberry Pi 5, cooler, microSD, official supply, and any HDMI monitor and keyboard you own.', { verify: 'It boots, and no low-voltage warning appears.' });
-  step('Measure the baseline', 'Record idle and full-load current with an inline USB-C meter, and the voltage at the header.', { warning: 'Touch the 5 V header pin with one probe only. A slip onto the next pin can destroy the Pi.', verify: 'Both readings are stored under Experiments.' });
-  step('Add the display', 'Shut down and unplug. Connect ribbon and power wires as in the wiring plan.', { warning: 'Check the two power wires twice. Reversed polarity kills the display.', verify: 'Picture and touch both work.' });
-  step('Build the front panel on a breadboard', 'ESP32, status display, knob and keys. Power it from a computer, not from the Pi, until it behaves.', { verify: 'Every control prints exactly one line per action.' });
-  step('Join panel and Pi', 'Connect the ESP32 to a USB port of the Pi and start the panel service.', { verify: 'Unplugging the panel does not disturb the Pi.' });
-  step('Mount everything on an open tray', 'Print the tray and screw the modules down with standoffs. Leave the lid off.', { verify: 'Nothing rattles, no cable is bent sharply.' });
-  step('Run it for a day', 'Use it for real work. Note temperature, noise and annoyances in the notebook.');
-  step('Seal revision A', 'Store a revision, then decide what the enclosure and the next prototype should change.');
+  const step = (title: string, detail: string, o: Partial<Step> = {}) => d.steps.push({ id: `s${d.steps.length + 1}`, title, detail, done: false, basis: 'assumption', ...(d.steps.length ? { needs: [`s${d.steps.length}`] } : {}), ...o });
+  const wires = (...nets: string[]) => d.connections.filter((x) => nets.includes(x.net ?? '')).map((x) => x.id);
+  step('Choose a concept', 'Compare the three concepts and mark one as selected. Set the others aside, do not delete them.', { purpose: 'Everything after this depends on the choice.', criteria: ['One concept is marked as selected', 'The reason is written in the notebook'] });
+  step('Boot the bare Pi', 'Raspberry Pi 5, cooler, microSD, official supply, and any HDMI monitor and keyboard you own.', { purpose: 'If this does not work alone, nothing added later will.', parts: ['U1', 'PS1', 'FAN1'], tools: ['HDMI monitor', 'USB keyboard', 'microSD card'], view: 'assembly', criteria: ['It starts ten times in a row', 'No low-voltage warning appears'], verify: 'It boots, and no low-voltage warning appears.' });
+  step('Measure the baseline', 'Record idle and full-load current with an inline USB-C meter, and the voltage at the header.', { purpose: 'Later readings only mean something next to these.', parts: ['U1', 'PS1'], tools: ['Inline USB-C meter', 'Multimeter'], view: 'electrical', measure: [{ id: 'idle-ma', what: 'Supply current, idle', unit: 'mA' }, { id: 'load-ma', what: 'Supply current, full load', unit: 'mA' }, { id: 'idle-v', what: '5 V at the header, idle', unit: 'V', expected: 5.05, tolerance: 0.15, from: 'requirement' }, { id: 'load-v', what: '5 V at the header, full load', unit: 'V', expected: 5, tolerance: 0.2, from: 'requirement' }], warning: 'Touch the 5 V header pin with one probe only. A slip onto the next pin can destroy the Pi.', verify: 'Both readings are stored under Experiments.' });
+  step('Add the display', 'Shut down and unplug. Connect ribbon and power wires as in the wiring plan.', { purpose: 'The screen is the largest load after the processor.', parts: ['U1', 'DS1'], view: 'electrical', connections: wires('5V_MAIN', 'GND_PI'), criteria: ['The supply was unplugged before the ribbon was touched', 'Both power wires were checked against the display guide'], warning: 'Check the two power wires twice. Reversed polarity kills the display.', verify: 'Picture and touch both work.' });
+  step('Build the front panel on a breadboard', 'ESP32, status display, knob and keys. Power it from a computer, not from the Pi, until it behaves.', { purpose: 'A fault here should not reach the Pi.', parts: ['U2', 'DS2', 'ENC1', 'SW1', 'SW2', 'D1', 'R1'], tools: ['Breadboard', 'Jumper wires', 'Multimeter'], view: 'electrical', connections: d.connections.filter((x) => x.from.ref === 'U2' || x.from.ref === 'R1').map((x) => x.id), measure: [{ id: 'aux-v', what: '3.3 V on the panel board', unit: 'V', expected: 3.3, tolerance: 0.1, from: 'requirement' }], criteria: ['Ground was wired first', 'R1 sits in series with D1', 'Every control was tried'], verify: 'Every control prints exactly one line per action.' });
+  step('Join panel and Pi', 'Connect the ESP32 to a USB port of the Pi and start the panel service.', { parts: ['U1', 'U2'], tools: ['USB cable'], criteria: ['No wire other than the USB cable joins the two boards'], verify: 'Unplugging the panel does not disturb the Pi.' });
+  step('Mount everything on an open tray', 'Print the tray and screw the modules down with standoffs. Leave the lid off.', { parts: ['U1', 'U2', 'DS1', 'A1', 'FAN1'], tools: ['Callipers', 'Screwdriver'], view: 'fabrication', criteria: ['Every board outline was measured before printing', 'No metal touches a board'], verify: 'Nothing rattles, no cable is bent sharply.' });
+  step('Run it for a day', 'Use it for real work. Note temperature, noise and annoyances in the notebook.', { measure: [{ id: 'temp', what: 'Processor temperature after one hour of load', unit: '°C' }], criteria: ['It ran for a full day'] });
+  step('Seal revision A', 'Store a revision, then decide what the enclosure and the next prototype should change.', { criteria: ['The revision is sealed'] });
+  d.milestones = stagesFor(d, spec);
   d.references = [
     { id: 'f1', title: 'Raspberry Pi 5 documentation', url: PI }, { id: 'f2', title: 'Raspberry Pi 5 mechanical drawing', url: 'https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf' },
     ...['raspberry-pi-touch-display-2-7in', 'esp32-devkitc-v4', 'rpi-m2-hat-plus'].flatMap((id, i) => { const s = spec(id); const url = s?.datasheetUrl ?? s?.sourceUrl; return url ? [{ id: `f${i + 3}`, title: s!.name, url }] : []; }),

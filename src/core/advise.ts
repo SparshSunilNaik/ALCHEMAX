@@ -3,12 +3,14 @@ import { runChecks } from './checks.ts';
 import { pinsHeader } from './firmware.ts';
 import type { Op, ProposalInput, ProposalItem } from './proposal.ts';
 import type { ProjectDoc } from './project.ts';
+import { stagesFor } from './stages.ts';
 import { buildNets, pinsOf, type Lookup } from './wiring.ts';
 
 export const TOPICS = {
   fixes: { name: 'Repair what the rules found', about: 'Resistors, rails and wires that would settle a finding' },
   tests: { name: 'Plan the measurements', about: 'One check for every open question and every rail' },
   assembly: { name: 'Plan the assembly', about: 'Bench steps in a careful order, from power off to first power-up' },
+  stages: { name: 'Plan the stages', about: 'From requirements to a decision about portable use. Only you close a stage' },
   firmware: { name: 'Plan the firmware', about: 'A pin map from the wiring, and logic to test before a board exists' },
 } as const;
 export type Topic = keyof typeof TOPICS;
@@ -18,6 +20,10 @@ export function advise(doc: ProjectDoc, lookup: Lookup, topic: Topic): ProposalI
   const items: ProposalItem[] = []; const add = (id: string, op: Op, why: string) => { if (items.length < 60) items.push({ id, op, why }); };
   const parts = doc.parts.filter((p) => p.status !== 'rejected'); const used = new Set(doc.parts.map((p) => p.ref)); const free = (k: string) => { let n = 1; while (used.has(`${k}${n}`)) n++; used.add(`${k}${n}`); return `${k}${n}`; };
   const r = runChecks(doc, lookup); const nets = buildNets(doc, lookup); const wire = (id: string) => doc.connections.find((c) => c.id === id); let n = 0; const id = (k: string) => `${k}-${++n}`;
+  if (topic === 'stages') {
+    const have = new Set(doc.milestones.map((m) => m.id)); for (const { status: _s, basis: _b, ...stage } of stagesFor(doc, lookup)) if (!have.has(stage.id)) add(stage.id, { op: 'stage.add', stage }, stage.goal);
+    return items.length ? { title: TOPICS.stages.name, reason: 'A usual order for a first hardware build. Change the wording to fit yours.', items } : null;
+  }
   if (topic === 'fixes') {
     for (const f of r.findings) {
       if (f.rule === 'led.resistor' && f.severity === 'error' && lookup(R330)) {
