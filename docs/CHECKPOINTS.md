@@ -1,4 +1,14 @@
-# Checkpoints for 0.9.1
+# Checkpoints
+
+## 1.0.0
+
+Each checkpoint is tested, committed and pushed before the next one starts.
+
+| # | Checkpoint | Commit | Checked | Left open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline: repository, tag and project data verified, database backed up and compared | `BASE` | 265 unit tests, 168 browser tests in three engines | KiCad, PlatformIO, Arduino CLI, ESP-IDF, OpenSCAD and FreeCAD are not installed. Rosetta is missing, so Intel-only toolchains cannot run |
+
+## 0.9.1
 
 The redesign from the pixel facility to the Engineering OS, in the order it was built. Each checkpoint was tested, committed and pushed before the next one began. A commit cannot contain its own hash, so each hash is entered with the following checkpoint.
 
