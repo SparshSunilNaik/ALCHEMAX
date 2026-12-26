@@ -29,6 +29,8 @@ export function refer(phrase: string, w: World, said: Said): Found {
   const bare = spelled(tidy(t)); let hits = mentioned(t, w); const points = /^(?:this|that)\s/i.test(t);
   // "The SSD1306 display" is said of a part whose record writes the number elsewhere. One strong word is enough when nothing else has it.
   if (!hits.length) for (const x of words(bare).filter((y) => /\d/.test(y) && y.length > 3)) { const h = mentioned(x, w); if (h.length === 1) { hits = h; break; } }
+  // "The big computer" has no such name anywhere, but there may be only one computer.
+  if (!hits.length) { const plain = bare.replace(/^(?:(?:big|large|little|small|tiny|old|new|main|other|whole|existing|current)\s+)+/i, ''); if (plain !== bare && plain) hits = mentioned(plain, w); }
   if (!hits.length) return { kind: 'none', phrase: bare, ask: `This design has no part that is called "${bare.slice(0, 80)}".` };
   if (hits.length === 1) return { kind: 'parts', refs: hits, via: 'name' };
   // The same exact part several times, "the buttons", or two parts named as two: all of them are meant.

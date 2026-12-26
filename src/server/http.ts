@@ -197,7 +197,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/threads', (c) => { const p = c.url.searchParams.get('project'); return talk.threads.list(p ? s.project(p).id : null); });
   on('POST', '/api/threads', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return talk.view(talk.create(b.project).id); });
   on('GET', '/api/threads/:id', (c) => talk.view(c.p[0]!));
-  on('POST', '/api/threads/:id/messages', async (c) => { const b = z.object({ text: z.string().max(2000), selected: Pick }).strict().parse(await c.body()); return job(() => talk.send(c.p[0]!, b.text, b.selected)); });
+  on('POST', '/api/threads/:id/messages', async (c) => { const b = z.object({ text: z.string().max(2000), selected: Pick, pressed: z.boolean().default(false) }).strict().parse(await c.body()); return job(() => talk.send(c.p[0]!, b.text, b.selected, b.pressed)); });
   on('POST', '/api/threads/:id/press', async (c) => { const b = z.object({ message: z.string().max(60), do: z.object({ act: z.string().max(20) }).loose() }).strict().parse(await c.body()); return job(() => talk.press(c.p[0]!, b.message, b.do as Act)); });
   on('POST', '/api/threads/:id/cancel', (c) => talk.cancel(c.p[0]!));
   on('POST', '/api/threads/:id/clear', async (c) => { await talk.clear(c.p[0]!); return talk.view(c.p[0]!); });

@@ -126,7 +126,7 @@ export class Engine {
   createProject(name: string, summary: string, actor: Actor = 'owner') { return this.task('project.create', { title: `Open a file for ${name}`, actor }, async () => { const { emptyDoc } = await import('../core/project.ts'); const p = this.store.createProject(emptyDoc(name, summary), { origin: 'blank', actor }); return { ok: true, summary: `${p.name} is ready.`, result: { projectId: p.id, slug: p.slug } }; }); }
   draft(idea: string, name: string | Guide | undefined, actor: Actor = 'owner') {
     if (idea.trim().length < 8) throw new UserError('Describe the idea in a sentence or two');
-    return this.task('invention.draft', { title: `Draft: ${idea.trim().slice(0, 80) || 'from owned parts'}`, actor }, async () => { const d = draftInvention(idea, this.store.parts(), typeof name === 'string' ? { name } : name ?? {}); return { ok: true, summary: `Drafted ${d.doc.requirements.length} requirements and ${d.doc.parts.length} parts for you to review.`, result: d }; });
+    return this.task('invention.draft', { title: 'Draft an invention', actor }, async () => { const d = draftInvention(idea, this.store.parts(), typeof name === 'string' ? { name } : name ?? {}); return { ok: true, summary: `Drafted ${d.doc.requirements.length} requirements and ${d.doc.parts.length} parts for you to review.`, result: d }; });
   }
   revision(id: string, label: string, note: string, actor: Actor = 'owner') { const p = this.store.project(id); return this.task('revision.create', { projectId: p.id, title: `Seal revision: ${label}`, actor }, async () => { const n = this.store.createRevision(p.id, label, note, actor); return { ok: true, summary: `Revision ${n} is stored.`, result: { number: n } }; }); }
 

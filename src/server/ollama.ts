@@ -71,7 +71,7 @@ export function propose(e: Engine, o: Ollama, p: ProjectRow, model: string, focu
 }
 export function ask(e: Engine, o: Ollama, p: ProjectRow | null, model: string, question: string) {
   if (question.trim().length < 3) throw new UserError('Type a question first');
-  return e.task('model.propose', { projectId: p?.id ?? null, title: `Ask ${model}: ${question.trim().slice(0, 60)}`, actor: 'model' }, async (ctx) => {
+  return e.task('model.propose', { projectId: p?.id ?? null, title: `Ask ${model} a question`, actor: 'model' }, async (ctx) => {
     const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 180 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${p ? `\n\n<<<PROJECT DATA\n${projectBrief(p.doc)}\nEND>>>` : ''}` }], Answer, ctx.signal);
     return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { ...r.value, model } };
   });

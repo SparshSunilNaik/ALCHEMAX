@@ -39,9 +39,9 @@ export class Talk {
   close() { for (const l of this.live.values()) l.stop.abort(); }
 
   /** Takes a message in and answers in the background. */
-  send(id: string, text: string, selected: string | null): Message {
+  send(id: string, text: string, selected: string | null, /** The words came from a button. Names in them can stem from an imported project, so nothing is remembered from them without asking. */ pressed = false): Message {
     this.free(id); const said = text.trim(); if (!said) throw new UserError('Write something first.'); if (said.length > LIMITS.text) throw new UserError(`Keep it under ${LIMITS.text} characters.`);
-    const t = this.threads.get(id); const m = this.threads.add(id, { role: 'owner', text: said, docVersion: t.projectId ? this.e.store.project(t.projectId).version : null }); this.tell({ thread: id, is: 'message', message: m }); this.begin(id, (signal) => this.answer(id, said, selected, signal)); return m;
+    const t = this.threads.get(id); const m = this.threads.add(id, { role: 'owner', text: said, docVersion: t.projectId ? this.e.store.project(t.projectId).version : null }); this.tell({ thread: id, is: 'message', message: m }); this.begin(id, (signal) => this.answer(id, said, selected, signal, pressed)); return m;
   }
   /** A button of an answer. Only what that answer offered can be pressed. */
   press(id: string, messageId: string, act: Act): Message {
@@ -58,7 +58,7 @@ export class Talk {
   private added(projectId: string | null): string[] { if (!projectId) return []; for (const p of this.e.store.proposals(projectId)) { const r = p.items.flatMap((i) => (p.decisions[i.id] === 'accepted' && (i.op.op === 'part.add' || i.op.op === 'part.replace') ? [i.op.ref] : [])); if (r.length) return r; } return []; }
   private said(id: string, projectId: string | null, selected: string | null): Said { const s = this.threads.state(id); return { selected, spoken: s.spoken, added: this.added(projectId), findings: s.findings, proposal: s.proposal, options: s.options, swap: s.swap }; }
 
-  private async answer(id: string, text: string, selected: string | null, signal: AbortSignal) {
+  private async answer(id: string, text: string, selected: string | null, signal: AbortSignal, pressed = false) {
     const st = this.threads.state(id); const pending = st.pending; if (pending) this.threads.setState(id, { ...st, pending: null }); this.tell({ thread: id, is: 'reading' });
     let intents: Intent[]; let got: Got = {}; let byModel = false; const chosen = pending ? Planner.answer(text, pending.options, pending.slot, pending.got) : null;
     if (pending && chosen) { intents = [pending.intent, ...pending.rest]; got = chosen; }
@@ -67,10 +67,11 @@ export class Talk {
       // A short answer to an open question belongs to that question.
       if (pending && (pending.slot === 'purpose' ? !['create', 'help', 'navigate', 'undo', 'restore'].includes(intents[0]?.kind ?? '') : !r.sure && text.split(/\s+/).length <= 8)) { const f = fulfilled(pending.intent, pending.slot, text); if (f) { intents = [f, ...pending.rest]; got = pending.got; byModel = false; } }
     }
-    await this.go(id, intents.slice(0, 5), got, selected, byModel, pending && got === chosen ? pending.asked || text : text, signal);
+    await this.go(id, intents.slice(0, 5), got, selected, byModel, pending && got === chosen ? pending.asked || text : text, signal, pressed);
   }
-  private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, asked: string, signal: AbortSignal) {
-    let got = first; const model = await this.minds.model();
+  private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, asked: string, signal: AbortSignal, pressed = false) {
+    // What waits behind a question keeps the mark, so it is set on the request itself.
+    if (pressed) intents = intents.map((i) => (i.kind === 'remember' ? { ...i, yes: false } : i)); let got = first; const model = await this.minds.model();
     for (const [n, raw] of intents.entries()) {
       const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); const w = { ...worldOf(this.e, projectId, said, model), draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board, also: drawn.also } };
       // A model repeats words such as "juice" as if they were parts. What this project does not know is left out where all of it can be shown instead.

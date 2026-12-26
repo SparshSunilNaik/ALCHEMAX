@@ -38,3 +38,13 @@ describe('history and decisions', () => {
   it('says when nothing differs from the last revision', () => { expect(JSON.stringify(plan('Compare this design with the previous revision'))).toContain('same as in every stored revision'); });
 });
 it('reads the numbers of a simulation and leaves the rest to the model', () => { expect(readSimulation('Simulate a divider with 10k ohm and 4.7 kΩ at 12 V')).toMatchObject({ params: { vin: 12, r1: 10000, r2: 4700 } }); expect(readSimulation('RC with 100 nF and 1 kohm in spice')).toMatchObject({ engine: 'ngspice', params: { r: 1000, c: 1e-7 } }); expect(readSimulation('simulate the whole deck')).toBeNull(); });
+
+describe('a beginner asks', () => {
+  const said = (text: string) => JSON.stringify(plan(text));
+  it('says what it cannot do and offers what is there', () => { for (const [t, words] of [['Order the parts', 'cannot order'], ['How much does it cost?', 'No price is on record'], ['Flash the ESP32', 'never switch, flash'], ['Delete this project', 'only archived on its own page'], ['Rename the project to Deck Two', 'on its own page'], ['Print the enclosure', 'Nothing is sent to a machine'], ['Make a backup', 'in the settings'], ['Save this version', 'as a revision by itself'], ['What does "unknown" mean here?', 'never counted as zero']] as const) { const x = plan(t); expect(x.kind, t).toBe('answer'); expect(JSON.stringify(x), t).toContain(words); } });
+  it('has the same honest answers without a project', () => { for (const t of ['Order the parts', 'Flash the board', 'Thanks']) expect(plan(t, {}, {}, false).kind).toBe('answer'); });
+  it('asks what the new part takes the place of, and names only parts of that kind', () => { const x = plan('What if I use a Raspberry Pi Zero 2 W instead?'); expect(x).toMatchObject({ kind: 'ask', slot: 'about0' }); if (x.kind === 'ask') expect(x.options.map((o) => o.id).sort()).toEqual(['U1', 'U2']); });
+  it('goes on with the answer', () => { const x = plan('What if I use a Raspberry Pi Zero 2 W instead?', {}, { about0: 'U1' }); expect(x.kind).toBe('plan'); expect(JSON.stringify(x)).toContain('U1'); });
+  it('looks through the library when only "something weaker" is wanted', () => { const x = plan('Swap the big computer for something weaker'); expect(x.kind).toBe('plan'); expect(JSON.stringify(x)).toContain('could replace U1'); });
+  it('explains the resistor and the divider without a model', () => { expect(said('Do I need a resistor for the LED?')).toContain('led-resistor'); expect(said('Explain what a voltage divider is')).toContain('"divider"'); });
+});

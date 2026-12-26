@@ -4,8 +4,12 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { labRegistry } from '../src/server/labtools.ts';
+import { Minds } from '../src/server/minds.ts';
+import { Ollama } from '../src/server/ollama.ts';
 import { Orchestrator } from '../src/server/orchestrator.ts';
 import { Desk } from '../src/server/research/desk.ts';
+import { Talk } from '../src/server/talk.ts';
+import { cyberdeck } from '../starters/cyberdeck.ts';
 import { engine } from './kit.ts';
 
 type Page = { status?: number; body: unknown };
@@ -37,5 +41,11 @@ describe('A search outside from a conversation', () => {
     const l = lab(good); const o = new Orchestrator(l.e, labRegistry()); const base = { projectId: null, extra: { desk: l.desk, actor: 'owner' as const } };
     await expect((async () => o.run(plan, base))()).rejects.toThrow(); expect(l.seen).toEqual([]); await expect((async () => o.run(plan, { ...base, pressed: 'rule_propose' }))()).rejects.toThrow(); expect(l.seen).toEqual([]);
     const r = await o.run(plan, { ...base, pressed: 'web_look' }); expect(r.run.status).toBe('done'); const b = r.blocks.flatMap((x) => x.blocks); expect(b.find((x) => x.t === 'hits')).toMatchObject({ note: 'Sent: "BME280".' });
+  });
+  it('is offered with the exact words after the lists on this computer, and not when outside sources are off', async () => {
+    const l = lab(good); const minds = new Minds(l.e, new Ollama(1)); const reg = labRegistry(minds); reg.forPlan('research_search').run = async () => ({ status: 'succeeded', summary: 'Nothing fits.', results: [{ title: 'XQ77', url: 'https://maker.example/xq77', exactName: true }] }); const t = new Talk(l.e, minds, new Orchestrator(l.e, reg), l.desk); const p = l.e.store.createProject(cyberdeck(l.e.store.parts()), { origin: 'test' }); const th = t.create(p.id).id;
+    t.send(th, 'Research the XQ77 sensor of someone@example.org', null); await t.rest(); expect(l.seen).toEqual([]); const m = t.threads.messages(th).at(-1)!; const b = m.blocks.flatMap((x) => (x.t === 'do' ? x.buttons : [])).find((x) => x.do.act === 'web')!; expect(b.do).toEqual({ act: 'web', words: 'XQ77 sensor of' }); expect(m.blocks.find((x) => x.t === 'say' && x.text.includes('"XQ77 sensor of"'))).toBeTruthy(); expect(m.blocks.find((x) => x.t === 'hits')).toMatchObject({ items: [{ exact: true }] });
+    t.press(th, m.id, b.do); await t.rest(); expect(l.seen.length).toBeGreaterThan(0); expect(l.seen.every((u) => !u.includes('example') && !decodeURIComponent(u).includes(p.name))).toBe(true); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).toContain('Sent: ');
+    l.e.store.setSetting('research.outside', 'off'); const n = l.seen.length; t.send(th, 'Research the XQ78 sensor', null); await t.rest(); expect(l.seen.length).toBe(n); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).not.toContain('"web"');
   });
 });

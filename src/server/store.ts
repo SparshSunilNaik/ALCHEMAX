@@ -256,13 +256,13 @@ export class Store {
       const p = this.project(id); if (this.db.get<{ n: number }>("SELECT COUNT(*) n FROM proposals WHERE project_id=? AND status='open'", p.id)!.n >= 20) throw new UserError('Twenty proposals are already waiting. Decide about some of them first.', 429);
       // A proposal in which nothing fits is noise. Say why instead of storing it.
       const res = applyItems(p.doc, v.data.items, this.lookup, 'ai', now()).results; if (res.every((r) => !r.ok)) throw new UserError(`Nothing in this proposal fits the project. First problem: ${res[0]!.error}`);
-      const pid = newId('pp'); this.db.run('INSERT INTO proposals(id,project_id,title,reason,source,author,actor,items,base_version,created,basis) VALUES(?,?,?,?,?,?,?,?,?,?,?)', pid, p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items), p.version, now(), JSON.stringify(basisOf(p.doc, v.data.items)));
+      const pid = newId('pp'); this.db.run('INSERT INTO proposals(id,project_id,title,reason,source,author,actor,items,base_version,created,basis) VALUES(?,?,?,?,?,?,?,?,?,?,?)', pid, p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items), p.version, now(), JSON.stringify(basisOf(p.doc, v.data.items, this.lookup)));
       this.emit('proposal.created', { proposalId: pid, title: v.data.title, items: v.data.items.length, source: o.source }, { projectId: p.id, actor: o.actor }); return this.proposal(p.id, pid);
     });
   }
   /** Open items whose ground has moved since they were worked out. Proposals from before 1.2.0 have no record of it. */
-  outdated(p: ProjectRow, pr: Proposal): Map<string, string> { return outdated(p.doc, pr.items.filter((i) => !pr.decisions[i.id]), this.basis(pr.id)); }
-  private basis(pid: string): ProposalBasis | null { const b = this.db.get<{ basis: string | null }>('SELECT basis FROM proposals WHERE id=?', pid)?.basis; return b ? JSON.parse(b) as ProposalBasis : null; }
+  outdated(p: ProjectRow, pr: Proposal): Map<string, string> { return outdated(p.doc, pr.items.filter((i) => !pr.decisions[i.id]), this.basis(pr.id), this.lookup); }
+  private basis(pid: string): ProposalBasis | null { const b = this.db.get<{ basis: string | null }>('SELECT basis FROM proposals WHERE id=?', pid)?.basis; if (b === null || b === undefined) return null; /* A damaged fingerprint counts as a change, so nothing is accepted on it. */ try { return z.record(z.string(), z.array(z.string())).parse(JSON.parse(b)); } catch { return {}; } }
   /** Applies the accepted items together, or none of them. A revision is stored first. `files` runs inside the same transaction. */
   decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {
     return this.db.tx(() => {
@@ -281,7 +281,7 @@ export class Store {
       const decisions = { ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
       this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pid);
       // The accepted part of a proposal changes the ground of the rest. What was up to date before stays up to date.
-      const base = this.basis(pid); if (left && items.length && base) this.db.run('UPDATE proposals SET basis=? WHERE id=?', JSON.stringify(basisOf(this.project(p.id).doc, pr.items.filter((i) => !decisions[i.id] && !old.has(i.id)), base)), pid);
+      const base = this.basis(pid); if (left && items.length && base) this.db.run('UPDATE proposals SET basis=? WHERE id=?', JSON.stringify(basisOf(this.project(p.id).doc, pr.items.filter((i) => !decisions[i.id] && !old.has(i.id)), this.lookup, base)), pid);
       this.emit('proposal.decided', { proposalId: pid, title: pr.title, accepted: accept, rejected: reject, left, revision }, { projectId: p.id, actor: 'owner' });
       if (items.length) files?.(items); // last, so a failed write undoes everything above
       return { project: this.project(p.id), proposal: this.proposal(p.id, pid), revision };

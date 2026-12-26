@@ -54,7 +54,7 @@ export class Orchestrator {
           const j = v as { status?: string; summary?: string | null; evidenceId?: string | null }; if (typeof j?.evidenceId === 'string') r.evidence.push(j.evidenceId); if (j?.status === 'cancelled') throw new UserError(j.summary ?? 'Cancelled.');
           // A finished check that found errors is a result. A job without any result is not.
           if (j?.status === 'failed' && !j.evidenceId) throw new UserError(j.summary ?? 'It did not work.');
-          results.set(sid, v); r.state = 'done'; r.says = typeof j?.summary === 'string' ? j.summary : ''; if (s.show && e.present) blocks.push({ step: sid, blocks: e.present(v as never, c) }); break;
+          results.set(sid, v); r.state = 'done'; r.says = typeof j?.summary === 'string' ? j.summary : ''; if (s.show && e.present) blocks.push({ step: sid, blocks: e.present(v as never, c, input) }); break;
         } catch (err) {
           if (!(err instanceof UserError || err instanceof PlanError)) console.error(err); r.says = clean(err).slice(0, 400); if (stop.signal.aborted) { r.state = 'cancelled'; r.says = late ? 'The time for this request was used up.' : 'Cancelled.'; break; } if (r.tries <= e.retries) continue; r.state = 'failed'; break;
         } finally { clearTimeout(timer); }

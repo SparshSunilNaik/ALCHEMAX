@@ -119,5 +119,15 @@ export const TOPICS: Topic[] = [
     intermediate: 'Often a typical current is known and the peak is not. Then the typical total can be right while the peak total is still too low. A supply is chosen by the peak, so the open figure matters.',
     advanced: 'Current depends on what a part does: brightness, radio, processor load and start-up. A figure without its conditions can be true and still not describe your use.',
     verify: 'Read the missing figure from the datasheet, or measure it with a meter in series and the part at full work.' },
+  { id: 'led-resistor', title: 'Why an LED needs a resistor', group: 'Electricity',
+    beginner: 'An LED does not limit its own current. Above its forward voltage it takes more and more until it breaks, or until the pin that feeds it does. A resistor in series sets the current.',
+    intermediate: 'Subtract the forward voltage of the LED from the supply. Divide the rest by the current you want. That is the resistor in ohms. Take the next larger standard value.',
+    advanced: 'Check the pin as well as the LED: it has a limit for one pin and one for all pins together. The forward voltage differs between pieces and falls with heat, so leave room.',
+    verify: 'Read forward voltage and highest current in the datasheet of the LED, and the current for each pin in the datasheet of the board.' },
+  { id: 'divider', title: 'What a voltage divider does', group: 'Electricity',
+    beginner: 'Two resistors in a row between a voltage and ground share that voltage. The point between them has a part of it. It is used to read a voltage that is too high for a pin.',
+    intermediate: 'The output is the input times the lower resistor, divided by the sum of both. It is meant for signals and measurements. It cannot feed a part, because the output drops as soon as current is taken from it.',
+    advanced: 'The input of a converter loads the divider, so large resistors give a wrong reading unless a small capacitor helps. Work out the highest input with both tolerances against you, and compare it with the limit of the pin.',
+    verify: 'Measure the output with a meter before you connect it to a pin.' },
 ];
 export const topic = (id: string) => TOPICS.find((t) => t.id === id);

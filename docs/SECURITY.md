@@ -116,6 +116,35 @@ What held: every attempt to reach private addresses, redirects, changing names, 
 
 Ollama is a separate program with its own network setting. If it listens on more than 127.0.0.1, others on your network can use your models. ALCHEMAX does not change that.
 
+## Review before 1.2
+
+A separate AI agent attacked the conversation: sentences, answers of a model, buttons, proposals, imported projects and the web search. It wrote about 40 small programs for that, in three rounds. The first round found nothing critical, one high, five medium and four low problems.
+
+The second round attacked the fixes and found three high and six medium problems in them: the step for the first power-up kept an old voltage, "4 700 ohm" and "3V3" were read wrongly, and a part without a known highest voltage was said to fit 240 V. The third round found nothing critical or high, and three medium problems: values given to the wrong input of a simulation, a second voltage in the question that was passed over, and an added supply that the first power-up did not measure.
+
+All of these are fixed, and most of the low ones. What could not be read for certain now leads to a question and to no result. `test/review-12.test.ts` replays them. The last fixes were tested, but not attacked again.
+
+| Problem in the first round | Severity |
+| --- | --- |
+| A proposed pin file or assembly step could be accepted after a wire had moved, with the old pin in it | High |
+| A replacement could be accepted after the voltage of its rail or the library record of the part had changed | Medium |
+| "Is it safe to connect the ESP32 to 12 V?" was answered about another part whose name contains "safe" | Medium |
+| "1,000 ohm" was simulated as 1 ohm, and "€1,000" became €1 | Medium |
+| Pins that a model had suggested were called documented in a proposal | Medium |
+| A name in an imported project could put a line into the memory as if you had said it | Medium |
+| Answers of a model stayed in the task record after the conversation was deleted, and questions stood in titles of the log | Low |
+| A model could send you to a page that does not exist | Low |
+| Thicker walls did not make an enclosure proposal out of date | Low |
+| Rejected requirements were counted | Low |
+
+What stays as it is: a proposal belongs to the project and not to the conversation. The words of a requirement you dictated stay in the proposal, also when you reject it, and go along when you export the project or let an AI client read it.
+
+Small gaps that stay open: a check that names a part only in words, such as "the supply of the status display", does not go out of date with its rail. Reading a sentence by rules has limits, so a new way of writing a number or a voltage can still be misunderstood. Every simulation says which values it used. Read them.
+
+What held: no sentence, model answer or made-up button changed a design. No plan could use a tool outside its list or reach another project. Messages of thousands of characters did not hold up the program. The checks of the local server and the storage of keys held too.
+
+Not covered: the agent never used a real browser, and it tried the limit of four requests at the same time only by reading the code.
+
 ## Checks
 
 ```

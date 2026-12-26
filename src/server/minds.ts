@@ -25,7 +25,7 @@ export class Minds {
   /** The model that would be used now, or null. Asked at most every fifteen seconds. */
   async model(): Promise<string | null> {
     const want = this.choice; if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
-    return want === 'auto' ? this.seen.names[0] ?? null : this.seen.names.includes(want) ? want : null;
+    /* A model that was tried and got it wrong is not chosen by itself. The owner can still name it. */ const t = this.tests(); return want === 'auto' ? this.seen.names.find((n) => !t[n] || t[n].right * 2 > t[n].of) ?? null : this.seen.names.includes(want) ? want : null;
   }
   private tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
 
@@ -38,11 +38,12 @@ export class Minds {
   private async sort(model: string, text: string, signal: AbortSignal): Promise<Reading | null> { const v = await this.o.guided(model, [{ role: 'system', content: READ_PROMPT }, { role: 'user', content: `<<<REQUEST\n${text.slice(0, 1200).replaceAll('<<<', '').replaceAll('>>>', '')}\nEND>>>` }], ModelReading, signal); return fromModel(v.value, text); }
 
   /** An open question. The answer is a suggestion and is always shown as one. */
-  answer(doc: ProjectDoc | null, projectId: string | null, question: string, model: string) {
-    return this.e.task('model.propose', { projectId, title: `Ask ${model} an open question`, actor: 'model' }, async (ctx) => {
-      const r = await this.o.guided(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 140 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${doc ? `\n\n<<<PROJECT DATA\n${projectBrief(doc)}\nEND>>>` : ''}` }], Answer, ctx.signal);
-      return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { ...r.value, model } };
-    });
+  async answer(doc: ProjectDoc | null, projectId: string | null, question: string, model: string) {
+    // The words stay in the conversation. The record of the task outlives it, so it only says that there was an answer.
+    type Said = z.infer<typeof Answer> & { model: string }; const box: { said: Said | null } = { said: null }; const t = await this.e.task('model.propose', { projectId, title: `Ask ${model} an open question`, actor: 'model' }, async (ctx) => {
+      const r = await this.o.guided(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 140 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${doc ? `\n\n<<<PROJECT DATA\n${projectBrief(doc)}\nEND>>>` : ''}` }], Answer, ctx.signal); box.said = { ...r.value, model };
+      return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { model } };
+    }); return { ...t, result: box.said };
   }
   /** Runs a model on sentences whose meaning is known and keeps the result. This is a real call. */
   test(model: string) {

@@ -17,7 +17,7 @@ export interface Entry {
   /** The kind of job it runs as, so that the right engineer does it. Plain reading is no job, and tools that start jobs themselves leave it out. */ job: TaskKind | null;
   /** May a plan call it, or is it only there for AI clients? */ inPlans: boolean; /** Offered to AI clients as well. */ mcp: boolean;
   run: (c: CallCtx, input: never) => unknown | Promise<unknown>;
-  /** Turns the result into something to look at. */ present?: (result: never, c: CallCtx) => Block[];
+  /** Turns the result into something to look at. */ present?: (result: never, c: CallCtx, input: unknown) => Block[];
 }
 export const Loose = z.union([z.looseObject({}), z.array(z.unknown())]);
 const Job = z.looseObject({ status: z.enum(['succeeded', 'failed', 'cancelled', 'queued', 'running']), summary: z.string().nullable() });
@@ -37,16 +37,16 @@ const META: Record<string, Meta> = {
   research_search: { class: 'research', effects: 'May fetch the public product lists of makers. The words stay on this computer.', needs: ['network'], timeoutMs: 90_000, retries: 1, output: z.looseObject({ results: z.array(z.looseObject({ title: z.string(), url: z.string() })) }), inPlans: true, onError: 'The library and the lists that are already here still answer.' },
   research_document_add: { class: 'research', effects: 'Opens one page and stores its statements for review.', needs: ['network'], timeoutMs: 90_000, inPlans: false },
   // Ids of evidence are not bound to a project, so a plan does not get to use them.
-  evidence_inspect: { ...READS, inPlans: false }, project_list: { ...READS, inPlans: false },
+  evidence_inspect: { ...READS, inPlans: false }, research_inspect: { ...READS, inPlans: false }, project_list: { ...READS, inPlans: false },
   component_compare: { ...READS, output: z.looseObject({ parts: z.array(z.looseObject({ id: z.string(), name: z.string() })), ratings: z.record(z.string(), z.record(z.string(), z.string())) }) },
   project_next_steps: { ...READS, class: 'calculation', output: z.looseObject({ blockers: z.array(z.string()), areas: z.array(z.looseObject({ title: z.string(), state: z.string(), says: z.string() })), next: z.array(z.looseObject({ title: z.string(), why: z.string() })) }) },
   missing_parts_inspect: { ...READS, output: z.looseObject({ parts: z.array(z.looseObject({ ref: z.string(), name: z.string(), state: z.string() })), couldStandIn: z.array(z.unknown()) }) },
-  replacement_inspect: { ...READS, class: 'calculation', output: z.looseObject({ counts: z.record(z.string(), z.number()), rows: z.array(z.looseObject({ title: z.string(), verdict: z.string() })) }) },
+  replacement_inspect: { ...READS, class: 'calculation', job: 'change.review', output: z.looseObject({ counts: z.record(z.string(), z.number()), rows: z.array(z.looseObject({ title: z.string(), verdict: z.string() })) }) },
   revision_compare: { ...READS, class: 'calculation', output: z.looseObject({ changes: z.array(z.unknown()), findings: z.looseObject({}) }) }, owned_inspect: { ...READS, output: z.looseObject({ parts: z.array(z.looseObject({ name: z.string(), free: z.number() })) }) },
 };
 const fromMcp = (t: Tool): Entry => {
   const m = META[t.name] ?? (t.grant === 'read' ? READS : EDITS);
-  return { name: t.name, title: t.title, purpose: t.description, input: t.input, output: m.output ?? Loose, needs: [...('project' in t.input.shape && !t.input.shape.project!.safeParse(undefined).success ? ['project' as const] : []), ...(m.needs ?? [])], class: m.class ?? 'read', grant: t.grant, effects: m.effects ?? UNCHANGED, evidence: m.evidence ?? null, onError: m.onError ?? 'It says what went wrong. Nothing is changed.', timeoutMs: m.timeoutMs ?? 10_000, retries: m.retries ?? 0, job: null, inPlans: m.inPlans ?? false, mcp: true, run: (c, a) => t.run(c.engine, a, c.extra) };
+  return { name: t.name, title: t.title, purpose: t.description, input: t.input, output: m.output ?? Loose, needs: [...('project' in t.input.shape && !t.input.shape.project!.safeParse(undefined).success ? ['project' as const] : []), ...(m.needs ?? [])], class: m.class ?? 'read', grant: t.grant, effects: m.effects ?? UNCHANGED, evidence: m.evidence ?? null, onError: m.onError ?? 'It says what went wrong. Nothing is changed.', timeoutMs: m.timeoutMs ?? 10_000, retries: m.retries ?? 0, job: m.job ?? null, inPlans: m.inPlans ?? false, mcp: true, run: (c, a) => t.run(c.engine, a, c.extra) };
 };
 
 export class Registry {
