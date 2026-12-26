@@ -1,5 +1,13 @@
 # Checkpoints
 
+## 1.1.0
+
+Component Intelligence and a clearer way through the workspace. Each checkpoint is tested, committed and pushed before the next one starts.
+
+| # | Checkpoint | Commit | Checked | Left open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline and usability audit: repository, tags and data verified, data backed up, [findings and step counts](UX_AUDIT.md) recorded before any change | NEXT | 429 unit tests, 233 browser tests in three engines, every main page looked at in a browser | A review by the developer, not research with people |
+
 ## 1.0.0
 
 Each checkpoint is tested, committed and pushed before the next one starts.
