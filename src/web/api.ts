@@ -22,8 +22,10 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   let r: Response;
   try { r = await fetch(`/api${path}`, { method, headers: { ...(method !== 'GET' ? { 'x-alchemax': '1' } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }); }
   catch { throw new ApiError('ALCHEMAX is not answering. Check that it is still running in the terminal.', 0); }
-  const j = (await r.json().catch(() => ({}))) as { error?: string };
-  if (!r.ok) throw new ApiError(j.error ?? `Request failed (${r.status})`, r.status);
+  const j = (await r.json().catch(() => null)) as { error?: string } | null;
+  if (!r.ok) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status);
+  // A reply that was cut off is a failure. Passing on an empty object would make a project look as if it had no contents.
+  if (j === null) throw new ApiError('The answer from ALCHEMAX was cut off. Reload the page.', 0);
   return j as T;
 }
 export const post = <T,>(p: string, b: unknown = {}) => api<T>(p, 'POST', b);
