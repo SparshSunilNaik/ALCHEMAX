@@ -9,7 +9,7 @@ export interface RailBudget {
   rail: Rail; volts: MicroV; loads: Load[];
   /** Totals over the loads whose current is known. */
   typ: MicroA; peak: MicroA; powerTyp: MicroW; powerPeak: MicroW;
-  unknown: string[]; capacity: MicroA | null; headroom: MicroA | null;
+  unknown: string[]; /** Only a typical figure is known, so the peak total is too low by an unknown amount. */ typOnly: string[]; capacity: MicroA | null; headroom: MicroA | null;
   /** Heat in the converter that feeds this rail, at typical and peak load. */
   lossTyp: MicroW | null; lossPeak: MicroW | null;
   error?: string;
@@ -19,17 +19,17 @@ export interface RailBudget {
 export const DERATE_PCT = 80;
 export const DEFAULT_EFFICIENCY_PCT = 85;
 
-export function partCurrent(p: ProjectPart, lookup: Lookup): { typ: MicroA | null; peak: MicroA | null; basis: Basis; from: string } {
+export function partCurrent(p: ProjectPart, lookup: Lookup): { typ: MicroA | null; peak: MicroA | null; peakKnown: boolean; basis: Basis; from: string } {
   if (p.typMa !== undefined || p.peakMa !== undefined) {
     const typ = p.typMa ?? p.peakMa!;
     const peak = p.peakMa ?? p.typMa!;
-    return { typ: milliamps(typ), peak: milliamps(peak), basis: p.currentBasis, from: 'project part' };
+    return { typ: milliamps(typ), peak: milliamps(peak), peakKnown: p.peakMa !== undefined, basis: p.currentBasis, from: 'project part' };
   }
   const r = lookup(p.componentId)?.ratings.supplyMa;
   if (r && r.basis !== 'unknown' && (r.typ !== undefined || r.max !== undefined)) {
-    return { typ: milliamps(r.typ ?? r.max!), peak: milliamps(r.max ?? r.typ!), basis: r.basis, from: r.note ? `catalogue (${r.note})` : 'catalogue' };
+    return { typ: milliamps(r.typ ?? r.max!), peak: milliamps(r.max ?? r.typ!), peakKnown: r.max !== undefined, basis: r.basis, from: r.note ? `catalogue (${r.note})` : 'catalogue' };
   }
-  return { typ: null, peak: null, basis: 'unknown', from: 'no figure available' };
+  return { typ: null, peak: null, peakKnown: false, basis: 'unknown', from: 'no figure available' };
 }
 
 export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
@@ -41,13 +41,13 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
     const hit = done.get(rail.id);
     if (hit) return hit;
     const v = volts(rail.volts);
-    const b: RailBudget = { rail, volts: v, loads: [], typ: 0 as MicroA, peak: 0 as MicroA, powerTyp: 0 as MicroW, powerPeak: 0 as MicroW, unknown: [], capacity: null, headroom: null, lossTyp: null, lossPeak: null };
+    const b: RailBudget = { rail, volts: v, loads: [], typ: 0 as MicroA, peak: 0 as MicroA, powerTyp: 0 as MicroW, powerPeak: 0 as MicroW, unknown: [], typOnly: [], capacity: null, headroom: null, lossTyp: null, lossPeak: null };
     if (visiting.has(rail.id)) { b.error = 'Rails feed each other in a loop'; return b; }
     visiting.add(rail.id);
     for (const p of doc.parts) {
       if (p.railId !== rail.id || p.status === 'rejected') continue;
       const c = partCurrent(p, lookup);
-      if (c.typ === null) b.unknown.push(p.ref);
+      if (c.typ === null) b.unknown.push(p.ref); else if (!c.peakKnown) b.typOnly.push(p.ref);
       b.loads.push({ ref: p.ref, name: p.name, qty: p.qty, typ: c.typ === null ? null : scale(c.typ, p.qty), peak: c.peak === null ? null : scale(c.peak, p.qty), basis: c.basis, from: c.from });
     }
     // Loads on downstream rails appear here, reflected through their converter.
@@ -55,7 +55,7 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
       if (child.source !== 'regulator' || child.inputRailId !== rail.id) continue;
       const cb = visit(child);
       if (cb.error) { b.error = cb.error; continue; }
-      b.unknown.push(...cb.unknown);
+      b.unknown.push(...cb.unknown); b.typOnly.push(...cb.typOnly);
       const reflect = (i: MicroA): MicroA => {
         if (child.conversion !== 'switching') return i; // a linear regulator passes its load current straight through
         const eff = Math.round((efficiency(child, lookup, doc).pct) * 100);
@@ -94,7 +94,8 @@ export function efficiency(rail: Rail, lookup: Lookup, doc: ProjectDoc): { pct: 
   if (rail.efficiencyPct !== undefined) return { pct: rail.efficiencyPct, basis: rail.basis };
   const part = doc.parts.find((p) => p.ref === rail.partRef);
   const r = lookup(part?.componentId)?.ratings.efficiencyPct;
-  if (r?.typ !== undefined && r.basis !== 'unknown') return { pct: r.typ, basis: r.basis };
+  // With only a range, the worst end decides.
+  const pct = r?.typ ?? r?.min; if (r && pct !== undefined && r.basis !== 'unknown') return { pct, basis: r.basis };
   return { pct: DEFAULT_EFFICIENCY_PCT, basis: 'assumption' };
 }
 

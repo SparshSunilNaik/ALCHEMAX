@@ -44,16 +44,31 @@ For each rail, ALCHEMAX adds typical and peak current of every part on it.
 
 ## Electrical rules
 
-Twenty-two rules run over the parts and connections. Each finding shows its inputs, their origin, the calculation, the assumptions and what to do.
+Twenty-nine rules run over the parts and connections. Each finding shows its inputs, their origin, the calculation, the assumptions and what to do. Parts you rejected count as not fitted.
 
 | Area | Rules |
 | --- | --- |
 | Parts and pins | exact part chosen, pin exists, pin used twice, boot and reserved pins, signal direction, connector pinout |
-| Power | supply range, shorted nets, rail current, regulator headroom, regulator heat, power pins connected, common ground |
-| Signals | logic levels, analog and digital, I2C addresses, I2C pull-ups, I2C line order, SPI chip select, UART crossover |
-| Loads | GPIO load, LED series resistor |
+| Power | supply range, shorted nets, one source per supply net, rail current, power pins connected, common ground |
+| Regulators | output voltage, headroom, heat |
+| Signals | logic levels, voltage through resistors, analog and digital, I2C addresses, I2C pull-ups, I2C line order, SPI chip select, UART crossover |
+| Loads and small parts | GPIO load, LED series resistor, LED current, polarity, pressed switches, resistor heat |
 
-A finding is an error, a warning, an unknown or a note. "Unknown" means data is missing. It is not a pass.
+A finding is an error, a warning, an unknown or a note.
+
+### What became of each rule
+
+A list without errors proves little by itself. The report therefore also says what happened to every rule.
+
+| Result | Meaning |
+| --- | --- |
+| Error, Warning | The rule found something |
+| Unknown | A figure is missing, so the rule could not decide |
+| Not checked | The rule applies, but could not look at one or more parts |
+| Passed | Everything it applies to was compared, and nothing was wrong |
+| Nothing to check | The design has nothing for this rule |
+
+"Passed" never means that a circuit is safe. An empty project passes no rule. When a pass rests on an assumed rating, the report names the part.
 
 ### What the rules cannot see
 

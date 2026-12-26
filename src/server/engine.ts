@@ -107,22 +107,24 @@ export class Engine {
     const p = this.store.project(id);
     return this.task('validation.run', { projectId: p.id, title: `Check ${p.name}`, actor }, async (ctx) => {
       const r: CheckReport = runChecks(p.doc, this.store.lookup); const { error, warning, unknown } = r.counts;
-      const ev = this.proof(p, ctx, { kind: 'validation', level: 'static', title: 'Electrical rule check', outcome: error ? 'fail' : warning || unknown ? 'info' : 'pass', tool: 'ALCHEMAX rules', toolVersion: r.engine, inputs: { docVersion: p.version, parts: p.doc.parts.length, connections: p.doc.connections.length }, outputs: r });
+      // An empty design breaks no rule. That is not a pass.
+      const passed = r.coverage.filter((c) => c.state === 'passed').length; const open = r.coverage.filter((c) => c.state === 'not checked').length; const clean = !error && !warning && !unknown && !open && passed > 0;
+      const ev = this.proof(p, ctx, { kind: 'validation', level: 'static', title: 'Electrical rule check', outcome: error ? 'fail' : clean ? 'pass' : 'info', tool: 'ALCHEMAX rules', toolVersion: r.engine, inputs: { docVersion: p.version, parts: p.doc.parts.length, connections: p.doc.connections.length }, outputs: r });
       this.store.emit('validation.warning', { errors: error, warnings: warning, unknowns: unknown, evidenceId: ev }, { projectId: p.id, actor });
       // The task fails when the design has errors, so Volt never celebrates a broken circuit.
       const n = (c: number, w: string) => `${c} ${w}${c === 1 ? '' : 's'}`;
-      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
+      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : !passed ? 'There was nothing to compare, so nothing was checked.' : open ? `Nothing was found, but ${n(open, 'rule')} could not look at everything.` : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
     });
   }
   budget(id: string, actor: Actor = 'owner') {
     const p = this.store.project(id);
     return this.task('power.budget', { projectId: p.id, title: `Power budget for ${p.name}`, actor }, async (ctx) => {
       if (!p.doc.rails.length) { this.store.emit('calculation.failed', { what: 'Power budget', reason: 'No supply rails are defined.' }, { projectId: p.id, actor }); throw new UserError('Add a supply rail first'); }
-      const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0)); const unk = [...new Set(b.flatMap((x) => x.unknown))];
-      const rows = b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown }));
+      const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0)); const unk = [...new Set(b.flatMap((x) => x.unknown))]; const half = [...new Set(b.flatMap((x) => x.typOnly))];
+      const rows = b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown, typicalOnly: x.typOnly }));
       const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows } });
       this.store.emit('calculation.completed', { what: 'Power budget', evidenceId: ev }, { projectId: p.id, actor });
-      return { ok: over.length === 0, evidenceId: ev, summary: over.length ? `Overloaded: ${over.map((x) => x.rail.name).join(', ')}.` : unk.length ? `Fits so far, but ${unk.join(', ')} ${unk.length > 1 ? 'have' : 'has'} no current figure.` : 'Every rail fits its source.', result: { rows } };
+      return { ok: over.length === 0, evidenceId: ev, summary: over.length ? `Overloaded: ${over.map((x) => x.rail.name).join(', ')}.` : unk.length ? `Fits so far, but ${unk.join(', ')} ${unk.length > 1 ? 'have' : 'has'} no current figure.` : half.length ? `Fits so far, but only a typical current is known for ${half.join(', ')}.` : 'Every rail fits its source.', result: { rows } };
     });
   }
   exportDesign(id: string, actor: Actor = 'owner') {

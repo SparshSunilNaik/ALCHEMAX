@@ -37,7 +37,7 @@ Six engineers live on the invention. An engineer goes to work only when a real j
 ## What it does
 
 - **Invention Studio** turns a sentence into requirements, parts, wiring and open questions. It uses rules, so it needs no AI.
-- **Electronics** has an interactive wiring planner, a power budget and 22 electrical rules that show their reasoning.
+- **Electronics** has an interactive wiring planner, a power budget and 29 electrical rules that show their reasoning.
 - **Firmware** writes scaffolds, runs logic tests on your computer and calls PlatformIO or Arduino CLI if you have them.
 - **Fabrication** builds a printable enclosure (STL and OpenSCAD) and writes KiCad schematics.
 - **Components** has 49 exact parts. Each number shows its source, and unknown values stay unknown.

@@ -44,8 +44,9 @@ export function buildNets(doc: ProjectDoc, lookup: Lookup): Net[] {
     n++;
     net.pins.sort((a, b) => key(a).localeCompare(key(b)));
     const has = (r: Pin['role']) => net.pins.some((p) => p.info?.role === r);
-    net.kind = has('ground') || net.connections.some((c) => c.signal === 'ground') ? 'ground'
-      : has('power-in') || has('power-out') || net.connections.some((c) => c.signal === 'power') ? 'power' : 'signal';
+    // The pins decide. A label on a wire counts only when no pin contradicts it.
+    const says = (k: 'ground' | 'power') => !has('signal') && net.connections.some((c) => c.signal === k);
+    net.kind = has('ground') ? 'ground' : has('power-in') || has('power-out') ? 'power' : says('ground') ? 'ground' : says('power') ? 'power' : 'signal';
     const named = net.connections.find((c) => c.net)?.net;
     net.name = named ?? (net.kind === 'ground' ? 'GND' : net.kind === 'power' ? `PWR_${n}` : `N${n}`);
     net.id = net.pins.map(key).join('|');
