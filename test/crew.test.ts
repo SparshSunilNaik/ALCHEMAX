@@ -6,7 +6,7 @@ import { buildScene, TRAY } from '../src/core/scene.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { climateDial, plantWatch } from '../starters/samples.ts';
 import { Director, QUEUE_LIMIT, type Job, type Stage } from '../src/web/crew/director.ts';
-import { focusOf, homesOf, workSpots } from '../src/web/crew/places.ts';
+import { fanOf, focusOf, homesOf, workSpots } from '../src/web/crew/places.ts';
 
 const catalog = ['boards', 'modules', 'power-passives'].flatMap((f) => CatalogFile.parse(JSON.parse(readFileSync(new URL(`../catalog/${f}.json`, import.meta.url), 'utf8')))); const lookup = (id: string | undefined) => catalog.find((p) => p.id === id);
 const scenes = [cyberdeck, climateDial, plantWatch].map((f) => buildScene(f(catalog), lookup)); const [deck, dial, plant] = scenes as [(typeof scenes)[0], (typeof scenes)[0], (typeof scenes)[0]];
@@ -42,5 +42,7 @@ describe('places on the table', () => {
   it('a hidden part sends the engineer to the instrument, and a hidden instrument to the edge', () => { const at = (gone: string[]) => { const d = crew({ reduced: true }, stage(deck, 'p', gone)); d.feed(ev(`g${seq}`, 'firmware.build', 'running')); d.step(50); return d.actor('chip').spot; }; expect(at(['part:U2', 'part:U2:2'])).toBe('tool:compiler'); expect(at(['part:U2', 'part:U2:2', 'tool:compiler'])).toMatch(/^edge:/); });
   it('walks away when its place disappears', () => { const gone: string[] = []; const d = crew({}, stage(deck, 'p', gone)); const a = d.actor('chip'); const was = a.spot; gone.push(was); d.step(50); expect(a.spot).not.toBe(was); expect(a.mood).toBe('walk'); run(d, 4000); expect(a.from).toBeNull(); });
   it('survives an empty project', () => { const d = crew({}, stage({ parts: [], tray: null, plate: null, links: [], left: 0 })); run(d, 30_000); expect(d.actors.every((a) => a.spot.startsWith('edge:'))).toBe(true); for (const id of ENGINEER_IDS) expect(homesOf(id as EngineerId, null)).toHaveLength(1); });
+  it('come to look at a part the owner picks, and that stays a pastime', () => { const d = crew({ rand: () => 0.99 }, stage(deck)); run(d, 50); const far = fanOf('screen'); expect(far[0]).toBe('scout'); d.visit(far, 'DS2'); run(d, 4000); const a = d.actors.find((x) => x.spot.startsWith('part:DS2'))!; expect(far).toContain(a.id); expect(a.job).toBeNull(); expect(a.mood).toBe('idle'); const q = crew({ quiet: true }, stage(deck)); const was = q.actors.map((x) => x.spot); q.visit(far, 'DS2'); run(q, 4000); expect(q.actors.map((x) => x.spot)).toEqual(was); });
+  it('react to recorded events without pretending to work', () => { const d = crew(); const say = (type: string, payload: object) => d.feed({ seq: ++seq, at: '', projectId: 'p', actor: 'owner', type, payload } as unknown as LabEvent); say('assembly.step', { stepId: 'a', title: 'A', action: 'started' }); expect(d.actor('bolt').news).toBe(''); say('assembly.step', { stepId: 'a', title: 'A', action: 'done' }); expect(d.actor('bolt')).toMatchObject({ news: 'you finished a step', mood: 'idle', job: null }); expect(d.moving).toBe(true); run(d, 4000); expect(d.actor('bolt').news).toBe(''); });
   it('events keep their strict shape', () => { for (const s of Object.values(EVENT_PAYLOADS)) expect(s.safeParse({ nonsense: 1 }).success).toBe(false); });
 });

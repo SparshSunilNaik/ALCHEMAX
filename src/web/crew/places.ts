@@ -6,7 +6,7 @@ import type { Job, Spot } from './director.ts';
 
 /** Parts an engineer likes to be near, best first. */
 const LIKES: Record<EngineerId, Shape[]> = {
-  chip: ['mcu', 'sbc', 'chip'], volt: ['supply', 'regulator', 'connector', 'hub', 'motor'], flux: ['storage', 'chip', 'sensor', 'mcu', 'sbc'], bolt: ['keyboard', 'motor', 'fan', 'cooler', 'generic'], scout: ['screen', 'sensor', 'generic', 'storage', 'keyboard'], probe: ['knob', 'led', 'button', 'resistor', 'capacitor', 'cooler'],
+  chip: ['mcu', 'sbc', 'chip', 'package'], volt: ['supply', 'regulator', 'connector', 'hub', 'motor'], flux: ['storage', 'board', 'breadboard', 'chip', 'sensor', 'mcu', 'sbc'], bolt: ['keyboard', 'motor', 'fan', 'cooler', 'generic', 'breadboard'], scout: ['screen', 'sensor', 'generic', 'storage', 'keyboard'], probe: ['knob', 'keyswitch', 'led', 'button', 'resistor', 'capacitor', 'cooler'],
 };
 /** Where each kind of job happens: the instrument that shows it, and the kind of part it is about, if there is one. */
 const WORK: Record<TaskKind, { tool: ToolId; on?: Shape[] | 'tray' }> = {
@@ -21,6 +21,8 @@ export function focusOf(j: Pick<Job, 'kind' | 'project'>, scene: Scene | null, p
   for (const s of w.on) { const p = scene.parts.find((x) => x.shape === s && (s !== 'sbc' || !scene.parts.some((q) => q.shape === 'mcu'))); if (p) return { part: p.id, tool: w.tool }; }
   return { part: null, tool: w.tool };
 }
+/** Who comes over to look when the owner picks a part. */
+export const fanOf = (shape: Shape): EngineerId[] => (Object.keys(LIKES) as EngineerId[]).filter((id) => LIKES[id].includes(shape)).sort((a, b) => LIKES[a].indexOf(shape) - LIKES[b].indexOf(shape));
 const EDGE: Record<EngineerId, number> = { chip: 0, volt: 1, flux: 2, bolt: 3, scout: 4, probe: 5 };
 export const homesOf = (id: EngineerId, scene: Scene | null): Spot[] => {
   const parts = LIKES[id].flatMap((s) => scene?.parts.filter((p) => p.shape === s).map((p) => p.id) ?? []); const own = [...new Set(parts)].slice(0, 3).flatMap((p) => [`part:${p}`, `part:${p}:2`]);

@@ -12,8 +12,13 @@ export type Spot = string;
 export interface Point { x: number; y: number }
 /** The view tells the director which places exist right now. */
 export interface Stage { at: (s: Spot) => Point | null; home: (id: EngineerId) => Spot[]; work: (id: EngineerId, j: Job) => Spot[]; seat: (s: Spot) => boolean }
-export interface Actor { id: EngineerId; spot: Spot; x: number; y: number; from: Point | null; k: number; ms: number; mood: Mood; act: Act; actLeft: number; face: 1 | -1; job: Job | null; queue: Job[]; skipped: number; since: number; calm: number }
+export interface Actor { id: EngineerId; spot: Spot; x: number; y: number; from: Point | null; k: number; ms: number; mood: Mood; act: Act; actLeft: number; face: 1 | -1; job: Job | null; /** A recorded event the engineer reacts to for a moment. Never made up here. */ news: string; newsLeft: number; queue: Job[]; skipped: number; since: number; calm: number }
 
+/** Recorded events that are not jobs, and who takes note of them. Anything not listed here is ignored. */
+const NEWS: Partial<Record<LabEvent['type'], (p: Record<string, unknown>) => [EngineerId, string] | null>> = {
+  'measurement.recorded': () => ['probe', 'a reading was written down'], 'proposal.created': () => ['scout', 'a proposal is waiting for you'], 'proposal.decided': () => ['flux', 'your decision is recorded'], 'serial.opened': () => ['chip', 'a port is being read'], 'project.verified': (p) => ['probe', p.damaged ? 'a stored file has changed' : 'all files are intact'],
+  'assembly.step': (p) => (p.action === 'done' ? ['bolt', 'you finished a step'] : p.action === 'failed' ? ['bolt', 'a step went wrong'] : null),
+};
 export const QUEUE_LIMIT = 3;
 const STROLL = 62; const HURRY = 210; const MIN_WORK = 900; const HOLD: Record<string, number> = { success: 2400, fail: 3400, cancelled: 1500 };
 export const EMPTY: Stage = { at: () => ({ x: 0, y: 0 }), home: () => ['none'], work: () => ['none'], seat: () => false };
@@ -22,7 +27,7 @@ export class Director {
   actors: Actor[]; seq: number; now = 0; reduced: boolean; quiet: boolean; stage: Stage = EMPTY; private rand: () => number; private placed = false;
   constructor(o: { seq?: number; reduced?: boolean; quiet?: boolean; rand?: () => number } = {}) {
     this.seq = o.seq ?? 0; this.reduced = !!o.reduced; this.quiet = !!o.quiet; this.rand = o.rand ?? Math.random;
-    this.actors = ENGINEER_IDS.map((id) => ({ id, spot: 'none', x: 0, y: 0, from: null, k: 0, ms: 0, mood: 'idle', act: 'none', actLeft: 0, face: 1, job: null, queue: [], skipped: 0, since: 0, calm: this.pause() }));
+    this.actors = ENGINEER_IDS.map((id) => ({ id, spot: 'none', x: 0, y: 0, from: null, k: 0, ms: 0, mood: 'idle', act: 'none', actLeft: 0, face: 1, job: null, news: '', newsLeft: 0, queue: [], skipped: 0, since: 0, calm: this.pause() }));
   }
   private pause() { return 3500 + this.rand() * 9000; }
   actor(id: EngineerId) { return this.actors.find((a) => a.id === id)!; }
@@ -42,13 +47,15 @@ export class Director {
   feed(e: LabEvent): boolean {
     if (e.seq <= this.seq) return false;
     this.seq = e.seq;
-    if (!e.type.startsWith('task.')) return true;
+    if (!e.type.startsWith('task.')) { const n = NEWS[e.type]?.(e.payload as Record<string, unknown>); if (n) { const a = this.actor(n[0]); if (!a.job) { a.news = n[1]; a.newsLeft = 3200; } } return true; }
     const p = e.payload as { taskId: string; kind: TaskKind; engineer: EngineerId; title: string; summary?: string }; const phase = e.type.slice(5) as Phase;
     if (!(p.kind in TASK_KINDS)) return true;
     const a = this.actor(p.engineer); const known = a.job?.taskId === p.taskId ? a.job : a.queue.find((j) => j.taskId === p.taskId);
     if (known) { known.phase = phase; known.summary = p.summary ?? ''; } else this.push(p.engineer, { taskId: p.taskId, kind: p.kind, project: e.projectId, title: p.title, phase, summary: p.summary ?? '' });
     return true;
   }
+  /** The owner picked a part. Somebody who knows such parts comes over to look. This is a pastime and is marked as one. */
+  visit(who: EngineerId[], part: string) { if (this.reduced || this.quiet) return; const spots = [`part:${part}`, `part:${part}:2`]; if (this.actors.some((a) => spots.includes(a.spot))) return; const a = who.map((id) => this.actor(id)).find((x) => !x.job && !x.from && !x.queue.length); const to = a && this.free(a, spots); if (!a || !to || !this.stage.at(to)) return; this.send(a, to); a.calm = 9000; }
   private push(id: EngineerId, j: Job) {
     const a = this.actor(id); a.queue.push(j);
     // Finished jobs that would only pile up are dropped first. Open work is never hidden.
@@ -73,6 +80,7 @@ export class Director {
     // The place is gone, for example because the table was turned: walk to another one.
     if (!a.from && !this.stage.at(a.spot)) { const to = this.free(a, a.job ? this.stage.work(a.id, a.job) : this.stage.home(a.id)); if (to !== a.spot && this.stage.at(to)) { this.send(a, to); if (a.from) return; } }
     if (!a.job && a.queue.length) { a.job = a.queue.shift()!; a.act = 'none'; a.since = this.now; this.send(a, this.free(a, this.stage.work(a.id, a.job))); if (a.from) return; }
+    if (a.newsLeft > 0) { a.newsLeft -= dt; if (a.newsLeft <= 0 || a.job) { a.news = ''; a.newsLeft = 0; } }
     const j = a.job; const t = this.now - a.since;
     if (j) {
       if (j.phase === 'queued') this.set(a, 'wait');
@@ -96,6 +104,6 @@ export class Director {
     if (friend && r < 0.78) { a.face = friend.x > a.x ? 1 : -1; a.act = 'wave'; a.actLeft = 1500; if (friend.act === 'none' || friend.act === 'sit') { friend.face = a.x > friend.x ? 1 : -1; friend.act = 'wave'; friend.actLeft = 2100; } } else { a.act = r > 0.9 ? 'stretch' : 'look'; a.actLeft = 1800; }
   }
   /** True while something on the screen moves. When false, no frames are needed until `rest` has passed. */
-  get moving() { return this.actors.some((a) => a.from || a.queue.length || a.job || (a.act !== 'none' && a.act !== 'sit')); }
+  get moving() { return this.actors.some((a) => a.from || a.queue.length || a.job || a.news || (a.act !== 'none' && a.act !== 'sit')); }
   get rest() { return this.reduced || this.quiet ? Infinity : Math.max(60, Math.min(...this.actors.map((a) => a.calm))); }
 }

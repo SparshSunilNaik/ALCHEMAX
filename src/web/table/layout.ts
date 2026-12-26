@@ -10,6 +10,12 @@ export type Layers = Record<LayerId, boolean>;
 export interface Layout { view: ViewId; t: number; yaw: number; side: boolean; sideW: number; tool: ToolId | null; toolH: number; layers: Layers; hide: string[]; only: string | null }
 export type Mode = 'living' | 'focus';
 export const DEFAULT: Layout = { view: 'exploded', t: 1, yaw: 30, side: true, sideW: 312, tool: null, toolH: 250, layers: { labels: true, notes: true, size: false, power: false, data: false, mech: false, marks: false, crew: true }, hide: [], only: null };
+/** How lively the engineers are. "still" shows only where they are and how a job ended. */
+export const PACES = [['stroll', 'Stroll about'], ['stay', 'Stay where they are'], ['still', 'Do not move at all']] as const;
+export type Pace = (typeof PACES)[number][0];
+const PACE = 'alchemax.pace';
+export const readPace = (): Pace => { try { const v = localStorage.getItem(PACE); return PACES.find(([k]) => k === v)?.[0] ?? 'stroll'; } catch { return 'stroll'; } };
+export const savePace = (p: Pace) => { try { localStorage.setItem(PACE, p); } catch { /* private mode */ } };
 const KEY = 'alchemax.table'; const MODE = 'alchemax.mode';
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);

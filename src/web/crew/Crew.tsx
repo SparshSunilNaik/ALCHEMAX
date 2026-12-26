@@ -5,20 +5,23 @@ import { appState, onEvent } from '../api.ts';
 import { place, standing, type View } from '../table/fit.ts';
 import type { Cam } from '../table/iso.ts';
 import { Director, type Actor, type Point, type Spot, type Stage } from './director.ts';
-import { homesOf, workSpots } from './places.ts';
+import { fanOf, homesOf, workSpots } from './places.ts';
+import type { Pace } from '../table/layout.ts';
 import { sprite, SPRITE_H, SPRITE_W } from './sprites.ts';
 
+/** Jobs whose result is something to read. Their engineer carries a sheet of paper instead of a tool. */
+const PAPER = new Set<string>(['component.research', 'proposal.make', 'model.propose', 'invention.draft', 'project.create', 'revision.create']);
 const LABELS = 166; const FRAME = 1000 / 24; const STEP = 170;
 /** What is written above an engineer, after the name. Empty when there is no job. */
-export const caption = (a: Actor): string => (!a.job ? '' : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.title);
+export const caption = (a: Actor): string => (!a.job ? a.news : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.title);
 /** What the drawing of the invention knows about places. Null in views without a table. */
 export interface Ground { scene: Scene; view: View; cam: Cam; t: number; wide: boolean }
 
 /** The six engineers. They stand on parts, on the edge of the panel below, and at the instrument that shows their job. */
-export function Crew({ box, ground, scene, project, quiet, picked, onPick, replay, onReplayEnd, epoch }: { box: { w: number; h: number }; ground: Ground | null; scene: Scene; project: string; quiet: boolean; picked: EngineerId | null; onPick: (id: EngineerId) => void; replay: LabEvent[] | null; onReplayEnd: () => void; epoch: string }) {
-  const layer = useRef<HTMLDivElement>(null); const whos = useRef<Partial<Record<EngineerId, HTMLButtonElement>>>({}); const wake = useRef<() => void>(() => {}); const size = box.w < 640 || box.h < 360 ? 1 : box.w < 940 || box.h < 520 || quiet ? 1.5 : 2; const now = useRef({ box, ground, size }); now.current = { box, ground, size };
+export function Crew({ box, ground, scene, project, quiet: focus, pace, part, picked, onPick, replay, onReplayEnd, epoch }: { box: { w: number; h: number }; ground: Ground | null; scene: Scene; project: string; quiet: boolean; pace: Pace; part: string | null; picked: EngineerId | null; onPick: (id: EngineerId) => void; replay: LabEvent[] | null; onReplayEnd: () => void; epoch: string }) {
+  const quiet = focus || pace !== 'stroll'; const layer = useRef<HTMLDivElement>(null); const whos = useRef<Partial<Record<EngineerId, HTMLButtonElement>>>({}); const wake = useRef<() => void>(() => {}); const size = box.w < 640 || box.h < 360 ? 1 : box.w < 940 || box.h < 520 || quiet ? 1.5 : 2; const now = useRef({ box, ground, size }); now.current = { box, ground, size };
   const live = useMemo(() => { const s = appState.v!; const d = new Director({ seq: s.seq, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, quiet }); d.adopt(s.active); return d; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useRef(live); live.quiet = quiet;
+  const shown = useRef(live); live.quiet = quiet; live.reduced = pace === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const stage = useMemo<Stage>(() => {
     /** Diagrams are ordinary elements, so their places are read from the page. */
@@ -38,6 +41,7 @@ export function Crew({ box, ground, scene, project, quiet, picked, onPick, repla
   }, [scene, project]);
 
   useEffect(() => { live.setStage(stage); shown.current.setStage(stage); wake.current(); }, [stage, epoch, live]);
+  useEffect(() => { const p = part && scene.parts.find((x) => x.id === part); if (p && shown.current === live) { live.visit(fanOf(p.shape), p.id); wake.current(); } }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
   // The same places can move when the table turns, opens or is resized. The engineers stay on them.
   useEffect(() => { wake.current(); }, [box.w, box.h, ground?.t, ground?.view.x, ground?.view.y, ground?.view.scale, quiet]);
   useEffect(() => onEvent((e) => { live.feed(e); wake.current(); }), [live]);
@@ -55,9 +59,9 @@ export function Crew({ box, ground, scene, project, quiet, picked, onPick, repla
       const f = Math.floor(clock / STEP);
       for (const a of shown.current.actors) {
         const el = whos.current[a.id]; if (!el) continue; const lively = a.from || a.job || (a.act !== 'none' && a.act !== 'sit'); const frame = shown.current.reduced || !lively ? 0 : f; const sitting = a.act === 'sit' && a.mood === 'idle'; const hop = a.from && !shown.current.reduced ? -Math.sin(a.k * Math.PI) * Math.min(16, Math.abs(a.y - a.from.y) * 0.12) : 0;
-        const [x, y] = [Math.round(a.x - (SPRITE_W * now.current.size) / 2), Math.round(a.y - (SPRITE_H - (sitting ? 5 : 2)) * now.current.size + hop)]; el.style.transform = `translate(${x}px,${y}px)`; if (el.dataset.mood !== a.mood) el.dataset.mood = a.mood; const act = a.job ? 'none' : a.act; if (el.dataset.act !== act) el.dataset.act = act; if (el.dataset.spot !== a.spot) el.dataset.spot = a.spot; const real = a.job ? 'job' : 'pastime'; if (el.dataset.why !== real) el.dataset.why = real;
-        const text = caption(a); const tag = el.lastElementChild as HTMLElement; const says = tag.lastElementChild!; if (says.textContent !== text) says.textContent = text; tag.classList.toggle('on', !!a.job); 
-        const pose = { mood: a.mood, frame, face: a.face, blink: !lively && Math.floor(clock / 4000) % 3 === 2, act: a.act, carry: !!a.job }; const k = `${pose.mood}${frame % 4}${pose.face}${pose.blink}${pose.act}${pose.carry}`; const c = el.firstElementChild as HTMLCanvasElement; if (c.dataset.k !== k) { c.dataset.k = k; const g = c.getContext('2d')!; g.clearRect(0, 0, SPRITE_W, SPRITE_H); g.drawImage(sprite(a.id, pose), 0, 0); }
+        const [x, y] = [Math.round(a.x - (SPRITE_W * now.current.size) / 2), Math.round(a.y - (SPRITE_H - (sitting ? 5 : 2)) * now.current.size + hop)]; el.style.transform = `translate(${x}px,${y}px)`; if (el.dataset.mood !== a.mood) el.dataset.mood = a.mood; const act = a.job ? 'none' : a.act; if (el.dataset.act !== act) el.dataset.act = act; if (el.dataset.spot !== a.spot) el.dataset.spot = a.spot; const real = a.job ? 'job' : a.news ? 'event' : 'pastime'; if (el.dataset.why !== real) el.dataset.why = real;
+        const text = caption(a); const tag = el.lastElementChild as HTMLElement; const says = tag.lastElementChild!; if (says.textContent !== text) says.textContent = text; tag.classList.toggle('on', !!a.job || !!a.news); 
+        const pose = { mood: a.mood, frame, face: a.face, blink: !lively && Math.floor(clock / 4000) % 3 === 2, act: a.act, carry: a.job ? (PAPER.has(a.job.kind) ? 'paper' as const : 'tool' as const) : a.news ? 'paper' as const : undefined }; const k = `${pose.mood}${frame % 4}${pose.face}${pose.blink}${pose.act}${pose.carry}`; const c = el.firstElementChild as HTMLCanvasElement; if (c.dataset.k !== k) { c.dataset.k = k; const g = c.getContext('2d')!; g.clearRect(0, 0, SPRITE_W, SPRITE_H); g.drawImage(sprite(a.id, pose), 0, 0); }
       }
     };
     const loop = (t: number) => { raf = 0; if (document.hidden) return; const dt = Math.min(120, t - last); if (dt >= FRAME - 2) { last = t; clock += dt; shown.current.step(dt); draw(); } plan(); };
