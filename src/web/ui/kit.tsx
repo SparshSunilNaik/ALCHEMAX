@@ -41,7 +41,7 @@ export const moodOf = (id: EngineerId): Mood => { const s = appState.v?.engineer
 
 export function PageHead({ who, title, children, actions }: { who?: EngineerId; title: string; children?: ReactNode; actions?: ReactNode }) {
   useBox(appState);
-  return <header className="head">{who && <Engineer id={who} mood={moodOf(who)} />}<div className="grow"><h1>{title}</h1>{children && <p>{children}</p>}</div>{actions && <div className="row">{actions}</div>}</header>;
+  return <header className="head">{who && <Engineer id={who} mood={moodOf(who)} size={1.5} />}<div className="grow"><h1>{title}</h1>{children && <p>{children}</p>}</div><div className="row">{actions}{who && <A to="/" className="btn plain">Back to the table</A>}</div></header>;
 }
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null); const id = useId();
