@@ -88,6 +88,6 @@ Rules that every answer has to keep: no words change the design, only buttons do
 | --- | --- | --- | --- |
 | `dev.json` | 125 | The author of the program | Building. The program was changed until most of it worked, so its result says little about new sentences |
 | `validation.json` | 100 | Somebody who knew only this page | Seen once, before anything was changed for it, it showed the real distance: the improved rules got 31 of 100 right, and 120 of 125 on `dev.json`. After that first look it was read and used for building too |
-| `heldout.json` | 120 | Somebody else who knew only this page | The only honest number. Nobody who works on the program reads it. Only its totals are looked at, at the end |
+| `heldout.json` | 120 | Somebody else who knew only this page | The only honest number, 54 % with the model, was measured on 27 December 2026 before anybody read the set. It was read afterwards, so it is used up. The next version needs a new one |
 
 The sentences were written by language models that were asked to write like different people. No beginner has typed them, so they are a substitute for real users and no proof of how real users fare.
