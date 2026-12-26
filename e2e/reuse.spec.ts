@@ -22,6 +22,6 @@ test('an empty project has a useful table, and the first part appears on it', as
 });
 test('a project drafted in the Studio lands on the same table', async ({ page, lab }) => { const d = await lab.post('/draft', { idea: 'A desk lamp with an ESP32, an LED and a rotary encoder' }); const r = await lab.post('/projects/from-draft', { doc: d.result?.doc ?? d.result ?? d.doc }); expect(r.id).toBeTruthy(); await show(page, r.id); await tour(page); });
 test('a very large project stays usable and says what it leaves out', async ({ page, lab }) => {
-  const id = (await lab.post('/projects', { name: 'Crowd', summary: '' })).result.projectId; await show(page, id); await put(page, lab, id, (d) => { for (let i = 1; i <= 90; i++) d.parts!.push({ ref: `U${i}`, name: `Part ${i}`, role: '', qty: 1, currentBasis: 'unknown', costBasis: 'unknown', x: (i % 10) * 240, y: Math.floor(i / 10) * 160, basis: 'user', status: 'accepted' }); });
-  await expect(page.locator('.tpart')).toHaveCount(60); await expect(page.locator('.honest')).toContainText('30 more parts are not drawn'); await tour(page);
+  const id = (await lab.post('/projects', { name: 'Crowd', summary: '' })).result.projectId; await show(page, id); await put(page, lab, id, (d) => { for (let i = 1; i <= 150; i++) d.parts!.push({ ref: `U${i}`, name: `Part ${i}`, role: '', qty: 1, currentBasis: 'unknown', costBasis: 'unknown', x: (i % 10) * 240, y: Math.floor(i / 10) * 160, basis: 'user', status: 'accepted' }); });
+  await expect(page.locator('.tpart')).toHaveCount(120); await expect(page.locator('.honest')).toContainText('30 more parts are not drawn'); await tour(page);
 });

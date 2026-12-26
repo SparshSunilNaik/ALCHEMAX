@@ -2,7 +2,7 @@
 // A part is a stack of boxes and cylinders. Each visible face is flat SVG laid into place by one matrix.
 import { memo, type ReactNode } from 'react';
 import type { ScenePart, Size, V3 } from '../../core/scene.ts';
-import { dot, frame, hull, lay, local, mix, paintOrder, pathOf, project, shade, solid, type Cam, type Frame } from './iso.ts';
+import { dot, frame, hull, lay, local, mix, paintOrder, pathOf, pose, project, shade, solid, type Cam, type Frame } from './iso.ts';
 
 interface Box { a: number; b: number; c: number; l: number; w: number; h: number; fill: string; top?: ReactNode; front?: ReactNode; side?: ReactNode; ghost?: boolean }
 interface Tube { a: number; b: number; c: number; r: number; h: number; fill: string; top?: ReactNode; glass?: boolean }
@@ -83,7 +83,7 @@ const EDGE = { vectorEffect: 'non-scaling-stroke' as const, strokeWidth: 0.75 };
 function BoxArt({ b, o, f, c, eye, dash }: { b: Box; o: V3; f: Frame; c: Cam; eye: V3; dash: boolean }) {
   const at = (x: number, y: number, z: number) => mix(o, local(f, b.a + x, b.b + y, b.c + z), 1); const neg = (v: V3): V3 => ({ x: -v.x, y: -v.y, z: -v.z }); const op = b.ghost ? 0.32 : 1; const sd = dash || b.ghost ? '3 3' : undefined;
   const face = (key: string, m: string, l: number, w: number, k: number, kid?: ReactNode) => <g key={key} transform={m}><rect width={l} height={w} fill={shade(b.fill, k)} fillOpacity={op} stroke={shade(b.fill, Math.min(1.45, k + 0.42))} strokeDasharray={sd} {...EDGE} />{kid}</g>;
-  return <>{eye.y < 0 ? face('f', lay(c, at(0, 0, b.h), f.u, neg(f.w)), b.l, b.h, 0.72, b.front) : face('k', lay(c, at(0, b.w, b.h), f.u, neg(f.w)), b.l, b.h, 0.9)}{face('s', lay(c, at(b.l, 0, b.h), f.v, neg(f.w)), b.w, b.h, 0.52, b.side)}{face('t', lay(c, at(0, b.w, b.h), f.u, neg(f.v)), b.l, b.w, 1, b.top)}</>;
+  return <>{eye.y < 0 ? face('f', lay(c, at(0, 0, b.h), f.u, neg(f.w)), b.l, b.h, 0.72, b.front) : face('k', lay(c, at(0, b.w, b.h), f.u, neg(f.w)), b.l, b.h, 0.9)}{eye.x > 0 ? face('s', lay(c, at(b.l, 0, b.h), f.v, neg(f.w)), b.w, b.h, 0.52, b.side) : face('q', lay(c, at(0, 0, b.h), f.v, neg(f.w)), b.w, b.h, 0.6)}{eye.z > 0 ? face('t', lay(c, at(0, b.w, b.h), f.u, neg(f.v)), b.l, b.w, 1, b.top) : face('u', lay(c, at(0, b.w, 0), f.u, neg(f.v)), b.l, b.w, 0.6)}</>;
 }
 function TubeArt({ b, o, f, c }: { b: Tube; o: V3; f: Frame; c: Cam }) {
   const ring = (z: number) => range(28).map((i) => { const a = (i * Math.PI * 2) / 28; return project(c, mix(o, local(f, b.a + Math.cos(a) * b.r, b.b + Math.sin(a) * b.r, b.c + z), 1)); }); const lo = ring(0); const hi = ring(b.h); const line = shade(b.fill, 1.3);
@@ -91,10 +91,10 @@ function TubeArt({ b, o, f, c }: { b: Tube; o: V3; f: Frame; c: Cam }) {
 }
 /** Draws one part where it stands when assembled. Taking it apart only moves the finished drawing, which is cheap. */
 export const PartArt = memo(function PartArt({ p, cam }: { p: ScenePart; cam: Cam }) {
-  const f = frame(p.tilt); const eye: V3 = { x: dot(cam.eye, f.u), y: dot(cam.eye, f.v), z: dot(cam.eye, f.w) }; const flat = frame(); const list = pieces(p);
+  const { f, o } = pose(p); const eye: V3 = { x: dot(cam.eye, f.u), y: dot(cam.eye, f.v), z: dot(cam.eye, f.w) }; const flat = frame(); const list = pieces(p);
   const size = (q: Piece): [V3, Size] => (isTube(q) ? [{ x: q.a - q.r, y: q.b - q.r, z: q.c }, { l: 2 * q.r, w: 2 * q.r, h: q.h }] : [{ x: q.a, y: q.b, z: q.c }, q]);
-  const order = p.tilt ? list.map((_, i) => String(i)) : paintOrder(list.map((q, i) => solid(String(i), ...size(q), flat)), cam.eye);
-  return <>{order.map((k) => { const q = list[+k]!; return isTube(q) ? <TubeArt key={k} b={q} o={p.at} f={f} c={cam} /> : <BoxArt key={k} b={q} o={p.at} f={f} c={cam} eye={eye} dash={p.outline === 'unknown'} />; })}</>;
+  const order = p.tilt ? list.map((_, i) => String(i)) : paintOrder(list.map((q, i) => solid(String(i), ...size(q), flat)), eye);
+  return <>{order.map((k) => { const q = list[+k]!; return isTube(q) ? <TubeArt key={k} b={q} o={o} f={f} c={cam} /> : <BoxArt key={k} b={q} o={o} f={f} c={cam} eye={eye} dash={p.outline === 'unknown'} />; })}</>;
 });
 
 const quad = (c: Cam, ps: [number, number, number][]) => pathOf(ps.map(([x, y, z]) => project(c, { x, y, z })));

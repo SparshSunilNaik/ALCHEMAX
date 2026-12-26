@@ -1,0 +1,38 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test, type Lab } from './kit.ts';
+
+const part = (p: Page, id: string) => p.locator(`.tpart[data-part=${id}]`); const label = (p: Page, id: string) => p.locator(`[data-call=${id}]`); const side = (p: Page) => p.getByRole('complementary', { name: 'Inspector' }); const button = (p: Page | Locator, name: string) => p.getByRole('button', { name, exact: true });
+const deck = async (lab: Lab) => { const s = (await lab.get('/state')).projects[0]; return lab.get(`/projects/${s.id}`); };
+const drag = async (page: Page, l: Locator, dx: number, dy: number) => { const b = (await l.boundingBox())!; const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up(); };
+
+test('moving and turning a drawing changes nothing but the drawing, and can be undone', async ({ page, lab }) => {
+  const before = (await deck(lab)).project.doc; await drag(page, part(page, 'U1').locator('.hit'), -120, 90); await expect.poll(async () => (await deck(lab)).project.doc.placement).toEqual([]);
+  await button(page, 'Arrange').click(); const was = (await part(page, 'U1').boundingBox())!; await drag(page, part(page, 'U1').locator('.hit'), -120, 90); await expect.poll(async () => (await deck(lab)).project.doc.placement.length).toBe(1); await expect.poll(async () => (await part(page, 'U1').boundingBox())!.x).toBeLessThan(was.x - 60);
+  await part(page, 'U1').press('r'); await expect(part(page, 'U1')).toHaveAttribute('data-turn', '90'); await expect(page.locator('.honest')).toContainText('You moved some of the drawings');
+  const { placement, ...after } = (await deck(lab)).project.doc; const { placement: _, ...old } = before; expect(after).toEqual(old); expect(placement[0]).toMatchObject({ ref: 'U1', turn: 90 });
+  await page.keyboard.press('ControlOrMeta+z'); await expect(part(page, 'U1')).not.toHaveAttribute('data-turn', '90'); await button(page, 'Redo').click(); await expect(part(page, 'U1')).toHaveAttribute('data-turn', '90'); await button(page, 'Put everything back').click(); await expect(part(page, 'U1')).not.toHaveAttribute('data-turn', '90'); await expect.poll(async () => (await deck(lab)).project.doc.placement).toEqual([]);
+});
+test('arrow keys move a drawing as one change', async ({ page, lab }) => {
+  await button(page, 'Arrange').click(); await part(page, 'PS1').focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowUp'); await expect.poll(async () => (await deck(lab)).project.doc.placement).toEqual([{ ref: 'PS1', dx: 20, dy: 1, turn: 0 }]); await button(page, 'Undo').click(); await expect.poll(async () => (await deck(lab)).project.doc.placement).toEqual([]);
+});
+test('parts can be hidden or shown alone, and the rules still count them', async ({ page }) => {
+  const counts = await page.locator('.counts').innerText(); await label(page, 'KB1').click(); await side(page).getByText('On the table').click(); await button(side(page), 'Hide it').click(); await expect(part(page, 'KB1')).toHaveCount(0); await expect(page.locator('.tpart[data-part]')).toHaveCount(12); await expect(page.locator('.counts')).toHaveText(counts, { useInnerText: true });
+  await label(page, 'ENC1').click(); await side(page).getByText('On the table').click(); await button(side(page), 'Show it alone').click(); await expect(page.locator('.tpart[data-part]')).toHaveCount(1); await page.reload(); await expect(page.locator('.tpart[data-part]')).toHaveCount(1); await page.getByRole('button', { name: /^Show \d+ hidden parts$/ }).click(); await expect(page.locator('.tpart[data-part]')).toHaveCount(13);
+});
+test('layers show only relationships the project has', async ({ page, lab }) => {
+  await expect(page.locator('[data-link]')).toHaveCount(0); await button(page, 'Layers').click(); await page.getByRole('checkbox', { name: 'Power' }).check(); const n = await page.locator('[data-link=power]').count(); expect(n).toBeGreaterThan(2); await expect(page.locator('[data-link=data]')).toHaveCount(0); await page.getByRole('checkbox', { name: 'Data' }).check(); expect(await page.locator('[data-link=data]').count()).toBeGreaterThan(2); await page.getByRole('checkbox', { name: 'Names' }).uncheck(); await expect(page.locator('[data-call]')).toHaveCount(0); await page.getByRole('checkbox', { name: 'Engineers' }).uncheck(); await expect(page.locator('.who')).toHaveCount(0); await page.keyboard.press('Escape');
+  const p = await lab.post('/projects', { name: 'Bare' }); await page.evaluate((id) => localStorage.setItem('alchemax.project', id), p.id); await page.reload(); await expect(page.locator('[data-link]')).toHaveCount(0);
+});
+test('dimensions come from documents, and a part without one says so', async ({ page, lab }) => {
+  await button(page, 'Layers').click(); await page.getByRole('checkbox', { name: 'Dimensions' }).check(); await page.keyboard.press('Escape'); await label(page, 'U1').click(); await expect(page.locator('.ruler')).toContainText('85 mm'); await expect(page.locator('.ruler')).toContainText('56 mm');
+  const r = await lab.post('/starters/sample', { which: 'plant' }); await page.evaluate((id) => localStorage.setItem('alchemax.project', id), r.id); await page.reload(); await button(page, 'Layers').click(); await page.getByRole('checkbox', { name: 'Dimensions' }).check(); await page.keyboard.press('Escape'); await label(page, 'X1').click(); await expect(page.locator('.ruler')).toContainText('size unknown'); await expect(page.locator('.ruler')).not.toContainText('mm');
+});
+test('a note stays pinned to its part and into the revisions', async ({ page, lab }) => {
+  await label(page, 'U2').click(); await side(page).getByText('Pinned notes').click(); await side(page).getByLabel('New note').fill('Leave room for the plug <b>here</b>'); await side(page).getByLabel('Kind of note').selectOption('clearance'); await button(side(page), 'Pin it').click(); await expect(page.locator('[data-flag=U2]')).toBeVisible(); await expect(side(page)).toContainText('<b>here</b>');
+  const v = await deck(lab); await lab.post(`/projects/${v.project.id}/revisions`, { label: 'With note' }); await button(side(page), 'Settle').click(); await expect(page.locator('[data-flag=U2]')).toHaveCount(0); await page.reload(); await page.locator('[data-tool=compare]').click(); const gear = page.getByRole('region', { name: 'Compare' }); await expect(gear).toContainText('Leave room for the plug'); await expect(gear).toContainText('open to resolved');
+});
+test('comparing revisions names parts, findings and what it cannot compare', async ({ page, lab }) => {
+  const v = await deck(lab); const doc = structuredClone(v.project.doc); doc.connections.push({ id: 'oops', from: { ref: 'U1', pin: '5V.2' }, to: { ref: 'U2', pin: 'IO25' }, signal: 'gpio', status: 'provisional', basis: 'assumption' }); doc.parts.find((p: { ref: string }) => p.ref === 'R1').qty = 2;
+  await page.evaluate(async ([id, version, d]) => { await fetch(`/api/projects/${id}/doc`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-alchemax': '1' }, body: JSON.stringify({ version, doc: d }) }); }, [v.project.id, v.project.version, doc] as const);
+  await page.locator('[data-tool=compare]').click(); const gear = page.getByRole('region', { name: 'Compare' }); await expect(gear).toContainText('U2 IO25 is wired to 5 V'); await expect(gear).toContainText('quantity: 1 to 2'); await expect(gear).toContainText('does not compare CAD geometry'); await gear.getByRole('button', { name: /^R1,/ }).click(); await expect(side(page)).toContainText('R1');
+});

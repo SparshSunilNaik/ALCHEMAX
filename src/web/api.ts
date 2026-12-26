@@ -4,7 +4,10 @@ import type { CheckReport } from '../core/checks.ts';
 import type { RailBudget } from '../core/budget.ts';
 import type { LabEvent } from '../core/events.ts';
 import type { LearnLevel } from '../core/learn.ts';
+import type { Change } from '../core/diff.ts';
+import type { Finding } from '../core/checks.ts';
 import type { Level, ProjectDoc, Stage } from '../core/project.ts';
+import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
 
 export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; actor: string; summary: string | null; result?: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
 export interface ProjectCard { id: string; slug: string; name: string; stage: Stage; summary: string; parts: number; connections: number; checks: { total: number; passed: number }; measured: number; updated: string; trusted: boolean }
@@ -13,8 +16,9 @@ export interface AppState { version: string; seq: number; engineers: EngineerSta
 export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string }
 export interface EvidenceFull extends EvidenceRow { projectId: string | null; inputs: Record<string, unknown>; outputs: Record<string, unknown> }
 export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
-export interface MeasurementRow { id: string; name: string; value: number; unit: string; expected: number | null; tolerance: number | null; instrument: string; conditions: string; verdict: 'pass' | 'fail' | 'recorded'; confirmed: boolean; checkId: string | null; evidenceId: string | null; actor: string; created: string }
-export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; tasks: TaskRow[]; parts: CatalogPart[] }
+export type MeasurementRow = Measurement;
+export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; proposals: Proposal[]; assembly: AssemblyEntry[]; undo: { undo: string | null; redo: string | null }; tasks: TaskRow[]; parts: CatalogPart[] }
+export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: { added: Finding[]; resolved: Finding[]; same: number }; limits: string }
 export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
 
 export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
@@ -77,9 +81,14 @@ export function editProject(id: string, change: (d: ProjectDoc) => void): Promis
   const doc = structuredClone(v.project.doc); change(doc); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
   const run = (saving.get(id) ?? Promise.resolve()).then(async () => {
     const now = b.v.view!;
-    try { const r = await api<{ project: ProjectView['project'] }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); return true; }
+    try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo'] }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); return true; }
     catch (e) { fail(e); await loadProject(id); return false; }
   });
+  const tail = run.finally(() => { if (saving.get(id) === tail) saving.delete(id); }); saving.set(id, tail); return run;
+}
+/** Takes back the last change to the design, or does it again. Waits until earlier saves have landed. */
+export function stepBack(id: string, redo = false): Promise<boolean> {
+  const b = boxFor(id); const run = (saving.get(id) ?? Promise.resolve()).then(async () => { try { b.set({ view: await post<ProjectView>(`/projects/${id}/${redo ? 'redo' : 'undo'}`, { version: b.v.view!.project.version }), error: null }); return true; } catch (e) { fail(e); await loadProject(id); return false; } });
   const tail = run.finally(() => { if (saving.get(id) === tail) saving.delete(id); }); saving.set(id, tail); return run;
 }
 /** Runs a server job and reports how it ended, in the words the server recorded. */

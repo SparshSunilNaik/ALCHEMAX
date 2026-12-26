@@ -22,8 +22,12 @@ export interface ScenePart {
   at: V3; apart: V3;
   /** Degrees it leans back, for screens that stand. */
   tilt: number;
-  /** Which area of the table it belongs to. Areas are painted in a fixed order, back to front. */
-  zone: 'back' | 'inside' | 'panel' | 'side' | 'front';
+  /** Quarter turns the owner gave the drawing, in degrees. */
+  turn: 0 | 90 | 180 | 270;
+  /** True when the owner moved the drawing. This is a picture, not a mechanical position. */
+  moved: boolean;
+  /** Which area of the table it belongs to. "free" means that it was moved off the tray or the plate. */
+  zone: 'back' | 'inside' | 'panel' | 'side' | 'front' | 'free';
   pins: number; ports: string[]; wireless: boolean; ohms: number | null;
 }
 export interface SceneLink { id: string; a: string; b: string; kind: 'power' | 'data' | 'mechanical' | 'thermal' }
@@ -31,7 +35,8 @@ export interface SceneLink { id: string; a: string; b: string; kind: 'power' | '
 export const TRAY = 'enclosure';
 export interface Scene { parts: ScenePart[]; tray: { size: Size; wall: number; outer: { l: number; w: number; h: number } } | null; plate: { at: V3; apart: V3; size: Size } | null; links: SceneLink[]; left: number }
 
-export const MAX_PARTS = 60;
+/** More parts than this would be neither readable nor quick to draw. The table says how many are left out. */
+export const MAX_PARTS = 120;
 /** Stand-in sizes, used only when no document gives one. */
 const STAND_IN: Record<Shape, Size> = {
   sbc: { l: 85, w: 56, h: 18 }, mcu: { l: 52, w: 26, h: 9 }, screen: { l: 60, w: 40, h: 6 }, keyboard: { l: 280, w: 110, h: 16 }, storage: { l: 65, w: 56, h: 8 }, cooler: { l: 60, w: 42, h: 14 }, fan: { l: 40, w: 40, h: 12 }, supply: { l: 55, w: 50, h: 34 }, sensor: { l: 26, w: 18, h: 5 }, knob: { l: 14, w: 14, h: 20 }, button: { l: 8, w: 8, h: 7 },
@@ -64,7 +69,7 @@ function describe(p: ProjectPart, doc: ProjectDoc, lookup: Lookup): ScenePart {
   // Only one part of a block may take the block's name, so a panel with five parts does not get five equal labels.
   const own = block && doc.parts.filter((q) => q.name === p.name).length === 1;
   const label = shape === 'knob' || shape === 'button' || shape === 'led' || shape === 'resistor' ? p.role || p.name : own ? block.label : p.role || p.name;
-  return { id: p.ref, shape, label: label.slice(0, 80), name: p.name, block: block?.id ?? null, size: { l: flat.l * grow, w: flat.w * grow, h: flat.h * grow }, grow, outline: known ? d!.basis : 'unknown', outlineSrc: known ? d!.src ?? null : null, real: known ? { l, w, h } : null, at: { x: 0, y: 0, z: 0 }, apart: { x: 0, y: 0, z: 0 }, tilt: 0, zone: 'inside', pins: Math.min(120, spec?.pins.length ?? p.pins?.length ?? 0), ports: spec?.interfaces ?? [], wireless: !!spec?.interfaces.some((i) => i === 'wifi' || i === 'bluetooth'), ohms: p.ohms ?? spec?.ratings.resistanceOhm?.typ ?? null };
+  return { id: p.ref, shape, label: label.slice(0, 80), name: p.name, block: block?.id ?? null, size: { l: flat.l * grow, w: flat.w * grow, h: flat.h * grow }, grow, outline: known ? d!.basis : 'unknown', outlineSrc: known ? d!.src ?? null : null, real: known ? { l, w, h } : null, at: { x: 0, y: 0, z: 0 }, apart: { x: 0, y: 0, z: 0 }, tilt: 0, turn: 0, moved: false, zone: 'inside', pins: Math.min(120, spec?.pins.length ?? p.pins?.length ?? 0), ports: spec?.interfaces ?? [], wireless: !!spec?.interfaces.some((i) => i === 'wifi' || i === 'bluetooth'), ohms: p.ohms ?? spec?.ratings.resistanceOhm?.typ ?? null };
 }
 
 /** Rows of parts from back to front. Returns the space they need. */
@@ -102,6 +107,9 @@ export function buildScene(doc: ProjectDoc, lookup: Lookup): Scene {
   let y = Math.max(deck.w, plate?.size.w ?? 0) + 6; big.forEach((p, i) => { p.tilt = 68; p.zone = 'back'; p.at = { x: (right - p.size.l) / 2, y, z: 4 }; p.apart = { x: -10 - 20 * i, y: 66 + 40 * i, z: 26 }; y += 60; });
   let f = -12; for (const p of keys) { f -= p.size.w; p.zone = 'front'; p.at = { x: (right - p.size.l) / 2, y: f, z: 0 }; p.apart = { x: -26, y: -46, z: 0 }; f -= 12; }
   let b = deck.w; for (const p of outside) { b -= p.size.w; p.zone = 'side'; p.at = { x: right + 26, y: b, z: 0 }; p.apart = { x: 74, y: 44, z: 0 }; b -= 18; }
+
+  // Last of all, what the owner moved. A part that leaves the tray or the plate stands on the table.
+  for (const m of doc.placement) { const p = parts.find((x) => x.id === m.ref); if (!p) continue; p.turn = m.turn; p.moved = !!(m.dx || m.dy || m.turn); if (!m.dx && !m.dy) continue; p.at = { ...p.at, x: p.at.x + m.dx, y: p.at.y + m.dy }; const c = { x: p.at.x + p.size.l / 2, y: p.at.y + p.size.w / 2 }; const on = (o: { x: number; y: number }, s: Size) => c.x > o.x && c.x < o.x + s.l && c.y > o.y && c.y < o.y + s.w; if ((p.zone === 'inside' && e && !on({ x: 0, y: 0 }, deck)) || (p.zone === 'panel' && plate && !on(plate.at, plate.size))) { p.zone = 'free'; p.at.z = 0; } }
 
   const known = new Set(parts.map((p) => p.id)); const owner = (id: string) => { const r = doc.blocks.find((x) => x.id === id)?.partRef; return r && known.has(r) ? r : null; }; const links: SceneLink[] = []; const seen = new Set<string>();
   const add = (id: string, a: string | null, c: string | null, kind: SceneLink['kind']) => { if (!a || !c || a === c) return; const k = `${[a, c].sort().join(' ')} ${kind}`; if (seen.has(k)) return; seen.add(k); links.push({ id, a, b: c, kind }); };

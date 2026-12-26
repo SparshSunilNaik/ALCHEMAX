@@ -149,3 +149,13 @@ input[type='checkbox'] { width: 24px; height: 24px; }
 @media (max-width: 1180px) { .dockbar { flex-wrap: wrap; padding: 0 12px 8px; row-gap: 4px; } .shelf { flex-basis: 100%; } .askbar { flex: 1 1 200px; max-width: none; } } @media (max-width: 820px) { .cols.finder { grid-template-columns: minmax(0, 1fr); } }
 .stage[data-shut] .honest { right: 112px; max-width: calc(100% - 520px); } .stage[data-narrow] .honest { top: 40px; left: 14px; right: 14px; max-width: none; text-align: left; } .stage[data-narrow] .sheet { padding-top: 40px; }
 .finding { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+
+/* Arranging, layers and pinned notes */
+.table[data-arrange] .tpart[data-part] { cursor: move; touch-action: none; } .table[data-arrange] .tpart:hover .hit { stroke: var(--cyan); }
+.btn[aria-pressed='true'] { background: var(--press); border-color: var(--cyan); }
+.pop.up { top: auto; bottom: calc(100% + 6px); right: auto; left: 0; width: 170px; gap: 4px; padding: 10px 12px; font-size: 13.5px; } .pop.up .check { align-items: center; } .pop.up input { margin: 0; width: 18px; height: 18px; } .pop.up .check { min-height: 26px; }
+.flag { position: absolute; z-index: 3; display: flex; align-items: flex-end; gap: 2px; min-width: 24px; height: 24px; padding: 4px; border: 0; background: none; color: var(--amber); font-size: 12px; line-height: 1; cursor: pointer; } .flag:hover svg { transform: translateY(-1px); }
+.ruler path { stroke: var(--ink); stroke-width: 1; fill: none; } .ruler circle { fill: var(--ink); } .ruler text { fill: var(--ink); font: 550 12.5px var(--body); paint-order: stroke; stroke: var(--graphite); stroke-width: 4px; }
+.pinned [data-done] p { color: var(--dim); text-decoration: line-through; } .pinned .row { gap: 10px; }
+.d-added { color: var(--emerald); } .d-removed { color: var(--red); } .d-changed { color: var(--amber); } del { color: var(--dim); } ins { text-decoration: none; color: var(--ink); }
+.who-am .btn.sm { padding-inline: 6px; } .who-am { gap: 8px; } .who-am > span { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

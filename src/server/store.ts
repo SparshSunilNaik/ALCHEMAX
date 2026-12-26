@@ -161,6 +161,8 @@ export class Store {
     const [x, y] = [Store.built(a), Store.built(b)]; const keys = (Object.keys(y) as (keyof ProjectDoc)[]).filter((k) => !isDeepStrictEqual(x[k], y[k])); if (!keys.length) return;
     const pick = (d: ProjectDoc) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, d[k]])));
     this.db.run('DELETE FROM edits WHERE project_id=? AND undone=1', id);
+    // Nudging a drawing with the arrow keys is one change, not twenty.
+    if (keys.length === 1 && keys[0] === 'placement') { const last = this.db.get<{ id: number; after: string; created: string }>('SELECT id, after, created FROM edits WHERE project_id=? ORDER BY id DESC LIMIT 1', id); if (last && Object.keys(JSON.parse(last.after) as object).join() === 'placement' && Date.now() - Date.parse(last.created) < 1500) { this.db.run('UPDATE edits SET after=?, created=? WHERE id=?', pick(b), now(), last.id); return; } }
     this.db.run('INSERT INTO edits(project_id,label,actor,before,after,created) VALUES(?,?,?,?,?,?)', id, (label ?? keys.map((k) => AREA_NAMES[k] ?? k).join(', ')).slice(0, 200), actor, pick(a), pick(b), now());
     this.db.run('DELETE FROM edits WHERE project_id=? AND id NOT IN (SELECT id FROM edits WHERE project_id=? ORDER BY id DESC LIMIT ?)', id, id, Store.UNDO);
   }

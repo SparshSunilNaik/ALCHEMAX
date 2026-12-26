@@ -11,6 +11,7 @@ import { A, BasisTag, Empty, Source, Status, useBusy, when } from '../ui/kit.tsx
 import { NoteForm, NoteList } from '../ui/Notes.tsx';
 import { Compare, Documents, Pins, Ratings } from '../ui/PartFacts.tsx';
 import { Plot } from '../ui/Plot.tsx';
+import { Revisions } from '../ui/Revisions.tsx';
 import type { ToolProps } from './Dock.tsx';
 import type { ToolId } from './layout.ts';
 
@@ -98,6 +99,6 @@ function Serial({ s, onEvidence }: ToolProps) {
     <div className="stack"><Source kind="Recorded">Devices on this computer. ALCHEMAX lists ports but does not open them, so it cannot show live serial output yet.</Source><button className="btn sm" disabled={busy} onClick={scan}>{busy ? 'Looking...' : 'List connected devices'}</button>{r && <ul className="list small">{[...r.ports.map((x) => [x.path, x.hint]), ...r.usb.map((x) => [x.name, x.likely ?? x.vendor])].map(([a, b], i) => <li key={i}><strong>{a}</strong><div className="dim">{b}</div></li>)}{!r.ports.length && !r.usb.length && <li>{r.note || 'Nothing is connected.'}</li>}</ul>}</div></div>;
 }
 
-const ALL: Partial<Record<ToolId, (p: ToolProps) => ReactNode>> = { power: Power, volts: Volts, pins: Pinout, datasheet: Datasheet, parts: Catalogue, size: Size, rules: Rules, scope: Scope, waves: Waves, compiler: Compiler, serial: Serial, notes: Notes };
+const ALL: Partial<Record<ToolId, (p: ToolProps) => ReactNode>> = { power: Power, volts: Volts, pins: Pinout, datasheet: Datasheet, parts: Catalogue, size: Size, rules: Rules, scope: Scope, waves: Waves, compiler: Compiler, serial: Serial, notes: Notes, compare: ({ s, pick }) => <Revisions v={s.v} onPart={(id) => pick({ kind: 'part', id })} /> };
 /** One instrument by name. Loaded the first time an instrument is opened. */
 export default function Instrument({ tool, ...p }: ToolProps & { tool: ToolId }) { const T = ALL[tool]; return T ? <T key={tool} {...p} /> : null; }

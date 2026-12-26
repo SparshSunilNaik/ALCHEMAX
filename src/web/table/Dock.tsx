@@ -10,7 +10,7 @@ import type { ToolId } from './layout.ts';
 
 export interface ToolProps { s: Seen; scene: Scene; part: string | null; onEvidence: (id: string) => void; onReplay: (e: LabEvent[]) => void; replaying: boolean; pick: (p: Pick | null) => void }
 const Instrument = lazy(() => import('./Instruments.tsx'));
-const TOOLS: [Exclude<ToolId, 'ask'>, string][] = [['power', 'Power'], ['volts', 'Voltages'], ['rules', 'Rules'], ['pins', 'Pinout'], ['datasheet', 'Datasheet'], ['parts', 'Catalogue'], ['size', 'Dimensions'], ['scope', 'Scope'], ['waves', 'Simulations'], ['compiler', 'Compiler'], ['serial', 'Serial'], ['notes', 'Notebook'], ['activity', 'Activity']];
+const TOOLS: [Exclude<ToolId, 'ask'>, string][] = [['power', 'Power'], ['volts', 'Voltages'], ['rules', 'Rules'], ['pins', 'Pinout'], ['datasheet', 'Datasheet'], ['parts', 'Catalogue'], ['size', 'Dimensions'], ['scope', 'Scope'], ['waves', 'Simulations'], ['compiler', 'Compiler'], ['serial', 'Serial'], ['notes', 'Notebook'], ['compare', 'Compare'], ['activity', 'Activity']];
 
 /** The instruments under the table. Closed, only their names and the question line show. */
 export function Dock({ tool, height, onTool, ...p }: ToolProps & { tool: ToolId | null; height: number; onTool: (t: ToolId | null) => void }) {
