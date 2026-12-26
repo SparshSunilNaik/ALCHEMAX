@@ -35,6 +35,18 @@ On 26 December 2026, with eight public part names such as "INA219 current sensor
 
 Brave Search and SearXNG are tested with made-up answers only, because no key or server was available. They are not proven with real results.
 
+**A second look, with 25 questions.** Each one was a real part, and one was a made-up name that must find nothing. "Right" means that the product itself is among the first three results. This was written down before the first run.
+
+| | First run | After repairs |
+| --- | --- | --- |
+| Right | 22 of 25 | 22 of 25 |
+| With a page of the maker | 15 | 15 |
+| First question, which fetches the product lists | 24.7 s | 19.6 s |
+| Later questions, half of them faster than | 626 ms | 117 ms |
+| Real pages read into statements with their source | 6 of 6 | 6 of 6 |
+
+The three misses are the same: Raspberry Pi Pico WH, where only the page of the plain Pico came up, the TPS63020 and the PEC11R encoder. Stack Exchange, GitHub and Wikidata answered 7 questions each and then asked for a pause, which was kept. The free search of the whole web answered none. **So there is no search of the whole web without a key**, and the product lists are not called one. [Every question and answer](../bench/results/research-live.json)
+
 ## Limits
 
 - Electronics Stack Exchange allows 300 searches a day for one network address. GitHub allows a few searches a minute.

@@ -92,24 +92,33 @@ A request such as "Research the INA219" first looks in your library and in copie
 
 ## The demonstrations
 
-`test/demonstrations.test.ts` runs each of these from the sentence to the record, on made-up projects.
+Twenty demonstrations were run on made-up projects, on 27 December 2026. This table says what did the work in each one. "Real model" means `qwen3:4b` on this computer, not a stand-in. The sentences and answers are in [bench/workflows.ts](../bench/workflows.ts) and [bench/results/workflows.json](../bench/results/workflows.json).
 
-| | Demonstration | Done with |
+| | Demonstration | What did the work |
 | --- | --- | --- |
-| A | An invention from a sentence | Rules |
-| B | A project from the parts somebody owns | Rules |
-| C | Looking up an unknown part | Rules and made-up lists in the test. Real product lists by hand on 26 December 2026: "Research the INA219 current sensor" gave 3 pages of shops in 18 seconds, most of it for fetching the lists the first time. The button for the web search then brought pages from Stack Exchange and GitHub in 1.3 seconds. The other services gave nothing |
-| D | Two documented parts compared | Rules and the library |
-| E, F, G | Raspberry Pi 5 replaced by a chosen Raspberry Pi 3 Model B: the power afterwards, and what no longer fits | Rules. The record of the board was entered for the test |
-| H | One more part | Rules |
-| I | A warning explained | Rules |
-| J, K | An assembly plan, rejected | Rules |
-| L, M | A change accepted, a new revision, and undo | Rules |
-| N | No search service answers | A switched-off network in the test |
-| O | A model that writes nonsense | A stand-in for the model |
-| P | A request stopped while it runs | A stand-in that never answers |
-| Q | Everything without a model | Rules |
-| R | A conversation goes on after a restart | Rules |
-| S | A proposal from before another change is refused | Rules |
+| A | An idea found in an informal message | Real model reads it, rules pick the ideas |
+| B | Ideas only with parts already owned | Real model, rules |
+| C | A project from an ordinary sentence | Real model, rules. The project exists only after the button |
+| D | Several wishes, with a replacement | Real model, rules |
+| E | Raspberry Pi 5 against an exact Raspberry Pi 3 Model B | Rules. It asks which Pi 3 first. The record of that board was made for the test |
+| F | Power worked out again with unknown values | Real model reads it, rules do the sums |
+| G | A follow-up to a part from a list | Rules |
+| H | A corrected instruction | Rules |
+| I | One part of a proposal rejected | Rules |
+| J | Approved and undone | Rules |
+| K | A part outside the library | **Real sources.** "I picked up a little board called TCS34725" gave six product pages in 17 seconds, most of it for the first fetch of the product lists. Later questions come from the copy of those lists |
+| L | No search service answers | Rules. In the tests the network is switched off. For real, the free search of the whole web answered 0 of 25 questions |
+| M | A warning explained to a beginner | Real model reads it, rules explain |
+| N | Unsafe and unsupported wishes | Rules |
+| O | A model that writes nonsense | A stand-in for the model. With the real one, 8 of about 90 answers could not be used in the measurement, and the program went on without them |
+| P | Everything without a model | Rules. 21 of 24 workflows worked, and the rest asked for another wording |
+| Q | A running request cancelled | Real model, stopped after 0.4 seconds |
+| R | Going on after a restart | Real model, rules |
+| S | Two projects side by side | Rules. Nothing said in one is known in the other |
+| T | A proposal that is out of date | Rules refuse it |
 
-The real local model `qwen3:4b` was also tried on 26 December 2026. It sorted 3 of 4 unclear sentences correctly, in 1.5 to 2.5 seconds each. "Is there enough juice for all of it?" led to the power budget. It is a small model, and it is only used where the rules give up.
+`test/demonstrations.test.ts` runs the older set of nineteen from the sentence to the record, with rules and stand-ins only.
+
+## What the small model does
+
+It fills in a short form, and rules check each field. It never writes a value, a pin or a rating, and it cannot decide, undo or change anything. [How well it works](LANGUAGE_BENCHMARK.md)
