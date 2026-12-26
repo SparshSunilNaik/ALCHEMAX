@@ -142,6 +142,7 @@ export async function startApp(o: AppOptions): Promise<App> {
     const row = s.dossier(c.p[0]!); const renamed = !!b.identity && b.identity.name !== row.doc.identity.name; s.updateDossier(row.id, b.version, (d) => editDossier(d, b, s.lookup)); if (renamed) desk.reread(row.id, null); return desk.view(row.id);
   });
   on('POST', '/api/research/:id/refresh', (c) => job(() => desk.refresh(c.p[0]!)));
+  on('POST', '/api/research/:id/suggest', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => desk.suggest(c.p[0]!, b.model, ollama)); });
   on('POST', '/api/research/:id/newer', async (c) => { const b = z.object({ version: z.number().int(), docId: z.string().max(40) }).strict().parse(await c.body()); desk.useNewer(c.p[0]!, b.version, b.docId); return desk.view(c.p[0]!); });
   on('POST', '/api/research/:id/save', async (c) => { const b = z.object({ version: z.number().int() }).strict().parse(await c.body()); const r = desk.save(c.p[0]!, b.version); return { part: r.part, updated: r.updated }; });
   on('DELETE', '/api/research/:id', (c) => { s.deleteDossier(c.p[0]!); return {}; });

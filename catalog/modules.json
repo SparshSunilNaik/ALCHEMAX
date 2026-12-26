@@ -222,7 +222,22 @@
    "The display end of the cable is 15-way. Raspberry Pi 5 needs the supplied 22-way to 15-way cable.",
    "The product brief says it stays in production until at least January 2030."
   ],
-  "lastVerified": "2026-12-26"
+  "lastVerified": "2026-12-26",
+  "fits": {
+   "models": [
+    "Raspberry Pi 5",
+    "Raspberry Pi 4 Model B",
+    "Raspberry Pi 3 Model B+",
+    "Raspberry Pi 3 Model A+",
+    "Raspberry Pi 3 Model B",
+    "Raspberry Pi 2 Model B",
+    "Raspberry Pi 1 Model B+",
+    "Raspberry Pi 1 Model A+"
+   ],
+   "basis": "verified",
+   "src": "https://www.raspberrypi.com/documentation/accessories/touch-display-2.html",
+   "note": "Raspberry Pi B+ and later, not the Zero series. Raspberry Pi 5 takes the 22-way to 15-way ribbon cable, Raspberry Pi 4 and earlier the 15-way to 15-way one."
+  }
  },
  {
   "id": "waveshare-7inch-hdmi-lcd-c",

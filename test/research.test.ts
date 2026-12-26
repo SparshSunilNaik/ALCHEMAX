@@ -9,6 +9,7 @@ import { ambiguity, exactVariant, match, names, searchLibrary } from '../src/cor
 import { differences, editDossier, review, toPart, type Dossier } from '../src/core/research.ts';
 import { FAMILIES } from '../src/core/catalog.ts';
 import { Engine } from '../src/server/engine.ts';
+import type { Ollama } from '../src/server/ollama.ts';
 import { Desk } from '../src/server/research/desk.ts';
 import { cleanUrl, isPublicAddress, Net, NetError, parseRobots, robotsAllow, type Raw, type Transport } from '../src/server/research/net.ts';
 import { askWeb, MakerIndex, originOf, publicTerms, type Site } from '../src/server/research/providers.ts';
@@ -147,6 +148,11 @@ describe('From a page to a part', () => {
   });
   it('works without a connection for files, the library and the kept lists', async () => {
     e.store.setSetting('research.outside', 'off', true); const before = w.seen.length; const f = await k.addFile(Buffer.from(page('4.2V')), { dossierId: null, query: 'ABC123', projectId: null, title: 'saved.html' }); expect(f.status).toBe('succeeded'); const s = await k.search('ABC123', true); expect(s.result!.sent).toBeNull(); expect((await k.addUrl('https://www.sunon.com/abc', { dossierId: null, query: 'x', projectId: null })).summary).toMatch(/switched off/); expect(w.seen.length).toBe(before); e.store.setSetting('research.outside', 'on', true);
+  });
+  it('takes a pointer from a local model only when the words stand in the document', async () => {
+    const f = await k.addFile(Buffer.from('<title>Quill 7 board</title><h1>Quill 7 board</h1><p>The Quill 7 runs happily from 3.3 V all day.</p><p>Expect it to sip about 45 mA from that rail.</p><p>We recommend a 2 A adapter with 2000 mA capacity.</p>'), { dossierId: null, query: 'Quill 7', projectId: null, title: 'quill.html' }); const id = (f.result as { dossierId: string }).dossierId; const had = k.view(id).doc.facts.length; let asked = '';
+    const fake = { chat: async (_m: string, msgs: { content: string }[]) => { asked = msgs[1]!.content; return { tokens: 1, value: { found: [{ property: 'supplyMa', quote: 'Expect it to sip about 45 mA from that rail.' }, { property: 'supplyMa', quote: 'It draws 9 mA.' }, { property: 'supplyMa', quote: 'We recommend a 2 A adapter with 2000 mA capacity.' }] } }; } } as unknown as Ollama;
+    const t = await k.suggest(id, 'm:1', fake); expect(t.summary).toMatch(/pointed at 1 line\..*2 answers were thrown away/); expect(asked).toContain('sip about 45 mA'); const v = k.view(id); expect(v.doc.facts).toHaveLength(had + 1); expect(v.doc.facts.at(-1)).toMatchObject({ key: 'supplyMa', typ: 45, method: 'model', status: 'unreviewed', original: 'Expect it to sip about 45 mA from that rail.' }); await k.suggest(id, 'm:1', fake); expect(k.view(id).doc.facts).toHaveLength(had + 1);
   });
   it('keeps keys out of the database and out of what the interface sees', () => { k.setKey('brave', 'my-secret-key-1'); expect(JSON.stringify(k.status())).not.toContain('my-secret-key-1'); expect(JSON.stringify(e.store.db.all('SELECT * FROM settings'))).not.toContain('my-secret'); expect(k.status().providers.find((p) => p.id === 'brave')!.hasKey).toBe(true); expect(() => k.setKey('searxng', 'http://localhost:8080')).toThrow(); expect(() => k.setKey('brave', 'has spaces')).toThrow(); k.setKey('brave', ''); expect(k.status().providers.find((p) => p.id === 'brave')!.state).toBe('needs-setup'); });
 });

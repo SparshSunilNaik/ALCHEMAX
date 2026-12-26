@@ -1556,6 +1556,14 @@
   },
   {
     "id": "rpi-active-cooler",
+    "fits": {
+      "models": [
+        "Raspberry Pi 5"
+      ],
+      "basis": "verified",
+      "src": "https://www.raspberrypi.com/products/active-cooler/",
+      "note": "Clips onto the Raspberry Pi 5 and plugs into its four-pin fan header."
+    },
     "family": "fan",
     "name": "Raspberry Pi Active Cooler for Raspberry Pi 5",
     "manufacturer": "Raspberry Pi",
@@ -1667,6 +1675,14 @@
   },
   {
     "id": "rpi-m2-hat-plus",
+    "fits": {
+      "models": [
+        "Raspberry Pi 5"
+      ],
+      "basis": "verified",
+      "src": "https://www.raspberrypi.com/documentation/accessories/m2-hat-plus.html",
+      "note": "Converts the PCIe connector on Raspberry Pi 5 into one M.2 socket."
+    },
     "family": "raspberry-pi",
     "name": "Raspberry Pi M.2 HAT+",
     "manufacturer": "Raspberry Pi",

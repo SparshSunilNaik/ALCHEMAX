@@ -32,7 +32,7 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
   const files = listFiles(root, SKIP).filter((f) => FILE_OK.test(f.path)).map((f) => { total += f.bytes; if (total > 20_000_000) throw new UserError('This project has more than 20 MB of files. Remove old artifacts first.'); const b = readInside(root, f.path); return { path: f.path, sha256: sha256(b), base64: b.toString('base64') }; });
   const used = new Set(p.doc.parts.map((x) => x.componentId));
   const body = {
-    format: 'alchemax-project' as const, version: BUNDLE_VERSION as 2, app, project: { name: p.name, stage: p.stage, doc: p.doc }, parts: s.userParts().filter((x) => used.has(x.id)),
+    format: 'alchemax-project' as const, version: BUNDLE_VERSION as 2, app, project: { name: p.name, stage: p.stage, doc: p.doc }, parts: s.userParts().filter((x) => used.has(x.id)).map(portable),
     revisions: s.revisions(p.id).reverse().map((r) => ({ ...r, stage: Stage.parse(r.stage), doc: s.revisionDoc(p.id, r.number) })),
     history: { evidence: s.evidenceList(p.id, { limit: 2000 }).map(({ projectId: _p, ...e }) => e as unknown as Record<string, unknown>), measurements: s.measurements(p.id).map(({ projectId: _p, ...m }) => m as unknown as Record<string, unknown>), notes: s.notes(p.id).map(({ kind, title, body: b, created }) => ({ kind, title, body: b, created })), assembly: s.assemblyLog(p.id).map((x) => ({ ...x })), proposals: s.proposals(p.id).map(({ projectId: _p, ...x }) => x as unknown as Record<string, unknown>) },
     files,
@@ -42,6 +42,8 @@ export function exportBundle(s: Store, id: string, app: string): Bundle {
 
 /** Results from another computer are open questions here. This holds for old revisions too, or going back to one would bring them in. */
 const reopen = (d: ProjectDoc): ProjectDoc => ({ ...d, steps: d.steps.map((x) => ({ ...x, done: false })), milestones: d.milestones.map((x) => ({ ...x, status: 'open' as const })), checks: d.checks.map(({ evidenceId: _e, ...c }) => ({ ...c, status: c.status === 'pass' || c.status === 'fail' ? 'pending' : c.status })) });
+/** A review is stored on one computer only, so a link to it would lead nowhere elsewhere. Sources and quotes travel with the part. */
+const portable = (p: CatalogPart): CatalogPart => { if (!p.research?.dossierId) return p; const { dossierId: _d, ...research } = p.research; return { ...p, research }; };
 export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boolean } = {}): ProjectRow {
   const v = raw as { format?: unknown; version?: unknown; project?: { doc?: { schema?: unknown } } } | null;
   if (!v || typeof v !== 'object' || v.format !== 'alchemax-project') throw new UserError('That is not an ALCHEMAX project file');
@@ -59,12 +61,12 @@ export function importBundle(s: Store, raw: unknown, o: { allowDuplicate?: boole
   });
   const dup = s.db.get<{ name: string }>('SELECT name FROM projects WHERE import_hash=?', b.hash);
   if (dup && !o.allowDuplicate) throw new UserError(`This file was already imported as "${dup.name}". Import it again to make a second copy.`, 409);
-  for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(have)) !== JSON.stringify(p)) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
+  for (const p of b.parts) { const have = s.lookup(p.id); if (have && JSON.stringify(CatalogPart.parse(portable(have))) !== JSON.stringify(portable(p))) throw new UserError(`The file defines part "${p.id}" differently from your catalogue. Rename one of them first.`, 409); }
   // A pass from someone else's bench is not a pass here.
   const taken = new Set([...s.projects(), ...s.projects(true)].map((p) => p.name)); let name = doc.data.name; for (let i = 2; taken.has(name); i++) name = `${doc.data.name.slice(0, 185)} (copy${i > 2 ? ` ${i - 1}` : ''})`;
   const clean: ProjectDoc = { ...reopen(doc.data), name };
   return s.db.tx(() => {
-    for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(p);
+    for (const p of b.parts) if (!s.lookup(p.id)) s.saveUserPart(portable(p), 'Imported with a project');
     const p = s.createProject(clean, { origin: 'import', trusted: false, stage: b.project.stage, importHash: b.hash });
     for (const x of revs) s.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${p.id}:${x.number}`).slice(0, 20)}`, p.id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created);
     const root = s.projectDir(p); for (const f of files) writeInside(root, f.path, f.data);

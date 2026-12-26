@@ -2741,7 +2741,59 @@
    "Raspberry Pi states production until at least January 2036."
   ],
   "i2cAddresses": [],
-  "lastVerified": "2026-12-26"
+  "lastVerified": "2026-12-26",
+  "traits": {
+   "processor": {
+    "text": "Broadcom BCM2712 2.4GHz quad-core 64-bit Arm Cortex-A76 CPU",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "memory": {
+    "text": "LPDDR4X-4267 SDRAM, 8GB on this version",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "storage": {
+    "text": "microSD card slot, with support for high-speed SDR104 mode",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "usb": {
+    "text": "2 × USB 3.0 ports and 2 × USB 2.0 ports",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "network": {
+    "text": "Gigabit Ethernet, with PoE+ support (requires separate PoE+ HAT)",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "wireless": {
+    "text": "Dual-band 802.11ac Wi-Fi",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "video": {
+    "text": "Dual 4Kp60 HDMI display output; 2 × 4-lane MIPI camera/display transceivers",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "camera": {
+    "text": "2 × 4-lane MIPI camera/display transceivers",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "header": {
+    "text": "Raspberry Pi standard 40-pin header",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   },
+   "powerInput": {
+    "text": "5V/5A DC power via USB-C, with Power Delivery support",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-5/"
+   }
+  }
  },
  {
   "id": "raspberry-pi-pico",
@@ -4327,7 +4379,54 @@
    "Raspberry Pi states production until at least January 2030."
   ],
   "i2cAddresses": [],
-  "lastVerified": "2026-12-26"
+  "lastVerified": "2026-12-26",
+  "traits": {
+   "processor": {
+    "text": "1GHz quad-core 64-bit Arm Cortex-A53 CPU",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "memory": {
+    "text": "512MB SDRAM",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "storage": {
+    "text": "microSD card slot",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "usb": {
+    "text": "Micro USB On-The-Go (OTG) port",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "wireless": {
+    "text": "2.4GHz 802.11 b/g/n wireless LAN",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "video": {
+    "text": "Mini HDMI port",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "camera": {
+    "text": "CSI-2 camera connector",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "header": {
+    "text": "HAT-compatible 40-pin header footprint (unpopulated)",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   },
+   "powerInput": {
+    "text": "Micro USB power",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/"
+   }
+  }
  },
  {
   "i2cAddresses": [],
