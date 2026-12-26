@@ -1,0 +1,147 @@
+// Turns an intent into a plan. Only this file decides which tools run, and it knows the project, the library and the conversation.
+// When something is missing it asks one question. When something is not possible it says what is.
+import type { CatalogPart } from './catalog.ts';
+import type { Finding } from './checks.ts';
+import { names, searchLibrary } from './identity.ts';
+import { brief } from './explain.ts';
+import { findPart } from './find.ts';
+import { LEARN_IDS, type Intent } from './intent.ts';
+import type { OwnedRow } from './owned.ts';
+import type { PlanInput, PlanStep } from './plan.ts';
+import { choose, refer, referFinding, type Said } from './refer.ts';
+import { SIM_MODELS } from './sim.ts';
+import { and, type Block, type Button, type Choice } from './talk.ts';
+import { topic } from './learn.ts';
+import { tidy, type World } from './wish.ts';
+
+export interface PlanWorld extends World {
+  projectId: string | null; said: Said; findings: Finding[]; owned: OwnedRow[];
+  revisions: { number: number; label: string }[]; /** The newest revision that differs from the design as it is now. */ before: number | null;
+  undo: string | null; redo: string | null; /** A local model that may answer open questions. */ model: string | null; /** The newest proposal that still waits. */ waiting: { id: string; title: string } | null;
+}
+/** Answers to earlier questions, by the place they belong to. A project part is kept as its reference, a library part as its id. */
+export type Got = Record<string, string>;
+export type Planned =
+  | { kind: 'plan'; says: string; plan: PlanInput; refs: string[] }
+  | { kind: 'ask'; says: string; ask: string; slot: string; options: Choice[]; got: Got }
+  | { kind: 'answer'; says: string; blocks: Block[]; refs: string[]; /** Opened at once. It changes nothing. */ go?: Button['do'] };
+
+class Ask extends Error { slot: string; options: Choice[]; constructor(ask: string, slot: string, options: Choice[]) { super(ask); this.slot = slot; this.options = options; } }
+class Stop extends Error { blocks: Block[]; constructor(blocks: Block[]) { super(''); this.blocks = blocks; } }
+const say = (text: string, ...buttons: Button[]): Block[] => [{ t: 'say', text }, ...(buttons.length ? [{ t: 'do' as const, buttons }] : [])];
+const step = (id: string, tool: string, title: string, input: Record<string, unknown> = {}, x: Partial<PlanStep> = {}): PlanInput['steps'][number] => ({ id, tool, title, input, ...x });
+const Q = (label: string, text = label): Button => ({ label, do: { act: 'say', text } });
+
+export const EXAMPLES: { title: string; items: string[] }[] = [
+  { title: 'Ask', items: ['Why does this display need its own supply?', 'Show the connections of the ESP32', 'What is still unknown?', 'Can I connect the BME280 to the Raspberry Pi 5?'] },
+  { title: 'Change', items: ['Replace the Raspberry Pi 5 with my Raspberry Pi 3', 'Remove the NVMe storage', 'Add a rotary encoder', 'Make the enclosure smaller'] },
+  { title: 'Start', items: ['I want a small desk device that shows the time and the weather. I have an ESP32.', 'What can I build with my parts?'] },
+  { title: 'Look up', items: ['Research the BME688', 'Compare the BME280 and the SHT45', 'Which parts are missing?'] },
+];
+export const helpBlocks = (open: boolean): Block[] => [{ t: 'say', text: `Write what you want in your own words. ${open ? 'I look at the open project, work things out from its records and prepare changes.' : 'Describe an idea, ask about a part, or open a project to work on it.'} A change always waits for your decision.` }, ...EXAMPLES.filter((e) => open || e.title !== 'Change').map((e): Block => ({ t: 'do', buttons: e.items.map((x) => Q(x)) }))];
+
+/** Reads the numbers of a simulation request. What is not said keeps the value of the model and is named as assumed. */
+export function readSimulation(text: string): { model: (typeof SIM_MODELS)[number]; params: Record<string, number>; engine: 'analytical' | 'simplified' | 'ngspice' } | null {
+  const l = text.toLowerCase(); const id = /\bled\b/.test(l) ? 'led' : /\bdivider\b/.test(l) ? 'divider' : /\brc\b|\bcapacitor\b|\bcharging\b|\bfilter\b/.test(l) ? 'rc' : /\bbounc|\bdebounc/.test(l) ? 'debounce' : /\bsensor\b|\badc\b|\bsampl/.test(l) ? 'sensor' : /\bserial\b|\buart\b/.test(l) ? 'serial' : null; const model = SIM_MODELS.find((m) => m.id === id); if (!model) return null;
+  const K: Record<string, number> = { p: 1e-12, n: 1e-9, u: 1e-6, µ: 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6 }; const nums = [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*([pnuµmkKM])?\s*(ohms?|Ω|volts?|V|F|farads?|baud)(?![a-z])/g)].map((m) => ({ v: Number((Number(m[1]!.replace(',', '.')) * (m[2] ? K[m[2]]! : 1)).toPrecision(9)), u: /^(?:ohm|Ω)/.test(m[3]!) ? 'Ω' : /^v/i.test(m[3]!) ? 'V' : /^f/i.test(m[3]!) ? 'F' : 'baud' }));
+  const take: Record<string, [string, string][]> = { led: [['Ω', 'r'], ['V', 'vs']], divider: [['V', 'vin'], ['Ω', 'r1'], ['Ω', 'r2']], rc: [['V', 'v'], ['Ω', 'r'], ['F', 'c']], serial: [['baud', 'baud']] }; const params: Record<string, number> = {}; for (const [u, k] of take[model.id] ?? []) { const i = nums.findIndex((n) => n.u === u); if (i >= 0) params[k] = nums.splice(i, 1)[0]!.v; }
+  // A bare "3.3 V" on an RC circuit also moves the threshold, which is stated as a share of it.
+  if (model.id === 'rc' && params.v) params.th = +(params.v * 0.7).toPrecision(4); return { model, params, engine: /\bspice\b|\bngspice\b/.test(l) && model.engines.includes('ngspice') ? 'ngspice' : model.engines[0]! };
+}
+
+export class Planner {
+  protected w: PlanWorld; protected got: Got; private spec = (ref: string) => this.w.parts.find((p) => p.id === this.w.doc?.parts.find((x) => x.ref === ref)?.componentId);
+  constructor(w: PlanWorld, got: Got = {}) { this.w = w; this.got = got; }
+  protected name(ref: string) { const p = this.w.doc!.parts.find((x) => x.ref === ref)!; return `${ref}, ${brief(p.name)}`; }
+  protected project(): { project: string } { if (!this.w.projectId || !this.w.doc) throw new Stop(say('This needs an open project. Open one, or describe what you want to build.', { label: 'Open the projects', do: { act: 'open', place: 'projects' } })); return { project: this.w.projectId }; }
+  /** The parts of the design that a phrase stands for. */
+  protected refs(slot: string, phrase: string): string[] {
+    const has = this.got[slot]; if (has && this.w.doc?.parts.some((p) => p.ref === has && p.status !== 'rejected')) return [has]; this.project(); const f = refer(phrase, this.w, this.w.said);
+    if (f.kind === 'parts') return f.refs; if (f.kind === 'which') throw new Ask(f.ask, slot, f.refs.map((r) => ({ id: r, name: this.name(r) }))); if (f.kind === 'none') { const near = this.w.doc!.parts.filter((p) => p.status !== 'rejected').slice(0, 40); if (/^Which part/.test(f.ask) && near.length && near.length <= 14) throw new Ask(f.ask, slot, near.map((p) => ({ id: p.ref, name: this.name(p.ref) }))); throw new Stop(say(f.ask, Q('Show all parts', 'Which parts are missing?'))); }
+    throw new Stop(say('That is not a single part. Say which part you mean, or pick it on the table.'));
+  }
+  protected one(slot: string, phrase: string): string { const r = this.refs(slot, phrase); if (r.length === 1) return r[0]!; throw new Ask(`${r.length} parts are meant by "${phrase}". Which one?`, slot, r.map((x) => ({ id: x, name: this.name(x) }))); }
+  /** The exact library part that a phrase stands for. */
+  protected part(slot: string, phrase: string): CatalogPart {
+    const has = this.got[slot]; if (has?.startsWith('name:')) throw this.unknown(has.slice(5)); const known = has && this.w.parts.find((p) => p.id === has); if (known) return known;
+    const f = findPart(phrase, this.w.parts, this.w.owned); if (f.kind === 'part') return f.part; if (f.kind === 'which') throw new Ask(f.how ? `${f.ask} ${f.how}` : f.ask, slot, f.options); throw this.unknown(f.name);
+  }
+  protected unknown(name: string): Stop { return new Stop(say(`Your library has no documents of ${name} yet, so nothing about it can be compared or planned. Look for its data sheet first. When you have approved what it says, ask again.`, { label: `Look for ${name}`, do: { act: 'say', text: `Research ${name}` }, main: true })); }
+  /** A part of the design, or one from the library. */
+  protected either(slot: string, phrase: string): { part: CatalogPart; ref: string | null } {
+    const has = this.got[slot]; if (has && this.w.doc?.parts.some((p) => p.ref === has)) { const s = this.spec(has); if (s) return { part: s, ref: has }; }
+    if (!has && this.w.doc) { const f = refer(phrase, this.w, this.w.said); if (f.kind === 'parts' && f.refs.length === 1) { const s = this.spec(f.refs[0]!); if (s) return { part: s, ref: f.refs[0]! }; throw new Stop(say(`${this.name(f.refs[0]!)} is not an exact part yet, so its documents are not known.`)); } if (f.kind === 'none' && !f.phrase) throw new Ask(f.ask, slot, []); }
+    return { part: this.part(slot, phrase), ref: null };
+  }
+  protected plan(says: string, steps: PlanInput['steps'], refs: string[] = []): Planned { return { kind: 'plan', says, plan: { goal: says.slice(0, 200), steps }, refs }; }
+
+  make(i: Intent): Planned {
+    try { return this.of(i); }
+    catch (e) { if (e instanceof Ask) return { kind: 'ask', says: 'One question first.', ask: e.message, slot: e.slot, options: e.options, got: this.got }; if (e instanceof Stop) return { kind: 'answer', says: '', blocks: e.blocks, refs: [] }; throw e; }
+  }
+  /** Fills in the answer to a question. Null means that the message is something else. */
+  static answer(text: string, options: Choice[], slot: string, got: Got): Got | null { const id = choose(text, options); return id ? { ...got, [slot]: id } : null; }
+
+  protected of(i: Intent): Planned {
+    const w = this.w; const a = i.about[0]; const doc = w.doc;
+    switch (i.kind) {
+      case 'help': return { kind: 'answer', says: '', blocks: helpBlocks(!!doc), refs: [] };
+      case 'navigate': return this.navigate(i);
+      case 'explain': return this.explain(i);
+      case 'question': return this.question(i.text ?? '');
+      case 'research': { const n = a ? (doc && /^(?:it|this|that|these|those)\b/i.test(a) ? this.either('about0', a).part.name : tidy(a)) : ''; if (n.length < 2) return { kind: 'answer', says: '', blocks: say('Which part should I look for? Give the name or the number printed on it.'), refs: [] }; return this.plan(`Look for ${n}`, [step('library', 'library_look', 'Look in your library', { query: n }), step('lists', 'research_search', 'Look in the product lists of makers and shops', { query: n }, { essential: false })]); }
+      case 'compare': {
+        let l = i.about.slice(0, 5); if (l.length === 1 && w.said.options.length > 1 && /^(?:them|these|those|both)$/i.test(l[0]!)) l = w.said.options.map((o) => o.id); if (l.length < 2) return { kind: 'answer', says: '', blocks: say('Name two parts to compare, for example "Compare the BME280 and the SHT45".'), refs: [] };
+        const p = l.map((x, k) => this.either(`about${k}`, x)); const ids = [...new Set(p.map((x) => x.part.id))]; if (ids.length < 2) return { kind: 'answer', says: '', blocks: say(`Both names lead to the same part, ${p[0]!.part.name}.`), refs: [] };
+        return this.plan(`Compare ${and(p.map((x) => brief(x.part.name)))}`, [step('compare', 'component_compare', 'Put their documented values side by side', { ids }), ...(ids.length === 2 ? [step('fit', 'fit_look', 'See whether they go together', { a: ids[0], b: ids[1] }, { essential: false, show: false })] : [])], p.flatMap((x) => (x.ref ? [x.ref] : [])));
+      }
+      case 'compatibility': { if (!a || !i.to) { this.project(); return this.plan('Check whether the parts of this design go together', [step('check', 'findings_look', 'Compare all parts with the rules', this.project())]); } if (/^\d+(?:[.,]\d+)?\s*v(?:olts?)?$/i.test(i.to) || /\b5 ?v\b/i.test(i.to)) return this.explain({ ...i, kind: 'explain', topic: 'five-volt' }); const [x, y] = [this.either('about0', a), this.either('to', i.to)]; if (x.part.id === y.part.id) return { kind: 'answer', says: '', blocks: say(`Both names lead to the same part, ${x.part.name}.`), refs: [] }; return this.plan(`Check whether ${brief(x.part.name)} and ${brief(y.part.name)} go together`, [step('fit', 'fit_look', 'Compare their documents', { a: x.part.id, b: y.part.id })], [x.ref, y.ref].filter((r): r is string => !!r)); }
+      case 'power': { const refs = a ? this.refs('about0', a) : []; return this.plan(refs.length ? `Look at the power of ${and(refs)}` : 'Look at the power budget', [step('power', 'power_look', 'Add up the currents on each rail', { ...this.project(), refs })], refs); }
+      case 'connections': { const refs = a ? i.about.flatMap((x, k) => this.refs(`about${k}`, x)).slice(0, 6) : []; return this.plan(refs.length ? `Show the connections of ${and(refs)}` : 'Show the connections', [step('wires', 'connections_look', 'Read the wiring', { ...this.project(), refs })], refs); }
+      case 'dimensions': { const f = a ? refer(a, w, w.said) : { kind: 'project' as const }; const refs = f.kind === 'enclosure' || f.kind === 'project' ? [] : this.refs('about0', a!); return this.plan(refs.length ? `Look at the size of ${and(refs)}` : f.kind === 'enclosure' ? 'Look at the enclosure' : 'Look at the sizes', [step('sizes', 'sizes_look', 'Read the sizes on record', { ...this.project(), refs, enclosure: f.kind === 'enclosure' })], refs); }
+      case 'check': return this.plan('Check the design with every rule', [step('check', 'validation_run', 'Run every electrical rule', this.project()), step('list', 'findings_look', 'Sort what was found', this.project(), { needs: ['check'] })]);
+      case 'diagnose': {
+        const t = i.text ?? ''; const refs = this.mentioned(t); if (doc) { const f = referFinding(t, w.findings, w.said, refs); if (f.one && /\b(?:warning|error|finding|unknown|marked|flagged|red)\b/i.test(t)) return this.plan(`Explain "${f.one.title}"`, [step('finding', 'finding_explain', 'Read the rule and its inputs', { ...this.project(), id: f.one.id })], f.one.refs); }
+        return this.plan('Look for the cause', [step('look', 'trouble_look', 'Go through the rules and the usual causes', { ...(w.projectId ? { project: w.projectId } : {}), text: t, refs })], refs);
+      }
+      case 'missing': return this.plan('Compare the parts list with what you own', [step('missing', 'missing_parts_inspect', 'Compare the design with your parts', this.project())]);
+      case 'readiness': return this.plan('See where the project stands', [step('next', 'project_next_steps', 'Go through the records of the project', this.project())]);
+      case 'revisions': { const p = this.project(); if (i.revision === undefined || i.revision === 'previous') { if (w.before === null) return { kind: 'answer', says: '', blocks: say(w.revisions.length ? 'The design is the same as in every stored revision.' : 'No revision is stored yet. One is stored by itself before every accepted change.'), refs: [] }; return this.compareWith(p.project, w.before); } if (!w.revisions.some((r) => r.number === i.revision)) return { kind: 'answer', says: '', blocks: say(`There is no revision ${i.revision}. ${w.revisions.length ? `The newest is ${w.revisions[0]!.number}.` : 'None is stored yet.'}`), refs: [] }; return this.compareWith(p.project, i.revision); }
+      case 'simulate': { const s = readSimulation(i.text ?? ''); if (!s) return { kind: 'answer', says: '', blocks: [{ t: 'say', text: 'I can run small models of single circuits, not a whole design. Say which one and give its values.' }, { t: 'do', buttons: [Q('Simulate an LED with 330 ohm at 3.3 V'), Q('Simulate a voltage divider with 10 kohm and 20 kohm at 5 V'), Q('Simulate an RC circuit with 10 kohm and 100 nF'), { label: 'Open the experiments', do: { act: 'open', place: 'experiments' } }] }], refs: [] }; const open = s.model.params.filter((p) => !(p.key in s.params) && p.key !== 'seed').map((p) => p.label.toLowerCase()); return this.plan(`Simulate: ${s.model.name.toLowerCase()}`, [step('sim', 'simulation_run', `Run the model "${s.model.name}"${open.length ? `, with usual values for ${and(open.slice(0, 4))}` : ''}`, { model: s.model.id, engine: s.engine, params: s.params, ...(w.projectId ? { project: w.projectId } : {}) })]); }
+      case 'assembly': case 'firmware': case 'tests': { const n = { assembly: 'the assembly', firmware: 'the firmware', tests: 'the measurements' }[i.kind]; return this.plan(`Plan ${n}`, [step('plan', 'rule_propose', `Work out ${n} from the parts and the wiring`, { ...this.project(), topic: i.kind })]); }
+      case 'replace': { const p = this.project(); if (!a) throw new Stop(say('Which part should be replaced?')); const ref = this.one('about0', a); if (!i.to) return this.plan(`Look for something that could replace ${ref}`, [step('others', 'alternatives_look', `Compare ${ref} with the parts in your library`, { ...p, ref })], [ref]); const to = this.part('to', i.to); if (doc!.parts.find((x) => x.ref === ref)!.componentId === to.id) return { kind: 'answer', says: '', blocks: say(`${ref} already is ${to.name}.`), refs: [ref] }; return this.plan(`Replace ${this.name(ref)}, with ${brief(to.name)}`, [step('compare', 'replacement_inspect', 'Compare wires, voltages, currents, size and firmware', { ...p, ref, componentId: to.id }, { show: false }), step('propose', 'replacement_propose', 'Prepare the change for your decision', { ...p, ref, componentId: to.id }, { needs: ['compare'] })], [ref]); }
+      case 'undo': { this.project(); const l = i.redo ? w.redo : w.undo; return { kind: 'answer', says: '', blocks: l ? say(`${i.redo ? 'This would be done again' : 'This would be undone'}: ${l}. Evidence, readings and finished bench work stay.`, { label: i.redo ? 'Do it again' : 'Undo it', do: { act: i.redo ? 'redo' : 'undo' }, main: true }) : say(i.redo ? 'There is nothing to do again.' : 'There is nothing to undo.'), refs: [] }; }
+      case 'restore': { this.project(); const n = i.revision === 'previous' || i.revision === undefined ? w.before : i.revision; const r = w.revisions.find((x) => x.number === n); return { kind: 'answer', says: '', blocks: r ? say(`Revision ${r.number}, "${r.label}", would become the design again. What is there now is stored as a revision first.`, { label: `Go back to revision ${r.number}`, do: { act: 'restore', revision: r.number }, main: true }, Q('Compare it first', `Compare with revision ${r.number}`)) : say(w.revisions.length ? `There is no such revision. The newest is ${w.revisions[0]!.number}.` : 'No revision is stored yet.'), refs: [] }; }
+      case 'decide': { const p = w.waiting; if (!p) return { kind: 'answer', says: '', blocks: say('No change is waiting for a decision.'), refs: [] }; return { kind: 'answer', says: '', blocks: [{ t: 'say', text: 'A decision is only made with the buttons, so that nothing changes by a misread word.' }, { t: 'proposal', id: p.id, title: p.title }], refs: [] }; }
+      default: return this.more(i);
+    }
+  }
+  /** Requests that later parts of this file add. */
+  protected more(i: Intent): Planned { return { kind: 'answer', says: '', blocks: [{ t: 'say', text: `I understood "${i.kind}", but I cannot do that from here.` }], refs: [] }; }
+  private compareWith(project: string, n: number): Planned { return this.plan(`Compare the design with revision ${n}`, [step('compare', 'revision_compare', `Compare revision ${n} with now`, { project, from: n })]); }
+  protected mentioned(t: string): string[] { if (!this.w.doc) return []; const m = /\b((?:this|that|the|my)\s+(?!warning|error|finding|project|design)[\w-]+(?:\s+(?:one|display|board|sensor|component|part|module|encoder|supply|cooler))?|[A-Z]{1,4}\d{1,3})\b/.exec(t); if (!m) return []; const f = refer(m[1]!, this.w, this.w.said); return f.kind === 'parts' ? f.refs : []; }
+
+  private navigate(i: Intent): Planned {
+    const p = i.place!; const lab = ['power', 'rules', 'pins', 'datasheet', 'build', 'readings', 'notes', 'proposals', 'activity', 'exploded', 'architecture', 'electrical', 'assembly', 'requirements', 'revisions', 'electronics', 'firmware', 'fabrication']; if (lab.includes(p)) this.project(); const ref = i.about[0] && this.w.doc ? this.refs('about0', i.about[0])[0] : undefined; const go: Button['do'] = { act: 'open', place: p, ...(ref ? { ref } : {}) };
+    return { kind: 'answer', says: '', blocks: say(`Opened ${{ builds: 'what you can build with your parts', owned: 'your parts', build: 'the assembly steps', rules: 'the rules', studio: 'the Invention Studio' }[p as string] ?? p}.`, { label: 'Open it again', do: go }), refs: ref ? [ref] : [], go };
+  }
+  private explain(i: Intent): Planned {
+    const w = this.w; const a = i.about[0]; const project = w.projectId && w.doc ? { project: w.projectId } : {};
+    if (a === 'the last proposal') { const id = w.said.proposal; if (!id) return { kind: 'answer', says: '', blocks: say('No proposal was made in this conversation.'), refs: [] }; return this.plan('Explain the last proposal', [step('why', 'proposal_explain', 'Read the proposal and its reasons', { ...this.project(), id })]); }
+    if (a === 'the last simulation') return this.plan('Explain the last simulation', [step('sim', 'evidence_look', 'Read the stored result', { ...this.project(), kind: 'simulation' })]);
+    if (i.topic && LEARN_IDS.has(i.topic) && topic(i.topic)) { let refs: string[] = []; if (a && w.doc) { const f = refer(a, w, w.said); if (f.kind === 'which') throw new Ask(f.ask, 'about0', f.refs.map((r) => ({ id: r, name: this.name(r) }))); refs = this.got.about0 ? [this.got.about0] : f.kind === 'parts' ? f.refs : []; } else if (/\b(?:this|here|it)\b/i.test(i.text ?? '') && w.said.selected) refs = [w.said.selected]; return this.plan(`Explain "${topic(i.topic)!.title}"`, [step('topic', 'topic_explain', w.doc ? 'Read the lesson and the matching values of this project' : 'Read the lesson', { ...project, topic: i.topic, refs, long: !!i.long })], refs); }
+    if (a && w.doc) {
+      const f = this.got.about0 ? { kind: 'parts' as const, refs: [this.got.about0] } : refer(a, w, w.said);
+      if (f.kind === 'parts') return f.refs.length === 1 ? this.plan(`Explain ${this.name(f.refs[0]!)}`, [step('part', 'part_explain', 'Read its record, its wires and its findings', { ...this.project(), ref: f.refs[0] })], f.refs) : this.plan(`Show ${and(f.refs)}`, [step('wires', 'connections_look', 'Read their wiring', { ...this.project(), refs: f.refs.slice(0, 6) })], f.refs);
+      if (f.kind === 'which') throw new Ask(f.ask, 'about0', f.refs.map((r) => ({ id: r, name: this.name(r) }))); if (f.kind === 'enclosure') return this.plan('Look at the enclosure', [step('sizes', 'sizes_look', 'Read the sizes on record', { ...this.project(), refs: [], enclosure: true })]); if (f.kind === 'project') return this.plan('See where the project stands', [step('next', 'project_next_steps', 'Go through the records of the project', this.project())]);
+      if (/^Which part/.test(f.ask)) this.refs('about0', a);
+    }
+    if (a) { const said = tidy(a).toLowerCase(); const t = said.length > 2 && [...LEARN_IDS].map((x) => topic(x)!).find((x) => x.title.toLowerCase() === said || x.title.toLowerCase().includes(said) && said.length > 5); if (t) return this.explain({ ...i, topic: t.id, about: [] }); const p = this.got.about0 ? this.w.parts.find((x) => x.id === this.got.about0) : undefined; const f = p ? { kind: 'part' as const, part: p } : a.split(/\s+/).length <= 6 ? findPart(a, w.parts, w.owned) : { kind: 'none' as const, name: a }; const sure = (x: CatalogPart) => names(x.name, a) || searchLibrary(a, [x], () => '')[0]?.exact; if (f.kind === 'part' && (p || sure(f.part))) return this.plan(`Explain ${f.part.name}`, [step('part', 'component_explain', 'Read its record in the library', { id: f.part.id })]); }
+    return this.question(i.text ?? a ?? '');
+  }
+  private question(text: string): Planned {
+    const w = this.w; if (text.trim().length < 3) return { kind: 'answer', says: '', blocks: helpBlocks(!!w.doc), refs: [] };
+    if (w.model) return this.plan('Answer an open question', [step('model', 'question_answer', `Ask ${w.model} on this computer`, { ...(w.projectId && w.doc ? { project: w.projectId } : {}), question: text.slice(0, 1500) })]);
+    return { kind: 'answer', says: '', blocks: [{ t: 'say', text: 'I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.' }, { t: 'do', buttons: [...(w.doc ? [Q('What is still unknown?'), Q('Explain the power budget'), Q('Check the design')] : [Q('What can I build with my parts?')]), Q('What can I ask?'), { label: 'Set up a local model', do: { act: 'open', place: 'intelligence' } }] }], refs: [] };
+  }
+}
