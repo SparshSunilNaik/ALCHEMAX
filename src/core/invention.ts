@@ -57,6 +57,7 @@ const FORMS: { re: RegExp; label: string; note: string }[] = [
   { re: /\brack\b|\bcyberdeck\b/i, label: 'It is a self-contained deck', note: 'Serviceable panels and accessible connectors.' },
 ];
 
+const SCREEN = /\b(?:(?:status|small|tiny|little|info|information|front) )?(?:displays?|screens?)\b/i;
 const countFrom = (text: string, m: RegExpMatchArray): number => {
   const before = text.slice(0, m.index).split(/[\s,]+/).filter(Boolean).slice(-3).reverse();
   for (const w of before) {
@@ -124,6 +125,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: { nam
   const comms = COMMS.filter((c) => c.re.test(idea));
   for (const c of comms) { const p = c.re.exec(idea)![0]; heard.push({ phrase: p, meaning: `Connectivity over ${c.label}` }); req(`Connects over ${c.label}.`, 'functional', 'user'); }
   const named = COMPUTE.find((c) => c.re.test(idea));
+  const grasped = !!named || comms.length > 0 || SCREEN.test(idea) || WANTS.some((w) => w.re.test(idea) || w.alt?.test(idea)) || /\b(?:cyberdeck|computer|robot|rover|clock|lamp|console|controller|terminal|firmware|microcontroller)\b/i.test(idea);
   const heavy = /\b(?:linux|desktop os|browser|camera|computer|cyberdeck|machine learning|video|terminal)\b/i.test(idea);
   let mcu: CatalogPart | undefined;
   if (named) {
@@ -131,7 +133,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: { nam
     heard.push({ phrase: named.re.exec(idea)![0], meaning: `Built around ${named.label}` });
     req(`Built around ${named.label}.`, 'electrical', 'user');
     if (mcu) decisions.push(`You named ${named.label}. I picked the exact board ${mcu.name}, because ratings and pinouts belong to exact boards. Change it if yours differs.`);
-  } else {
+  } else if (grasped) {
     const re = heavy ? /raspberry pi 5/i : comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth') ? /devkitc v4|esp32-devkitc(?!.*s3)/i : /pico(?! 2)/i;
     mcu = catalog.find((c) => isController(c) && re.test(`${c.name} ${c.mpn}`));
     if (mcu) decisions.push(`You did not name a controller. ${mcu.name} is assumed because ${heavy ? 'this needs a full operating system' : comms.length ? 'it has radio built in' : 'nothing here needs a radio'}.`);
@@ -158,14 +160,19 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: { nam
     const r33 = pinRail(mcu, 3.3);
     if (r33) doc.rails.push({ id: 'v33', name: '3.3 V logic', volts: 3.3, source: 'regulator', inputRailId: 'v5', partRef: u1.ref, conversion: isPi || mcu.family === 'rp2-board' ? 'switching' : 'linear', basis: 'assumption', note: 'Made by the regulator on the controller board. The converter type is assumed; check the board schematic.' });
     doc.targetHardware = mcu.name;
+  } else if (!grasped) { decisions.push('Nothing in this text names a part or a function I know, so no hardware was chosen. Say what it should sense, show, move or connect to.'); claim(doc.unknowns, 'What the device senses, shows, moves or connects to.', 'unknown');
   } else { missing.push('controller'); addPart({ prefix: 'U', name: 'Controller, not chosen', role: 'Main controller', spec: undefined, rail: 'v5', basis: 'unknown' }); u1 = parts[0]; }
   const logicRail = doc.rails.some((r) => r.id === 'v33') ? 'v33' : 'v5';
 
   // Everything else that was asked for
   interface Item { want: Want; part: ProjectPart; spec: CatalogPart | undefined }
   const items: Item[] = [];
+  // "A display" without a kind: a small status display unless the project runs a desktop.
+  const plainScreen = WANTS.some((w) => w.family === 'display' && w.re.test(idea)) || WANTS.find((w) => w.key === 'eink')!.re.test(idea) ? null : SCREEN.exec(idea);
+  const screenKey = plainScreen && (isPi && !/^(?:status|small|tiny|little)/i.test(plainScreen[0]) ? 'touch' : 'oled');
+  if (plainScreen) { decisions.push(`You asked for "${plainScreen[0]}" without saying which kind. ${screenKey === 'oled' ? 'A small I2C OLED' : 'A touch display'} is assumed.`); claim(doc.unknowns, 'Size and kind of the display.', 'unknown'); }
   for (const w of WANTS) {
-    const m = idea.match(w.re) ?? (w.alt && idea.match(w.alt));
+    const m = idea.match(w.re) ?? (w.alt && idea.match(w.alt)) ?? (w.key === screenKey ? plainScreen : null);
     if (!m) continue;
     if (w.key === 'env' && WANTS.find((x) => x.key === 'probe')!.re.test(idea) && !/humidity|pressure|weather|climate/i.test(idea)) continue;
     if (w.key === 'button' && /\bkeyboard keys\b/i.test(idea)) continue;
@@ -228,6 +235,10 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: { nam
   if (unwired.length) claim(doc.unknowns, `Connections for ${unwired.map((p) => p.ref).join(', ')} are not planned yet, because ${unwired.length > 1 ? 'their' : 'its'} interface or pinout is not settled.`, 'unknown');
   for (const m of missing) claim(doc.unknowns, `No exact part chosen for: ${m}.`, 'unknown');
 
+  if (/\bcyberdeck\b/i.test(idea) && !isPi) claim(doc.unknowns, `Which computer runs the deck itself. ${mcu?.name ?? 'The controller'} can handle controls and small displays, not a desktop.`, 'unknown');
+  if (/\b(?:portable|hand-?held|pocket|wearable|outdoors?)\b/i.test(idea) && !battery && !usb) claim(doc.unknowns, 'How it is powered away from a wall socket.', 'unknown');
+  if (grasped && !doc.budget.amount) claim(doc.unknowns, 'What it may cost. No price is entered yet.', 'unknown');
+
   // Form and mechanics
   for (const f of FORMS) { const m = f.re.exec(idea); if (m) { heard.push({ phrase: m[0], meaning: f.label }); req(`${f.label}.`, 'mechanical', 'user', 'should', f.note); } }
   const mech = doc.architecture.mechanical;
@@ -284,7 +295,9 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: { nam
   layout(doc, items, u1, comms.map((c) => c.label), catalog);
   doc.intendedUse = FORMS.filter((f) => f.re.test(idea)).map((f) => f.label).join('. ');
   for (const p of parts) { const s = catalog.find((c) => c.id === p.componentId); const url = s?.datasheetUrl ?? s?.sourceUrl; if (url && !doc.references.some((r) => r.url === url)) doc.references.push({ id: `f${doc.references.length + 1}`, title: `${s!.name} documentation`, url }); }
-  return { doc, heard, notUnderstood: leftovers(idea, heard), decisions };
+  const notUnderstood = leftovers(idea, heard);
+  if (notUnderstood.length) claim(doc.unknowns, `What these words mean for the design: ${notUnderstood.join(', ')}.`, 'unknown');
+  return { doc, heard, notUnderstood, decisions };
 }
 
 function titleFrom(idea: string) {
@@ -292,7 +305,7 @@ function titleFrom(idea: string) {
   const t = (m?.[1] ?? idea.split(/[.,;\n]| (?:with|that|which|for|using) /)[0] ?? '').trim().replace(/^(?:an?|the)\s+/i, '').split(/\s+/).slice(0, 6).join(' ');
   return t ? t[0]!.toUpperCase() + t.slice(1) : 'Untitled invention';
 }
-const COMMON = new Set('i want a an the to with and or that which for my it is of on in at by from can so should would like build make create design device gadget thing has have using use some small little simple physical display screen show shows showing display when where into as be me our we this these those using plus also need needs one two three four five six seven eight real time live project machine system sensor sensors robot'.split(' '));
+const COMMON = new Set('front panel portable i want a an the to with and or that which for my it is of on in at by from can so should would like build make create design device gadget thing has have using use some small little simple physical display screen show shows showing display when where into as be me our we this these those using plus also need needs one two three four five six seven eight real time live project machine system sensor sensors robot'.split(' '));
 function leftovers(idea: string, heard: Heard[]) {
   const taken = new Set(heard.flatMap((h) => h.phrase.toLowerCase().split(/[^\w-]+/)));
   return [...new Set(idea.toLowerCase().split(/[^\w-]+/).filter((w) => w.length > 3 && !COMMON.has(w) && !taken.has(w)))].slice(0, 10);

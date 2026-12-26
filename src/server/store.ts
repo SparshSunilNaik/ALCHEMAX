@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { CatalogPart } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
-import { ProjectDoc, Stage, type Level } from '../core/project.ts';
+import { PROOF_FOR, ProjectDoc, Stage, type Level } from '../core/project.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
 import { sha256, UserError, writeInside } from './files.ts';
@@ -136,8 +136,7 @@ export class Store {
       const e = this.db.get<{ level: Level; outcome: string }>('SELECT level,outcome FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
       if (!e) throw new UserError('The linked evidence does not exist in this project');
       if (e.outcome === 'fail') throw new UserError('That evidence records a failure, so it cannot pass this check');
-      const ok: Record<string, Level[]> = { measurement: ['measured'], tool: ['toolrun', 'hosttest', 'simulator', 'geometry'], simulation: ['simulator', 'simplified'], calculation: ['analytical', 'static', 'simulator'], inspection: [] };
-      if (c.method !== 'inspection' && !ok[c.method]!.includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
+      if (c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
     }
   }
   private diffEvents(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor) {

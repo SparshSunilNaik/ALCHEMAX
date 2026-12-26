@@ -174,7 +174,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     const u = net.connections.filter((c) => c.signal === 'uart');
     if (u.length) {
       const only = (p: NetPin, f: 'uart-tx' | 'uart-rx') => p.info!.fns.includes(f) && !p.info!.fns.includes(f === 'uart-tx' ? 'uart-rx' : 'uart-tx');
-      const tx = sig.filter((p) => only(p, 'uart-tx') && p.info!.dir !== 'out');
+      const tx = outs.length > 1 ? [] : sig.filter((p) => only(p, 'uart-tx'));
       const rx = sig.filter((p) => only(p, 'uart-rx'));
       if (sig.length === 2 && (tx.length === 2 || rx.length === 2)) push({ rule: 'uart.cross', severity: 'error', refs, connections: conns, title: `${net.name} joins two ${tx.length === 2 ? 'TX' : 'RX'} pins`, explain: 'A serial link crosses over: what one side transmits, the other receives.', action: 'Swap the two wires at one end.' });
     }
@@ -282,6 +282,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
 
   // SPI chip selects
   for (const net of nets) {
+    if (net.connections.some((c) => c.signal === 'i2c')) continue; // many modules share one clock pin between I2C and SPI
     const devs = net.pins.filter((p) => p.info?.fns.includes('spi-sck') && !isController(p.spec));
     if (devs.length < 2) continue;
     const cs = devs.map((d) => ({ ref: d.ref, net: nets.find((n) => n.pins.some((p) => p.ref === d.ref && p.info?.fns.includes('spi-cs'))) }));

@@ -177,18 +177,21 @@ export class Engine {
       const root = this.fwRoot(p); const files = listFiles(root, FW_SKIP);
       if (!files.length) fail('There is no firmware yet. Set up a project first.');
       const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = [];
-      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string> } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), tmp, realpathSync(tmp)])); return last; };
+      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string> } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, join(tmp, 'src'), tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), join(tmp, 'src'), join(realpathSync(tmp), 'src'), tmp, realpathSync(tmp)])); return last; };
       this.store.emit('firmware.build.started', { tool: st.name }, { projectId: p.id, actor });
       try {
+        // Compilers work on a copy inside the sandbox, so an #include cannot pull private files into the stored output.
+        const copy = join(tmp, 'src'); const boxed = { sandboxDir: tmp, env: { TMPDIR: tmp } };
+        if (tool === 'host-cc' || tool === 'clang-cortexm') { mkdirSync(copy); for (const f of files) if (TEXT_EXT.test(f.path) && f.bytes < 400_000) writeInside(copy, f.path, readInside(root, f.path)); }
         if (tool === 'host-cc') {
           if (!src.tests.length) fail('There are no tests. Add a .cpp file with a main() in the test folder.');
           const out = join(tmp, process.platform === 'win32' ? 'test.exe' : 'test');
-          const c = await go(bin!, ['-std=c++17', '-Wall', '-Wextra', '-O1', '-g0', '-o', out, ...[...src.portable, ...src.tests].map((f) => inside(root, f))], tmp, 60_000);
+          const c = await go(bin!, ['-std=c++17', '-Wall', '-Wextra', '-O1', '-g0', '-o', out, ...[...src.portable, ...src.tests].map((f) => inside(copy, f))], tmp, 60_000, boxed);
           if (c.ended === 'exit' && c.code === 0) { const r = await go(out, [], tmp, 10_000, { sandboxDir: tmp }); ok = r.ended === 'exit' && r.code === 0; }
         } else if (tool === 'clang-cortexm') {
           if (!src.portable.length) fail('No board-independent source files were found.');
           ok = true;
-          for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(root, f), '-o', o1], tmp, 60_000); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readFileSync(o1), kind: 'object' }); }
+          for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(copy, f), '-o', o1], tmp, 60_000, boxed); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readFileSync(o1), kind: 'object' }); }
         } else if (tool === 'python-syntax') {
           const py = files.filter((f) => f.path.endsWith('.py')); if (!py.length) fail('There are no Python files.');
           ok = true;

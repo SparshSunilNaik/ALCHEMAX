@@ -168,6 +168,7 @@ export async function startApp(o: AppOptions): Promise<App> {
       send(res, 404, { error: 'There is nothing at this address.' });
     } catch (err) {
       if (res.headersSent) return void res.end();
+      if (err instanceof URIError || (err as NodeJS.ErrnoException).code === 'ERR_INVALID_URL') return send(res, 400, { error: 'That address is not valid.' });
       if (err instanceof UserError) return send(res, err.status, { error: err.message });
       if (err instanceof z.ZodError) { const i = err.issues[0]!; return send(res, 400, { error: `${i.message}${i.path.length ? ` (${i.path.join(' ')})` : ''}` }); }
       if (err instanceof Error && err.name === 'UnitError') return send(res, 400, { error: err.message });

@@ -206,6 +206,9 @@ export const LEVELS = {
 } as const;
 export type Level = keyof typeof LEVELS;
 
+/** Which kinds of proof can settle a check of each method. Inspection needs a person, not evidence. */
+export const PROOF_FOR: Record<'inspection' | 'calculation' | 'simulation' | 'tool' | 'measurement', Level[]> = { measurement: ['measured'], tool: ['toolrun', 'hosttest', 'simulator', 'geometry'], simulation: ['simulator', 'simplified'], calculation: ['analytical', 'static', 'simulator'], inspection: [] };
+
 export const BASIS_INFO: Record<Basis, { label: string; says: string }> = {
   verified: { label: 'Verified spec', says: 'Read from a manufacturer or engineering document that is linked here.' },
   user: { label: 'Your requirement', says: 'You stated this.' },

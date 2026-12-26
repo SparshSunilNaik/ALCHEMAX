@@ -24,6 +24,11 @@ CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE user_parts(id TEXT PRIMARY KEY, doc TEXT NOT NULL, created TEXT NOT NULL);
 `,
   },
+  {
+    // History cannot be edited afterwards. Deleting a whole project still removes its evidence.
+    name: 'unchangeable history',
+    sql: ['events', 'evidence', 'revisions'].map((t) => `CREATE TRIGGER ${t}_fixed BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} cannot be changed'); END;`).join('\n'),
+  },
 ];
 
 export class Db {

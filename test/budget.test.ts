@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { bomTotal, railBudgets } from '../src/core/budget.ts';
+import { milliamps, watts } from '../src/core/units.ts';
+import { design, lookup } from './kit.ts';
+
+const load = (rails: Record<string, unknown>[], parts: string[], set: Record<string, [number, number]>) => railBudgets(design({ rails, parts }, (d) => { for (const p of d.parts) if (set[p.ref]) { p.typMa = set[p.ref]![0]; p.peakMa = set[p.ref]![1]; } }), lookup);
+describe('power budget', () => {
+  it('adds loads and multiplies by quantity', () => { const [b] = railBudgets(design({ parts: ['U1=mcu3@r3', 'U2=i2cdev@r3'] }, (d) => { d.parts[1]!.qty = 3; }), lookup); expect(b!.typ).toBe(milliamps(53)); expect(b!.peak).toBe(milliamps(106)); expect(b!.headroom).toBe(milliamps(894)); expect(b!.powerPeak).toBe(watts(0.3498)); });
+  it('reflects a switching converter by power and efficiency', () => { const [i, o] = load([{ id: 'a', name: '12 V', volts: 12, maxMa: 1000 }, { id: 'b', name: '5 V', volts: 5, source: 'regulator', inputRailId: 'a', conversion: 'switching', efficiencyPct: 80 }], ['U1=@b'], { U1: [480, 960] }); /* 5 V x 0.96 A / 0.8 / 12 V = 0.5 A */ expect(i!.peak).toBe(milliamps(500)); expect(o!.lossPeak).toBe(watts(1.2)); });
+  it('passes linear regulator current straight through', () => { const [i, o] = load([{ id: 'a', name: '5 V', volts: 5, maxMa: 1000 }, { id: 'b', name: '3.3 V', volts: 3.3, source: 'regulator', inputRailId: 'a', conversion: 'linear' }], ['U1=@b'], { U1: [100, 200] }); expect(i!.peak).toBe(milliamps(200)); expect(o!.lossPeak).toBe(watts(0.34)); });
+  it('chains three rails', () => { const [a] = load([{ id: 'a', name: 'A', volts: 12 }, { id: 'b', name: 'B', volts: 6, source: 'regulator', inputRailId: 'a', conversion: 'switching', efficiencyPct: 100 }, { id: 'c', name: 'C', volts: 3, source: 'regulator', inputRailId: 'b', conversion: 'linear' }], ['U1=@c'], { U1: [100, 100] }); expect(a!.peak).toBe(milliamps(50)); });
+  it('lists loads without a figure instead of counting zero', () => { const [b] = railBudgets(design({ parts: ['U1=mystery@r3', 'U2=mcu3@r3'] }), lookup); expect(b!.unknown).toEqual(['U1']); expect(b!.typ).toBe(milliamps(50)); expect(b!.loads[0]!.typ).toBeNull(); });
+  it('passes unknown loads up to the feeding rail', () => { const [a] = load([{ id: 'a', name: 'A', volts: 5 }, { id: 'b', name: 'B', volts: 3.3, source: 'regulator', inputRailId: 'a', conversion: 'linear' }], ['U1=mystery@b'], {}); expect(a!.unknown).toEqual(['U1']); expect(a!.capacity).toBeNull(); expect(a!.headroom).toBeNull(); });
+  it('reports a loop instead of hanging', () => { const r = load([{ id: 'a', name: 'A', volts: 5, source: 'regulator', inputRailId: 'b' }, { id: 'b', name: 'B', volts: 3.3, source: 'regulator', inputRailId: 'a' }], [], {}); expect(r.some((b) => b.error)).toBe(true); });
+  it('uses the smaller of the entered and the rated limit', () => { const d = design({ parts: ['PS1=ldo'], rails: [{ id: 'a', name: 'A', volts: 5 }, { id: 'b', name: 'B', volts: 3.3, source: 'regulator', inputRailId: 'a', partRef: 'PS1', conversion: 'linear', maxMa: 9000 }] }); expect(railBudgets(d, lookup)[1]!.capacity).toBe(milliamps(500)); });
+  it('totals prices and names what has none', () => { const d = design({ parts: ['U1=mcu3', 'U2=i2cdev', 'U3=led'] }, (x) => { x.parts[0]!.unitCost = 0.1; x.parts[1]!.unitCost = 0.2; x.parts[1]!.qty = 3; }); expect(bomTotal(d)).toEqual({ minor: 70, missing: ['U3'] }); });
+});
