@@ -17,7 +17,7 @@ export type Block =
   | { t: 'table'; title: string; cols: string[]; rows: { name: string; cells: Cell[] }[]; note?: string }
   | { t: 'rails'; title: string; rails: { name: string; volts: string; typ: string; peak: string; limit: string; /** Percent of the limit that the known peak takes. */ share: number | null; open: string[]; fit: 'over' | 'open' | 'fits' | 'empty'; error?: string }[]; note: string }
   | { t: 'findings'; title: string; items: { id: string; severity: Severity; title: string; explain: string; action: string; refs: string[] }[]; more?: number; note?: string }
-  | { t: 'list'; title: string; /** The list offers parts in place of this one. */ swap?: string; items: { text: string; note?: string; ref?: string; /** Library id, so that "the second one" has a meaning. */ part?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
+  | { t: 'list'; title: string; /** The list offers parts in place of this one. */ swap?: string; items: { text: string; note?: string; ref?: string; /** Library id, so that "the second one" has a meaning. */ part?: string; /** Stored result that can be opened. */ evidence?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
   | { t: 'changes'; title: string; rows: { title: string; was: string; now: string; tone?: 'better' | 'worse' | 'neutral' }[]; more?: number; note?: string }
   | { t: 'hits'; title: string; items: { title: string; url: string; site: string; by: string; exact: boolean }[]; note: string; words: string }
   | { t: 'proposal'; id: string; title: string; /** The request it came from, to work it out again when the design has moved on. */ again?: string }

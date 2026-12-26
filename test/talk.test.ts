@@ -10,6 +10,7 @@ import { Ollama } from '../src/server/ollama.ts';
 import { Orchestrator } from '../src/server/orchestrator.ts';
 import { Desk } from '../src/server/research/desk.ts';
 import { Talk, type TalkNews } from '../src/server/talk.ts';
+import { blankOwned } from '../src/core/owned.ts';
 import { engine, tmp } from './kit.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 
@@ -121,6 +122,12 @@ describe('a proposal that waited too long', () => {
     const l = lab(); const s = l.e.store; const p = deck(l.e); const b = await make(l, p.id, 'Remove the ESP32'); const items = s.proposal(p.id, b.id).items; const wires = items.filter((i) => i.op.op === 'connection.remove').map((i) => i.id); l.e.decide(p.id, b.id, p.version, wires, []); const half = s.project(p.id); expect(s.outdated(half, s.proposal(p.id, b.id)).size).toBe(0);
     const rest = items.map((i) => i.id).filter((i) => !wires.includes(i)); l.e.decide(p.id, b.id, half.version, rest, []); s.undo(p.id, null); s.undo(p.id, null); const back = s.project(p.id); expect(back.doc.parts).toEqual(p.doc.parts); expect(s.outdated(back, s.proposal(p.id, b.id)).size).toBe(0); l.e.decide(p.id, b.id, back.version, items.map((i) => i.id), []); expect(s.proposal(p.id, b.id).status).toBe('closed');
   });
+});
+describe('what is written down', () => {
+  it.each([['Show the bill of materials', 'Parts list', '"v":"SW1, SW2"'], ['Which parts are in this design?', 'Parts list', 'Prices are not on record'], ['Show the requirements', '"title":"Requirements"', 'not decided'], ['List the assembly steps', '"title":"Assembly steps"', 'only marked as done by you'], ['Make a wiring plan', 'All connections', 'provisional'], ['What alternatives are there to the ESP32?', 'Instead of Espressif', 'part']])('"%s" shows the record itself and prepares nothing', async (text, title, has) => { const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); const f = flat((await say(l, t.id, text))[0]!.blocks); expect(f).toContain(title); expect(f).toContain(has); expect(l.e.store.proposals(p.id)).toEqual([]); expect(l.e.store.project(p.id)).toEqual(p); });
+  it('lists results with their level and lets each one be opened', async () => { const l = lab(); const p = deck(l.e); const t = l.talk.create(p.id); expect(flat((await say(l, t.id, 'What evidence do we have?'))[0]!.blocks)).toContain('there is no evidence'); await say(l, t.id, 'Check the design'); const [a] = await say(l, t.id, 'What evidence do we have?'); const b = a!.blocks.find((x) => x.t === 'list') as Extract<Block, { t: 'list' }>; expect(b.items[0]).toMatchObject({ evidence: l.e.store.evidenceList(p.id)[0]!.id, note: expect.stringContaining('Rule check') }); expect(flat(a!.blocks)).toContain('nothing is proven there'); });
+  it('says which parts are on the list of the owner', async () => { const l = lab(); const p = deck(l.e); l.e.store.addOwned({ ...blankOwned('ESP32'), componentId: 'esp32-devkitc-v4', condition: 'works' }); const t = l.talk.create(p.id); const f = flat((await say(l, t.id, 'Show the parts list'))[0]!.blocks); expect(f).toContain('On your list'); expect(f).toContain('Not on your list'); });
+  it('means a part of the open design when a name fits several', async () => { const l = lab(); const t = l.talk.create(deck(l.e).id); const [q] = await say(l, t.id, 'Are the display and the Raspberry Pi 5 compatible?'); expect((q!.blocks[0] as Extract<Block, { t: 'ask' }>).options.map((o) => o.id)).toEqual(['DS1', 'DS2']); expect(flat((await say(l, t.id, 'DS1'))[0]!.blocks)).toContain('Touch Display 2'); });
 });
 describe('a slow step', () => {
   it('does not hold back what is finished', async () => {
