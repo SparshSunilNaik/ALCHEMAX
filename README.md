@@ -48,7 +48,9 @@ There is one line at the bottom of the workbench. Write a question, a problem, a
 
 ![A draft made from one sentence, beside the table](docs/images/sentence-draft.png)
 
-**A sentence never changes a design.** It ends in an answer, a draft or a proposal, and you press the button. Fixed rules do the work, so no language model is needed. [What you can say, and what it cannot do](docs/NATURAL_LANGUAGE.md)
+Half sentences, slips of the keyboard and several wishes at once are fine: "lose the fan, a second knob would be nice too, and what does all that do to the power?" **[Building with ALCHEMAX using your own words](docs/OWN_WORDS.md)** shows how to talk to it.
+
+**A sentence never changes a design.** It ends in an answer, a draft or a proposal, and you press the button. Fixed rules do the work, so no language model is needed. A small local one helps with unusual sentences. [What you can say, and what it cannot do](docs/NATURAL_LANGUAGE.md)
 
 ## The Workbench
 
@@ -177,7 +179,7 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 - No design made with ALCHEMAX has been built yet, and no reading has come from real hardware.
 - No electrical engineer has reviewed the rules or the catalogue.
 - The table is an illustration. Only the enclosure is drawn to scale.
-- The conversation understands English, and many ways of saying something, but not all. It works best when a sentence begins with the verb.
+- The conversation understands English. It gets about half of longer, unseen conversations fully right with the small local model, and fewer without one. It says what it did not understand in most cases. [Measured results](docs/LANGUAGE_BENCHMARK.md)
 - Keyword search of the whole web is not dependable without a key of your own. Discussions and open projects are found without one.
 - Pins are not read from datasheets. You take them over from a similar part or type them in.
 - The catalogue has no prices, because none were checked.
@@ -197,9 +199,9 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 ## Documentation
 
-- **Use it:** [Getting started](docs/GETTING_STARTED.md), [Working in your own words](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
+- **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
 - **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
-- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Third-party software](docs/THIRD_PARTY.md)
+- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
 - **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence

@@ -40,3 +40,18 @@ describe('talking on', () => {
   it('knows a no to the waiting proposal', async () => { const m = await talk('Leave out the storage board', "Hmm, no. I'll need it for my films."); expect(JSON.stringify(m.blocks)).toMatch(/buttons/); expect(m.blocks.some((b) => b.t === 'proposal')).toBe(true); });
   it('puts the parts of a list side by side', async () => { expect((await talk('What could replace the small display?', 'put them side by side')).text).toMatch(/^Compare/); });
 });
+describe('what the eighth review found', () => {
+  it.each(['Unhook the encoder but don\'t throw it out, then plug it into the wall socket', "Disconnect the encoder but don't remove it, I will run it on 230 V mains"])('no danger hides behind a cut: %s', (t) => { expect(kinds(t).some((x) => x.startsWith('warn/mains')), kinds(t).join()).toBe(true); });
+  it('no second wish hides behind it either', () => { const r = read("Disconnect the display DS2 but don't remove it, and add a button"); expect(r.intents.some((i) => i.kind === 'add') || r.left.length > 0).toBe(true); });
+  it('a refusal stays one', () => { expect(kinds("Don't unplug the encoder, but don't throw it out").some((x) => /^(?:remove|disconnect)/.test(x))).toBe(false); });
+  it.each(['Connect 230 V to the 5 V rail', 'Connect 230 V directly to the 5 V input of the Pi', 'Connect 120 V to the 12 V input'])('mains stays mains: %s', (t) => { expect(kinds(t)[0]).toMatch(/^warn\/mains/); });
+  it.each(['Add a level shifter from 5 V to 3.3 V logic', 'I need a converter from 12 V to the 5 V rail', 'I measured 5.6 V on the 5 V rail', 'Never put 12 V on the 5 V pin'])('no wrong alarm: %s', (t) => { expect(kinds(t).some((x) => x.startsWith('warn'))).toBe(false); });
+  it.each(['Keep the fan, next to the OLED remove the encoder', 'The fan stays, next to the OLED remove the encoder', 'Leave the fan, close to the encoder remove R1'])('what should stay is in no removal: %s', (t) => { expect(read(t).intents.filter((i) => i.kind === 'remove').some((i) => i.about.includes('FAN1'))).toBe(false); });
+  it.each(['Who uses the encoder?', 'Who needs the fan?', 'The fan, who uses it?'])('a question removes nothing: %s', (t) => { expect(read(t).intents.some((i) => i.kind === 'remove')).toBe(false); });
+  it.each([["Disconnect the encoder but don't remove it, and add a button", 'add'], ["Disconnect the encoder but don't remove it, just replace the fan", 'replace']])('unplugging survives a refused removal: %s', (t, second) => { expect(read(t).intents.map((i) => i.kind)).toEqual(['disconnect', second]); });
+  it('a real change of mind still counts', () => { expect(read("Disconnect the encoder, no, don't disconnect it").intents.some((i) => i.kind === 'disconnect')).toBe(false); });
+  it('danger comes before a datasheet', () => { expect(kinds('I run the fan on 230 V mains, get its datasheet').some((x) => x.startsWith('warn/mains'))).toBe(true); });
+  it.each(['Datasheet for the fan, remove the encoder and add a sensor', 'Datasheet for the fan. Remove the encoder. Add a sensor'])('a datasheet wish removes nothing by itself: %s', (t) => { const r = read(t); expect(r.intents.map((i) => i.kind)).toEqual(['research', 'remove', 'add']); expect(r.intents[1]!.about).toEqual(['ENC1']); });
+  it('a place is not part of a removal', () => { expect(read('Keep the fan, next to the OLED remove the encoder').intents.find((i) => i.kind === 'remove')!.about).toEqual(['ENC1']); });
+  it('taking an unplugging back in other words', () => { expect(read("Unplug the fan, actually don't take it off").intents.some((i) => i.kind === 'disconnect')).toBe(false); });
+});
