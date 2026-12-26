@@ -98,7 +98,7 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md).
 ## Limits
 
 - It cannot flash a board or control hardware. That is on purpose.
-- KiCad, PlatformIO, Arduino CLI and OpenSCAD were tested with stand-in programs, not the real ones.
+- KiCad, PlatformIO and Arduino CLI were tested with stand-in programs, not the real ones.
 - No design made with ALCHEMAX has been built yet.
 - Simulation covers six small models, not your own circuits.
 - The table is an illustration. Only the enclosure is drawn to scale.

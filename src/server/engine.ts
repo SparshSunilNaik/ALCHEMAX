@@ -11,7 +11,7 @@ import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, solveLinear }
 import { runChecks, type CheckReport } from '../core/checks.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
 import { diffDocs, diffFindings } from '../core/diff.ts';
-import { explainDiagnostic, FRAMEWORK_INFO, pinsHeader, scaffold } from '../core/firmware.ts';
+import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
 import { draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level } from '../core/project.ts';
@@ -20,10 +20,12 @@ import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } f
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
 import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
 import { cleanRel, inside, listFiles, readInside, sha256, UserError, writeInside } from './files.ts';
+import { inspectImage, PICO_BOARDS } from '../core/image.ts';
+import { inspectStl, type MeshReport } from '../core/mesh.ts';
 import { describeEnd, run, sandboxAvailable, scrub, type RunResult } from './runner.ts';
 import { scadSource, stl } from './shapes.ts';
 import { Store, type Evidence, type ProjectRow, type TaskRow, newId } from './store.ts';
-import { Toolbox, type ToolId } from './tools.ts';
+import { LOCAL_TOOLS, PICO, Toolbox, type ToolId } from './tools.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, '..', '..');
@@ -213,8 +215,8 @@ export class Engine {
   /** Compiles for real with whichever tool was asked for. Output, exit code and tool version are kept as evidence. */
   build(id: string, tool: ToolId, o: { allowDownloads?: boolean; fqbn?: string | undefined } = {}, actor: Actor = 'owner') {
     const p = this.store.project(id); const hostTest = tool === 'host-cc';
-    if (!['host-cc', 'clang-cortexm', 'python-syntax', 'platformio', 'arduino-cli', 'esp-idf'].includes(tool)) throw new UserError('That is not a firmware tool');
-    const names: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests on this computer', 'clang-cortexm': 'Cortex-M0+ object compile', 'python-syntax': 'MicroPython syntax check', platformio: 'PlatformIO build', 'arduino-cli': 'Arduino CLI build', 'esp-idf': 'ESP-IDF build' };
+    if (!['host-cc', 'clang-cortexm', 'python-syntax', 'platformio', 'arduino-cli', 'esp-idf', 'pico-sdk'].includes(tool)) throw new UserError('That is not a firmware tool');
+    const names: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests on this computer', 'clang-cortexm': 'Cortex-M0+ object compile', 'python-syntax': 'MicroPython syntax check', platformio: 'PlatformIO build', 'arduino-cli': 'Arduino CLI build', 'esp-idf': 'ESP-IDF build', 'pico-sdk': 'Pico firmware image' };
     return this.task(hostTest ? 'firmware.hosttest' : 'firmware.build', { projectId: p.id, title: names[tool]!, actor }, async (ctx) => {
       const { s: st, bin } = await this.tools.status(tool);
       const fail = (reason: string): never => { this.store.emit('firmware.build.failed', { tool: st.name, reason }, { projectId: p.id, actor }); throw new UserError(reason); };
@@ -222,13 +224,13 @@ export class Engine {
       if (tool !== 'python-syntax' && tool !== 'clang-cortexm') { try { this.requireTrust(p); } catch (e) { fail((e as Error).message); } }
       const root = this.fwRoot(p); const files = listFiles(root, FW_SKIP);
       if (!files.length) fail('There is no firmware yet. Set up a project first.');
-      const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = [];
-      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string> } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, join(tmp, 'src'), tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), join(tmp, 'src'), join(realpathSync(tmp), 'src'), tmp, realpathSync(tmp)])); return last; };
+      const src = this.sources(root); const tmp = mkdtempSync(join(tmpdir(), 'alchemax-build-')); const logs: string[] = []; const outputs: { name: string; data: Buffer; kind: string }[] = []; let ok = false; let last: RunResult | null = null; let timeout = 60_000; const cmds: string[] = []; let image: Record<string, unknown> | null = null;
+      const go = async (file: string, args: string[], cwd: string, ms: number, extra: { sandboxDir?: string; env?: Record<string, string>; readable?: string[] } = {}) => { timeout = ms; const shown = `${basename(file)} ${args.map((a) => scrub(a, [root, join(tmp, 'src'), tmp])).join(' ')}`; cmds.push(shown); logs.push(`$ ${shown}`); last = await run(file, args, { cwd, timeoutMs: ms, signal: ctx.signal, maxOutput: 2_000_000, ...extra }); logs.push(scrub(`${last.stdout}${last.stderr ? `\n${last.stderr}` : ''}`.trim(), [root, realpathSync(root), join(tmp, 'src'), join(realpathSync(tmp), 'src'), tmp, realpathSync(tmp)])); return last; };
       this.store.emit('firmware.build.started', { tool: st.name }, { projectId: p.id, actor });
       try {
         // Compilers work on a copy inside the sandbox, so an #include cannot pull private files into the stored output.
         const copy = join(tmp, 'src'); const boxed = { sandboxDir: tmp, env: { TMPDIR: tmp } };
-        if (tool === 'host-cc' || tool === 'clang-cortexm') { mkdirSync(copy); for (const f of files) if (TEXT_EXT.test(f.path) && f.bytes < 400_000) writeInside(copy, f.path, readInside(root, f.path)); }
+        if (tool === 'host-cc' || tool === 'clang-cortexm' || tool === 'pico-sdk') { mkdirSync(copy); for (const f of files) if (TEXT_EXT.test(f.path) && f.bytes < 400_000) writeInside(copy, f.path, readInside(root, f.path)); }
         if (tool === 'host-cc') {
           if (!src.tests.length) fail('There are no tests. Add a .cpp file with a main() in the test folder.');
           const out = join(tmp, process.platform === 'win32' ? 'test.exe' : 'test');
@@ -238,6 +240,20 @@ export class Engine {
           if (!src.portable.length) fail('No board-independent source files were found.');
           ok = true;
           for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(copy, f), '-o', o1], tmp, 60_000, boxed); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readFileSync(o1), kind: 'object' }); }
+        } else if (tool === 'pico-sdk') {
+          const part = p.doc.parts.find((x) => x.status !== 'rejected' && PICO_BOARDS[x.componentId ?? '']); const board = part && PICO_BOARDS[part.componentId!]; if (!board) fail('This project has no Raspberry Pi Pico board. Add the board you use, so that the image is built for the right chip.');
+          const cc = [...src.portable, ...src.boardOnly].filter((f) => f.startsWith('src/')); if (!cc.length) fail('There are no source files in src.'); const odd = cc.find((f) => !/^[\w./-]+$/.test(f)); if (odd) fail(`Rename ${odd}. File names for this build may only use letters, digits, dots, dashes and underscores.`);
+          // The build file is written here. A project cannot bring its own, because cmake files can run programs.
+          writeInside(tmp, 'CMakeLists.txt', picoCmake(cc));
+          const env = { TMPDIR: tmp, HOME: tmp, PICO_SDK_PATH: PICO.sdk, SOURCE_DATE_EPOCH: '946684800' }; const box = { sandboxDir: tmp, env, readable: [LOCAL_TOOLS] }; const [a, b] = [join(tmp, 'build-1'), join(tmp, 'build-2')];
+          const one = async (d: string) => { const c = await go(bin!, ['-G', 'Ninja', '-S', tmp, '-B', d, `-DPICO_BOARD=${board!.id}`, `-DPICO_TOOLCHAIN_PATH=${PICO.bin}`, '-DPICO_NO_PICOTOOL=1', '-DCMAKE_BUILD_TYPE=Release'], tmp, 120_000, box); if (c.ended !== 'exit' || c.code !== 0) return false; const m = await go(bin!, ['--build', d], tmp, 300_000, box); if (m.ended !== 'exit' || m.code !== 0) return false; const u = await go(PICO.picotool, ['uf2', 'convert', join(d, 'firmware.elf'), join(d, 'firmware.uf2')], tmp, 60_000, box); return u.ended === 'exit' && u.code === 0; };
+          ok = await one(a); const at = (d: string, x: string) => readFileSync(join(d, `firmware.${x}`));
+          if (ok) {
+            const made = { elf: at(a, 'elf'), bin: at(a, 'bin'), uf2: at(a, 'uf2') }; const report = inspectImage(board!, made); ok = report.ok; for (const m of report.problems) logs.push(`ALCHEMAX: ${m}.`);
+            // The same source is built again in another folder. Only identical files count as reproducible.
+            const again = ok && (await one(b)); const reproducible = again && ['bin', 'uf2'].every((x) => sha256(at(b, x)) === sha256(made[x as 'bin'])); image = { ...report, sdk: st.version, reproducible, buildDate: 'Fixed at 1 January 2000, so that the same source gives the same file', flashed: false };
+            for (const x of ['uf2', 'bin', 'elf'] as const) outputs.push({ name: `pico/${board!.id}/firmware.${x}`, data: made[x], kind: 'firmware' }); logs.push(`ALCHEMAX: ${board!.name}, ${report.flashBytes} bytes of flash, ${report.ramBytes} bytes of memory. UF2 ${sha256(made.uf2)}. A second build ${reproducible ? 'gave the same file' : 'gave a different file'}.`);
+          }
         } else if (tool === 'python-syntax') {
           const py = files.filter((f) => f.path.endsWith('.py')); if (!py.length) fail('There are no Python files.');
           ok = true;
@@ -258,13 +274,13 @@ export class Engine {
         }
         if (ctx.signal.aborted) { this.store.emit('firmware.build.failed', { tool: st.name, reason: 'Cancelled' }, { projectId: p.id, actor }); return { ok: false, summary: 'Cancelled' }; }
         // A tool that claims success without producing its artifact has not succeeded.
-        if (ok && ['platformio', 'arduino-cli', 'esp-idf', 'clang-cortexm'].includes(tool) && !outputs.some((x) => x.data.length > 0)) { ok = false; logs.push('ALCHEMAX: the tool reported success but left no build output.'); }
+        if (ok && ['platformio', 'arduino-cli', 'esp-idf', 'clang-cortexm', 'pico-sdk'].includes(tool) && !outputs.some((x) => x.data.length > 0)) { ok = false; logs.push('ALCHEMAX: the tool reported success but left no build output.'); }
         const log = logs.join('\n').slice(0, 200_000); const diags = parseDiagnostics(log); const r = last as RunResult | null; const failedTests = hostTest ? (log.match(/^FAIL .*/gm) ?? []) : [];
-        const ev = this.proof(p, ctx, { kind: hostTest ? 'host-test' : tool === 'python-syntax' ? 'syntax-check' : tool === 'clang-cortexm' ? 'object-compile' : 'firmware-build', level: hostTest ? 'hosttest' : 'toolrun', title: names[tool]!, outcome: ok ? 'pass' : 'fail', tool: st.name, toolVersion: st.version ?? 'unknown', inputs: { commands: cmds, sources: files.filter((f) => TEXT_EXT.test(f.path)).slice(0, 200).map((f) => ({ path: f.path, sha256: sha256(readInside(root, f.path)) })), sandboxed: hostTest && sandboxAvailable() }, outputs: { exitCode: r?.code ?? null, ended: r?.ended ?? null, diagnostics: diags, log, skipped: hostTest || tool === 'clang-cortexm' ? src.boardOnly : [], artifacts: outputs.map((x) => ({ name: x.name, bytes: x.data.length, sha256: sha256(x.data) })) } });
+        const ev = this.proof(p, ctx, { kind: hostTest ? 'host-test' : tool === 'python-syntax' ? 'syntax-check' : tool === 'clang-cortexm' ? 'object-compile' : 'firmware-build', level: hostTest ? 'hosttest' : 'toolrun', title: names[tool]!, outcome: ok ? 'pass' : 'fail', tool: st.name, toolVersion: st.version ?? 'unknown', inputs: { commands: cmds, sources: files.filter((f) => TEXT_EXT.test(f.path)).slice(0, 200).map((f) => ({ path: f.path, sha256: sha256(readInside(root, f.path)) })), sandboxed: (hostTest || tool === 'pico-sdk') && sandboxAvailable() }, outputs: { exitCode: r?.code ?? null, ended: r?.ended ?? null, diagnostics: diags, log, ...(image ? { image } : {}), skipped: hostTest || tool === 'clang-cortexm' ? src.boardOnly : [], artifacts: outputs.map((x) => ({ name: x.name, bytes: x.data.length, sha256: sha256(x.data) })) } });
         for (const x of outputs) this.store.saveArtifact(p, x.name, x.data, x.kind, ev, actor);
         const errs = diags.filter((d) => d.severity === 'error').length;
         if (ok) this.store.emit('firmware.build.succeeded', { tool: st.name, evidenceId: ev }, { projectId: p.id, actor }); else this.store.emit('firmware.build.failed', { tool: st.name, evidenceId: ev, reason: errs ? `${errs} compiler errors` : failedTests.length ? 'Tests failed' : describeEnd(r!, timeout) }, { projectId: p.id, actor });
-        const good: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests passed on this computer. Nothing ran on a board.', 'clang-cortexm': `${outputs.length} object file${outputs.length === 1 ? '' : 's'} compiled for Cortex-M0+. Not linked, so this is not a firmware image.`, 'python-syntax': 'Python can parse every file. Behaviour on the board is untested.' };
+        const good: Partial<Record<ToolId, string>> = { 'host-cc': 'Logic tests passed on this computer. Nothing ran on a board.', 'clang-cortexm': `${outputs.length} object file${outputs.length === 1 ? '' : 's'} compiled for Cortex-M0+. Not linked, so this is not a firmware image.`, 'python-syntax': 'Python can parse every file. Behaviour on the board is untested.', ...(image ? { 'pico-sdk': `Complete image for ${String(image.board)}, ${Math.round(Number(image.flashBytes) / 102.4) / 10} kB. ${image.reproducible ? 'A second build gave the same file.' : 'A second build gave a different file.'} It has not been flashed or run.` } : {}) };
         return { ok, evidenceId: ev, summary: ok ? (good[tool] ?? 'Compiled. The firmware has not been flashed or tested on hardware.') : errs ? `${errs} error${errs === 1 ? '' : 's'}. First: ${diags.find((d) => d.severity === 'error')!.message}`.slice(0, 500) : failedTests.length ? `${failedTests.length} test${failedTests.length === 1 ? '' : 's'} failed: ${failedTests[0]!.slice(5)}` : `${describeEnd(r!, timeout)}.` };
       } finally { rmSync(tmp, { recursive: true, force: true }); }
     });
@@ -383,12 +399,20 @@ export class Engine {
     const p = this.store.project(id);
     return this.task('enclosure.export', { projectId: p.id, title: 'Render the enclosure in OpenSCAD', actor }, async (ctx) => {
       if (!p.doc.enclosure) throw new UserError('Define an enclosure first'); const { s: st, bin } = await this.tools.status('openscad'); if (!bin) throw new UserError(`OpenSCAD is not available. ${st.install}`);
+      const e = p.doc.enclosure; const issues = Engine.enclosureIssues(e); const own = await this.worker<Record<'base' | 'lid', { status: string; volumeMm3: number; size: number[] }>>('geometry', JSON.stringify(e), ctx.signal, 60_000);
       const tmp = mkdtempSync(join(tmpdir(), 'alchemax-scad-'));
       try {
-        const src = scadSource(p.doc.enclosure, p.name); writeInside(tmp, 'model.scad', src); const r = await run(bin, ['-o', join(tmp, 'model.stl'), join(tmp, 'model.scad')], { cwd: tmp, timeoutMs: 300_000, signal: ctx.signal }); const f = join(tmp, 'model.stl');
-        if (r.ended !== 'exit' || r.code !== 0 || !existsSync(f) || readFileSync(f).length < 84) throw new UserError(`OpenSCAD did not produce a model. ${describeEnd(r, 300_000)}. ${scrub(r.stderr, [tmp]).slice(0, 300)}`);
-        const ev = this.proof(p, ctx, { kind: 'openscad', level: 'toolrun', title: 'OpenSCAD render', outcome: 'pass', tool: 'OpenSCAD', toolVersion: st.version ?? 'unknown', inputs: { sha256: sha256(src) }, outputs: { log: scrub(r.stderr, [tmp]).slice(0, 20_000) } });
-        this.store.saveArtifact(p, `enclosure/${fileName(p.name)}-openscad.stl`, readFileSync(f), 'mesh', ev, actor); return { ok: true, evidenceId: ev, summary: 'OpenSCAD rendered the model.' };
+        const src = scadSource(e, p.name); writeInside(tmp, 'model.scad', src); const box = { cwd: tmp, timeoutMs: 120_000, signal: ctx.signal, sandboxDir: tmp, readable: existsSync(LOCAL_TOOLS) ? [LOCAL_TOOLS] : [], env: { TMPDIR: tmp, HOME: tmp } }; const logs: string[] = []; const out: Record<string, MeshReport & { ours: { sizeMm: number[]; volumeMm3: number }; agrees: boolean }> = {}; const files: [string, Buffer][] = [];
+        for (const k of ['base', 'lid'] as const) {
+          const f = join(tmp, `${k}.stl`); const r = await run(bin, ['-o', f, '--export-format', 'binstl', '-D', `part="${k}"`, join(tmp, 'model.scad')], box); logs.push(scrub(r.stderr, [tmp, realpathSync(tmp)]).slice(0, 10_000));
+          if (r.ended !== 'exit' || r.code !== 0 || !existsSync(f)) throw new UserError(`OpenSCAD did not produce the ${k}. ${describeEnd(r, 120_000)}. ${logs.at(-1)!.slice(0, 300)}`);
+          const data = readFileSync(f); const m = inspectStl(data); if (m.problems.length) throw new UserError(`OpenSCAD wrote a ${k} that is not a closed solid. ${m.problems[0]}.`);
+          // Two separate geometry programs have to arrive at the same part. Round holes are cut into the same number of facets in both.
+          const agrees = m.sizeMm.every((x, a) => Math.abs(x - own[k].size[a]!) <= 0.01) && Math.abs(m.volumeMm3 - own[k].volumeMm3) <= own[k].volumeMm3 * 0.001; out[k] = { ...m, ours: { sizeMm: own[k].size.map((x) => Math.round(x * 1000) / 1000), volumeMm3: Math.round(own[k].volumeMm3 * 100) / 100 }, agrees }; files.push([k, data]);
+        }
+        const ok = Object.values(out).every((x) => x.agrees); const ev = this.proof(p, ctx, { kind: 'openscad', level: 'toolrun', title: 'OpenSCAD render', outcome: ok ? (issues.length ? 'info' : 'pass') : 'fail', tool: 'OpenSCAD', toolVersion: st.version ?? 'unknown', inputs: { docVersion: p.version, sha256: sha256(src), enclosure: e }, outputs: { ...out, issues, log: logs.join('\n') } });
+        for (const [k, data] of files) this.store.saveArtifact(p, `enclosure/${fileName(p.name)}-openscad-${k}.stl`, data, 'mesh', ev, actor);
+        return { ok, evidenceId: ev, summary: ok ? `OpenSCAD and ALCHEMAX built the same solids, ${out.base!.sizeMm.join(' × ')} mm outside.${issues.length ? ` ${issues.length} thing${issues.length === 1 ? '' : 's'} to look at.` : ''} Fit is unproven.` : 'OpenSCAD built a different shape than ALCHEMAX. Do not print either one before you know why.' };
       } finally { rmSync(tmp, { recursive: true, force: true }); }
     });
   }

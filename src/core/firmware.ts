@@ -7,7 +7,7 @@ export const FRAMEWORK_INFO: Record<Framework, { name: string; about: string; to
   'pio-arduino': { name: 'PlatformIO with Arduino', about: 'C++ with the Arduino core, built by PlatformIO. A good default for ESP32 and RP2040.', tools: ['platformio', 'host-cc'] },
   arduino: { name: 'Arduino sketch', about: 'A classic .ino sketch, built by Arduino CLI.', tools: ['arduino-cli', 'host-cc'] },
   'esp-idf': { name: 'ESP-IDF', about: 'The native Espressif framework, for when Arduino is in the way.', tools: ['esp-idf', 'host-cc'] },
-  'pico-sdk': { name: 'Pico SDK (C)', about: 'C for RP2040 and RP2350. ALCHEMAX can object-check the logic for Cortex-M0+ with clang.', tools: ['host-cc', 'clang-cortexm'] },
+  'pico-sdk': { name: 'Pico SDK (C)', about: 'C++ for Raspberry Pi Pico boards. With the SDK in place, ALCHEMAX links a complete image and inspects it.', tools: ['host-cc', 'pico-sdk', 'clang-cortexm'] },
   micropython: { name: 'MicroPython', about: 'Python on the board. The syntax can be checked here, behaviour only on the board.', tools: ['python-syntax'] },
   'portable-c': { name: 'Portable C++', about: 'Board-independent logic with a test program that runs on this computer.', tools: ['host-cc', 'clang-cortexm'] },
 };
@@ -173,10 +173,16 @@ export function scaffold(doc: ProjectDoc, lookup: Lookup, framework: Framework):
     files['CMakeLists.txt'] += '';
     files['CMakeLists.txt'] = files['CMakeLists.txt'].replace('include($ENV', 'set(EXTRA_COMPONENT_DIRS src)\ninclude($ENV');
   } else if (framework === 'pico-sdk') {
-    files['CMakeLists.txt'] = 'cmake_minimum_required(VERSION 3.13)\ninclude($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)\nproject(alchemax_firmware C CXX ASM)\nset(CMAKE_CXX_STANDARD 17)\npico_sdk_init()\nadd_executable(firmware src/main.cpp src/logic.cpp)\ntarget_link_libraries(firmware pico_stdlib)\npico_enable_stdio_usb(firmware 1)\npico_add_extra_outputs(firmware)\n';
-    files['src/main.cpp'] = '#include "pico/stdlib.h"\n#include <stdio.h>\n#include "logic.h"\n#include "pins.h"\n\nint main() {\n  stdio_init_all();\n  while (true) {\n    printf("alive\\n");\n    sleep_ms(1000);\n  }\n}\n';
+    files['CMakeLists.txt'] = 'cmake_minimum_required(VERSION 3.13)\ninclude($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)\nproject(alchemax_firmware C CXX ASM)\nset(CMAKE_CXX_STANDARD 17)\npico_sdk_init()\nadd_executable(firmware src/main.cpp src/logic.cpp)\ntarget_link_libraries(firmware pico_stdlib)\npico_enable_stdio_uart(firmware 1)\npico_add_extra_outputs(firmware)\n';
+    files['CMakeLists.txt'] = `# For building outside ALCHEMAX. ALCHEMAX writes its own build file and does not run this one.\n${files['CMakeLists.txt']}`;
+    files['src/main.cpp'] = `#include <stdio.h>\n#include "pico/stdlib.h"\n#include "logic.h"\n#include "pins.h"\n\nstatic const uint BUTTONS[] = {${btns.map((b) => b.name).join(', ') || '0'}};\nstatic const uint BUTTON_COUNT = ${btns.length};\nstatic Debouncer debouncers[${Math.max(1, btns.length)}];\n${qa && qb ? 'static Quadrature knob;\nstatic int32_t position = 0;\n' : ''}\nstatic void input(uint pin) {\n  gpio_init(pin);\n  gpio_set_dir(pin, GPIO_IN);\n  gpio_pull_up(pin);\n}\n\nint main() {\n  stdio_init_all();\n  for (uint i = 0; i < BUTTON_COUNT; i++) {\n    input(BUTTONS[i]);\n    debounce_init(&debouncers[i], 10, 1);\n  }\n${qa && qb ? `  input(${qa.name});\n  input(${qb.name});\n  quad_init(&knob, gpio_get(${qa.name}), gpio_get(${qb.name}));\n` : ''}  printf("started\\n");\n  while (true) {\n    const uint32_t now = to_ms_since_boot(get_absolute_time());\n    for (uint i = 0; i < BUTTON_COUNT; i++) {\n      if (debounce_update(&debouncers[i], gpio_get(BUTTONS[i]), now) && debouncers[i].stable == 0) printf("button %u\\n", i);\n    }\n${qa && qb ? `    const int8_t step = quad_update(&knob, gpio_get(${qa.name}), gpio_get(${qb.name}));\n    if (step) {\n      position += step;\n      printf("knob %ld\\n", (long)position);\n    }\n` : ''}  }\n}\n`;
   }
   return files;
+}
+
+/** The only build file used for Pico images. Source paths are checked by the caller. */
+export function picoCmake(sources: string[]): string {
+  return ['cmake_minimum_required(VERSION 3.13)', 'include($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)', 'project(alchemax_firmware C CXX ASM)', 'set(CMAKE_C_STANDARD 11)', 'set(CMAKE_CXX_STANDARD 17)', 'pico_sdk_init()', `add_executable(firmware ${sources.map((s) => `src/${s}`).join(' ')})`, 'target_include_directories(firmware PRIVATE src/src)', 'target_compile_options(firmware PRIVATE -Wall -Wextra)', 'target_link_libraries(firmware pico_stdlib)', 'pico_enable_stdio_uart(firmware 1)', 'pico_enable_stdio_usb(firmware 0)', 'pico_add_bin_output(firmware)', ''].join('\n');
 }
 
 /** Plain-language help for the compiler errors beginners meet first. */

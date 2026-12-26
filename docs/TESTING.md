@@ -46,7 +46,8 @@ The accessibility and page width tests run in Chromium only.
 
 ## What is not covered
 
-- PlatformIO, Arduino CLI, KiCad, OpenSCAD and Ollama are replaced by stand-in programs in the tests. Ollama was also tried by hand with a real model.
+- `test/image.test.ts` uses the real Pico SDK and the real OpenSCAD when `.tools` holds them, and skips those tests elsewhere.
+- PlatformIO, Arduino CLI, KiCad and Ollama are replaced by stand-in programs in the tests. Ollama was also tried by hand with a real model.
 - ESP-IDF builds have not run at all.
 - Linux and Windows
 - Real hardware of any kind

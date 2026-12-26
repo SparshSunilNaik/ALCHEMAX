@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** Confine on macOS: no network, writes only inside this folder, no reads elsewhere in the home folder. */ sandboxDir?: string }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; signal?: AbortSignal | undefined; stdin?: string; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: no network, writes only inside this folder, no reads elsewhere in the home folder. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
 export const sandboxAvailable = () => process.platform === 'darwin' && existsSync(SANDBOX);
@@ -15,7 +15,7 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
   let cmd = file; let argv = args;
   if (o.sandboxDir && sandboxAvailable()) {
     const work = quote(realpathSync(o.sandboxDir));
-    const profile = `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath ${work}) (literal "/dev/null"))(deny file-read* (subpath ${quote(realpathSync(homedir()))}))(allow file-read* (subpath ${work}))(allow file-read-metadata)`;
+    const profile = `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath ${work}) (literal "/dev/null"))(deny file-read* (subpath ${quote(realpathSync(homedir()))}))(allow file-read* (subpath ${work})${(o.readable ?? []).map((d) => ` (subpath ${quote(realpathSync(d))})`).join('')})(allow file-read-metadata)`;
     argv = ['-p', profile, file, ...args]; cmd = SANDBOX;
   }
   return new Promise((resolve) => {
