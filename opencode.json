@@ -4,7 +4,46 @@
   "model": "ollama/qwen3:4b",
   "mcp": {
     "servers": {
-      "alchemax": { "type": "local", "command": ["node", "src/mcp/server.ts"] }
+      "alchemax": {
+        "type": "local",
+        "command": [
+          "node",
+          "src/mcp/server.ts"
+        ]
+      }
+    }
+  },
+  "agents": {
+    "lab": {
+      "description": "Looks things up in ALCHEMAX with a small local model. It only reads.",
+      "mode": "primary",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "alchemax_project_list",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "alchemax_component_search",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "alchemax_component_inspect",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "body": {
+          "reasoning_effort": "none"
+        }
+      }
     }
   }
 }

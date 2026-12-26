@@ -5,7 +5,7 @@ import { CannotChange, hostsFor, workOut, type ChangeWish, type OneOf } from './
 import type { Finding } from './checks.ts';
 import { identify } from './owned.ts';
 import { ambiguity, names, searchLibrary } from './identity.ts';
-import { brief } from './explain.ts';
+import { brief, softValues, sourceBlocks } from './explain.ts';
 import { findPart } from './find.ts';
 import { draftIdea, setUp } from './idea.ts';
 import { NUMBER, readNumber, spelledOut, twoMeanings } from './numbers.ts';
@@ -39,10 +39,10 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
 const Q = (label: string, text = label): Button => ({ label, do: { act: 'say', text } });
 
 export const EXAMPLES: { title: string; items: string[] }[] = [
-  { title: 'Ask', items: ['Why does this display need its own supply?', 'Show the connections of the ESP32', 'What is still unknown?', 'Can I connect the BME280 to the Raspberry Pi 5?'] },
-  { title: 'Change', items: ['Replace the Raspberry Pi 5 with my Raspberry Pi 3', 'Remove the NVMe storage', 'Add a rotary encoder', 'Make the enclosure smaller'] },
-  { title: 'Start', items: ['I want a small desk device that shows the time and the weather. I have an ESP32.', 'What can I build with my parts?'] },
-  { title: 'Look up', items: ['Research the BME688', 'Compare the BME280 and the SHT45', 'Which parts are missing?'] },
+  { title: 'Ask', items: ['Is there enough power for everything?', 'Why does this display need its own supply?', 'What do I still not know?', 'Can I connect the BME280 to the Raspberry Pi 5?'] },
+  { title: 'Change', items: ['I only have a Raspberry Pi 3, can we use that?', 'The display is too big', 'Get rid of the storage and tell me what breaks', 'It would be nice to have a knob'] },
+  { title: 'Start', items: ['I want a small desk device that shows the time and the weather. I have an ESP32.', 'I am bored, what could I build?'] },
+  { title: 'Look up', items: ['Do you know anything about the BME688?', 'What is better, the BME280 or the SHT45?', 'What do I still have to buy?'] },
 ];
 export const helpBlocks = (open: boolean): Block[] => [{ t: 'say', text: `Write what you want in your own words. ${open ? 'I look at the open project, work things out from its records and prepare changes.' : 'Describe an idea, ask about a part, or open a project to work on it.'} A change always waits for your decision.` }, ...EXAMPLES.filter((e) => open || e.title !== 'Change').map((e): Block => ({ t: 'do', buttons: e.items.map((x) => Q(x)) }))];
 
@@ -243,7 +243,7 @@ export class Planner {
       case 'connect': { if (!i.to) throw new Stop(say('Which two parts should be connected?')); const [a, b] = [this.one('about0', i.about[0]!), this.one('to', i.to)]; return this.change(`Connect ${a} and ${b}`, { do: 'connect', a, b }, [a, b]); }
       case 'disconnect': { const a = this.one('about0', i.about[0]!); const b = i.to ? this.one('to', i.to) : undefined; return this.change(`Take the wires ${b ? `between ${a} and ${b}` : `of ${a}`} away`, { do: 'disconnect', a, ...(b ? { b } : {}) }, [a, ...(b ? [b] : [])]); }
       case 'requirement': return this.plan('Write down a requirement', [step('propose', 'change_propose', 'Prepare it in your own words', { ...this.project(), change: { do: 'requirement', text: i.text ?? '' } })]);
-      case 'requirements': if (i.topic === 'list') return this.records('requirements', 'Read the requirements'); return this.change('Look for missing requirements', { do: 'requirements' });
+      case 'requirements': if (i.topic === 'met') return this.plan('Hold the design against your limits', [step('limits', 'limits_look', 'Compare each limit with the records', { ...this.project(), text: (i.text ?? '').slice(0, 400) })]); if (i.topic === 'list') return this.records('requirements', 'Read the requirements'); return this.change('Look for missing requirements', { do: 'requirements' });
       case 'modify': return this.towards(i);
     }
     switch (i.kind) {
@@ -305,6 +305,7 @@ export class Planner {
     const w = this.w; const a = i.about[0]; const project = w.projectId && w.doc ? { project: w.projectId } : {};
     if (a === 'the last proposal') { const id = w.said.proposal; if (!id) return { kind: 'answer', says: '', blocks: say('No proposal was made in this conversation.'), refs: [] }; return this.plan('Explain the last proposal', [step('why', 'proposal_explain', 'Read the proposal and its reasons', { ...this.project(), id })]); }
     if (a === 'the last simulation') return this.plan('Explain the last simulation', [step('sim', 'evidence_look', 'Read the stored result', { ...this.project(), kind: 'simulation' })]);
+    if (i.topic === 'source') return this.source(i);
     if (i.topic && LEARN_IDS.has(i.topic) && topic(i.topic)) { let refs: string[] = []; if (a && w.doc) { const f = refer(a, w, w.said); if (f.kind === 'which') throw new Ask(f.ask, 'about0', f.refs.map((r) => ({ id: r, name: this.name(r) }))); refs = this.got.about0 ? [this.got.about0] : f.kind === 'parts' ? f.refs : []; } else if (/\b(?:this|here|it)\b/i.test(i.text ?? '') && w.said.selected) refs = [w.said.selected]; return this.plan(`Explain "${topic(i.topic)!.title}"`, [step('topic', 'topic_explain', w.doc ? 'Read the lesson and the matching values of this project' : 'Read the lesson', { ...project, topic: i.topic, refs, long: !!i.long })], refs); }
     if (a && w.doc) {
       const f = this.got.about0 ? { kind: 'parts' as const, refs: [this.got.about0] } : refer(a, w, w.said);
@@ -314,6 +315,13 @@ export class Planner {
     }
     if (a) { const said = tidy(a).toLowerCase(); const t = said.length > 2 && [...LEARN_IDS].map((x) => topic(x)!).find((x) => x.title.toLowerCase() === said || x.title.toLowerCase().includes(said) && said.length > 5); if (t) return this.explain({ ...i, topic: t.id, about: [] }); const p = this.got.about0 ? this.w.parts.find((x) => x.id === this.got.about0) : undefined; const f = p ? { kind: 'part' as const, part: p } : a.split(/\s+/).length <= 6 ? findPart(a, w.parts, w.owned) : { kind: 'none' as const, name: a }; const sure = (x: CatalogPart) => names(x.name, a) || searchLibrary(a, [x], () => '')[0]?.exact; if (f.kind === 'part' && (p || sure(f.part))) return this.plan(`Explain ${f.part.name}`, [step('part', 'component_explain', 'Read its record in the library', { id: f.part.id })]); }
     return this.question(i.text ?? a ?? '');
+  }
+  /** Where values come from: of one part, or everything in the design that no document backs. */
+  private source(i: Intent): Planned {
+    const w = this.w; const a = i.about[0]; const look = (id: string | undefined) => w.parts.find((x) => x.id === id); const text = i.text ?? '';
+    if (!a) return w.doc ? { kind: 'answer', says: 'Look for values without a document', blocks: softValues(w.doc, look), refs: [] } : this.cannot('unknown');
+    if (w.doc && !this.got.library0) { const f = this.got.about0 ? { kind: 'parts' as const, refs: [this.got.about0] } : refer(a, w, w.said); if (f.kind === 'which') throw new Ask(f.ask, 'about0', f.refs.map((r) => ({ id: r, name: this.name(r) }))); if (f.kind === 'parts') { const ref = f.refs[0]!; const p = w.doc.parts.find((x) => x.ref === ref)!; return { kind: 'answer', says: `Look up where the values of ${ref} come from`, blocks: sourceBlocks(look(p.componentId), p, text), refs: [ref] }; } }
+    const f = findPart(a, w.parts, w.owned); return f.kind === 'part' ? { kind: 'answer', says: `Look up where the values of ${f.part.name} come from`, blocks: sourceBlocks(f.part, undefined, text), refs: [] } : { kind: 'answer', says: '', blocks: say(`${a} is not in your library, so no value of it is on record here.`, Q(`Research ${a}`)), refs: [] };
   }
   /** The likeliest meanings, as sentences that can be pressed. */
   private near(): Button[] {

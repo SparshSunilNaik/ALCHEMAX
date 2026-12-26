@@ -3,7 +3,7 @@ import type { Basis } from './catalog.ts';
 import type { Severity } from './checks.ts';
 import type { PLACES } from './intent.ts';
 
-export interface Cell { v: string; basis?: Basis; src?: string }
+export interface Cell { v: string; basis?: Basis; src?: string; /** Where exactly it was read: document, place, wording, day. */ how?: string }
 export interface Choice { id: string; name: string; note?: string }
 /** What a button does. A sentence never does any of this by itself. */
 export type Act =
@@ -26,6 +26,8 @@ export type Block =
   | { t: 'memory' }
   | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }
   | { t: 'ask'; text: string; options: Choice[] }
+  /** Words that would leave this computer. The owner can change them before anything is sent. */
+  | { t: 'terms'; words: string; /** Services that would receive them. */ to: string[] }
   | { t: 'do'; buttons: Button[] };
 
 export const MEMORY_KINDS = { preference: 'What you prefer', constraint: 'A limit you set', rejected: 'Decided against', decision: 'Decided', question: 'Still open', note: 'Note' } as const;

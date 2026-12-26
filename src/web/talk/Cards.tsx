@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { CLASSES, RUN_NAMES } from '../../core/plan.ts';
 import type { Act, Block, Button, Cell } from '../../core/talk.ts';
 import type { RunRow } from '../../server/orchestrator.ts';
@@ -15,10 +15,17 @@ const More = ({ n, note }: { n?: number | undefined; note?: string | undefined }
 const Ref = ({ r, p }: { r: string; p: CardProps }) => (p.v?.project.doc.parts.some((x) => x.ref === r) ? <button className="link small" onClick={() => p.onPart(r)}>Show {r}</button> : null);
 const FIT = { over: ['error', 'Too much'], open: ['unknown', 'Not all known'], fits: ['pass', 'Known loads fit'], empty: ['pending', 'Nothing on it'] } as const;
 
+/** The exact words of a search, to be read and changed before they go out. */
+function TermsCard({ words, to, p }: { words: string; to: string[]; p: CardProps }) {
+  const [t, set] = useState(words); const id = useId(); if (!p.last) return <p className="small soft">Nothing was sent from here. The words would have been: {words}</p>;
+  return <form className="card terms" aria-label="Search outside this computer" onSubmit={(e) => { e.preventDefault(); p.onAct({ act: 'web', words: t.trim() }); }}><p>Nothing has been sent to a search service. If you want to look further, these words go out and nothing else.</p><label className="small" htmlFor={id}>Words that go out</label>
+    <div className="row"><input id={id} className="grow" value={t} maxLength={100} onChange={(e) => set(e.target.value)} /><button className="btn sm go" disabled={p.busy || t.trim().length < 2}>Search the web for this</button></div><p className="small soft">They go to {to.join(', ')}. Change them as you like. Leave out names of people and private numbers.</p></form>;
+}
+
 export function Card({ b, p }: { b: Block; p: CardProps }): ReactNode {
   switch (b.t) {
     case 'say': return b.model ? <div className="said stack tight"><p className="source small"><strong>Suggested by {b.model}.</strong> Nobody has checked it. It changed nothing.</p><p style={{ whiteSpace: 'pre-wrap' }}>{b.text}</p>{!!b.verify?.length && <div className="small"><strong>Check this yourself</strong><ul className="soft">{b.verify.map((x) => <li key={x}>{x}</li>)}</ul></div>}</div> : <p style={{ whiteSpace: 'pre-wrap' }}>{b.text}</p>;
-    case 'facts': return <section className="card"><h3>{b.title}</h3><dl className="facts">{b.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd><Src c={r} /></dd></div>)}</dl><More note={b.note} />{b.ref && <Ref r={b.ref} p={p} />}</section>;
+    case 'facts': return <section className="card"><h3>{b.title}</h3><dl className="facts">{b.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd><Src c={r} />{r.how && <span className="small soft how">{r.how}</span>}</dd></div>)}</dl><More note={b.note} />{b.ref && <Ref r={b.ref} p={p} />}</section>;
     case 'table': return <section className="card"><h3>{b.title}</h3><div className="scroll" tabIndex={0} role="region" aria-label={b.title}><table><thead><tr><th><span className="sr">Value</span></th>{b.cols.map((c, i) => <th key={i}>{c}</th>)}</tr></thead><tbody>{b.rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th>{r.cells.map((c, i) => <td key={i}><Src c={c} /></td>)}</tr>)}</tbody></table></div><More note={b.note} /></section>;
     case 'rails': return <section className="card"><h3>{b.title}</h3><ul className="stack">{b.rails.map((r) => <li key={r.name} className="stack tight"><div className="row"><strong className="grow">{r.name}{r.volts && !r.name.includes(r.volts) ? <span className="soft">, {r.volts}</span> : null}</strong><Status s={FIT[r.fit][0]} label={FIT[r.fit][1]} /></div>{r.error ? <p className="small t-error">{r.error}</p> : <>{r.share !== null && <div className="meter" data-over={r.fit === 'over' ? 2 : undefined} role="img" aria-label={`Known peak loads take ${r.share} percent of the limit`}><i style={{ width: `${Math.min(100, r.share)}%` }} /></div>}<p className="small soft">Typical {r.typ}. Peak {r.peak}. Limit {r.limit}.</p>{r.open.length > 0 && <p className="small">Not known: {r.open.join(', ')}.</p>}</>}</li>)}</ul><More note={b.note} /></section>;
     case 'findings': return <section className="card"><h3>{b.title}</h3>{b.items.map((f) => <details key={f.id} className="find"><summary><Status s={f.severity} label="" /><span>{f.title}</span></summary><div className="stack tight small"><p>{f.explain}</p>{f.action && <p><strong>What to do: </strong>{f.action}</p>}<div className="row">{f.refs.slice(0, 4).map((r) => <Ref key={r} r={r} p={p} />)}{p.last && <button className="link" disabled={p.busy} onClick={() => p.onSay(`Explain the finding "${f.title.replace(/[";\n]+/g, ' ')}"`)}>Explain it</button>}</div></div></details>)}<More n={b.more} note={b.note} /></section>;
@@ -33,6 +40,7 @@ export function Card({ b, p }: { b: Block; p: CardProps }): ReactNode {
     case 'draft': return <DraftCard id={b.id} busy={p.busy} />;
     case 'memory': return <MemoryCard project={p.v?.project.id ?? null} />;
     case 'ask': return <section className="card"><p><strong>{b.text}</strong></p>{b.options.length > 0 && <ul className="choices">{b.options.map((o) => <li key={o.id}><button disabled={!p.last || p.busy} onClick={() => p.onSay(o.name)}>{o.name}{o.note && <span className="small soft">{o.note}</span>}</button></li>)}</ul>}</section>;
+    case 'terms': return <TermsCard words={b.words} to={b.to} p={p} />;
     case 'do': return <div className="row acts">{b.buttons.map((x: Button) => <button key={x.label} className={`btn sm${x.main ? ' go' : ''}`} disabled={p.busy || (!p.last && x.do.act !== 'say' && x.do.act !== 'open' && x.do.act !== 'part' && x.do.act !== 'go')} onClick={() => (x.do.act === 'say' ? p.onSay(x.do.text) : p.onAct(x.do))}>{x.label}</button>)}</div>;
     default: return null;
   }

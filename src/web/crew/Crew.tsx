@@ -14,6 +14,10 @@ const PAPER = new Set<string>(['component.research', 'proposal.make', 'model.pro
 const LABELS = 166; const FRAME = 1000 / 24; const STEP = 170;
 /** What is written above an engineer, after the name. Empty when there is no job. */
 export const caption = (a: Actor): string => (!a.job ? a.news : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.title);
+/** Captions of engineers who stand close together are put one above the other. */
+function spread(tags: { el: HTMLElement; x: number; y: number }[]): void {
+  const put: { l: number; r: number; y: number }[] = []; for (const t of tags.sort((a, b) => b.y - a.y || a.x - b.x)) { const half = 8 + ((t.el.textContent?.length ?? 0) * 7.4) / 2; let up = 0; while (up < 130 && put.some((q) => t.x - half < q.r && t.x + half > q.l && Math.abs(t.y - up - q.y) < 24)) up += 25; put.push({ l: t.x - half, r: t.x + half, y: t.y - up }); const v = up ? `${up}px` : ''; if (t.el.style.marginBottom !== v) t.el.style.marginBottom = v; }
+}
 /** What the drawing of the invention knows about places. Null in views without a table. */
 export interface Ground { scene: Scene; view: View; cam: Cam; t: number; wide: boolean }
 
@@ -56,13 +60,14 @@ export function Crew({ box, ground, scene, project, quiet: focus, pace, part, pi
   useEffect(() => {
     let raf = 0; let timer = 0; let last = performance.now(); let clock = 0;
     const draw = () => {
-      const f = Math.floor(clock / STEP);
+      const f = Math.floor(clock / STEP); const tags: { el: HTMLElement; x: number; y: number }[] = [];
       for (const a of shown.current.actors) {
         const el = whos.current[a.id]; if (!el) continue; const lively = a.from || a.job || (a.act !== 'none' && a.act !== 'sit'); const frame = shown.current.reduced || !lively ? 0 : f; const sitting = a.act === 'sit' && a.mood === 'idle'; const hop = a.from && !shown.current.reduced ? -Math.sin(a.k * Math.PI) * Math.min(16, Math.abs(a.y - a.from.y) * 0.12) : 0;
         const [x, y] = [Math.round(a.x - (SPRITE_W * now.current.size) / 2), Math.round(a.y - (SPRITE_H - (sitting ? 5 : 2)) * now.current.size + hop)]; el.style.transform = `translate(${x}px,${y}px)`; if (el.dataset.mood !== a.mood) el.dataset.mood = a.mood; const act = a.job ? 'none' : a.act; if (el.dataset.act !== act) el.dataset.act = act; if (el.dataset.spot !== a.spot) el.dataset.spot = a.spot; const real = a.job ? 'job' : a.news ? 'event' : 'pastime'; if (el.dataset.why !== real) el.dataset.why = real;
-        const words = caption(a); const text = words && ` ${words}`; const tag = el.lastElementChild as HTMLElement; const says = tag.lastElementChild!; if (says.textContent !== text) { says.textContent = text; /* What can be read above them belongs to the name as well. */ el.setAttribute('aria-label', `${ENGINEERS[a.id].name}${text}, ${ENGINEERS[a.id].job}`); } tag.classList.toggle('on', !!a.job || !!a.news); /* The line at the top says what kind of picture this is, so nothing may cover it. */ tag.classList.toggle('low', !!now.current.ground && y < 74); 
+        const words = caption(a); const text = words && ` ${words}`; const tag = el.lastElementChild as HTMLElement; const says = tag.lastElementChild!; if (says.textContent !== text) { says.textContent = text; /* What can be read above them belongs to the name as well. */ el.setAttribute('aria-label', `${ENGINEERS[a.id].name}${text}, ${ENGINEERS[a.id].job}`); } tag.classList.toggle('on', !!a.job || !!a.news); /* The line at the top says what kind of picture this is, so nothing may cover it. */ const under = !!now.current.ground && y < 74; tag.classList.toggle('low', under); if (words && !under) tags.push({ el: tag, x: a.x, y }); else if (tag.style.marginBottom) tag.style.marginBottom = ''; 
         const pose = { mood: a.mood, frame, face: a.face, blink: !lively && Math.floor(clock / 4000) % 3 === 2, act: a.act, carry: a.job ? (PAPER.has(a.job.kind) ? 'paper' as const : 'tool' as const) : a.news ? 'paper' as const : undefined }; const k = `${pose.mood}${frame % 4}${pose.face}${pose.blink}${pose.act}${pose.carry}`; const c = el.firstElementChild as HTMLCanvasElement; if (c.dataset.k !== k) { c.dataset.k = k; const g = c.getContext('2d')!; g.clearRect(0, 0, SPRITE_W, SPRITE_H); g.drawImage(sprite(a.id, pose), 0, 0); }
       }
+      spread(tags);
     };
     const loop = (t: number) => { raf = 0; if (document.hidden) return; const dt = Math.min(120, t - last); if (dt >= FRAME - 2) { last = t; clock += dt; shown.current.step(dt); draw(); } plan(); };
     // Frames are asked for only while something moves. At rest a single timer waits for the next idle moment.

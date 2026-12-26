@@ -12,7 +12,7 @@
   "Design changed by words": "0",
   "Messages that used a model": "0/144 (0 %)",
   "Model answers that could be used": "-",
-  "Time per message": "median 158 ms, 95 % under 458 ms, longest 764 ms"
+  "Time per message": "median 80 ms, 95 % under 185 ms, longest 294 ms"
  },
  "groups": {
   "change": "9/9 (100 %)",

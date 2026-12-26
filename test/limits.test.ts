@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { softValues, sourceBlocks } from '../src/core/explain.ts';
+import { judge, judgePart, limitsAsked, limitsIn } from '../src/core/limits.ts';
+import type { ProjectDoc } from '../src/core/project.ts';
+import { cyberdeck } from '../starters/cyberdeck.ts';
+import { engine } from './kit.ts';
+
+const parts = engine().store.parts(); const look = (id: string | undefined) => parts.find((p) => p.id === id); const deck = () => structuredClone(cyberdeck(parts)); const one = (t: string, d: ProjectDoc = deck(), own = new Set<string>()) => judge(limitsAsked(t), d, look, own)[0]!;
+
+describe('limits in the words of the owner', () => {
+  it('are read with their numbers', () => {
+    expect(limitsIn([{ text: 'It must cost less than 1,500 rupees' }])).toMatchObject([{ kind: 'cost', max: 1500, money: 'INR', hard: true }]);
+    expect(limitsIn([{ text: 'Ideally it stays under €80' }])).toMatchObject([{ kind: 'cost', max: 80, money: 'EUR', hard: false }]);
+    expect(limitsIn([{ text: 'It has to fit into 15 x 5 x 10 cm' }])).toMatchObject([{ kind: 'size', sides: [150, 100, 50] }]);
+    expect(limitsIn([{ text: 'No soldering and no batteries, please' }]).map((l) => l.kind).sort()).toEqual(['battery', 'solder']);
+    expect(limitsIn([{ text: 'Only use parts I already have' }])).toMatchObject([{ kind: 'owned' }]); expect(limitsIn([{ text: 'It should be repairable' }])).toMatchObject([{ kind: 'yours', hard: false }]);
+  });
+  it('are not found where there are none', () => { for (const t of ['Shows the time', 'The display is 128 x 64 pixels', 'Runs from 5 V', 'It has 4 buttons']) expect(limitsIn([{ text: t }]), t).toEqual([]); });
+});
+describe('a verdict about a limit', () => {
+  it('never promises a price that nobody knows', () => {
+    expect(one('is it under 5000 rupees?')).toMatchObject({ is: 'unknown' }); const d = deck(); d.parts[0]!.unitCost = 9000; expect(one('is it under 5000 rupees?', d)).toMatchObject({ is: 'failed' }); expect(one('is it under 50000 rupees?', d)).toMatchObject({ is: 'unknown' });
+    for (const p of d.parts) p.unitCost = 10; expect(one('is it under 50000 rupees?', d)).toMatchObject({ is: 'met' }); expect(one('is it under 50000 euros?', d)).toMatchObject({ is: 'unknown' });
+  });
+  it('counts unknown currents against a promise, and known ones against the limit', () => { expect(one('will this run under 10 W?')).toMatchObject({ is: 'failed' }); expect(one('will this run under 500 W?')).toMatchObject({ is: 'unknown' }); });
+  it('looks at the outside of the enclosure', () => { expect(one('does it fit into 15 x 10 x 5 cm?')).toMatchObject({ is: 'failed' }); expect(one('does it fit into 25 x 20 x 10 cm?')).toMatchObject({ is: 'met' }); const d = deck(); d.enclosure = null; expect(one('does it fit into 60 x 60 x 60 cm?', d)).toMatchObject({ is: 'unknown' }); expect(one('is it smaller than 10 cm?', d)).toMatchObject({ is: 'failed' }); });
+  it('leaves what no record shows to the owner', () => { expect(judge(limitsIn([{ text: 'It must be repairable' }]), deck(), look, new Set())).toMatchObject([{ is: 'yours' }]); expect(one('will I have to solder anything?').is).not.toBe('met'); });
+  it('judges an alternative by its own record', () => { const l = limitsIn([{ text: 'It must be smaller than 100 mm' }, { text: 'Only parts I own' }, { text: 'Under €20' }]); const big = look('raspberry-pi-touch-display-2') ?? parts.find((p) => p.family === 'display' && (p.dims?.l ?? 0) > 100)!; expect(judgePart(l, big, false).map((j) => [j.limit.kind, j.is])).toEqual([['size', 'failed'], ['owned', 'failed'], ['cost', 'unknown']]); expect(judgePart(l, { ...big, dims: undefined }, true).map((j) => j.is)).toEqual(['unknown', 'met', 'unknown']); });
+});
+describe('where a value comes from', () => {
+  it('names the document, and says when there is none', () => {
+    const d = deck(); const u1 = d.parts.find((p) => p.ref === 'U1')!; const b = sourceBlocks(look(u1.componentId), u1, 'where do the power numbers come from'); const f = b.find((x) => x.t === 'facts')!; expect(f).toMatchObject({ ref: 'U1' }); if (f.t === 'facts') { expect(f.rows[0]).toMatchObject({ k: 'Current in this design', basis: 'assumption' }); expect(f.rows.every((r) => !!r.how)).toBe(true); expect(f.rows.some((r) => r.k === 'Size')).toBe(false); }
+    expect(sourceBlocks(undefined, { ...u1, componentId: undefined }, '')).toMatchObject([{ t: 'say', text: expect.stringContaining('No exact part is chosen') }]);
+  });
+  it('quotes the wording with page and day when it is on record', () => { const s = { ...look('bme280-adafruit') ?? parts.find((p) => p.family === 'sensor')!, ratings: { supplyV: { min: 1.7, max: 3.6, basis: 'verified' as const, src: 'https://example.com/a.pdf', from: { quote: 'VDD 1.71 V to 3.6 V', where: 'page 8', title: 'XQ datasheet', origin: 'maker' as const, method: 'table' as const, retrieved: '2026-12-20T10:00:00Z', reviewed: '2026-12-21T10:00:00Z' } } } }; const t = JSON.stringify(sourceBlocks(s, undefined, '')); for (const w of ['XQ datasheet', 'page 8', 'VDD 1.71 V to 3.6 V', '2026-12-20', '2026-12-21', 'The maker says it']) expect(t).toContain(w); });
+  it('lists what no document backs', () => { const b = softValues(deck(), look); expect(b[0]).toMatchObject({ t: 'say', text: expect.stringMatching(/\d+ values? in this design/) }); expect(JSON.stringify(b)).toContain('Assumed'); });
+});

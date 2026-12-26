@@ -19,6 +19,7 @@
     "backup": "node scripts/backup.ts",
     "restore": "node scripts/restore.ts",
     "local-model": "node scripts/local-model.ts",
+    "clients": "node scripts/clients.ts",
     "tools": "node scripts/tools.ts",
     "scan": "node scripts/scan-public.ts",
     "measure": "vite build --logLevel warn && node scripts/measure.ts",

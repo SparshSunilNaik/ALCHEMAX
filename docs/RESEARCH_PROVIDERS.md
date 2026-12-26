@@ -2,7 +2,7 @@
 
 ALCHEMAX looks for parts in several places. This page says what each one can do, what leaves your computer, and what was tried for real.
 
-There is no built-in search of the whole web. Every general search service needs a key or a server of your own. The sources below are official, documented interfaces. ALCHEMAX does not read the result pages of search engines.
+There is no built-in search of the whole web, and Components, Sources says so. This was looked at again on 26 December 2026: the general search services that exist need an account and a key, some keep what you send, and reading the result pages of a search engine is not allowed. The sources below are official, documented interfaces. ALCHEMAX does not read the result pages of search engines.
 
 ## Sources
 
@@ -10,6 +10,7 @@ There is no built-in search of the whole web. Every general search service needs
 |---|---|---|---|
 | Your library | Parts that come with ALCHEMAX and parts you saved | Nothing | Nothing |
 | Maker and shop lists | Product pages, searched in a copy on this computer | Nothing | Nothing about your search |
+| KiCad symbol library, one of the lists | About 14,500 exact part names with the address of the datasheet, mostly on the maker's own site | Nothing | Nothing about your search. One download of 3 MB every two weeks |
 | A web address | One product page or datasheet you paste | Nothing | One request to that site |
 | Your own files | Datasheets and saved pages | Nothing | Nothing |
 | Electronics Stack Exchange | Questions and answers about parts and circuits | Nothing | The words |
@@ -43,7 +44,9 @@ Brave Search and SearXNG are tested with made-up answers only, because no key or
 
 ## Your control
 
-- Searching outside is off for each search until you ask for it. In a conversation, ALCHEMAX shows the exact words first and sends them after you press the button.
+- Searching outside is off for each search until you ask for it. In a conversation, ALCHEMAX shows the exact words first, together with the services that would receive them. **You can change the words.** They go out after you press the button.
+- Words that contain the name of your project are refused.
+- Each answer says how far the source reaches, and whether it was asked just now or a stored answer was used.
 - Email addresses, web addresses, paths, network addresses, phone numbers and long codes are taken out of the words. A name or a serial number cannot be recognised for certain, so read the words before you send them.
 - Projects are never sent.
 - "Allow outside sources" under Components, Sources switches everything off. The library, the copied lists and your files still work.
@@ -56,3 +59,7 @@ Brave Search and SearXNG are tested with made-up answers only, because no key or
 3. Press "Try the search services". It sends one word, BME280, to every service that is set up.
 
 Keys are kept in one file that only your account can read. Backups, exports and Git leave it out.
+
+## About the KiCad list
+
+ALCHEMAX downloads the archive that the KiCad project keeps on GitHub, and reads only names, descriptions and datasheet addresses. The copy is from 2021, so an address may have moved, and new parts are missing. KiCad's current library is on GitLab, which asks programs not to read its files, so it is not used. The data is licensed CC BY-SA 4.0 by the KiCad project. It stays in the cache on your computer and is not part of this repository.

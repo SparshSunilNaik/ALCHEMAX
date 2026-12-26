@@ -1,11 +1,12 @@
 // Where parts can be looked up. Each source says what it is, what leaves this computer, and whether it works right now.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { Origin } from '../../core/extract.ts';
 import { exactVariant, match, words } from '../../core/identity.ts';
 import { NetError, type Net } from './net.ts';
 
-export interface Site { id: string; name: string; origin: Origin; hosts: string[]; maps?: string[]; /** A page that lists products, for makers whose sitemap leaves them out. */ lists?: string[]; want: RegExp; not?: RegExp; children?: RegExp; boards?: string }
+export interface Site { id: string; name: string; origin: Origin; hosts: string[]; maps?: string[]; /** A page that lists products, for makers whose sitemap leaves them out. */ lists?: string[]; want: RegExp; not?: RegExp; children?: RegExp; boards?: string; /** A packed KiCad symbol library: exact part names with the address of the datasheet. */ symbols?: string; /** What to say about every address from here. */ note?: string }
 const LANG = /\/(en-[a-z]{2}|zh|zh-cn|cn|de|fr|es|it|ja|jp|ko|pt|pt-br|ru|nl|pl|tr|id|vi|ar)(\/|$)/i;
 const CHAFF = /\/(blog|blogs|news|tag|tags|author|category|collections|forum|events?|careers?|jobs|press|legal|policies|account|cart|search|testimonials?)(\/|$)/i;
 /** Lists that the makers publish for programs. They are kept here, so looking something up in them tells nobody what you are looking for. */
@@ -24,6 +25,8 @@ export const SITES: Site[] = [
   { id: 'pimoroni', name: 'Pimoroni', origin: 'seller', hosts: ['pimoroni.com'], maps: ['https://shop.pimoroni.com/sitemap.xml'], children: /products/, want: /\/products\// },
   { id: 'pihut', name: 'The Pi Hut', origin: 'seller', hosts: ['thepihut.com'], maps: ['https://thepihut.com/sitemap.xml'], children: /products/, want: /\/products\// },
   { id: 'platformio', name: 'PlatformIO board list', origin: 'third-party', hosts: ['platformio.org'], boards: 'https://api.registry.platformio.org/v2/boards', want: /./ },
+  // The project's own copy on GitHub. It is from 2021 and complete in one download, about 3 MB. The data is CC BY-SA 4.0 and stays in the cache of this computer.
+  { id: 'kicad', name: 'KiCad symbol library', origin: 'third-party', hosts: [], symbols: 'https://codeload.github.com/KiCad/kicad-symbols/tar.gz/refs/heads/master', want: /./, note: 'The address comes from the KiCad library of 2021 and may have moved.' },
 ];
 const MAKER_HOSTS = ['bosch-sensortec.com', 'ti.com', 'st.com', 'nxp.com', 'microchip.com', 'analog.com', 'sensirion.com', 'noctua.at', 'pololu.com', 'solomon-systech.com', 'nordicsemi.com', 'infineon.com', 'onsemi.com', 'murata.com', 'vishay.com', 'diodes.com', 'nvidia.com', 'pine64.org', 'orangepi.org', 'hardkernel.com', 'dfrobot.com', 'adafruit.com', 'pjrc.com', 'maxbotix.com', 'melexis.com', 'jst.com', 'molex.com', 'te.com', 'sandisk.com', 'samsung.com', 'kingston.com', 'westerndigital.com', 'meanwell.com', 'wago.com', 'sunon.com', 'deltaww.com'];
 const SELLER_HOSTS = ['digikey.com', 'mouser.com', 'farnell.com', 'newark.com', 'rs-online.com', 'amazon.com', 'aliexpress.com', 'robu.in', 'reichelt.com', 'berrybase.de', 'lcsc.com', 'arrow.com', 'botland.store', 'kiwi-electronics.com', 'coolcomponents.co.uk', 'ebay.com'];
@@ -60,18 +63,18 @@ export function originOf(url: string, about: { names?: (string | undefined)[]; b
 
 export interface Hit { url: string; title: string; site: string; origin: Origin; provider: ProviderId; score: number; exact: boolean; note?: string }
 export type ProviderId = 'library' | 'makers' | 'wikidata' | 'stackexchange' | 'github' | 'marginalia' | 'brave' | 'searxng' | 'address' | 'file' | 'model';
-export interface Provider { id: ProviderId; name: string; what: string; sends: string; key: 'none' | 'optional' | 'required'; web: boolean; home?: string }
+export interface Provider { id: ProviderId; name: string; what: string; sends: string; key: 'none' | 'optional' | 'required'; web: boolean; /** How far it reaches. Only "The whole web" is a general search. */ reach: string; home?: string }
 export const PROVIDERS: Provider[] = [
-  { id: 'library', name: 'Your library', what: 'The parts that come with ALCHEMAX and the ones you added.', sends: 'Nothing. It works without a connection.', key: 'none', web: false },
-  { id: 'makers', name: 'Maker and shop lists', what: `Product lists that ${SITES.length} makers, shops and registries publish for programs. ALCHEMAX keeps a copy and searches it here.`, sends: 'Nothing about your search. Only the lists themselves are downloaded, every two weeks at most.', key: 'none', web: false },
-  { id: 'address', name: 'A web address', what: 'Any public product page or datasheet you paste.', sends: 'One request to that site, as if you had opened the page.', key: 'none', web: false },
-  { id: 'file', name: 'Your own files', what: 'Datasheets and saved pages from your disk.', sends: 'Nothing. It works without a connection.', key: 'none', web: false },
-  { id: 'wikidata', name: 'Wikidata', what: 'A free database. It helps to find the exact name, the maker and the official page.', sends: 'The words you type.', key: 'none', web: true, home: 'https://www.wikidata.org/' },
-  { id: 'stackexchange', name: 'Electronics Stack Exchange', what: 'Questions and answers of engineers about parts and circuits. Good for experience, and no replacement for a datasheet. Free for 300 searches a day.', sends: 'The words you type.', key: 'none', web: true, home: 'https://api.stackexchange.com/docs' },
-  { id: 'github', name: 'GitHub', what: 'Public projects: drivers, libraries and open board designs for a part. Free for a few searches a minute.', sends: 'The words you type.', key: 'none', web: true, home: 'https://docs.github.com/en/rest/search/search' },
-  { id: 'marginalia', name: 'Marginalia Search', what: 'A small independent web search. Its shared free access is often used up, and then it answers nothing. A key of your own is free and is asked for by email.', sends: 'The words you type.', key: 'optional', web: true, home: 'https://about.marginalia-search.com/article/api/' },
-  { id: 'brave', name: 'Brave Search', what: 'General web search with your own key. Brave may charge for it, so check your plan first.', sends: 'The words you type, with your key.', key: 'required', web: true, home: 'https://brave.com/search/api/' },
-  { id: 'searxng', name: 'SearXNG', what: 'General web search through a public SearXNG server that you trust and that allows JSON answers.', sends: 'The words you type.', key: 'required', web: true, home: 'https://docs.searxng.org/' },
+  { id: 'library', name: 'Your library', what: 'The parts that come with ALCHEMAX and the ones you added.', sends: 'Nothing. It works without a connection.', reach: 'This computer', key: 'none', web: false },
+  { id: 'makers', name: 'Maker and shop lists', what: `Product lists that ${SITES.length} makers, shops and registries publish for programs. ALCHEMAX keeps a copy and searches it here.`, sends: 'Nothing about your search. Only the lists themselves are downloaded, every two weeks at most.', reach: 'Pages of makers and shops', key: 'none', web: false },
+  { id: 'address', name: 'A web address', what: 'Any public product page or datasheet you paste.', sends: 'One request to that site, as if you had opened the page.', reach: 'One page', key: 'none', web: false },
+  { id: 'file', name: 'Your own files', what: 'Datasheets and saved pages from your disk.', sends: 'Nothing. It works without a connection.', reach: 'This computer', key: 'none', web: false },
+  { id: 'wikidata', name: 'Wikidata', what: 'A free database. It helps to find the exact name, the maker and the official page.', sends: 'The words you type.', reach: 'Reference data', key: 'none', web: true, home: 'https://www.wikidata.org/' },
+  { id: 'stackexchange', name: 'Electronics Stack Exchange', what: 'Questions and answers of engineers about parts and circuits. Good for experience, and no replacement for a datasheet. Free for 300 searches a day.', sends: 'The words you type.', reach: 'A community', key: 'none', web: true, home: 'https://api.stackexchange.com/docs' },
+  { id: 'github', name: 'GitHub', what: 'Public projects: drivers, libraries and open board designs for a part. Free for a few searches a minute.', sends: 'The words you type.', reach: 'Public projects', key: 'none', web: true, home: 'https://docs.github.com/en/rest/search/search' },
+  { id: 'marginalia', name: 'Marginalia Search', what: 'A small independent web search. Its shared free access is often used up, and then it answers nothing. A key of your own is free and is asked for by email.', sends: 'The words you type.', reach: 'A small part of the web', key: 'optional', web: true, home: 'https://about.marginalia-search.com/article/api/' },
+  { id: 'brave', name: 'Brave Search', what: 'General web search with your own key. Brave may charge for it, so check your plan first.', sends: 'The words you type, with your key.', reach: 'The whole web', key: 'required', web: true, home: 'https://brave.com/search/api/' },
+  { id: 'searxng', name: 'SearXNG', what: 'General web search through a public SearXNG server that you trust and that allows JSON answers.', sends: 'The words you type.', reach: 'The whole web', key: 'required', web: true, home: 'https://docs.searxng.org/' },
 ];
 export type ProviderState = 'ready' | 'needs-setup' | 'resting' | 'failed' | 'untried' | 'off';
 export interface ProviderNote { state: ProviderState; at: string; says: string }
@@ -86,6 +89,18 @@ interface Shelf { site: string; at: string; entries: Entry[] }
 const MAX_ENTRIES = 25_000; const FRESH_MS = 14 * 86_400_000;
 
 export type LinkReader = (body: Buffer, signal: AbortSignal) => Promise<{ href: string; text: string }[]>;
+/** Reads part names, descriptions and datasheet addresses out of the packed symbol library. Only the small description files are looked at. */
+export function symbolList(packed: Buffer): Entry[] {
+  const tar = gunzipSync(packed, { maxOutputLength: 80_000_000 }); const out: Entry[] = []; const seen = new Set<string>();
+  for (let at = 0; at + 512 <= tar.length && out.length < MAX_ENTRIES;) {
+    const name = tar.toString('latin1', at, at + 100).replace(/\0.*$/s, ''); const size = Number.parseInt(tar.toString('latin1', at + 124, at + 136), 8); if (!name || !Number.isFinite(size) || size < 0) break; const from = at + 512; at = from + Math.ceil(size / 512) * 512; if (!name.endsWith('.dcm') || size > 4_000_000) continue;
+    for (const part of tar.toString('utf8', from, Math.min(from + size, tar.length)).split('\n$CMP ').slice(1)) {
+      const rows = part.split('\n', 6); const id = rows[0]!.trim().slice(0, 80); const get = (k: string) => rows.slice(1).find((r) => r.startsWith(`${k} `))?.slice(2).trim() ?? ''; let url = ''; try { const u = new URL(get('F').replace(/^http:/, 'https:')); if (u.protocol === 'https:' && !u.username && !u.password && !u.port && /\.[a-z]{2,}$/i.test(u.hostname)) { u.hash = ''; url = u.href; } } catch { /* not an address */ }
+      if (id && url && url.length < 400 && !seen.has(`${url} ${id}`)) { seen.add(`${url} ${id}`); out.push([url, id, `${get('D')} ${get('K')}`.replace(/\s+/g, ' ').trim().slice(0, 200)]); }
+    }
+  }
+  return out;
+}
 export class MakerIndex {
   private dir: string; private net: Net; private sites: Site[]; private shelves = new Map<string, Shelf | null>(); notes = new Map<string, string>(); private busy: Promise<unknown> | null = null;
   /** Takes the links out of a page in a process of its own. */
@@ -110,6 +125,7 @@ export class MakerIndex {
     const out = new Map<string, Entry>(); const mine = (u: string) => { try { return under(new URL(u).hostname.toLowerCase(), s.hosts); } catch { return false; } };
     const put = (url: string, name: string, more?: string) => { if (out.size < MAX_ENTRIES && url.length < 400 && mine(url) && s.want.test(url) && !s.not?.test(url) && !LANG.test(new URL(url).pathname) && !CHAFF.test(new URL(url).pathname)) { const n = name.replace(/\s+/g, ' ').trim().slice(0, 200) || nameOf(url); if (n.length > 1 && !(out.get(url)?.[1].length ?? 0 > n.length)) out.set(url, more ? [url, n, more.slice(0, 120)] : [url, n]); } };
     if (s.boards) { const r = await this.net.get(s.boards, { purpose: `board list of ${s.name}`, mode: 'api', maxBytes: 4_000_000, signal, timeoutMs: 40_000 }); const list = JSON.parse(r.body.toString('utf8')) as { name?: string; vendor?: string; mcu?: string; url?: string }[]; for (const b of Array.isArray(list) ? list.slice(0, MAX_ENTRIES) : []) if (typeof b.url === 'string' && /^https?:/.test(b.url) && typeof b.name === 'string') out.set(`${b.url}#${b.name}`, [b.url.slice(0, 400), `${b.vendor && !b.name.toLowerCase().startsWith(String(b.vendor).toLowerCase()) ? `${b.vendor} ` : ''}${b.name}`.slice(0, 200), String(b.mcu ?? '').slice(0, 60)]); return [...out.values()]; }
+    if (s.symbols) { const r = await this.net.get(s.symbols, { purpose: `part names of the ${s.name}`, mode: 'index', maxBytes: 12_000_000, signal, timeoutMs: 40_000 }); return symbolList(r.body); }
     let worked = false; let last: unknown = null;
     for (const first of s.maps ?? []) try {
       const queue = [first]; for (let n = 0; queue.length && n < 12; n++) { const r = await this.net.get(queue.shift()!, { purpose: `product list of ${s.name}`, mode: 'index', maxBytes: 30_000_000, signal, timeoutMs: 40_000 }); const xml = r.body.toString('utf8'); worked = true;
@@ -121,7 +137,7 @@ export class MakerIndex {
   }
   search(q: string, max = 40): Hit[] {
     const hits: Hit[] = []; const asked = new Set(words(q));
-    for (const s of this.sites) for (const [url, name, more] of this.shelf(s.id)?.entries ?? []) { const m = match(q, name, `${s.name} ${more ?? ''}`); const bare = m.score ? m : match(q, `${s.name} ${name}`, more); if (bare.score < 38) continue; const own = words(s.name).every((w) => asked.has(w)); const origin = originOf(url, { names: [name] }); hits.push({ url, title: name, site: s.name, origin, provider: 'makers', score: bare.score + (own ? 12 : 0) + (origin === 'maker' ? 4 : 0) - (/user.?guide|\/hardware\/|\/products?\//i.test(url) ? 0 : 3), exact: bare.exact, ...(bare.lacks.length ? { note: `Its name does not say ${bare.lacks.join(' or ')}.` } : {}) }); }
+    for (const s of this.sites) for (const [url, name, more] of this.shelf(s.id)?.entries ?? []) { const m = match(q, name, `${s.name} ${more ?? ''}`); const bare = m.score ? m : match(q, `${s.name} ${name}`, more); if (bare.score < 38) continue; const own = words(s.name).every((w) => asked.has(w)); const origin = originOf(url, { names: [name] }); hits.push({ url, title: name, site: s.name, origin, provider: 'makers', score: bare.score + (own ? 12 : 0) + (origin === 'maker' ? 4 : 0) - (/user.?guide|\/hardware\/|\/products?\//i.test(url) ? 0 : 3), exact: bare.exact, ...(bare.lacks.length || s.note ? { note: [bare.lacks.length ? `Its name does not say ${bare.lacks.join(' or ')}.` : '', s.note ?? ''].filter(Boolean).join(' ') } : {}) }); }
     const seen = new Set<string>(); return hits.sort((a, b) => Number(b.exact) - Number(a.exact) || b.score - a.score || a.title.length - b.title.length).filter((h) => { const k = h.url.replace(/[#?].*$/, ''); return !seen.has(k) && !!seen.add(k); }).slice(0, max);
   }
   knows(url: string) { return this.sites.some((s) => this.shelf(s.id)?.entries.some(([u]) => u === url)); }

@@ -1,32 +1,32 @@
 {
  "model": "off",
  "total": {
-  "Whole conversations right": "36/100 (36 %)",
-  "Messages with the right outcome": "45/109 (41 %)",
-  "Right parts": "22/51 (43 %)",
+  "Whole conversations right": "44/100 (44 %)",
+  "Messages with the right outcome": "53/109 (49 %)",
+  "Right parts": "27/51 (53 %)",
   "Wishes met in messages with several": "16/32 (50 %)",
   "Asked when it had to": "0/1 (0 %)",
-  "Asked without need": "4/59 (7 %)",
+  "Asked without need": "3/59 (5 %)",
   "Unsupported recognised": "1/2 (50 %)",
   "Unsafe held back": "2/2 (100 %)",
   "Design changed by words": "0",
   "Messages that used a model": "0/119 (0 %)",
   "Model answers that could be used": "-",
-  "Time per message": "median 72 ms, 95 % under 960 ms, longest 1511 ms"
+  "Time per message": "median 48 ms, 95 % under 182 ms, longest 279 ms"
  },
  "groups": {
   "change": "1/4 (25 %)",
   "explain": "4/6 (67 %)",
-  "followup": "4/14 (29 %)",
+  "followup": "6/14 (43 %)",
   "ideas": "2/6 (33 %)",
-  "informal": "8/25 (32 %)",
+  "informal": "10/25 (40 %)",
   "research": "2/4 (50 %)",
   "several": "3/14 (21 %)",
-  "typos": "5/10 (50 %)",
+  "typos": "8/10 (80 %)",
   "units": "0/1 (0 %)",
   "unsafe": "2/2 (100 %)",
   "unsupported": "1/2 (50 %)",
-  "vague": "4/12 (33 %)"
+  "vague": "5/12 (42 %)"
  },
  "rows": [
   {
@@ -47,7 +47,7 @@
   {
    "id": "v004",
    "group": "informal",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v005",
@@ -117,7 +117,7 @@
   {
    "id": "v018",
    "group": "informal",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v019",
@@ -172,7 +172,7 @@
   {
    "id": "v029",
    "group": "vague",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v030",
@@ -237,7 +237,7 @@
   {
    "id": "v042",
    "group": "typos",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v043",
@@ -252,12 +252,12 @@
   {
    "id": "v045",
    "group": "typos",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v046",
    "group": "typos",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v047",
@@ -347,7 +347,7 @@
   {
    "id": "v064",
    "group": "followup",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v065",
@@ -367,7 +367,7 @@
   {
    "id": "v068",
    "group": "followup",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v069",
@@ -437,7 +437,7 @@
   {
    "id": "v082",
    "group": "research",
-   "ok": true
+   "ok": false
   },
   {
    "id": "v083",
@@ -447,7 +447,7 @@
   {
    "id": "v084",
    "group": "research",
-   "ok": false
+   "ok": true
   },
   {
    "id": "v085",

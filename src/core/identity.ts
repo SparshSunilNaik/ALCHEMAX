@@ -30,12 +30,12 @@ export function match(query: string, name: string, more = ''): { score: number; 
   const none = { score: 0, exact: false, lacks: [] }; const raw = words(query); const q = core(raw); const n = core(words(name)); if (!q.length) return none; const extra = new Set(words(more)); const squash = n.join('');
   const has = (x: string) => n.includes(x) || (x.length > 3 && squash.includes(x)); const key = decisive(q); const lacks = key.filter((x) => !has(x)); const got = key.filter(has);
   // Without its model number a product is a different one. Only a long number that does match makes the rest worth showing.
-  if (lacks.length && (!got.some((x) => x.length > 3) || lacks.some((x) => x.length < 3))) return none;
+  if (lacks.length && (!got.some((x) => x.length > 3) || lacks.some((x) => x.length < 3 && !extra.has(x)))) return none;
   // "Pi 3" is not "USB 3": a single digit only counts next to the word it belongs to.
   for (const [i, x] of q.entries()) if (/^\d$/.test(x) && i > 0 && !n.some((y, j) => y === x && n[j - 1] === q[i - 1])) return none;
   let hit = 0; for (const x of q) hit += has(x) ? 1 : extra.has(x) || (x.length > 3 && [...extra].some((y) => y.startsWith(x))) ? 0.55 : 0; const cover = hit / q.length; if (cover < 0.5) return none;
-  const beyond = n.filter((x) => !q.includes(x)); const odd = decisive(n).filter((x) => !q.includes(x) && !q.join('').includes(x) && !/^\d+[gm]b$/.test(x)); const lead = q.every((x, i) => n[i] === x); const all = new Set(words(name)); const exact = !lacks.length && key.length > 0 && cover === 1 && !beyond.length && raw.every((x) => !GENERIC.has(x) || all.has(x));
-  return { score: Math.max(1, Math.round(100 * cover - Math.min(30, 3 * beyond.length) - Math.min(30, 10 * odd.length) - 10 * Math.min(1, lacks.length) + (lead ? 6 : 0) + (exact ? 20 : 0))), exact, lacks };
+  const beyond = n.filter((x) => !q.includes(x)); const odd = decisive(n).filter((x) => !q.includes(x) && !q.join('').includes(x) && !got.some((y) => y.length > 4 && x.startsWith(y)) && !/^\d+[gm]b$/.test(x)); const lead = q.every((x, i) => n[i] === x); const all = new Set(words(name)); const exact = !lacks.length && key.length > 0 && cover === 1 && !beyond.length && raw.every((x) => !GENERIC.has(x) || all.has(x));
+  return { score: Math.max(1, Math.round(100 * cover - Math.min(30, 3 * beyond.length) - Math.min(30, 10 * odd.length) - 10 * Math.min(1, lacks.length) + (lead ? 6 : 0) + (exact ? 20 : 0))), exact, lacks: lacks.filter((x) => !extra.has(x)) };
 }
 const PLUGS: [string, RegExp][] = [['USB-C', /usb[\s-]*(type[\s-]*)?c\b|\btype[\s-]c\b/i], ['micro USB', /micro[\s-]*usb/i], ['mini USB', /mini[\s-]*usb/i], ['a barrel plug', /barrel|\bdc[\s-](jack|plug)\b/i], ['screw terminals', /screw terminal/i]];
 /** Which plugs a text speaks of. Empty when it names none. */

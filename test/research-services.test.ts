@@ -1,6 +1,9 @@
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { match } from '../src/core/identity.ts';
+import { symbolList } from '../src/server/research/providers.ts';
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { labRegistry } from '../src/server/labtools.ts';
@@ -44,8 +47,18 @@ describe('A search outside from a conversation', () => {
   });
   it('is offered with the exact words after the lists on this computer, and not when outside sources are off', async () => {
     const l = lab(good); const minds = new Minds(l.e, new Ollama(1)); const reg = labRegistry(minds); reg.forPlan('research_search').run = async () => ({ status: 'succeeded', summary: 'Nothing fits.', results: [{ title: 'XQ77', url: 'https://maker.example/xq77', exactName: true }] }); const t = new Talk(l.e, minds, new Orchestrator(l.e, reg), l.desk); const p = l.e.store.createProject(cyberdeck(l.e.store.parts()), { origin: 'test' }); const th = t.create(p.id).id;
-    t.send(th, 'Research the XQ77 sensor of someone@example.org', null); await t.rest(); expect(l.seen).toEqual([]); const m = t.threads.messages(th).at(-1)!; const b = m.blocks.flatMap((x) => (x.t === 'do' ? x.buttons : [])).find((x) => x.do.act === 'web')!; expect(b.do).toEqual({ act: 'web', words: 'XQ77 sensor of' }); expect(m.blocks.find((x) => x.t === 'say' && x.text.includes('"XQ77 sensor of"'))).toBeTruthy(); expect(m.blocks.find((x) => x.t === 'hits')).toMatchObject({ items: [{ exact: true }] });
-    t.press(th, m.id, b.do); await t.rest(); expect(l.seen.length).toBeGreaterThan(0); expect(l.seen.every((u) => !u.includes('example') && !decodeURIComponent(u).includes(p.name))).toBe(true); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).toContain('Sent: ');
-    l.e.store.setSetting('research.outside', 'off'); const n = l.seen.length; t.send(th, 'Research the XQ78 sensor', null); await t.rest(); expect(l.seen.length).toBe(n); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).not.toContain('"web"');
+    t.send(th, 'Research the XQ77 sensor of someone@example.org', null); await t.rest(); expect(l.seen).toEqual([]); const m = t.threads.messages(th).at(-1)!; expect(m.blocks.find((x) => x.t === 'terms')).toMatchObject({ words: 'XQ77 sensor of', to: expect.arrayContaining(['GitHub']) });
+    // The owner may change the words. They are cleaned again, and nothing else can be slipped in.
+    expect(() => t.press(th, m.id, { act: 'web', words: `XQ77 for ${p.name}` })).toThrow(/name of your project/); expect(() => t.press(th, m.id, { act: 'web', words: 'me@example.org' })).toThrow(/Nothing is left/); expect(() => t.press(th, m.id, { act: 'web', words: 'XQ77', more: 1 } as never)).toThrow(/does not offer/); expect(() => t.press(th, m.id, { act: 'undo', version: 1 })).toThrow(/does not offer/); expect(l.seen).toEqual([]); expect(m.blocks.find((x) => x.t === 'hits')).toMatchObject({ items: [{ exact: true }] });
+    t.press(th, m.id, { act: 'web', words: 'XQ77 humidity sensor someone@example.org' }); await t.rest(); expect(l.seen.some((u) => decodeURIComponent(u).replaceAll('+', ' ').includes('XQ77 humidity sensor'))).toBe(true); expect(l.seen.length).toBeGreaterThan(0); expect(l.seen.every((u) => !u.includes('example') && !decodeURIComponent(u).includes(p.name))).toBe(true); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).toContain('Sent: ');
+    l.e.store.setSetting('research.outside', 'off'); const n = l.seen.length; t.send(th, 'Research the XQ78 sensor', null); await t.rest(); expect(l.seen.length).toBe(n); expect(JSON.stringify(t.threads.messages(th).at(-1)!.blocks)).not.toContain('"terms"');
+  });
+
+  it('reads part names and datasheet addresses out of a packed symbol library', () => {
+    const file = (name: string, body: string) => { const h = Buffer.alloc(512); h.write(name, 0, 'latin1'); h.write(Buffer.byteLength(body).toString(8).padStart(11, '0'), 124, 'latin1'); const b = Buffer.alloc(Math.ceil(Buffer.byteLength(body) / 512) * 512); b.write(body); return Buffer.concat([h, b]); };
+    const dcm = '#\n$CMP XQ100-5\nD 5V step-down regulator\nK buck\nF http://www.ti.com/lit/ds/symlink/xq100.pdf\n$ENDCMP\n#\n$CMP BAD1\nD odd\nF file:///etc/passwd\n$ENDCMP\n$CMP BAD2\nF http://127.0.0.1/x.pdf\n$ENDCMP\n$CMP BAD3\nF https://a:b@example.com/x.pdf\n$ENDCMP\n$CMP BAD4\nF ~\n$ENDCMP\n';
+    const packed = gzipSync(Buffer.concat([file('k/readme.md', '$CMP NO\nF https://example.com/\n'), file('k/Reg.dcm', dcm), Buffer.alloc(1024)])); expect(symbolList(packed)).toEqual([['https://www.ti.com/lit/ds/symlink/xq100.pdf', 'XQ100-5', '5V step-down regulator buck']]);
+    expect(symbolList(gzipSync(Buffer.from('not an archive')))).toEqual([]); expect(() => symbolList(gzipSync(Buffer.alloc(90_000_000)))).toThrow(); expect(() => symbolList(Buffer.from('nothing packed'))).toThrow();
+    expect(match('XQ100 5V regulator', 'XQ100-5', '5V step-down regulator buck').score).toBeGreaterThan(38); expect(match('XQ100 12V regulator', 'XQ100-5', '5V step-down regulator buck').score).toBeLessThan(38);
   });
 });

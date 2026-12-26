@@ -14,6 +14,7 @@ import { blankOwned, identify } from '../core/owned.ts';
 import { Drafts } from './drafts.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
+import { publicTerms } from './research/providers.ts';
 import { Memory } from './memory.ts';
 import type { Minds } from './minds.ts';
 import type { Orchestrator, RunRow } from './orchestrator.ts';
@@ -55,7 +56,13 @@ export class Talk {
   }
   /** A button of an answer. Only what that answer offered can be pressed. */
   press(id: string, messageId: string, act: Act): Message {
-    this.free(id); const m = this.threads.message(id, messageId); const b = m.blocks.flatMap((x) => (x.t === 'do' ? x.buttons : [])).find((x) => isDeepStrictEqual(x.do, act)); if (m.role !== 'lab' || !b) throw new UserError('This answer does not offer that.', 409);
+    this.free(id); const m = this.threads.message(id, messageId);
+    // The words of a search may be changed by the owner. They are cleaned again, and the name of the project never goes out.
+    if (act.act === 'web' && m.role === 'lab' && m.blocks.some((x) => x.t === 'terms')) {
+      if (typeof act.words !== 'string' || Object.keys(act).length !== 2) throw new UserError('This answer does not offer that.', 409); const words = publicTerms(act.words); if (words.length < 2) throw new UserError('Nothing is left to search for. Web addresses, email addresses, paths and long codes are taken out.'); const { projectId } = this.threads.get(id); const name = projectId ? this.e.store.project(projectId).name.toLowerCase() : ''; if (name.length > 3 && words.toLowerCase().includes(name)) throw new UserError('These words contain the name of your project. Take it out, then send them.');
+      const own = this.threads.add(id, { role: 'owner', text: `Search the web for "${words}"` }); this.tell({ thread: id, is: 'message', message: own }); this.begin(id, (signal) => this.act(id, { act: 'web', words }, signal)); return own;
+    }
+    const b = m.blocks.flatMap((x) => (x.t === 'do' ? x.buttons : [])).find((x) => isDeepStrictEqual(x.do, act)); if (m.role !== 'lab' || !b) throw new UserError('This answer does not offer that.', 409);
     const own = this.threads.add(id, { role: 'owner', text: b.label }); this.tell({ thread: id, is: 'message', message: own }); this.begin(id, (signal) => this.act(id, act, signal)); return own;
   }
   private free(id: string) { this.threads.get(id); if (this.live.has(id)) throw new UserError('The last request is still being worked on. Wait for it or cancel it.', 409); }

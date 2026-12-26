@@ -78,7 +78,7 @@ The library holds 67 parts. Any other part can join it once you have checked its
 
 | You want to | Works without a key |
 | --- | --- |
-| Find boards and modules of the 14 makers, shops and registries that ALCHEMAX knows | Yes |
+| Find boards and modules of the 15 makers, shops and registries that ALCHEMAX knows | Yes |
 | Read any public product page or PDF whose address you paste, or a file from your disk | Yes, unless the site refuses programs |
 | Search the whole web by keyword | **Not dependably.** The free shared access of Marginalia answered none of 8 test searches on 26 December 2026. Your own key for Marginalia or Brave, or a SearXNG server, is meant to solve this, but was only tested with made-up answers |
 

@@ -9,12 +9,31 @@ ALCHEMAX works without any model. AI can read projects and make suggestions, and
 | Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
 | --- | --- | --- | --- | --- |
 | 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
-| 2. The client finds the tools | Not tested | Yes, the 39 of version 1.0 | It connects. It does not show how many it found | Through a script |
-| 3. A tool runs over the protocol | Script only | Script only | Script only | Yes |
-| 4. A model chooses and calls a tool | Not tested | Not tested | **Failed** | Yes |
-| 5. A model finishes a small task | Not tested | Not tested | **Failed** | Yes, 3 of 3 |
+| 2. The client connects and finds the tools | Not tested | **Yes, all 48** | **Yes** | Through a script |
+| 3. The client itself runs a tool that only reads | Not tested | **Yes, without a model** | **Yes** | Yes |
+| 4. A model chooses and calls a tool | Not tested | Not tested, it could be billed | **Yes, with the `lab` agent** | Yes |
+| 5. A model finishes a small task | Not tested | Not tested | **2 of 3** in two minutes each | Yes, 3 of 3 |
 
-Claude Code would have needed a nested session, and a question to Codex could have been billed, so neither was asked anything. Level 3 was tested with a scripted client that starts the real server as a separate program. The OpenCode task was tried with 0.9 and not repeated. If `opencode mcp list` says that no server is configured, ask again a few seconds later: the first answer comes before the server has started.
+Run `npm run clients` to repeat levels 2 and 3. It asks the clients and no model, so nothing can be billed. Each client gets an empty home, a fictional project and none of your logins.
+
+**OpenCode with all 48 tools does not work with a small model.** Ollama reads 4,096 tokens by default. The descriptions of 48 tools do not fit, so the request arrived cut off, and `qwen3:4b` invented three project names. ALCHEMAX does not change the settings of Ollama. Instead, `opencode.json` has an agent named `lab` with three tools that only read:
+
+```
+opencode run --agent lab "What is the highest supply voltage of the part with id ds18b20-to92?"
+```
+
+One answer took 30 to 35 seconds. The third task, finding a real-time clock, was not finished after two minutes: the model searched twice and gave no answer. The normal agent of OpenCode is unchanged and suits a larger model.
+
+### Try Claude Code yourself
+
+Claude Code was not tested, because a session counts towards your plan. It takes about five minutes:
+
+1. Open a terminal in the ALCHEMAX folder and start `claude`.
+2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 48 tools.
+3. Ask: "Use the alchemax tool project_list and tell me the names of the projects." The names must match the ones you see in ALCHEMAX.
+4. Open **Intelligence** in ALCHEMAX. The call `project_list` must be listed with the name of the client.
+
+To be sure that it only reads, switch off "Add suggestions" and "Run build tools" under **Intelligence** first.
 
 ### The local model
 
@@ -35,7 +54,7 @@ Run `npm install` first. Start each client inside the ALCHEMAX folder.
 
 - **Claude Code** reads `.mcp.json`. It asks whether you want to allow the server.
 - **Codex** reads `.codex/config.toml` after you trust the folder. Global Codex settings stay as they are.
-- **OpenCode 2** reads `opencode.json`. It is set to `ollama/qwen3:4b`, so nothing is billed, but that model was not able to use the tools in the test. Change `model` to use another one. OpenCode 1 uses a different format. Servers from your global OpenCode configuration start as well.
+- **OpenCode 2** reads `opencode.json`. It is set to `ollama/qwen3:4b`, so nothing is billed. Use `--agent lab` with that model. Change `model` to use another one. OpenCode 1 uses a different format. Servers from your global OpenCode configuration start as well.
 
 For another client, use this command with the full path to your copy:
 
