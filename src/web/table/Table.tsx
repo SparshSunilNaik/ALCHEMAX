@@ -1,0 +1,49 @@
+import { useMemo, useRef, type ReactNode } from 'react';
+import { TRAY, type PartState, type Scene, type ScenePart } from '../../core/scene.ts';
+import type { Enclosure } from '../../core/project.ts';
+import { PartArt, Plate, Tray } from './Art.tsx';
+import { CaseArt } from './CaseArt.tsx';
+import { anchor, callouts, edge, fit, place, type View } from './fit.ts';
+import { camera, corners, frame, hull, mix, paintOrder, pathOf, project, solid, type Cam } from './iso.ts';
+
+export const STATE_INK: Record<PartState, string> = { error: '#e47882', warning: '#e8b96f', unknown: '#a899ef', clear: '#5b6785' };
+const STATE_SAYS: Record<PartState, string> = { error: 'error', warning: 'warning', unknown: 'open question', clear: 'no finding' };
+export interface TableProps { scene: Scene; t: number; yaw: number; zoom: number; w: number; h: number; picked: string | null; onPick: (id: string | null) => void; onTurn: (yaw: number) => void; states?: Map<string, PartState>; marks: boolean; enclosure?: Enclosure; children?: (v: View, cam: Cam) => ReactNode }
+const LINK_INK = { power: '#e8b96f', data: '#72d6e8', mechanical: '#e39a6c', thermal: '#d59ac6' } as const;
+
+/** The invention itself. Knows nothing about any particular project; everything comes from the scene. */
+export function Table({ scene, t, yaw, zoom, w, h, picked, onPick, onTurn, states, marks, enclosure, children }: TableProps) {
+  const only = !!enclosure; const cam = useMemo(() => camera(yaw), [yaw]); const wide = w >= 860 && zoom <= 1.01; const box = { w, h, side: wide ? 176 : 26, top: wide ? 46 : 58, bottom: 78 }; const v = fit(scene, cam, t, box, zoom, picked); const drag = useRef<{ x: number; yaw: number; moved: boolean } | null>(null);
+  const move = (p: ScenePart) => project(cam, { x: p.apart.x * t, y: p.apart.y * t, z: p.apart.z * t });
+  const order = useMemo(() => {
+    const out: string[] = []; const zone = (z: ScenePart['zone'], f: (p: ScenePart) => boolean = () => true) => paintOrder(scene.parts.filter((p) => p.zone === z && f(p)).map((p) => solid(p.id, mix(p.at, p.apart, t), p.size, frame(p.tilt))), cam.eye); const deck = scene.tray?.size.h ?? 0; const above = (p: ScenePart) => p.at.z + p.apart.z * t >= deck - 0.5;
+    out.push(...zone('back')); if (scene.tray) out.push('#far', ...zone('inside', (p) => !above(p)), '#near', ...zone('inside', above)); else out.push(...zone('inside')); if (scene.plate) out.push('#plate'); out.push(...zone('panel'), ...zone('side'), ...zone('front')); return out;
+  }, [scene, cam, t]);
+  const by = useMemo(() => new Map(scene.parts.map((p) => [p.id, p])), [scene]); const near = new Set(picked === TRAY ? scene.parts.map((p) => p.id) : picked ? [picked, ...scene.links.filter((l) => l.a === picked || l.b === picked).flatMap((l) => [l.a, l.b])] : []); const ink = 1 / v.scale;
+  const trayAt = scene.tray && place(v, cam, { x: scene.tray.size.l * 0.16, y: 0, z: scene.tray.size.h * 0.5 });
+  const labels = wide && !only ? callouts([...scene.parts.map((p) => ({ id: p.id, at: anchor(v, cam, p, t) })), ...(trayAt ? [{ id: TRAY, at: trayAt }] : [])], { w, h, top: 62, bottom: 104 }).map((c) => (c.id === TRAY ? c : { ...c, to: edge(v, cam, by.get(c.id)!, t, c.side) })) : [];
+  const foot = (p: ScenePart, k: number) => pathOf(hull(corners(p.size, frame(p.tilt)).map((c) => { const q = mix(mix(p.at, p.apart, k), c, 1); return project(cam, { ...q, z: 0 }); })));
+  const grid = `matrix(${cam.ex.x} ${cam.ex.y} ${cam.ey.x} ${cam.ey.y} 0 0)`;
+  return <div className="table" onPointerDown={(e) => { if ((e.target as Element).closest('button,.tpart')) return; drag.current = { x: e.clientX, yaw, moved: false }; }} onPointerMove={(e) => { const d = drag.current; if (!d) return; if (!(e.buttons & 1)) { drag.current = null; return; } if (Math.abs(e.clientX - d.x) > 3) d.moved = true; if (d.moved) onTurn(d.yaw - (e.clientX - d.x) * 0.16); }} onPointerUp={() => { if (drag.current && !drag.current.moved) onPick(null); drag.current = null; }}>
+    <svg width={w} height={h} role="group" aria-label="Invention table">
+      <defs><pattern id="tg" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2a3349" strokeWidth="0.5" /></pattern><pattern id="tG" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#37435f" strokeWidth="0.7" /></pattern><radialGradient id="tf" cx="50%" cy="54%" r="56%"><stop offset="0.35" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient><mask id="tm"><rect width={w} height={h} fill="url(#tf)" /></mask></defs>
+      <g mask="url(#tm)"><g transform={`translate(${v.x} ${v.y}) scale(${v.scale})`}><g transform={grid}><rect x="-2000" y="-2000" width="4000" height="4000" fill="url(#tg)" /><rect x="-2000" y="-2000" width="4000" height="4000" fill="url(#tG)" /></g></g></g>
+      <g transform={`translate(${v.x} ${v.y}) scale(${v.scale})`}>
+        {!only && scene.tray && <path d={pathOf(hull(corners({ ...scene.tray.size, h: 0 }, frame()).map((c) => { const q = project(cam, { x: c.x + 6, y: c.y - 6, z: 0 }); return q; })))} fill="#05070c" opacity={0.55} />}
+        {!only && scene.parts.filter((p) => p.zone !== 'inside' || !scene.tray).map((p) => <path key={p.id} d={foot(p, t)} fill="#05070c" opacity={0.42} transform={`translate(${3} ${3})`} />)}
+        {!only && t > 0.03 && scene.parts.filter((p) => p.zone === 'inside' && p.apart.z).map((p) => { const a = project(cam, mix(p.at, { x: p.size.l / 2, y: p.size.w / 2, z: 0 }, 1)); const m = move(p); return <path key={p.id} d={`M${a.x} ${a.y}l${m.x} ${m.y}`} stroke="#72d6e8" strokeWidth={ink} strokeDasharray={`${4 * ink} ${4 * ink}`} opacity={0.55 * t} />; })}
+        {enclosure && <g className="tpart" data-part={TRAY} role="button" tabIndex={0} aria-label="Enclosure" aria-pressed={picked === TRAY} onClick={() => onPick(TRAY)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(TRAY); } }}><CaseArt e={enclosure} cam={cam} ink={ink} /><path className="hit" d={pathOf(hull(corners(scene.tray!.size, frame()).map((c) => project(cam, c))))} fill="#fff" fillOpacity={0} /></g>}
+        {(only ? [] : order).map((id) => {
+          if (id === '#far' || id === '#near') return <g key={id} className="tpart" role="presentation" onClick={() => onPick(TRAY)} opacity={picked && picked !== TRAY ? 0.75 : 1}><Tray size={scene.tray!.size} wall={scene.tray!.wall} cam={cam} half={id === '#far' ? 'far' : 'near'} />{picked === TRAY && id === '#near' && <path d={pathOf(hull(corners(scene.tray!.size, frame()).map((c) => project(cam, c))))} fill="none" stroke="#72d6e8" strokeWidth={2.2 * ink} strokeLinejoin="round" />}</g>;
+          if (id === '#plate') { const a = project(cam, { x: scene.plate!.apart.x * t, y: scene.plate!.apart.y * t, z: 0 }); return <g key={id} transform={`translate(${a.x} ${a.y})`}><Plate at={scene.plate!.at} size={scene.plate!.size} cam={cam} /></g>; }
+          const p = by.get(id)!; const m = move(p); const st = states?.get(id); const on = picked === id; const shape = pathOf(hull(corners(p.size, frame(p.tilt)).map((c) => project(cam, mix(p.at, c, 1)))));
+          return <g key={id} className="tpart" data-part={id} data-shape={p.shape} role="button" tabIndex={wide ? -1 : 0} aria-pressed={on} aria-label={`${p.label}, ${id}${st ? `, ${STATE_SAYS[st]}` : ''}`} transform={`translate(${m.x} ${m.y})`} opacity={picked && !near.has(id) ? 0.5 : 1} onClick={() => onPick(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(id); } }}><PartArt p={p} cam={cam} /><path d={shape} className="hit" fill={marks && st && st !== 'clear' ? STATE_INK[st] : '#fff'} fillOpacity={marks && st && st !== 'clear' ? 0.24 : 0} stroke={on ? '#72d6e8' : marks && st ? STATE_INK[st] : 'transparent'} strokeWidth={(on ? 2.4 : 1.6) * ink} strokeLinejoin="round" /></g>;
+        })}
+        {picked && !only && scene.links.filter((l) => l.a === picked || l.b === picked).map((l) => { const [a, b] = [l.a, l.b].map((i) => { const q = anchor({ scale: 1, x: 0, y: 0 }, cam, by.get(i)!, t); return q; }) as [{ x: number; y: number }, { x: number; y: number }]; const lift = Math.hypot(a.x - b.x, a.y - b.y) * 0.22; return <path key={l.id} d={`M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`} fill="none" stroke={LINK_INK[l.kind]} strokeWidth={2 * ink} strokeDasharray={l.kind === 'mechanical' || l.kind === 'thermal' ? `${6 * ink} ${4 * ink}` : undefined} pointerEvents="none" />; })}
+      </g>
+      {labels.map((c) => { const x = c.side === 'left' ? 172 : w - 172; const e = c.side === 'left' ? x + 16 : x - 16; const on = picked === c.id; return <g key={c.id} pointerEvents="none" stroke={on ? '#72d6e8' : '#5b6785'} fill="none" opacity={picked && !on ? 0.5 : 1}><path d={`M${x} ${c.y}H${e}L${c.to.x} ${c.to.y}`} strokeWidth={on ? 1.4 : 1} /><circle cx={c.to.x} cy={c.to.y} r={2.6} fill={on ? '#72d6e8' : '#b4bcce'} stroke="none" /></g>; })}
+    </svg>
+    {labels.map((c) => { const p = by.get(c.id); const o = scene.tray?.outer; const st = p && states?.get(c.id); const name = p ? p.label : 'Enclosure'; const size = p ? p.real && [p.real.l, p.real.w] : [o!.l, o!.w]; const says = marks && st ? `${c.id}, ${STATE_SAYS[st]}` : `${p ? `${p.id}, ` : 'Your design, '}${size ? `${Math.round(Math.max(...size))} × ${Math.round(Math.min(...size))} mm` : 'size unknown'}`; return <button key={c.id} className={`call ${c.side}`} data-call={c.id} aria-pressed={picked === c.id} style={{ top: c.y - 19, [c.side]: 10 }} onClick={() => onPick(picked === c.id ? null : c.id)}><span>{name}</span><small>{st && st !== 'clear' && <i style={{ background: STATE_INK[st] }} />}{says}{st && !marks && <span className="sr">, {STATE_SAYS[st]}</span>}</small></button>; })}
+    {children?.(v, cam)}
+  </div>;
+}

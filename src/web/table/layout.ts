@@ -1,0 +1,20 @@
+// How the workspace is arranged. Kept in this browser, separately for each project. Anything unreadable falls back to the default.
+export const VIEWS = [['assembly', 'Assembly'], ['exploded', 'Exploded'], ['architecture', 'Architecture'], ['electrical', 'Electrical'], ['fabrication', 'Fabrication'], ['diagnostics', 'Diagnostics']] as const;
+export type ViewId = (typeof VIEWS)[number][0];
+export const TOOLS = ['power', 'volts', 'pins', 'scope', 'serial', 'compiler', 'parts', 'datasheet', 'size', 'waves', 'rules', 'notes', 'activity'] as const;
+export type ToolId = (typeof TOOLS)[number];
+export interface Layout { view: ViewId; t: number; yaw: number; side: boolean; sideW: number; tool: ToolId | null; toolH: number }
+export type Mode = 'living' | 'focus';
+export const DEFAULT: Layout = { view: 'exploded', t: 1, yaw: 30, side: true, sideW: 312, tool: null, toolH: 250 };
+const KEY = 'alchemax.table'; const MODE = 'alchemax.mode';
+
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+export function clean(x: unknown): Layout {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  return { view: VIEWS.some(([v]) => v === o.view) ? (o.view as ViewId) : DEFAULT.view, t: num(o.t, 0, 1, DEFAULT.t), yaw: num(o.yaw, 12, 62, DEFAULT.yaw), side: typeof o.side === 'boolean' ? o.side : DEFAULT.side, sideW: num(o.sideW, 260, 560, DEFAULT.sideW), tool: TOOLS.includes(o.tool as ToolId) ? (o.tool as ToolId) : null, toolH: num(o.toolH, 140, 620, DEFAULT.toolH) };
+}
+const all = (): Record<string, unknown> => { try { const j: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return j && typeof j === 'object' && !Array.isArray(j) ? (j as Record<string, unknown>) : {}; } catch { return {}; } };
+export const readLayout = (project: string): Layout => { const a = all(); return clean(Object.hasOwn(a, project) ? a[project] : null); };
+export function saveLayout(project: string, l: Layout | null) { try { const a = Object.entries(all()).filter(([k]) => k !== project).slice(-40); if (l) a.push([project, l]); localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(a))); } catch { /* private mode: the layout lasts until the page closes */ } }
+export const readMode = (): Mode => { try { return localStorage.getItem(MODE) === 'focus' ? 'focus' : 'living'; } catch { return 'living'; } };
+export const saveMode = (m: Mode) => { try { localStorage.setItem(MODE, m); } catch { /* private mode */ } };

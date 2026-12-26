@@ -8,6 +8,7 @@ import { runChecks } from '../core/checks.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
 import { cyberdeck, CYBERDECK_NAME } from '../../starters/cyberdeck.ts';
+import { climateDial, plantWatch } from '../../starters/samples.ts';
 import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
@@ -57,6 +58,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
   on('POST', '/api/draft', async (c) => { const b = z.object({ idea: z.string().max(2000), name: z.string().max(120).optional() }).strict().parse(await c.body()); return job(() => e.draft(b.idea, b.name)); });
   on('POST', '/api/projects/from-draft', async (c) => { const b = z.object({ doc: ProjectDoc }).strict().parse(await c.body()); const p = s.createProject(b.doc, { origin: 'invention studio', stage: 'requirements' }); s.createRevision(p.id, 'First draft', 'As it left the Invention Studio.'); return { id: p.id, slug: p.slug }; });
+  // Fictional sample projects. Each one is marked as a sample in its name, its summary and its record.
+  on('POST', '/api/starters/sample', async (c) => { const b = z.object({ which: z.enum(['climate', 'plant']) }).strict().parse(await c.body()); const p = s.createProject((b.which === 'climate' ? climateDial : plantWatch)(s.parts()), { origin: 'sample', demo: true, stage: 'architecture' }); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/starters/cyberdeck', () => { const p = s.createProject(cyberdeck(s.parts()), { origin: 'starter', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); s.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.'); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));

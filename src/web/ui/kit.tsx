@@ -15,7 +15,7 @@ const SHAPES: Record<string, string> = {
 const Mark = ({ d }: { d: string }) => <svg viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d={SHAPES[d]!} /></svg>;
 export const BasisTag = ({ b, short }: { b: Basis; short?: boolean }) => <span className={`tag t-${b}`} title={BASIS_INFO[b].says}><Mark d={b} />{short ? <span className="sr">{BASIS_INFO[b].label}</span> : BASIS_INFO[b].label}</span>;
 const STATUS: Record<string, [string, string]> = { pass: ['ok', 'Passed'], fail: ['bad', 'Failed'], info: ['info', 'Recorded'], error: ['bad', 'Error'], warning: ['warn', 'Warning'], unknown: ['unknown', 'Unknown'], succeeded: ['ok', 'Done'], failed: ['bad', 'Failed'], cancelled: ['dash', 'Cancelled'], running: ['wait', 'Working'], queued: ['wait', 'Waiting'], pending: ['dash', 'Pending'], skipped: ['dash', 'Skipped'], recorded: ['info', 'Recorded'] };
-export const Status = ({ s, label }: { s: string; label?: string }) => { const [d, l] = STATUS[s] ?? ['dash', s]; return <span className={`tag t-${s}`}><Mark d={d} />{label ?? l}</span>; };
+export const Status = ({ s, label }: { s: string; label?: string }) => { const [d, l] = STATUS[s] ?? ['dash', s]; return <span className={`tag t-${s}`}><Mark d={d} />{label === '' ? <span className="sr">{l}</span> : label ?? l}</span>; };
 export const LevelTag = ({ l }: { l: Level }) => <span className="tag" title={LEVELS[l].says}><Mark d={l === 'measured' ? 'user' : l === 'simplified' || l === 'analytical' ? 'calculated' : 'info'} />{LEVELS[l].label}</span>;
 
 /** Text box that stores its value when you leave it or press Enter. */

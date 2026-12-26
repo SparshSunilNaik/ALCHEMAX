@@ -2,10 +2,11 @@ import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type R
 import { LEARN_LEVELS, TOPICS, type LearnLevel } from '../core/learn.ts';
 import { appState, catalog, connect, current, fail, go, job, loadCatalog, loadState, online, post, setCurrent, toasts, useBox, useRoute } from './api.ts';
 import { Facility } from './pages/Facility.tsx';
+import Workbench from './pages/Workbench.tsx';
 import { A, Empty } from './ui/kit.tsx';
 
 const Projects = lazy(() => import('./pages/Projects.tsx')); const Workspace = lazy(() => import('./pages/Workspace.tsx')); const Studio = lazy(() => import('./pages/Studio.tsx')); const Electronics = lazy(() => import('./pages/Electronics.tsx')); const Firmware = lazy(() => import('./pages/Firmware.tsx')); const Fabrication = lazy(() => import('./pages/Fabrication.tsx')); const Components = lazy(() => import('./pages/Components.tsx')); const Experiments = lazy(() => import('./pages/Experiments.tsx')); const Intelligence = lazy(() => import('./pages/Intelligence.tsx')); const Settings = lazy(() => import('./pages/Settings.tsx'));
-const NAV: [string, string][] = [['/', 'Facility'], ['/projects', 'Projects'], ['/studio', 'Invention Studio'], ['/electronics', 'Electronics'], ['/firmware', 'Firmware'], ['/fabrication', 'Fabrication'], ['/components', 'Components'], ['/experiments', 'Experiments'], ['/intelligence', 'Intelligence'], ['/settings', 'Settings']];
+const NAV: [string, string][] = [['/', 'Workbench'], ['/projects', 'Projects'], ['/studio', 'Invention Studio'], ['/electronics', 'Electronics'], ['/firmware', 'Firmware'], ['/fabrication', 'Fabrication'], ['/components', 'Components'], ['/experiments', 'Experiments'], ['/intelligence', 'Intelligence'], ['/settings', 'Settings']];
 const NEEDS = ['/electronics', '/firmware', '/fabrication'];
 
 export function App() {
@@ -14,12 +15,12 @@ export function App() {
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((x) => !x); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const base = `/${path.split('/')[1] ?? ''}`; const label = NAV.find(([p]) => p === base)?.[1] ?? 'Not found'; useEffect(() => { document.title = `${label} | ALCHEMAX`; }, [label]);
   if (err) return <Empty action={<button className="btn go" onClick={() => location.reload()}>Try again</button>}>{err}</Empty>;
-  if (!s) return <Empty>Opening the facility...</Empty>;
+  if (!s) return <Empty>Opening ALCHEMAX...</Empty>;
   const project = s.projects.find((p) => p.id === cur || p.slug === cur) ?? s.projects[0]; const slug = path.startsWith('/projects/') ? decodeURIComponent(path.split('/')[2] ?? '') : null;
   const page = () => {
     if (slug) return <Workspace key={slug} id={slug} tab={path.split('/')[3] ?? ''} />;
     if (NEEDS.includes(base) && !project) return <div className="page"><Empty action={<A to="/studio" className="btn go">Describe an invention</A>}>There is no project yet. This page works on one.</Empty></div>;
-    switch (base) { case '/': return <Facility />; case '/projects': return <Projects />; case '/studio': return <Studio />; case '/electronics': return <Electronics key={project!.id} id={project!.id} />; case '/firmware': return <Firmware key={project!.id} id={project!.id} />; case '/fabrication': return <Fabrication key={project!.id} id={project!.id} />; case '/components': return <Components project={project ?? null} />; case '/experiments': return <Experiments key={project?.id ?? ''} project={project ?? null} />; case '/intelligence': return <Intelligence project={project ?? null} />; case '/settings': return <Settings />; default: return <div className="page"><Empty action={<A to="/" className="btn">Go to the facility</A>}>There is no page at this address.</Empty></div>; }
+    switch (base) { case '/': return <Workbench project={project ?? null} />; case '/facility': return <Facility />; case '/projects': return <Projects />; case '/studio': return <Studio />; case '/electronics': return <Electronics key={project!.id} id={project!.id} />; case '/firmware': return <Firmware key={project!.id} id={project!.id} />; case '/fabrication': return <Fabrication key={project!.id} id={project!.id} />; case '/components': return <Components project={project ?? null} />; case '/experiments': return <Experiments key={project?.id ?? ''} project={project ?? null} />; case '/intelligence': return <Intelligence project={project ?? null} />; case '/settings': return <Settings />; default: return <div className="page"><Empty action={<A to="/" className="btn">Go to the Workbench</A>}>There is no page at this address.</Empty></div>; }
   };
   return <>
     <a className="skip" href="#main">Skip to content</a>

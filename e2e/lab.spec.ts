@@ -1,6 +1,7 @@
 import { expect, painted, test } from './kit.ts';
 
 const mood = (page: import('@playwright/test').Page, id: string) => page.locator(`.who[data-engineer=${id}]`).getAttribute('data-mood');
+test.beforeEach(async ({ page, lab }) => { await page.goto(`${lab.url}/facility`); await expect(page.locator('.who')).toHaveCount(6); });
 test('shows six engineers in a drawn facility', async ({ page }) => {
   await expect(page.locator('.who')).toHaveCount(6); await expect.poll(() => painted(page, '.lab canvas')).toBeGreaterThan(12);
   for (const n of ['Chip', 'Volt', 'Flux', 'Bolt', 'Scout', 'Probe']) await expect(page.getByRole('region', { name: 'Engineers' }).getByText(n, { exact: true })).toBeVisible();
