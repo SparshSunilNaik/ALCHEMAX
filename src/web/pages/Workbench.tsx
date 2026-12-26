@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ENGINEER_IDS, type EngineerId, type LabEvent } from '../../core/events.ts';
 import { buildScene, partStates, TRAY } from '../../core/scene.ts';
 import { catalog, editProject, fail, loadCatalog, loadState, post, setCurrent, useBox, useProject, type ProjectCard } from '../api.ts';
@@ -13,10 +13,10 @@ import { EngineerPanel } from '../table/Tasks.tsx';
 import { Blocks } from '../ui/Blocks.tsx';
 import { EvidenceDialog } from '../ui/Evidence.tsx';
 import { A, Empty, useBusy } from '../ui/kit.tsx';
-import { Model } from '../ui/Model.tsx';
 import { useAnalysis } from '../ui/useAnalysis.ts';
 import { Wiring } from '../ui/Wiring.tsx';
 
+const Model = lazy(() => import('../ui/Model.tsx').then((m) => ({ default: m.Model })));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Moves towards a value in about a third of a second, then stops asking for frames. */
 function useGlide(to: number): number {
@@ -74,7 +74,7 @@ function Bench({ card }: { card: ProjectCard }) {
   const bare = !scene.parts.length && !scene.tray; const title = l.view === 'fabrication' ? !!doc.enclosure : !bare;
   const ground = table && title && l.view !== 'fabrication' ? { scene, ...look(scene, l.yaw, t, box, zoom, partOf) } : null;
   const body: ReactNode = table ? (title ? <Table scene={l.view === 'fabrication' ? caseScene(doc.enclosure!) : scene} t={t} yaw={l.yaw} zoom={zoom} w={box.w} h={box.h} picked={partOf} onPick={onTable} onTurn={(yaw) => change({ yaw: Math.min(62, Math.max(12, yaw)) })} states={states} marks={l.view === 'diagnostics'} {...(l.view === 'fabrication' ? { enclosure: doc.enclosure! } : {})} /> : l.view !== 'fabrication' ? <div className="sheet"><Empty action={<div className="row"><A to="/components" className="btn go">Choose parts</A><A to={`/projects/${card.slug}/architecture`} className="btn">Draw the architecture</A></div>}>Nothing is on the table yet. Parts appear here as soon as the project has them.</Empty></div> : <div className="sheet"><Empty action={<A to="/fabrication" className="btn go">Design an enclosure</A>}>This project has no enclosure yet.</Empty></div>)
-    : showCad ? <div className="sheet cad"><Model base={base!.id} lid={lid!.id} lidT={doc.enclosure!.lid} /></div>
+    : showCad ? <div className="sheet cad"><Suspense fallback={null}><Model base={base!.id} lid={lid!.id} lidT={doc.enclosure!.lid} /></Suspense></div>
     : l.view === 'architecture' ? <div className="sheet">{doc.blocks.length ? <Blocks doc={doc} picked={pick?.kind === 'block' ? pick.id : doc.blocks.find((b) => b.partRef && b.partRef === partOf)?.id ?? null} onPick={(id) => { const r = doc.blocks.find((b) => b.id === id)?.partRef; choose(!id ? null : r && doc.parts.some((p) => p.ref === r) ? { kind: 'part', id: r } : { kind: 'block', id }); }} onMove={(id, x, y) => void editProject(card.id, (n) => { const q = n.blocks.find((z) => z.id === id)!; q.x = x; q.y = y; })} /> : <Empty action={<A to={`/projects/${card.slug}/architecture`} className="btn go">Draw the architecture</A>}>No system map yet.</Empty>}</div>
     : <div className="sheet">{doc.parts.length ? <Wiring doc={doc} picked={partOf} wire={pick?.kind === 'wire' ? pick.id : null} start={null} marks={{ refs: a?.checks.findings.filter((f) => f.severity === 'error').flatMap((f) => f.refs) ?? [], wires: a?.checks.findings.filter((f) => f.severity === 'error').flatMap((f) => f.connections) ?? [] }} onPart={(r) => choose(partOf === r ? null : { kind: 'part', id: r })} onWire={(id) => choose({ kind: 'wire', id })} onPin={(p) => choose({ kind: 'part', id: p.ref })} onMove={(r, x, y) => void editProject(card.id, (n) => { const q = n.parts.find((z) => z.ref === r)!; q.x = x; q.y = y; })} /> : <Empty action={<A to="/components" className="btn go">Add parts</A>}>This project has no parts to wire yet.</Empty>}</div>;
   const keys = (e: KeyboardEvent) => { const i = VIEWS.findIndex(([k]) => k === l.view); const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null; if (n === null) return; e.preventDefault(); const next = (n + VIEWS.length) % VIEWS.length; change({ view: VIEWS[next]![0] }); (e.currentTarget.children[next] as HTMLElement).focus(); };

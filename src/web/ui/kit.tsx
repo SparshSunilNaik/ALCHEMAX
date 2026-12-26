@@ -69,3 +69,5 @@ export const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.floor(Ma
 export const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1000 ? `${Math.round(n / 1000)} kB` : `${n} B`);
 /** Remembers that work is in progress, so a button cannot be pressed twice. */
 export function useBusy(): [boolean, <T>(f: () => Promise<T>) => Promise<T | undefined>] { const [b, set] = useState(false); const live = useRef(true); useEffect(() => { live.current = true; return () => { live.current = false; }; }, []); return [b, async (f) => { set(true); try { return await f(); } finally { if (live.current) set(false); } }]; }
+/** Says where the numbers in an instrument come from. Every instrument has one. */
+export const Source = ({ kind, children }: { kind: 'Calculated' | 'Documented' | 'Simulated' | 'Measured' | 'Recorded' | 'Your design'; children: ReactNode }) => <p className="source small"><strong>{kind}.</strong> {children}</p>;

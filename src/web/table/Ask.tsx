@@ -1,14 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { readCommand, type Command } from '../../core/command.ts';
-import { api, post, type TaskRow } from '../api.ts';
+import { api, job, post, type TaskRow } from '../api.ts';
 import { FindingBody } from '../ui/Findings.tsx';
 import { Budget } from '../ui/Budget.tsx';
-import { A, Status, useBusy } from '../ui/kit.tsx';
+import { A, Source, Status, useBusy } from '../ui/kit.tsx';
 import { Compare } from '../ui/PartFacts.tsx';
 import type { ToolProps } from './Dock.tsx';
 import { gapsOf } from './Inspector.tsx';
-import { Source } from './Instruments.tsx';
-import { job } from '../api.ts';
 
 interface Said { state: 'asking' | 'done' | 'failed'; model: string; answer?: string; verify?: string[]; why?: string }
 export interface Turn { id: number; text: string; about: string | null; cmd: Command; said: Said | null }
