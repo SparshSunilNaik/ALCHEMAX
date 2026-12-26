@@ -1,0 +1,62 @@
+# From a sentence to a decision
+
+How ALCHEMAX turns what you type into engineering work, and why it is built this way. This file began as the audit for version 1.2.0. The first part says what was there on 26 December 2026. The second part is the design that followed from it.
+
+## What was there
+
+| Piece | File | What it does | Verdict |
+| --- | --- | --- | --- |
+| Question line | `src/web/table/Ask.tsx`, `src/core/command.ts` | Finds one of eight subjects by fixed patterns and calculates the answer from the project | Good answers, but each question starts from nothing. "It" and "the previous one" mean nothing to it, and the answers are gone after a reload |
+| Wishes | `src/core/wish.ts` | Reads tasks such as "Can I use my Pi 3 instead of the Pi 5?" and offers a button that leads to the page for it | Reads replacement and ownership well. Every wish ends at another page |
+| Drafts | `src/core/invention.ts` | Turns an idea into a structured project without a model | Reused. It gives one design, not alternatives |
+| Replacement | `src/core/replace.ts` | Works out every consequence of a new part and turns it into proposal items | Reused as it is |
+| Proposals | `src/core/proposal.ts`, `Store.decideProposal` | Changes as data, decided item by item in one transaction, with a revision before and undo after | Reused as the only way to change a design. It does not notice when a part it speaks of was edited in the meantime, unless the item itself fails |
+| Rules, budget, readiness, owned parts, learning topics | `src/core/checks.ts`, `budget.ts`, `readiness.ts`, `owned.ts`, `learn.ts` | Calculate from stored data | Reused. Learning topics never mention the project that is open |
+| Jobs | `Engine.task` | Two at a time, twelve wait, each can be cancelled, each is recorded, engineers react to the records | Reused for every piece of real work |
+| MCP tools | `src/mcp/tools.ts` | 48 tools with strict inputs and a permission each | Reused as the core of the tool registry. They have no output schema, no time limit of their own and no word about side effects |
+| Local model | `src/server/ollama.ts` | Guided output with a schema, and every reply is validated | Reused. A wrong reply ends the attempt, there is no second try and nothing to fall back on |
+| Research | `src/server/research/` | Lists of makers and shops searched on this computer, Wikidata, Marginalia, optional Brave and SearXNG | The lists are dependable. Marginalia answered none of eight searches without a key, so free keyword search was the open point of 1.1 |
+
+Data on that day: one project, six revisions, database schema 5, a backup made and compared before the first change. Tests on the released commit: 560 unit tests passed and 7 need tools that are not installed, 311 browser tests passed in three engines.
+
+## What was missing
+
+1. No memory of the conversation, on screen or on disk.
+2. No way to change a design by sentence except to replace a part.
+3. No plan. A request that needs five steps was five requests.
+4. No alternatives to choose between when something new is designed.
+5. No explanation that uses the numbers of the open project.
+6. No honest record of which tools ran for an answer.
+
+## The design
+
+```
+sentence ─► reader ─► intents ─► references ─► plan ─► tools ─► result blocks ─► your decision
+            rules,     strict      names become   steps    registry    text, tables,    proposal, revision,
+            then a     schema      refs or a      with     with time   evidence         undo
+            local                  question       limits   limits
+            model
+```
+
+- **Reader** (`src/core/intent.ts`). Fixed rules read what is recognisable. Only when they do not understand a sentence is a local model asked, and only if one is chosen. The model fills in a form with a kind and the phrases from the sentence. It cannot name a part number, a tool or a command. Whatever does not match the form is thrown away.
+- **References** (`src/core/refer.ts`). "This component", "the part I just added" and "my Raspberry Pi" become exact identifiers from the open project, from the conversation and from what is selected. Two candidates lead to a question, never to a guess.
+- **Plan** (`src/core/plan.ts`). A plan is data: at most sixteen steps, each naming a registered tool, its input, what it waits for and whether the result is worth anything without it. There are no loops, because a step can only wait for earlier steps.
+- **Registry** (`src/server/registry.ts`). The one list of what a plan may call. It contains the MCP tools and a few more. Each entry states its input, output, side effects, permission, time limit and the evidence it leaves.
+- **Runner** (`src/server/orchestrator.ts`). Runs the plan, checks each input and output, retries only what is safe to repeat, stops at a time limit or when you cancel, and stores the state of every step.
+- **Answers** (`src/core/talk.ts`). An answer is a list of blocks such as a comparison, a budget or a proposal. Sentences are written from results by rules. What a model wrote is always marked.
+- **Decisions.** Nothing in a conversation changes a design. It ends in a proposal, a draft or a button, and the change goes through the same transaction as before.
+
+### Six kinds of step
+
+| Kind | Example | May change the design |
+| --- | --- | --- |
+| Read | Look at the parts of the project | No |
+| Research | Look a part up in the lists of makers | No |
+| Calculation | Power budget, rule check | No, it may store evidence |
+| Suggestion | Ask the local model | No |
+| Proposal | Work out a replacement | No, it waits for you |
+| Approved | Accept, undo, create | Yes, and only from a button that you press |
+
+### What stays as it was
+
+The Invention Table, the six engineers, the instruments, all pages, the 48 MCP tools with their names and inputs, the proposal transaction, revisions, evidence and the database content.

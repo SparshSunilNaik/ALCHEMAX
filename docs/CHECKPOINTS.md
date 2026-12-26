@@ -1,5 +1,13 @@
 # Checkpoints
 
+## 1.2.0
+
+Engineering in your own words. Each checkpoint is tested, committed and pushed before the next one starts.
+
+| # | Checkpoint | Commit | Checked | Left open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline and architecture audit: repository, tag, release and project data verified, data backed up, [what exists, what is missing and the design](WORKFLOWS.md) | NEXT | 560 unit tests and 311 browser tests in three engines on the released commit, the workbench looked at in a browser | 7 unit tests need tools that are not installed |
+
 ## 1.1.0
 
 Component Intelligence and a clearer way through the workspace. Each checkpoint is tested, committed and pushed before the next one starts.
