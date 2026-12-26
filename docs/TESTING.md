@@ -42,20 +42,22 @@ The browser tests use a made-up internet. Real pages were read by hand, as descr
 
 ## Steady use
 
-With 1.2.0-rc.1, a script used a temporary copy for 10 minutes: 258 actions, 0 problems. Two of its eleven kinds of action are sentences, a question and a change that ends in a proposal. Server memory went from 139 to 141 MB and page memory from 6.7 to 7.3 MB. The server was killed halfway and started again, and the open window went on working.
+With 1.2.0-rc.2, a script used a copy with a fictional project for 31 minutes, with `qwen3:4b` for the sentences the rules are not sure of. It asked questions, wrote everyday sentences, asked for several things at once, accepted half of a proposal, took it back, stopped a running request, edited, checked, built solid models, opened every kind of page and let an AI client read and write. Halfway it killed the server and started it again.
 
-The longer run was made with 1.0.0. A script used a fresh clone for 31 minutes with a fictional project: editing, undo, rules, circuits, enclosures, every kind of page, and an AI client reading and writing. Halfway it killed the server and started it again.
-
-| | Start | End |
+| | After 2 minutes | At the end |
 | --- | --- | --- |
-| Actions | 0 | 805 |
+| Actions | 55 | 796 |
 | Problems | 0 | 0 |
-| Server memory | 136 MB | 138 MB |
-| Page memory, after clean-up | 6.8 MB | 6.6 MB |
-| Database | 4.7 MB | 7.9 MB |
+| Server memory | 193 MB | 205 MB, between 174 and 238 MB in between |
+| Page memory, after clean-up | 6.8 MB | 7.7 MB |
+| Database | 4.8 MB | 10.6 MB |
 | Rules, 95 % faster than | 4 ms | 4 ms |
 
-"Start" is after two minutes. The open window kept working after the restart. The database grows because evidence and events are never deleted. Half an hour does not show what happens after days.
+342 messages were answered, half of them in under 32 ms. The longest took 5.9 seconds, with the model.
+
+**The first two attempts failed**, and that is why such a run is worth its time. In one, the model read a sentence with three short wishes worse than the rules did. In the other, no proposal could be made after nine minutes, because undoing and asking again left a new one each time, and twenty is the limit. Both are repaired.
+
+The database grows because evidence, messages and events are never deleted. Half an hour does not show what happens after days.
 
 ## What is covered
 
