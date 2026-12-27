@@ -857,6 +857,28 @@
   "availability": {
    "status": "unknown"
   },
+  "support": [
+    {
+      "kind": "resistor",
+      "pins": [
+        "DQ"
+      ],
+      "to": "supply",
+      "typ": 5000,
+      "required": true,
+      "says": "The data line only pulls down. A resistor has to pull it up, or the sensor never answers.",
+      "basis": "verified",
+      "src": "https://web.archive.org/web/20241230161944id_/https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+      "from": {
+        "quote": "The 1-Wire bus requires an external pullup resistor of approximately 5kΩ",
+        "where": "page 10",
+        "title": "DS18B20 data sheet, 19-7487 Rev 6",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "official-docs",
   "notes": [
    "Needs an external pull-up resistor of about 5 kΩ on DQ. Nothing works without it.",
@@ -1638,6 +1660,47 @@
    "status": "active",
    "checked": "2026-12-26"
   },
+  "support": [
+    {
+      "kind": "capacitor",
+      "pins": [
+        "VCCA",
+        "VCCB"
+      ],
+      "to": "ground",
+      "required": true,
+      "says": "Each supply pin needs its own small capacitor close to it.",
+      "basis": "verified",
+      "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+      "from": {
+        "quote": "Bypass capacitors must be used on power supplies, and must be placed as close as possible to the VCCA, VCCB pin and GND pin.",
+        "where": "page 25",
+        "title": "TXB0104 data sheet, SCES650K",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "kind": "resistor",
+      "pins": [
+        "OE"
+      ],
+      "to": "ground",
+      "required": true,
+      "says": "The enable pin has to stay low until both supplies are up.",
+      "basis": "verified",
+      "src": "https://www.ti.com/lit/ds/symlink/txb0104.pdf",
+      "from": {
+        "quote": "the OE input pin must be tied to GND through a pulldown resistor and must not be enabled until VCCA and VCCB are fully ramped and stable",
+        "where": "page 25",
+        "title": "TXB0104 data sheet, SCES650K",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "official-docs",
   "notes": [
    "Not for I2C or other open-drain signals. TI points to its TXS010X parts for those.",
@@ -1857,6 +1920,28 @@
    "status": "active",
    "checked": "2026-12-26"
   },
+  "support": [
+    {
+      "kind": "capacitor",
+      "pins": [
+        "VCC"
+      ],
+      "to": "ground",
+      "typ": 0.0000001,
+      "required": false,
+      "says": "A small capacitor at the supply pin catches the short dips when outputs switch.",
+      "basis": "verified",
+      "src": "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf",
+      "from": {
+        "quote": "A 0.1-μF capacitor is recommended for this device.",
+        "where": "page 11",
+        "title": "SN74AHCT125 data sheet, SCLS264R",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "official-docs",
   "notes": [
    "VIH is 2 V minimum and VIL is 0.8 V maximum, so a 3.3 V output drives it reliably.",

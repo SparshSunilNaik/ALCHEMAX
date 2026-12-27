@@ -208,6 +208,28 @@
       "status": "unknown"
     },
     "lastVerified": "2026-12-26",
+    "support": [
+      {
+        "kind": "capacitor",
+        "pins": [
+          "VOUT"
+        ],
+        "to": "ground",
+        "min": 0.000001,
+        "required": true,
+        "says": "Without a capacitor at its output the regulator can start to swing.",
+        "basis": "verified",
+        "src": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP1700-Data-Sheet-20001826F.pdf",
+        "from": {
+          "quote": "A minimum output capacitance of 1.0 μF is required for small signal stability in applications that have up to 250 mA output current capability.",
+          "where": "page 13",
+          "title": "MCP1700 data sheet, DS20001826F",
+          "origin": "maker",
+          "method": "text",
+          "retrieved": "2026-12-27"
+        }
+      }
+    ],
     "confidence": "official-docs",
     "notes": [
       "Stable with a 1 µF output capacitor (ceramic, tantalum or aluminium electrolytic).",

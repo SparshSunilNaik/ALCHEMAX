@@ -1,19 +1,20 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
 import { Flow } from './reach.ts';
-import { isController, type Basis, type Rating, type RatingKey } from './catalog.ts';
+import { isController, type Basis, type CatalogPart, type Pin, type Rating, type RatingKey } from './catalog.ts';
 import { names, plugsIn } from './identity.ts';
 import { partCurrent, railBudgets, DERATE_PCT, efficiency, peakText } from './budget.ts';
-import type { ProjectDoc } from './project.ts';
+import type { Connection, ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export const ENGINE_VERSION = '2.2.0';
+export const ENGINE_VERSION = '2.3.0';
 export type Severity = 'error' | 'warning' | 'unknown' | 'info';
 export interface Input { label: string; value: string; basis: Basis }
 export interface Finding {
   id: string; rule: string; severity: Severity; title: string; explain: string;
   inputs: Input[]; calc?: string; assumptions: string[]; action: string; refs: string[]; connections: string[];
   /** Something is gone or not there. No two values exclude each other. */ absent?: boolean;
+  /** The exact pins, where the rule knows them and no wire says it. */ pins?: { ref: string; pin: string }[];
 }
 /** What became of a rule. "passed" means that everything it applies to was compared and nothing was wrong. It never means that a circuit is safe. */
 export type RuleState = 'error' | 'warning' | 'unknown' | 'passed' | 'not checked' | 'not applicable';
@@ -30,6 +31,9 @@ export const RULES: Record<string, { name: string; why: string; how: string; bli
   'pin.exists': { name: 'Pin exists', why: 'A wire to a pin that does not exist ends up on the wrong pin of the real board.', how: 'Each connected pin must be in the documented pin list of that exact part.', blind: 'It trusts the pin list in the catalogue.' },
   'pin.conflict': { name: 'Pin used twice', why: 'Two jobs on one pin disturb each other, and one of them can damage the other.', how: 'A signal pin should carry one kind of signal and one net name.', blind: 'It cannot see a pin that the firmware uses for something else.' },
   'pin.restricted': { name: 'Boot, reserved and special pins', why: 'Some pins decide how the chip starts. A button in the wrong place can keep the board from booting.', how: 'Pins the documentation marks as boot-strapping, reserved or limited are flagged.', blind: 'It knows only the cautions that the documentation records.' },
+  'pin.function': { name: 'Pin can do this job', why: 'Many pins can switch on and off, but only some can speak I2C, SPI or a serial port, or give a PWM signal.', how: 'A pin on an I2C, SPI, serial, USB or PWM wire should have that function in its pin list.', blind: 'It knows only what the pin list says, and which chips can put a function on any pin where the maker says so.' },
+  'interface.complete': { name: 'All lines of an interface', why: 'I2C and SPI need several lines at once. With one of them missing nothing is ever sent, and nothing looks broken.', how: 'A part that has one line of I2C or SPI wired needs the others too.', blind: 'It does not know lines that a part needs besides these, such as reset or interrupt.' },
+  'part.support': { name: 'Supporting parts', why: 'Some chips need a capacitor or a resistor next to them. Without it they start badly or not at all, and it is hard to see why.', how: 'Capacitors and resistors that the maker asks for, with the words of the document, must be there.', blind: 'It knows only parts whose document somebody read for this. It does not compare capacitance, or how close the parts sit.' },
   'pin.direction': { name: 'Signal direction', why: 'Two outputs that push against each other make a short through both chips. Two inputs just wait for ever.', how: 'A net needs something that can drive it, and only one push-pull output.', blind: 'It cannot see how the firmware sets a pin.' },
   'logic.level': { name: 'Logic levels', why: 'Many chips tolerate 3.3 V only. 5 V on such a pin can kill it, even if it seems to work at first.', how: 'The driver voltage must not exceed what the receiver tolerates, and should reach 70 % of the receiver logic level.', blind: 'It compares nominal high levels. It does not check the low level, load or speed.' },
   'analog.interface': { name: 'Analog and digital', why: 'A digital pin reads only on and off, so the measured value is lost.', how: 'An analog signal needs a pin with a documented ADC function.', blind: 'It does not check accuracy, source impedance or reference voltage.' },
@@ -57,6 +61,15 @@ export const RULES: Record<string, { name: string; why: string; how: string; bli
   'supply.plug': { name: 'Plug of the supply', why: 'A strong supply is of no use if it does not plug in, and adapters add loss.', how: 'The plug of a ready-made supply is compared with the power socket of the part it feeds.', blind: 'It compares names of plugs. It cannot see an adapter you own.' },
 };
 
+/** Whether the maker says that this chip can put the function on this pin. An input cannot drive a bus. */
+export const canRoute = (s: CatalogPart | undefined, p: Pin, job: string): boolean => p.role === 'signal' && p.fns.includes('gpio') && !p.reserved && p.dir !== 'in' && !!s?.routes?.some((r) => (r.jobs as string[]).includes(job));
+/** Lines that a device has and that belong to the interface, but that nobody wired. */
+export function lackOf(kind: string, pins: Pin[], on: (f: Pin['fns'][number]) => boolean): string[] {
+  const own = (f: Pin['fns'][number]) => pins.some((p) => p.fns.includes(f)); const miss = (f: Pin['fns'][number]) => own(f) && !on(f);
+  if (kind === 'i2c') return [...(miss('i2c-sda') && on('i2c-scl') ? ['SDA'] : []), ...(miss('i2c-scl') && on('i2c-sda') ? ['SCL'] : [])];
+  if (kind === 'spi') return [...(miss('spi-sck') && (on('spi-mosi') || on('spi-miso')) ? ['SCK'] : []), ...(on('spi-sck') && !on('spi-mosi') && !on('spi-miso') && (own('spi-mosi') || own('spi-miso')) ? ['a data line'] : [])]; return [];
+}
+const SAY_JOB: Partial<Record<string, string>> = { i2c: 'I2C', spi: 'SPI', uart: 'a serial port', usb: 'USB', pwm: 'PWM' };
 /** Said out loud, because a rule that does not exist cannot warn anyone. */
 export const NOT_COVERED = [
   'Inrush current when power is switched on', 'Electrical noise, ripple and decoupling', 'Signal integrity, cable length and bus capacitance', 'Wire thickness, connector current and voltage drop in cables',
@@ -662,6 +675,32 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     const a = partOf(c.from.ref)!; const b = partOf(c.to.ref)!; if (a.ref !== b.ref && a.componentId && a.componentId === b.componentId && lookup(a.componentId)?.family === 'connector') look('connector.pins');
     if (a.ref !== b.ref && a.componentId && a.componentId === b.componentId && lookup(a.componentId)?.family === 'connector' && c.from.pin !== c.to.pin)
       push({ rule: 'connector.pins', severity: 'warning', refs: [a.ref, b.ref], connections: [c.id], title: `${a.ref} pin ${c.from.pin} goes to ${b.ref} pin ${c.to.pin}`, explain: 'Cables between matching connectors usually join like-numbered pins. A crossed pair can put supply on a signal.', action: 'Confirm this crossover is intended.' });
+  }
+
+  // Does the pin list name the job that the wire gives the pin?
+  const JOBS: Partial<Record<Connection['signal'], RegExp>> = { i2c: /^(?:i2c-|data$|clock$)/, spi: /^(?:spi-|data$|clock$)/, uart: /^uart-/, usb: /^usb$/, pwm: /^(?:pwm|control)$/ };
+  for (const net of nets) {
+    if (net.kind !== 'signal') continue; const kinds = [...new Set(net.connections.map((c) => c.signal))]; const want = kinds.length === 1 ? JOBS[kinds[0]!] : undefined; if (!want) continue;
+    const able = (p: NetPin) => p.info!.fns.some((f) => want.test(f)) || canRoute(p.spec, p.info!, kinds[0]!); const pins = net.pins.filter((p) => p.info?.role === 'signal' && p.info.fns.length > 0 && p.spec?.family !== 'level-shifter' && !(kinds[0] === 'pwm' && p.info.dir === 'in')); if (pins.length) look('pin.function', pins.length);
+    for (const p of pins) if (!able(p)) { const name = SAY_JOB[kinds[0]!]!; const chip = isController(p.spec); push({ rule: 'pin.function', severity: chip ? 'unknown' : 'warning', refs: [p.ref], pins: [{ ref: p.ref, pin: p.pin }], connections: net.connections.filter((c) => [c.from, c.to].some((e) => e.ref === p.ref && e.pin === p.pin)).map((c) => c.id), title: `${p.ref} ${p.pin} is not listed for ${name}`, explain: `Its pin list names ${p.info!.fns.join(', ')}.${chip ? ' Some chips can put the function on this pin, others cannot, and nothing on record says which.' : ''}`, action: chip ? `Look for ${name} in the pin table of the chip, or use a pin that is listed for it.` : `Use the pin that is listed for ${name}.` }); }
+  }
+
+  // One line of a bus alone does nothing
+  for (const p of active) {
+    const s = lookup(p.componentId); if (!s || isController(s) || ['passive', 'level-shifter', 'connector'].includes(s.family)) continue; const pins = pinsOf(p, lookup).pins;
+    for (const kind of ['i2c', 'spi'] as const) { const mine = nets.filter((n) => n.kind === 'signal' && n.connections.some((c) => c.signal === kind) && n.pins.some((x) => x.ref === p.ref)); if (!mine.length) continue; look('interface.complete'); const miss = lackOf(kind, pins, (f) => nets.some((n) => n.kind === 'signal' && n.pins.some((x) => x.ref === p.ref && x.info?.fns.includes(f)))); if (miss.length) push({ rule: 'interface.complete', severity: 'warning', refs: [p.ref], connections: mine.flatMap(cids), title: `${p.ref} has no ${miss.join(' and no ')} wired`, explain: `${SAY_JOB[kind]} needs it. The other lines of ${p.ref} are wired.`, action: `Wire ${miss.join(' and ')} of ${p.ref} too.` }); }
+  }
+
+  // Parts that the maker asks for next to this one
+  for (const p of active) {
+    const spec = lookup(p.componentId); if (!spec) continue; if (!spec.support) { if (spec.family === 'regulator') skip('part.support', p.ref); continue; }
+    for (const s of spec.support) for (const pin of s.pins) {
+      const net = nets.find((n) => n.pins.some((x) => x.ref === p.ref && x.pin === pin)); if (!net) { skip('part.support', p.ref); continue; } look('part.support'); weigh('part.support', p.ref, s.basis);
+      const is = (x: NetPin) => x.spec?.family === 'passive' && (s.kind === 'capacitor') === /capacitor/i.test(x.spec.name); const ends = (n: Net) => (s.to === 'ground' ? n.kind === 'ground' : n.kind === 'power');
+      const there = net.pins.filter((x) => x.ref !== p.ref && is(x) && nets.some((n) => n !== net && ends(n) && n.pins.some((y) => y.ref === x.ref))); const what = `${s.kind === 'capacitor' ? 'a capacitor' : 'a resistor'}${s.min !== undefined ? ` of at least ${si(s.min, s.kind === 'capacitor' ? 'F' : 'Ω')}` : s.typ !== undefined ? ` of about ${si(s.typ, s.kind === 'capacitor' ? 'F' : 'Ω')}` : ''}`; const quote = s.from?.quote ? [{ label: s.from.title || 'Document', value: `“${s.from.quote}” (${s.from.where})`, basis: s.basis }] : [];
+      if (!there.length) { push({ rule: 'part.support', severity: s.required ? 'warning' : 'info', refs: [p.ref], pins: [{ ref: p.ref, pin }], title: `${p.ref} ${pin} ${s.required ? 'needs' : 'should have'} ${what}`, explain: s.says, inputs: quote, action: `Add ${what} between ${p.ref} ${pin} and ${s.to === 'ground' ? 'ground' : 'the supply'}.`, assumptions: ['No other part on this net has it built in.'] }); continue; }
+      const r = s.kind === 'resistor' ? ohmsOf(there[0]!) : undefined; if (r !== undefined && ((s.min !== undefined && r < s.min) || (s.min === undefined && s.typ !== undefined && (r > s.typ * 2.5 || r < s.typ / 2.5)))) push({ rule: 'part.support', severity: s.min !== undefined ? 'warning' : 'info', refs: [there[0]!.ref, p.ref], pins: [{ ref: p.ref, pin }], title: `${there[0]!.ref} is ${si(r, 'Ω')}, the document of ${p.ref} says ${s.min !== undefined ? 'at least' : 'about'} ${si((s.min ?? s.typ)!, 'Ω')}`, explain: s.says, inputs: quote, action: 'Compare the value with the document.' });
+    }
   }
 
   // Parts that a rule should have looked at but could not

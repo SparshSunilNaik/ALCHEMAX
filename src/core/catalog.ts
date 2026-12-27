@@ -126,6 +126,10 @@ export const Pin = z
   .strict();
 export type Pin = z.infer<typeof Pin>;
 
+/** A part that a document asks for next to this one, such as a capacitor at a supply pin. The value is in farads or ohms. */
+export const Support = z.object({ kind: z.enum(['capacitor', 'resistor']), /** Each of these pins needs its own. */ pins: z.array(z.string().min(1).max(40)).min(1).max(8), to: z.enum(['ground', 'supply']), min: z.number().positive().optional(), typ: z.number().positive().optional(), /** False when the document only recommends it. */ required: z.boolean(), says: z.string().min(1).max(300), basis: Basis, src: HttpUrl.optional(), from: Proof.optional() }).strict().refine((s) => s.basis !== 'verified' || (!!s.src && !!s.from?.quote), { message: 'a verified supporting part needs a source URL and the words of the document' });
+export type Support = z.infer<typeof Support>;
+
 export const CatalogPart = z
   .object({
     id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,60}$/),
@@ -160,6 +164,10 @@ export const CatalogPart = z
     traits: z.partialRecord(z.enum(Object.keys(TRAITS) as [TraitKey, ...TraitKey[]]), Trait).optional(),
     /** Exact models this part is documented for. Absent means that nobody looked it up. */
     fits: z.object({ models: z.array(z.string().min(1).max(120)).min(1).max(40), basis: Basis, src: HttpUrl.optional(), note: z.string().max(300).optional() }).strict().optional(),
+    /** Added in 1.3. Functions that the chip can put on any of its GPIO pins, as the maker writes. Absent means that nothing is known beyond the pin list. */
+    routes: z.array(z.object({ jobs: z.array(z.enum(['i2c', 'spi', 'uart', 'pwm'])).min(1), src: HttpUrl, from: Proof }).strict().refine((r) => !!r.from.quote, { message: 'needs the words of the document' })).max(6).optional(),
+    /** Added in 1.3. Parts that the maker says have to stand next to this one. Absent means that nobody looked it up, not that none is needed. */
+    support: z.array(Support).max(12).optional(),
     // Added in 1.3. The table a pin list was taken from, and approved lines of electrical tables, worded as in the document.
     pinsFrom: Proof.optional(),
     sheet: z.array(z.object({ kind: z.string().max(60), name: z.string().max(160), symbol: z.string().max(40).optional(), value: z.string().max(320), limit: z.enum(['absolute', 'recommended']).optional(), basis: Basis, src: HttpUrl.optional(), from: Proof }).strict()).max(80).optional(),

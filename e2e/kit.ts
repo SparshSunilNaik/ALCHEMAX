@@ -9,6 +9,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 export interface Lab { url: string; /** Where this ALCHEMAX keeps its data. */ dir: string; key: string; stop: () => Promise<void>; start: () => Promise<void>; post: (path: string, body?: unknown) => Promise<any>; get: (path: string) => Promise<any> }
 const root = join(import.meta.dirname, '..');
 /** A fresh ALCHEMAX per test, plus two standing rules: no script errors, and no request to anywhere but this computer. */
+/** Runs in the page and writes down where the focus was and which field got text. */
+function watchTyping() { const log: unknown[] = []; (window as { typing?: unknown }).typing = log; const at = () => Math.round(performance.now()); for (const k of ['focusin', 'focusout', 'beforeinput', 'input']) document.addEventListener(k, (e) => { const t = e.target as HTMLElement | null; if (log.length < 400) log.push([at(), k, t?.id || t?.getAttribute?.('aria-label') || t?.tagName]); }, true); for (const k of ['blur', 'focus']) addEventListener(k, () => log.push([at(), `window ${k}`])); }
 export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp | null }; web: boolean; model: { reply: (text: string) => object | null; /** Time before each answer, in ms. */ wait?: number } | null; detail: 'guided' | 'advanced' }>({
   web: [false, { option: true }],
   /** Stands in for a local model. Without it no model is there, so that a test never reaches a real one on this computer. Null means that it never answers. */
@@ -30,7 +32,9 @@ export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp |
     // An error object is turned into text inside the page, so its message is not lost when the page is left.
     await page.addInitScript(() => { const log = console.error; console.error = (...a: unknown[]) => log(...a.map((v) => (v instanceof Error ? `${v.name}: ${v.message}\n${v.stack ?? ''}` : v))); });
     if (detail === 'advanced') await page.addInitScript(() => { try { if (!localStorage.getItem('alchemax.detail')) localStorage.setItem('alchemax.detail', 'advanced'); } catch { /* not a page of the app */ } });
-    await page.goto(`${lab.url}/open?key=${lab.key}`); await expect(page.getByTestId('lab')).toBeVisible(); await use(page);
+    await page.addInitScript(watchTyping); await page.goto(`${lab.url}/open?key=${lab.key}`); await expect(page.getByTestId('lab')).toBeVisible(); await use(page);
+    // In WebKit a typed text was lost now and then, and nobody has found out why. With this, the next time says where the keyboard was.
+    if (test.info().status !== test.info().expectedStatus) await test.info().attach('typing', { body: JSON.stringify(await page.evaluate(() => [document.hasFocus(), document.activeElement?.id || document.activeElement?.tagName, (window as { typing?: unknown }).typing]).catch(String)), contentType: 'application/json' });
     // Firefox reports a font as failed when the page is left while it still loads (2152398850 is NS_BINDING_ABORTED). Any other font error still fails.
     expect(bad.filter((b) => !quiet.allow?.test(b) && !/downloadable font: download failed.*status=2152398850/.test(b))).toEqual([]);
   },

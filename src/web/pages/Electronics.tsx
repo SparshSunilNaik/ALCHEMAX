@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { type CatalogPart, type Pin } from '../../core/catalog.ts';
 import { runChecks, type Finding } from '../../core/checks.ts';
 import { changeWire, draftTitle, drawWire, dropWire, goals, saidOfMost, type Goal } from '../../core/connect.ts';
+import { electrical } from '../../core/electrical.ts';
 import { arrangeParts } from '../../core/invention.ts';
 import { cardsOf, numbersText, type PinCard } from '../../core/pins.ts';
 import { SIGNALS, type Connection, type PinPoint, type ProjectDoc } from '../../core/project.ts';
@@ -28,7 +29,7 @@ export default function Electronics({ id }: { id: string }) {
   const [draft, setDraft] = useDraft(id); const call = useBox(visiting); useEffect(() => { if (call) { visiting.set(null); if (call.part) { setPart(call.part); setWire(null); setPin(null); } } }, [call]);
   const a = useAnalysis(id, v?.project.version); const own = v?.parts; const byId = useMemo(() => new Map([...(cat?.parts ?? []), ...(own ?? [])].map((p) => [p.id, p])), [cat, own]); const lookup = useMemo((): Lookup => (c) => (c ? byId.get(c) : undefined), [byId]);
   const stored = v?.project.doc; const drawn = useMemo(() => (stored ? applyItems(stored, draft, lookup, 'user', '') : null), [stored, draft, lookup]); const d = drawn?.doc;
-  const look = useMemo(() => { if (!d || !cat) return null; const report = runChecks(d, lookup); const nets = buildNets(d, lookup); return { report, nets, verdicts: judge(d, lookup, report) }; }, [d, cat, lookup]);
+  const look = useMemo(() => { if (!d || !cat) return null; const report = runChecks(d, lookup); const nets = buildNets(d, lookup); return { report, nets, verdicts: judge(d, lookup, report), model: electrical(d, lookup, report) }; }, [d, cat, lookup]);
   const net = look && (pin ? look.nets.find((n) => n.pins.some((x) => key(x) === key(pin))) : wire ? look.nets.find((n) => n.connections.some((c) => c.id === wire)) : undefined);
   const bench = useMemo((): Bench | null => {
     if (!d || !look || !stored) return null; const pins = new Map(d.parts.map((p) => [p.ref, pinsOf(p, lookup).pins])); const verdicts = new Map<string, VerdictKind>([...look.verdicts].map(([k, x]) => [k, x.kind])); const names = new Map(look.nets.flatMap((n) => n.connections.map((c) => [c.id, n.name] as [string, string]))); const old = new Set(stored.connections.map((c) => c.id));
@@ -58,7 +59,7 @@ export default function Electronics({ id }: { id: string }) {
         {pin && <PinBox at={pin} doc={d} lookup={lookup} net={net ?? undefined} locked={locked} close={() => setPin(null)} begin={() => begin(pin)} pickWire={(x) => { setWire(x); setPin(null); }} pickPart={() => bare(pin.ref)} />}
         {sel && <PartPins key={`${sel.ref}${start ? key(start) : ''}`} project={v.project} doc={d} refName={sel.ref} spec={lookup(sel.componentId)} pins={pinsOf(sel, lookup).pins} basis={pinsOf(sel, lookup).basis} src={pinsOf(sel, lookup).src} start={start} lookup={lookup} shown={open.has(sel.ref)} show={() => setOpen((o) => { const n = new Set(o); if (!n.delete(sel.ref)) n.add(sel.ref); return n; })} locked={locked} onPin={begin} onLook={(p) => { setPin(p); setPart(null); setWire(null); }} onClose={() => setPart(null)} edit={edit} />}
         {!w && !sel && !pin && !said && !draft.length && <section className="panel hall"><p className="soft">Pick a part to see all its pins. Pick a wire to see what the records say about it.</p></section>}
-        <section className="panel"><h2>Findings{draft.length > 0 && ' with your drawing'}</h2><Findings r={look.report} picked={find?.id ?? null} onPick={(f) => setFind(find?.id === f.id ? null : f)} /></section>
+        <section className="panel"><h2>Findings{draft.length > 0 && ' with your drawing'}</h2><Findings r={look.report} picked={find?.id ?? null} onPick={(f) => setFind(find?.id === f.id ? null : f)} at={{ m: look.model, onPin: (p) => { setPin(p); setPart(null); setWire(null); setTab('diagram'); }, onWire: (x) => { setWire(x); setPart(null); setPin(null); setTab('diagram'); } }} /></section>
         <section className="panel"><h2>Power</h2>{a && <Budget rails={a.rails} />}</section><Rails v={v} edit={edit} /><Explain id="ground" /><Explain id="logic-levels" /></aside></div>
     {ev && <EvidenceDialog id={ev} onClose={() => setEv(null)} />}</div>;
 }

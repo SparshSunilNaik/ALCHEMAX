@@ -494,6 +494,50 @@
    "note": "PCB outline. The module antenna overhangs the PCB by a further 6.04 mm at one end."
   },
   "package": "Development board, 2 x 19 pins, 2.54 mm pitch, rows 25.40 mm apart",
+  "routes": [
+    {
+      "jobs": [
+        "i2c"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "from": {
+        "quote": "For regular I2C, the pins used can be chosen from any GPIOs via the GPIO Matrix.",
+        "where": "page 37",
+        "title": "ESP32 Series Datasheet, version 5.3",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "jobs": [
+        "uart"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "from": {
+        "quote": "The pins for UART can be chosen from any GPIOs via the GPIO Matrix.",
+        "where": "page 37",
+        "title": "ESP32 Series Datasheet, version 5.3",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "jobs": [
+        "pwm"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "from": {
+        "quote": "The pins for the LED PWM Controller can be chosen from any GPIOs via the GPIO Matrix.",
+        "where": "page 39",
+        "title": "ESP32 Series Datasheet, version 5.3",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "partial",
   "notes": [
    "Pin names follow the user guide header tables. The board silkscreen prints IOxx pins as the bare number (e.g. 23).",
@@ -1073,6 +1117,39 @@
    "note": "PCB outline. The module antenna and the USB connectors overhang the ends."
   },
   "package": "Development board, 2 x 22 pins, 2.54 mm pitch",
+  "routes": [
+    {
+      "jobs": [
+        "i2c",
+        "uart",
+        "pwm"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "from": {
+        "quote": "If a peripheral interface does not have priority 1 pins, such as UART2, it can be assigned to any GPIO pins from priority 2 to priority 4.",
+        "where": "page 26",
+        "title": "ESP32-S3 Series Datasheet, version 2.2",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "jobs": [
+        "spi",
+        "uart"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "from": {
+        "quote": "Signals of UART0, UART1, SPI0/1, and SPI2 interfaces can be mapped to any GPIO pins through the GPIO Matrix",
+        "where": "page 27",
+        "title": "ESP32-S3 Series Datasheet, version 2.2",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "partial",
   "notes": [
    "Pin names are printed as bare GPIO numbers: pin \"4\" is GPIO4. Use pos (J1-n / J3-n) for the header position.",
@@ -1460,6 +1537,39 @@
    "status": "eol",
    "checked": "2026-12-26"
   },
+  "routes": [
+    {
+      "jobs": [
+        "i2c",
+        "uart",
+        "pwm"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "from": {
+        "quote": "If a peripheral interface does not have priority 1 pins, such as UART1, it can be assigned to any GPIO pins from priority 2 to priority 4.",
+        "where": "page 23",
+        "title": "ESP32-C3 Series Datasheet, version 2.5",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "jobs": [
+        "spi",
+        "uart"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "from": {
+        "quote": "Signals of UART0, SPI0/1, and SPI2 interface can be mapped to any GPIO pins through the GPIO Matrix",
+        "where": "page 24",
+        "title": "ESP32-C3 Series Datasheet, version 2.5",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "partial",
   "notes": [
    "The user guide marks ESP32-C3-DevKitM-1 as EOL and lists ESP32-C3-DevKitM-1-N4X as the other available board.",
@@ -5242,6 +5352,39 @@
   "availability": {
    "status": "unknown"
   },
+  "routes": [
+    {
+      "jobs": [
+        "i2c",
+        "uart",
+        "pwm"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "from": {
+        "quote": "If a peripheral interface does not have priority 1 pins, such as UART1, it can be assigned to any GPIO pins from priority 2 to priority 4.",
+        "where": "page 23",
+        "title": "ESP32-C3 Series Datasheet, version 2.5",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    },
+    {
+      "jobs": [
+        "spi",
+        "uart"
+      ],
+      "src": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "from": {
+        "quote": "Signals of UART0, SPI0/1, and SPI2 interface can be mapped to any GPIO pins through the GPIO Matrix",
+        "where": "page 24",
+        "title": "ESP32-C3 Series Datasheet, version 2.5",
+        "origin": "maker",
+        "method": "text",
+        "retrieved": "2026-12-27"
+      }
+    }
+  ],
   "confidence": "official-docs",
   "notes": [
    "Pin names follow Seeed's pin map. Positions count from the USB end: L is the left row and R the right row, seen from above with USB at the top.",

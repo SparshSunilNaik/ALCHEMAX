@@ -1,7 +1,9 @@
 import type { CheckReport, Finding, RuleState } from '../../core/checks.ts';
 import { RULES } from '../../core/checks.ts';
 import type { FindingDiff } from '../../core/diff.ts';
-import { BasisTag, Status } from './kit.tsx';
+import type { ElectricalModel } from '../../core/electrical.ts';
+import { VERDICTS } from '../../core/verdict.ts';
+import { BasisTag, Ext, Status } from './kit.tsx';
 
 /** Always in the same order: what was found, why it matters, what it rests on, what to do, and what stays unknown. */
 export function FindingBody({ f }: { f: Finding }) {
@@ -22,7 +24,13 @@ export function FindingChanges({ f }: { f: FindingDiff }) {
   if (!f.added.length && !f.still.length && !f.gone.length) return null; const who = (x: Finding) => x.refs.join(', ') || 'no part';
   return <ul className="small stack tight">{f.added.map((x) => <li key={x.id}><Status s={x.severity} label="New" /> {x.title}</li>)}{f.still.map(({ was, now }) => <li key={now.id}><Status s={now.severity} label="Still open" /> {now.title}{who(was) !== who(now) && <span className="soft">. Before: {who(was)}. Afterwards: {who(now)}.</span>}</li>)}{f.gone.map((x) => <li key={x.id}><Status s="skipped" label="No longer reported" /> {x.title}</li>)}</ul>;
 }
-export function Findings({ r, onPick, picked }: { r: CheckReport; onPick?: (f: Finding) => void; picked?: string | null }) {
+export interface Places { m: ElectricalModel; onPin: (p: { ref: string; pin: string }) => void; onWire: (id: string) => void }
+/** From a finding to the pins, the nets and the documents it speaks of. */
+function Where({ f, at }: { f: Finding; at: Places }) {
+  const x = at.m.findings.find((y) => y.id === f.id); if (!x) return null; const pins = x.pins.flatMap((i) => at.m.pins.find((p) => p.id === i) ?? []); const nets = x.nets.flatMap((i) => at.m.nets.find((n) => n.id === i) ?? []); const docs = x.evidence.flatMap((i) => at.m.evidence[i] ?? []).filter((e) => e.url || e.quote);
+  return <div className="stack tight small"><p><strong>{VERDICTS[x.kind].label}.</strong> <span className="soft">{VERDICTS[x.kind].says}</span></p>{pins.length > 0 && <div className="row"><span className="soft">Pins</span>{pins.slice(0, 12).map((p) => <button key={p.id} className="btn sm" onClick={() => at.onPin({ ref: p.ref, pin: p.name })}>{p.ref} {p.name}</button>)}{pins.length > 12 && <span className="soft">and {pins.length - 12} more</span>}</div>}{nets.length > 0 && <div className="row"><span className="soft">Nets</span>{nets.slice(0, 8).map((n) => <button key={n.id} className="btn sm" onClick={() => at.onWire(n.wires[0]!)}>{n.name}</button>)}{nets.length > 8 && <span className="soft">and {nets.length - 8} more</span>}</div>}{docs.length > 0 && <ul className="soft">{docs.map((e) => <li key={e.id}>{e.url ? <Ext href={e.url}>{e.title || 'Document'}</Ext> : e.title || 'Document'}{e.where && `, ${e.where}`}</li>)}</ul>}</div>;
+}
+export function Findings({ r, onPick, picked, at }: { r: CheckReport; onPick?: (f: Finding) => void; picked?: string | null; at?: Places }) {
   if (!r.findings.length) { const n = r.coverage?.filter((c) => c.state === 'passed').length ?? 0; return <div className="stack"><div className={n ? 'note good' : 'note'}><p>{n ? `Nothing was found by the ${n} rules that had something to compare.` : 'There is nothing to compare yet, so nothing was checked.'} That does not mean the circuit is safe. {r.limits}</p></div><Coverage r={r} /></div>; }
-  return <div className="stack tight">{r.findings.map((f) => <details key={f.id} open={picked === f.id} className="finding"><summary style={{ cursor: 'pointer' }} onClick={(e) => { if (picked !== undefined) e.preventDefault(); onPick?.(f); }}><span className="row" style={{ display: 'inline-flex', gap: 8, maxWidth: 'calc(100% - 20px)', verticalAlign: 'top' }}><Status s={f.severity} /><span>{f.title}</span></span></summary><div style={{ paddingTop: 8 }}><FindingBody f={f} /></div></details>)}<Coverage r={r} /><p className="small dim">{r.limits}</p></div>;
+  return <div className="stack tight">{r.findings.map((f) => <details key={f.id} open={picked === f.id} className="finding"><summary style={{ cursor: 'pointer' }} onClick={(e) => { if (picked !== undefined) e.preventDefault(); onPick?.(f); }}><span className="row" style={{ display: 'inline-flex', gap: 8, maxWidth: 'calc(100% - 20px)', verticalAlign: 'top' }}><Status s={f.severity} /><span>{f.title}</span></span></summary><div className="stack tight" style={{ paddingTop: 8 }}><FindingBody f={f} />{at && <Where f={f} at={at} />}</div></details>)}<Coverage r={r} /><p className="small dim">{r.limits}</p></div>;
 }

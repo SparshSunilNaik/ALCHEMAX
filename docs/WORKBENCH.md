@@ -82,7 +82,7 @@ Each one names the source of its values: calculated, documented, simulated, meas
 | --- | --- |
 | Power | Load on each rail, and the parts without a known current |
 | Voltages | The voltage each net should have, next to your own readings |
-| Rules | Findings of the 33 design rules, and what became of each |
+| Rules | Findings of the 36 design rules, and what became of each |
 | Pinout | Pins of the chosen part and what they are wired to |
 | Datasheet | Ratings with sources, and links to the documents |
 | Catalogue | Search, and a comparison with the chosen part |

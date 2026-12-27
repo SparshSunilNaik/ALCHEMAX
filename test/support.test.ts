@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CatalogPart } from '../src/core/catalog.ts';
+import { RULES, runChecks } from '../src/core/checks.ts';
+import { electrical, sound } from '../src/core/electrical.ts';
+import { design, found, lookup as base, PARTS } from './kit.ts';
+
+const real = ['modules', 'power-passives'].flatMap((f) => JSON.parse(readFileSync(new URL(`../catalog/${f}.json`, import.meta.url), 'utf8')) as unknown[]).map((x) => CatalogPart.parse(x)); const V = (o: object) => ({ ...o, basis: 'verified', src: 'https://example.com/d.pdf' });
+const mk = (id: string, name: string, x: object) => CatalogPart.parse({ id, family: 'passive', name, manufacturer: 'Test', mpn: id, summary: 'Made up', confidence: 'partial', pinsBasis: 'verified', pinsSrc: 'https://example.com/d.pdf', pins: [{ name: '1', role: 'passive' }, { name: '2', role: 'passive' }], ...x });
+const extra = [mk('cap', 'Capacitor 1 uF', {}), mk('fast', 'Fast sensor', { family: 'sensor', ratings: { supplyV: V({ min: 3, max: 5.5 }) }, pins: [{ name: 'VCC', role: 'power-in' }, { name: 'GND', role: 'ground' }, { name: 'INT', role: 'signal', dir: 'out', fns: ['gpio'] }] })];
+const look = (id?: string) => base(id) ?? extra.find((p) => p.id === id) ?? real.find((p) => p.id === id); const run = (o: Parameters<typeof design>[0], t?: Parameters<typeof design>[1]) => runChecks(design(o, t), look);
+
+describe('parts that the maker asks for', () => {
+  const T = { parts: ['U1=mcu3@r3', 'U2=ds18b20-to92@r3'], wires: ['U1.GND-U2.GND:ground', 'U1.3V3-U2.VDD:power', 'U1.IO1-U2.DQ:gpio'] };
+  it('a data line that only pulls down asks for its resistor, with the words of the document', () => { const f = found(run(T), 'part.support'); expect(f).toHaveLength(1); expect(f[0]).toMatchObject({ severity: 'warning', title: 'U2 DQ needs a resistor of about 5 kΩ', pins: [{ ref: 'U2', pin: 'DQ' }] }); expect(f[0]!.inputs[0]!.value).toContain('requires an external pullup resistor'); });
+  it('is content when the resistor goes to the supply, and not when it goes to ground', () => { const R = (end: string) => found(run({ parts: [...T.parts, 'R1=res'], wires: [...T.wires, 'R1.1-U2.DQ:gpio', end] }, (d) => { d.parts[2]!.ohms = 4700; }), 'part.support'); expect(R('R1.2-U2.VDD:power')).toHaveLength(0); expect(R('R1.2-U2.GND:ground')).toHaveLength(1); });
+  it('a very different value is said, and is no error', () => { const f = found(run({ parts: [...T.parts, 'R1=res'], wires: [...T.wires, 'R1.1-U2.DQ:gpio', 'R1.2-U2.VDD:power'] }, (d) => { d.parts[2]!.ohms = 100_000; }), 'part.support'); expect(f).toMatchObject([{ severity: 'info', title: 'R1 is 100 kΩ, the document of U2 says about 5 kΩ' }]); });
+  it('a regulator asks for its capacitor, and a recommendation is only a hint', () => { const f = found(run({ parts: ['U3=mcp1700-3302e-to', 'U2=fast@r3'], wires: ['U3.VOUT-U2.VCC:power', 'U3.GND-U2.GND:ground'] }), 'part.support'); expect(f).toMatchObject([{ severity: 'warning', title: 'U3 VOUT needs a capacitor of at least 1 µF' }]); expect(found(run({ parts: ['U3=mcp1700-3302e-to', 'U2=fast@r3', 'C1=cap'], wires: ['U3.VOUT-U2.VCC:power', 'U3.GND-U2.GND:ground', 'C1.1-U3.VOUT:power', 'C1.2-U3.GND:ground'] }), 'part.support')).toHaveLength(0); expect(found(run({ parts: ['U4=ti-sn74ahct125n@r5', 'U5=mcu5@r5'], wires: ['U4.VCC-U5.5V:power', 'U4.GND-U5.GND:ground'] }), 'part.support')).toMatchObject([{ severity: 'info' }]); });
+  it('says that nobody looked it up instead of passing', () => { const c = run({ parts: ['U3=ldo', 'U2=fast@r3'], wires: ['U3.OUT-U2.VCC:power', 'U3.GND-U2.GND:ground'] }).coverage.find((x) => x.rule === 'part.support')!; expect(c).toMatchObject({ state: 'not checked', skipped: ['U3'] }); });
+  it('every record of the library names its document and quotes it', () => { const l = real.flatMap((p) => p.support ?? []); expect(l.length).toBeGreaterThanOrEqual(5); for (const s of l) { expect(s.basis).toBe('verified'); expect(s.from!.where).toMatch(/^page \d+$/); } for (const p of real) for (const s of p.support ?? []) for (const n of s.pins) expect(p.pins.map((x) => x.name), p.id).toContain(n); expect(CatalogPart.safeParse({ ...PARTS[0], support: [{ kind: 'capacitor', pins: ['3V3'], to: 'ground', required: true, says: 'x', basis: 'verified' }] }).success).toBe(false); });
+});
+describe('the job of a pin', () => {
+  it('a pin of a device that cannot do it is a warning, one of a computer an open question', () => {
+    expect(found(run({ parts: ['U1=mcu3@r3', 'U2=fast@r3'], wires: ['U1.IO1-U2.INT:i2c', 'U1.GND-U2.GND:ground'] }), 'pin.function')).toMatchObject([{ severity: 'warning', title: 'U2 INT is not listed for I2C' }]);
+    const f = found(run({ parts: ['U1=mcu5@r5', 'U2=i2cdev@r5'], wires: ['U1.D1-U2.SDA:i2c', 'U1.GND-U2.GND:ground'] }), 'pin.function'); expect(f).toMatchObject([{ severity: 'unknown', refs: ['U1'] }]); expect(f[0]!.explain).toContain('nothing on record says which');
+  });
+  it('says nothing about the usual pins, and names both ends when neither can do it', () => { expect(found(run({ parts: ['U1=mcu3@r3', 'U2=i2cdev@r3'], wires: ['U1.IO1-U2.SDA:i2c', 'U1.IO2-U2.SCL:i2c', 'U1.GND-U2.GND:ground'] }), 'pin.function')).toHaveLength(0); const r = run({ parts: ['U1=mcu5@r5', 'U2=fast@r5'], wires: ['U1.D1-U2.INT:i2c', 'U1.GND-U2.GND:ground'] }); expect(found(r, 'pin.function').map((f) => f.refs[0]).sort()).toEqual(['U1', 'U2']); });
+});
+describe('chips that put a function on any pin', () => {
+  const boards = (JSON.parse(readFileSync(new URL('../catalog/boards.json', import.meta.url), 'utf8')) as unknown[]).map((x) => CatalogPart.parse(x)); const at = (id?: string) => look(id) ?? boards.find((p) => p.id === id); const go = (board: string, pin: string, to: string, kind: string) => runChecks(design({ parts: [`U1=${board}@r3`, 'U2=i2cdev@r3'], wires: [`U1.${pin}-U2.${to}:${kind}`] }), at).findings.filter((f) => f.rule === 'pin.function').map((f) => f.refs[0]);
+  it('the maker says so for the ESP32, and nobody says it for the Raspberry Pi 5 or an input', () => { expect(go('esp32-devkitc-v4', 'IO21', 'SDA', 'i2c')).toEqual([]); expect(go('raspberry-pi-pico', 'GP2', 'SDA', 'i2c')).toEqual([]); expect(go('raspberry-pi-5-8gb', 'GP27', 'SDA', 'i2c')).toEqual(['U1']); expect(go('esp32-devkitc-v4', 'IO34', 'SDA', 'i2c')).toEqual(['U1']); expect(go('arduino-uno-r3', 'D2', 'SDA', 'i2c')).toEqual(['U1']); });
+  it('each record quotes the document', () => { const l = boards.flatMap((b) => b.routes ?? []); expect(l.length).toBeGreaterThan(6); for (const r of l) { expect(r.from.quote).toMatch(/any GPIO/); expect(r.from.where).toMatch(/^page \d+$/); } });
+});
+describe('all lines of an interface', () => {
+  it('a bus with one line only is reported', () => { const o = { parts: ['U1=mcu3@r3', 'U2=i2cdev@r3'], wires: ['U1.GND-U2.GND:ground', 'U1.IO1-U2.SDA:i2c'] }; expect(found(run(o), 'interface.complete')).toMatchObject([{ severity: 'warning', title: 'U2 has no SCL wired' }]); expect(found(run({ ...o, wires: [...o.wires, 'U1.IO2-U2.SCL:i2c'] }), 'interface.complete')).toHaveLength(0); });
+  it('SPI needs its beat and at least one data line', () => { const r = (w: string[]) => found(runChecks(design({ parts: ['U1=mcu3@r3', 'U2=spidev@r3'], wires: ['U1.GND-U2.GND:ground', ...w] }), look), 'interface.complete').map((f) => f.title); expect(r(['U1.IO1-U2.SCK:spi', 'U1.IO2-U2.CS:spi'])).toEqual([]); });
+});
+describe('from a finding to its places', () => {
+  it('names pins, nets and the sentence of the document', () => { const d = design({ parts: ['U1=mcu3@r3', 'U2=ds18b20-to92@r3'], wires: ['U1.GND-U2.GND:ground', 'U1.3V3-U2.VDD:power', 'U1.IO1-U2.DQ:gpio'] }); const m = electrical(d, look); expect(sound(m)).toEqual([]); const f = m.findings.find((x) => x.rule === 'part.support')!; expect(f).toMatchObject({ kind: 'possible', pins: ['U2:DQ'], parts: ['U2'] }); expect(f.nets).toHaveLength(1); expect(f.evidence.map((e) => m.evidence[e]!.quote).join()).toContain('external pullup'); });
+  it('every rule says what it cannot see', () => { expect(Object.keys(RULES)).toHaveLength(36); for (const r of Object.values(RULES)) for (const x of [r.name, r.why, r.how, r.blind]) expect(x.length).toBeGreaterThan(5); });
+});
