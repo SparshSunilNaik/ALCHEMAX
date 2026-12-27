@@ -1,5 +1,6 @@
 // The everyday words for parts. A record says "Active Cooler", and people say "the fan", "that noisy thing" or "the second button".
 // The result is always a reference that exists in the open design. When a phrase fits several parts, all of them come back and nobody picks one here.
+import { foreign } from './listed.ts';
 import type { CatalogPart } from './catalog.ts';
 import { words } from './identity.ts';
 import type { ProjectPart } from './project.ts';
@@ -54,8 +55,8 @@ const CASE = /^(?:enclosure|housing|case|casing|box|shell|chassis)$/; const WHOL
 export function spot(text: string, w: World, spoken: string[] = []): Spot[] {
   if (!w.doc) return []; const tok = [...text.matchAll(/[A-Za-z0-9][A-Za-z0-9.+"-]*/g)].slice(0, 90).map((m) => ({ t: m[0].replace(/[."-]+$/, ''), at: m.index, end: m.index + m[0].replace(/[."-]+$/, '').length })); const out: Spot[] = []; const low = tok.map((x) => x.t.toLowerCase());
   const codes = new Set(alive(w).map((p) => p.ref.toLowerCase())); const verb = (i: number) => { const a = low[i - 1] ?? ''; const b = low[i + 1] ?? ''; const x = low[i]!; if (/^(?:switch|plug|light|drive|display|fan|power|key)$/.test(x) && /^(?:it|the|to|into|in|on|off|this|that|my|up|me|them|a)$/.test(b) && !/^(?:the|this|that|my|a|an|our|second|first|other|little|small|big)$/.test(a)) return true; if (x === 'light' && /^(?:night|day|ambient|natural|sun|very|too|so)$/.test(a)) return true; if (x === 'drive' && /^(?:to|can|could|will|should)$/.test(a)) return true; if (/^(?:supply|power)$/.test(x) && b === 'rail') return true; return (x === 'fan' && b === 'of') || (x === 'cooling' && /^(?:is|be)$/.test(a)); };
-  for (let i = 0; i < tok.length; i++) {
-    let hit: Spot | null = null;
+  const other = foreign(text, w); for (let i = 0; i < tok.length; i++) {
+    /* The whole name of another part of the library. */ if (other.some((o) => tok[i]!.at >= o.at && tok[i]!.at < o.end)) continue; let hit: Spot | null = null;
     for (let n = Math.min(6, tok.length - i); n > 0 && !hit; n--) {
       const j = i + n - 1; const head = low[j]!; const phrase = text.slice(tok[i]!.at, tok[j]!.end); if (/[,;:!?]/.test(phrase) || /\.\s/.test(phrase)) continue; const base = { phrase, at: tok[i]!.at, end: tok[j]!.end };
       if (n === 1 && codes.has(head)) hit = { ...base, kind: 'part', refs: [alive(w).find((p) => p.ref.toLowerCase() === head)!.ref], all: false };

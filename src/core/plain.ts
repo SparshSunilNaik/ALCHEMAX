@@ -1,6 +1,7 @@
 // Reads what somebody writes the way people talk. The exact rules in intent.ts stay as they are and are asked for every clause.
 // Here the words around a part count, not the part: "the fan can go" and "the fan is overkill" become "#p can go" and "#p is overkill".
 // The result is the same small form as before. It holds no tool and no command, and a change still ends in a proposal.
+import { foreign, fromList, libraryAsk } from './listed.ts';
 import { hazard } from './hazard.ts';
 import { Intent, MANY, readRules, sentences, subjectOf, type IntentKind, type Reading } from './intent.ts';
 import { mend, type Mended } from './mend.ts';
@@ -320,6 +321,10 @@ function readAll(input: string, w: World, said: Said, known: Set<string>): Plain
   // "Should we remove the encoder, and make the case smaller? No": the no is about all of it, whatever it is.
   const whole = w.doc ? /^([^.!?]{3,300})\?+\s*([^?]{2,40})$/.exec(fixed.text.trim()) : null;
   if (whole && CLEAR_NO.test(whole[2]!) && CHANGE_WORD.test(whole[1]!) && /,|\b(?:and|then|plus|also)\b/i.test(whole[1]!) && !/^\W*(?:why|what|how|which|do not|don't)\b/i.test(whole[1]!) && !PAPER.test(whole[1]!.toLowerCase())) { const r = readAll(whole[1]!, w, said, known); const c = r.intents.filter((i) => CHANGES.includes(i.kind) || i.kind === 'drop'); if (r.sure && c.length) { const refs = [...new Set(c.flatMap((i) => i.about))].filter((a) => w.doc!.parts.some((q) => q.ref === a)); return { ...r, text, intents: [make({ kind: 'drop', ...(refs.length ? { topic: 'keep', about: refs } : {}), text }), ...r.intents.filter((i) => !c.includes(i))], left: [] }; } }
+  // "How big is the Waveshare 7inch HDMI LCD?" is about that part, whatever display is on the table.
+  const spots = w.doc ? spot(text, w, said.spoken).filter((x) => x.kind === 'part') : []; const other = foreign(text, w); if (other.length === 1 && !spots.length && w.doc && text.split(/\s+/).length < 18 && /\b(?:how (?:big|large|wide|tall|heavy|much)|size|dimensions?|draws?|current|consum\w+|pins?|fits?)\b/i.test(text) && !/\b(?:add|replace|use|connect|swap|instead|with|together)\b/i.test(text)) return done([make({ kind: 'explain', about: [other[0]!.name] })], true);
+  const shelf = libraryAsk(text); if (shelf) return done([make({ kind: 'research', about: [shelf] })], true);
+  const listed = fromList(text, w, said, spots.length > 0); if (listed) return done([make(listed)], true);
   // "And what about the second one?" right after a list means the list.
   const pick = said.options.length ? /^(?:(?:and|ok(?:ay)?|hm+|so|then|but|well|oh)[,.\s]+)*(?:what|how) about (?:the )?((?:first|second|third|fourth|fifth|last|cheapest|smallest) (?:one|option)|(?:option|number) [1-5])\s*(?:then|instead)?[\s?.!]*$/i.exec(text)?.[1] : undefined; if (pick) return done([make({ kind: 'replace', about: [], to: `the ${pick.toLowerCase()}` })], true);
   // "Size?" right after a part has been talked about means that part.

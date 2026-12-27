@@ -7,7 +7,7 @@ You describe what you want to know or change. A program with its own model does 
 1. Open **Intelligence** and choose **Hand over a task**.
 2. Write what it should do, choose the program, and choose what it may do besides reading this project.
 3. Look at **what it reads first**. Nothing has left your computer up to here.
-4. **Prepare the task**, then paste the line into a terminal. The program starts with the task. With OpenCode and a local model you can also press **Start it here**.
+4. **Prepare the task**, then paste the line into a terminal. The program starts with the task. The local model has nothing to paste, and it and OpenCode with a local model start with **Start it here**.
 5. Watch the steps, answer its questions, and decide about its proposals.
 
 ## What is prepared
@@ -21,6 +21,12 @@ A folder of its own, outside of ALCHEMAX, that only your user can read. It holds
 | OpenCode | A local model, everything refused except five tools |
 
 ALCHEMAX never starts Claude Code or Codex. They would use your plan, and that is your decision each time.
+
+## The local model as a worker
+
+Choose **Local model** and nothing leaves this computer. A small model cannot handle fifty tools, so ALCHEMAX leads it: it names one step from a short list, ALCHEMAX checks and runs that step, and shows it a short result. It can search the library, read a part, add up the power, run the checks, see what is open, compare a replacement and propose it. It can pick only references of your project and parts that a search has really found, it has to compare before it proposes, and a part can only be replaced by the same kind of part.
+
+These limits came from watching it fail. In trials on a made-up project `qwen3:4b` invented part numbers, said that no smaller display exists after one search with too many words, and proposed a display in place of a resistor. The first two are caught now, and the third is refused. What it writes at the end is still only its own words. Read the results of the tools beside it.
 
 ## What a task can reach
 

@@ -5,7 +5,7 @@ import { platform, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { goes } from '../core/capabilities.ts';
-import { providerOf } from '../core/providers.ts';
+import { LOCAL_ID, providerOf } from '../core/providers.ts';
 import { isOpen, type SessionRow } from '../core/session.ts';
 import { TASK_TOOLS } from './bridge.ts';
 import { isClient, type ClientId, type Clients } from './clients.ts';
@@ -16,28 +16,31 @@ import type { Gateway } from './gateway.ts';
 import { allowed } from './permit.ts';
 import { describeEnd, run } from './runner.ts';
 import { NewSession } from './sessions.ts';
+import type { Worker } from './worker.ts';
 
 const PREFIX = 'alchemax-task-'; const win = platform() === 'win32';
 /** A small model cannot read many descriptions. These are enough to look something up, to calculate and to propose. */
 export const SMALL = ['task_context', 'task_finish', 'component_search', 'component_inspect', 'power_budget_calculate'];
 export const PROMPT = 'Use the alchemax tools. Call task_context first and do what it asks. When you are done, call task_finish with a short summary.';
-export interface Start { /** What to paste into a terminal. */ command: string; /** What that starts, word for word. */ script: string; folder: string; /** ALCHEMAX may start it itself. */ here: boolean }
+export interface Start { /** What to paste into a terminal. Empty for the local model, which has nothing to start outside. */ command: string; /** What that starts, word for word. */ script: string; folder: string; /** ALCHEMAX may start it itself. */ here: boolean }
 export const Handover = NewSession.omit({ title: true }).extend({ title: z.string().trim().max(160).default('') });
 /** For a shell. Everything between single quotes is taken as it is. */
 const sh = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`; const folderOf = (id: string) => join(tmpdir(), PREFIX + id);
 
 export class Handoff {
   private e: Engine; private g: Gateway; private clients: Clients; private live = new Map<string, Promise<void>>(); private stops = new Set<AbortController>();
-  constructor(e: Engine, g: Gateway, clients: Clients) { this.e = e; this.g = g; this.clients = clients; }
+  private worker: Worker | null; constructor(e: Engine, g: Gateway, clients: Clients, worker: Worker | null = null) { this.e = e; this.g = g; this.clients = clients; this.worker = worker; }
   /** What the program would get to read first. Shown before anything is prepared. */
   preview(raw: unknown): Context & { request: string; tools: string[] } { const v = this.check(raw); return { ...packContext(this.e, { projectId: v.projectId, request: v.request, scope: v.scope, threadId: v.threadId }), request: redact(v.request), tools: [...TASK_TOOLS, ...allowed(v.scope)] }; }
-  private check(raw: unknown) { const v = Handover.safeParse(raw); if (!v.success) throw new UserError(`This task is not complete: ${v.error.issues[0]!.path.join('.')} ${v.error.issues[0]!.message}`); if (!isClient(v.data.provider)) throw new UserError('Choose a program that can take over a task.'); return v.data; }
+  private check(raw: unknown) { const v = Handover.safeParse(raw); if (!v.success) throw new UserError(`This task is not complete: ${v.error.issues[0]!.path.join('.')} ${v.error.issues[0]!.message}`); if (!isClient(v.data.provider) && v.data.provider !== LOCAL_ID) throw new UserError('Choose a program that can take over a task.'); return v.data; }
 
   async prepare(raw: unknown): Promise<{ session: SessionRow; start: Start }> {
-    const v = this.check(raw); const id = v.provider as ClientId; const p = providerOf(id)!; if (!(await this.clients.find(id))) throw new UserError(`${p.name} is not on this computer.`);
+    const v = this.check(raw); const title = v.title || (v.request.length > 80 ? `${v.request.slice(0, 77).trimEnd()}...` : v.request);
+    if (v.provider === LOCAL_ID) { const m = (await this.g.ollama.models()).models.filter((x) => x.chat && !x.remote); const model = v.model ? m.find((x) => x.name === v.model)?.name : m[0]?.name; if (!model) throw new UserError(v.model ? 'That model is not on this computer.' : 'There is no model on this computer. Start Ollama first.'); const { session } = this.e.sessions.create({ ...v, model, title }); return { session, start: this.start(session)! }; }
+    const id = v.provider as ClientId; const p = providerOf(id)!; if (!(await this.clients.find(id))) throw new UserError(`${p.name} is not on this computer.`);
     // Only OpenCode is given a model by ALCHEMAX, and only one that is really here.
     let model: string | null = null; if (id === 'opencode') { const m = (await this.g.ollama.models()).models.filter((x) => x.chat && x.tools && !x.remote); model = v.model ? m.find((x) => x.name === v.model)?.name ?? null : m[0]?.name ?? null; if (!model) throw new UserError(v.model ? 'That model is not on this computer, or it cannot use tools.' : 'OpenCode needs a model on this computer that can use tools. Start Ollama first.'); }
-    const { session, code } = this.e.sessions.create({ ...v, model, title: v.title || (v.request.length > 80 ? `${v.request.slice(0, 77).trimEnd()}...` : v.request) });
+    const { session, code } = this.e.sessions.create({ ...v, model, title });
     try { return { session, start: this.write(session, code) }; } catch (err) { this.e.sessions.end(session.id, 'failed', 'The folder for the task could not be prepared.'); throw err; }
   }
   /** The folder lies outside of ALCHEMAX, so that a program does not find other settings next to it. Only this user can read it. */
@@ -51,13 +54,13 @@ export class Handoff {
     const script = win ? `@echo off\r\ncd /d "%~dp0"\r\n${text}\r\n` : `#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexec ${text}\n`; const file = win ? 'start.cmd' : 'start.sh'; put(file, script, 0o700); return this.start(x)!;
   }
   /** How to start it. Gone when the task is over or its folder was cleared away. */
-  start(x: SessionRow): Start | null { if (!isOpen(x.state) || !isClient(x.provider)) return null; const dir = folderOf(x.id); const f = join(dir, win ? 'start.cmd' : 'start.sh'); if (!existsSync(f)) return null; return { command: win ? `"${f}"` : `sh ${sh(f)}`, script: readFileSync(f, 'utf8'), folder: dir, here: goes(x.provider, 'mediated') && !!x.model }; }
+  start(x: SessionRow): Start | null { if (!isOpen(x.state)) return null; if (x.provider === LOCAL_ID) return { command: '', script: '', folder: '', here: true }; if (!isClient(x.provider)) return null; const dir = folderOf(x.id); const f = join(dir, win ? 'start.cmd' : 'start.sh'); if (!existsSync(f)) return null; return { command: win ? `"${f}"` : `sh ${sh(f)}`, script: readFileSync(f, 'utf8'), folder: dir, here: goes(x.provider, 'mediated') && !!x.model }; }
 
   /** Starts the program itself. Only for one with a model on this computer, and only after a button was pressed. */
   async run(id: string): Promise<SessionRow> {
-    const x = this.e.sessions.get(id); if (x.state !== 'ready' || this.live.has(id)) throw new UserError('This task has been started already.', 409); const st = this.start(x); if (!st?.here || !x.model || x.provider !== 'opencode') throw new UserError('You start this program yourself. ALCHEMAX must not do that for you.', 403);
+    const x = this.e.sessions.get(id); if (x.provider === LOCAL_ID && this.worker) { if (this.live.size) throw new UserError('Another task runs right now. A second one would only slow both down.', 429); return this.worker.start(id); } if (x.state !== 'ready' || this.live.has(id)) throw new UserError('This task has been started already.', 409); const st = this.start(x); if (!st?.here || !x.model || x.provider !== 'opencode') throw new UserError('You start this program yourself. ALCHEMAX must not do that for you.', 403);
     const m = (await this.g.ollama.models()).models.find((y) => y.name === x.model); if (!m || m.remote) throw new UserError('Its model is not on this computer any more.', 409); const bin = await this.clients.find('opencode'); if (!bin) throw new UserError('OpenCode is not on this computer.');
-    if ([...this.live.keys()].length) throw new UserError('Another task runs right now. A second one would only slow both down.', 429);
+    if (this.live.size || this.worker?.busy) throw new UserError('Another task runs right now. A second one would only slow both down.', 429);
     const home = join(st.folder, 'home'); mkdirSync(home, { recursive: true, mode: 0o700 }); const env = { HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share'), XDG_STATE_HOME: join(home, 'state'), XDG_CACHE_HOME: join(home, 'cache'), TMPDIR: st.folder };
     const s = this.e.sessions; const stop = new AbortController(); this.stops.add(stop); const watch = setInterval(() => { try { const y = s.get(id); if (!isOpen(y.state) || y.state === 'paused') stop.abort(); } catch { stop.abort(); } }, 500); s.log(id, 'state', `ALCHEMAX started OpenCode with ${x.model}.`);
     const work = (async () => { try {
@@ -72,7 +75,7 @@ export class Handoff {
   /** Stops every task and removes its folder. For the end of a test. */
   clear() { for (const x of this.e.sessions.list(null, true)) this.e.sessions.cancel(x.id); this.tidy(); }
   /** For tests and for closing. */
-  async rest() { await Promise.all(this.live.values()); }
+  async rest() { await Promise.all(this.live.values()); await this.worker?.rest(); }
   /** Removes the folders of tasks that are over. Folders of another copy of the data are left alone. */
   tidy() { const mine = resolve(this.e.dataDir); let l: string[] = []; try { l = readdirSync(tmpdir()).filter((n) => n.startsWith(PREFIX)); } catch { return; } for (const n of l) try { const dir = join(tmpdir(), n); const st = lstatSync(dir); if (!st.isDirectory() || (process.getuid && st.uid !== process.getuid())) continue; const id = n.slice(PREFIX.length); if (this.live.has(id) || readFileSync(join(dir, 'owner'), 'utf8') !== mine) continue; let open = false; try { open = isOpen(this.e.sessions.get(id).state); } catch { /* deleted */ } if (!open) rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* somebody else's, or already gone */ } }
 }

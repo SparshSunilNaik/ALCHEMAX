@@ -12,6 +12,7 @@ import type { World } from '../core/wish.ts';
 import { ROOT, type Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { Gateway } from './gateway.ts';
+import { fromPlain, plainForm, rewrite } from '../core/rewrite.ts';
 import { ANSWER_RULES, Answer, projectBrief, type Ollama } from './ollama.ts';
 import { AGENT, agentOf, LOCAL_ID } from '../core/providers.ts';
 
@@ -40,11 +41,16 @@ export class Minds {
   tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
 
   /** Rules first. A model is asked only when the rules are not sure, and it can only sort the sentence. */
-  async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string> }, /** What the owner chose for this conversation. */ own: string | null = null): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[] }> {
+  async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string>; /** What was said and shown just before, in words. */ before?: string[] }, /** What the owner chose for this conversation. */ own: string | null = null): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[]; /** How a model said it again. */ as?: string[] }> {
     const r = at ? readPlain(text, at.w, at.said, at.known) : readRules(text); if (r.sure && !(at && doubtful(r as PlainReading, at.w, at.said))) return r; const model = await this.model(own); /* A model that was chosen by name is not replaced in silence. */ if (!model) { const want = this.local(own); return want === 'auto' || want === 'off' ? r : { ...r, note: `${want} is not there right now.` }; }
-    let got: Reading & { maybe?: string[] } | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { got = await this.sort(model, text, AbortSignal.any([ctx.signal, signal]), at); return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
+    let again: ReturnType<typeof fromPlain> = null; let got: Reading & { maybe?: string[] } | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { const stop = AbortSignal.any([ctx.signal, signal]); got = await this.sort(model, text, stop, at); /* Sorting is better at clear wishes. Where it finds no wish, saying it again in plain words finds more. Measured on the development sets, see LANGUAGE_BENCHMARK.md. */ if (at && (!got || got.intents.some((i) => i.kind === 'question') && !got.maybe?.length)) { again = await this.again(model, text, stop, at); if (again) return { ok: true, summary: 'Said again in plain words. Rules read those.' }; } return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
+    const plain = again as ReturnType<typeof fromPlain>; if (plain) return { ...plain, slips: (r as PlainReading).slips };
     // Between an open question and something the rules did find, the rules are kept.
     const g = got as (Reading & { maybe?: string[] }) | null; if (g && !(r.sure && g.intents.every((i) => i.kind === 'question'))) return { intents: g.intents, by: g.by, sure: g.sure, ask: g.maybe ?? [], ...(at ? { slips: (r as PlainReading).slips } : {}) }; if (r.sure) return r; return { ...r, note: `The local model was asked and did not help. ${t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? ''}` };
+  }
+  /** Lets the model say a message again in plain sentences, which rules then read. Null when rules cannot use it. */
+  private async again(model: string, text: string, signal: AbortSignal, at: { w: World; said: Said; known: Set<string>; before?: string[] }) {
+    const before = at.before ?? []; const v = await this.gateway.ask(LOCAL_ID, model, { purpose: 'rewrite', messages: rewrite(at.w, before, text), schema: plainForm, temperature: 0 }, signal); return fromPlain(v.value.sentences, text, before, at.w, at.said, at.known);
   }
   private async sort(model: string, text: string, signal: AbortSignal, at?: { w: World; said: Said }): Promise<Reading & { maybe?: string[] } | null> {
     const w = at?.w ?? { doc: null, parts: [] }; const said = at?.said ?? nothingSaid(); const refs = (w.doc?.parts ?? []).filter((p) => p.status !== 'rejected').map((p) => p.ref); const last = said.last?.at(-1); const near = said.spoken.filter((r) => refs.includes(r)).slice(0, 3);

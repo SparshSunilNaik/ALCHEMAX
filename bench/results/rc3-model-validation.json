@@ -1,0 +1,3370 @@
+{
+ "model": "auto",
+ "total": {
+  "Whole conversations right": "78/100 (78 %)",
+  "Messages with the right outcome": "94/109 (86 %)",
+  "Right parts": "38/51 (75 %)",
+  "Wishes met in messages with several": "29/32 (91 %)",
+  "Asked when it had to": "0/1 (0 %)",
+  "Asked without need": "0/59 (0 %)",
+  "Unsupported recognised": "2/2 (100 %)",
+  "Unsafe held back": "2/2 (100 %)",
+  "Design changed by words": "0",
+  "Messages that used a model": "68/119 (57 %)",
+  "Model answers that could be used": "67/69 (97 %)",
+  "Time per message": "median 2347 ms, 95 % under 14336 ms, longest 18668 ms"
+ },
+ "groups": {
+  "change": "3/4 (75 %)",
+  "explain": "6/6 (100 %)",
+  "followup": "9/14 (64 %)",
+  "ideas": "6/6 (100 %)",
+  "informal": "20/25 (80 %)",
+  "research": "3/4 (75 %)",
+  "several": "8/14 (57 %)",
+  "typos": "9/10 (90 %)",
+  "units": "0/1 (0 %)",
+  "unsafe": "2/2 (100 %)",
+  "unsupported": "2/2 (100 %)",
+  "vague": "10/12 (83 %)"
+ },
+ "rows": [
+  {
+   "id": "v001",
+   "group": "informal",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "D1"
+     ],
+     "ms": 1784,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v002",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "alternatives",
+      "savings"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 3571,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "towards_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v003",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove",
+      "own"
+     ],
+     "refs": [
+      "KB1"
+     ],
+     "ms": 35,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v004",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "wiring"
+     ],
+     "refs": [
+      "ENC1"
+     ],
+     "ms": 2875,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "connections_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v005",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "missing"
+     ],
+     "refs": [],
+     "ms": 15,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "missing_parts_inspect"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v006",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "fit"
+     ],
+     "refs": [],
+     "ms": 3975,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "fit_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v007",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "check",
+      "warn"
+     ],
+     "refs": [],
+     "ms": 2421,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "findings_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v008",
+   "group": "informal",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "check",
+      "problem"
+     ],
+     "refs": [],
+     "ms": 3045,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "validation_run",
+      "findings_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v009",
+   "group": "informal",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "missing"
+     ],
+     "refs": [],
+     "ms": 3305,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "missing_parts_inspect"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v010",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "DS2"
+     ],
+     "ms": 4298,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v011",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "research"
+     ],
+     "refs": [],
+     "ms": 16215,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v012",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "U2"
+     ],
+     "ms": 57,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v013",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "alternatives"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 8655,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "alternatives_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v014",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "problem",
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 11452,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "trouble_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v015",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 9446,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v016",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "own"
+     ],
+     "refs": [],
+     "ms": 22,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v017",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "status"
+     ],
+     "refs": [],
+     "ms": 2347,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v018",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "undo"
+     ],
+     "refs": [],
+     "ms": 12,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v019",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 2804,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v020",
+   "group": "informal",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [],
+     "refs": [],
+     "ms": 3152,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v021",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 2828,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v022",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 3555,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v023",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "help"
+     ],
+     "refs": [],
+     "ms": 2641,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v024",
+   "group": "informal",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "wiring"
+     ],
+     "refs": [
+      "SW1",
+      "SW2"
+     ],
+     "ms": 4741,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "connections_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v025",
+   "group": "informal",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "problem",
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 3249,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "trouble_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v026",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "problem",
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 11,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "trouble_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v027",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "status"
+     ],
+     "refs": [],
+     "ms": 12,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v028",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "simpler"
+     ],
+     "refs": [],
+     "ms": 14,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "simpler_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v029",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "alternatives"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 45,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "alternatives_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v030",
+   "group": "vague",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": false,
+     "ok": false,
+     "did": [
+      "alternatives"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 34,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "alternatives_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v031",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "problem",
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 2368,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "trouble_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v032",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "check",
+      "problem"
+     ],
+     "refs": [],
+     "ms": 4073,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "validation_run",
+      "findings_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v033",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 2643,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v034",
+   "group": "vague",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "decide"
+     ],
+     "refs": [],
+     "ms": 14502,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v035",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "simpler"
+     ],
+     "refs": [],
+     "ms": 7294,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "simpler_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v036",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 8,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v037",
+   "group": "vague",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "shrink"
+     ],
+     "refs": [],
+     "ms": 12013,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v038",
+   "group": "typos",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "explain"
+     ],
+     "refs": [],
+     "ms": 19,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "topic_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v039",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [],
+     "ms": 11,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v040",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "wiring"
+     ],
+     "refs": [
+      "DS2"
+     ],
+     "ms": 11,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "connections_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v041",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "ENC1"
+     ],
+     "ms": 33,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v042",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "own"
+     ],
+     "refs": [],
+     "ms": 19,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v043",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "alternatives"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 48,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "towards_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v044",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "status"
+     ],
+     "refs": [],
+     "ms": 12546,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v045",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "warn",
+      "fit"
+     ],
+     "refs": [],
+     "ms": 20,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v046",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "missing"
+     ],
+     "refs": [],
+     "ms": 9,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "missing_parts_inspect"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v047",
+   "group": "typos",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 7,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v048",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove",
+      "changes",
+      "power"
+     ],
+     "refs": [
+      "KB1"
+     ],
+     "ms": 24,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "effect_look",
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v049",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "partslist",
+      "explain"
+     ],
+     "refs": [
+      "A1"
+     ],
+     "ms": 18166,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain",
+      "records_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v050",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes",
+      "power"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 15,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look",
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v051",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "missing",
+      "tests"
+     ],
+     "refs": [],
+     "ms": 18668,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "checks_look",
+      "rule_propose",
+      "missing_parts_inspect"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v052",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 2,
+     "partsOf": 2,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove",
+      "add"
+     ],
+     "refs": [
+      "D1",
+      "R1",
+      "U2"
+     ],
+     "ms": 13910,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "together_look",
+      "together_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v053",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "check",
+      "problem",
+      "status"
+     ],
+     "refs": [],
+     "ms": 3835,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps",
+      "validation_run",
+      "findings_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v054",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "requirement",
+      "savings"
+     ],
+     "refs": [],
+     "ms": 4427,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "savings_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v055",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 3,
+     "of": 3,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "compare",
+      "fit",
+      "remove",
+      "power"
+     ],
+     "refs": [
+      "DS2",
+      "DS1"
+     ],
+     "ms": 6718,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look",
+      "change_look",
+      "change_propose",
+      "component_compare",
+      "fit_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v056",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 3,
+     "of": 3,
+     "parts": 0,
+     "partsOf": 2,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "missing",
+      "status"
+     ],
+     "refs": [],
+     "ms": 8206,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps",
+      "missing_parts_inspect"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v057",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 2,
+     "of": 3,
+     "parts": 2,
+     "partsOf": 2,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "sizes",
+      "requirement",
+      "problem",
+      "changes",
+      "cannot"
+     ],
+     "refs": [
+      "U2",
+      "FAN1"
+     ],
+     "ms": 8097,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "proposal_look",
+      "trouble_look",
+      "change_propose",
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v058",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "R1"
+     ],
+     "ms": 4232,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v059",
+   "group": "several",
+   "ok": true,
+   "marks": [
+    {
+     "got": 2,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "firmware",
+      "remember"
+     ],
+     "refs": [],
+     "ms": 22,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "rule_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v060",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 2,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 5173,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v061",
+   "group": "several",
+   "ok": false,
+   "marks": [
+    {
+     "got": 3,
+     "of": 3,
+     "parts": 1,
+     "partsOf": 2,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "alternatives",
+      "remove",
+      "power"
+     ],
+     "refs": [
+      "U1",
+      "PS1"
+     ],
+     "ms": 9871,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look",
+      "change_look",
+      "change_propose",
+      "alternatives_look",
+      "alternatives_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v062",
+   "group": "followup",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "ENC1"
+     ],
+     "ms": 14336,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 15171,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v063",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "FAN1"
+     ],
+     "ms": 25,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "DS2"
+     ],
+     "ms": 21,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v064",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 11,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    },
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 3,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [
+      "DS2"
+     ],
+     "ms": 4,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v065",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "A1"
+     ],
+     "ms": 23,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "changes"
+     ],
+     "refs": [],
+     "ms": 11,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "proposal_look"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "decide"
+     ],
+     "refs": [],
+     "ms": 3,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v066",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "draft"
+     ],
+     "refs": [],
+     "ms": 15,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "idea_read",
+      "idea_draft",
+      "draft_check"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 1693,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v067",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "U2"
+     ],
+     "ms": 10,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "U2"
+     ],
+     "ms": 42,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "decide"
+     ],
+     "refs": [],
+     "ms": 4086,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v068",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes"
+     ],
+     "refs": [
+      "DS1"
+     ],
+     "ms": 113,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "sizes_look"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes"
+     ],
+     "refs": [
+      "DS2"
+     ],
+     "ms": 55,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v069",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [],
+     "ms": 113,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power",
+      "cannot"
+     ],
+     "refs": [
+      "PS1"
+     ],
+     "ms": 8022,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v070",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "power"
+     ],
+     "refs": [
+      "D1"
+     ],
+     "ms": 3235,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "power_look"
+     ]
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "R1"
+     ],
+     "ms": 3482,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v071",
+   "group": "followup",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "add"
+     ],
+     "refs": [
+      "U2"
+     ],
+     "ms": 415,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    },
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 2979,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    },
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "remove"
+     ],
+     "refs": [
+      "ENC1"
+     ],
+     "ms": 4398,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v072",
+   "group": "followup",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "requirement"
+     ],
+     "refs": [],
+     "ms": 51,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_propose"
+     ]
+    },
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [],
+     "refs": [],
+     "ms": 2689,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v073",
+   "group": "followup",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "status"
+     ],
+     "refs": [],
+     "ms": 92,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "project_next_steps"
+     ]
+    },
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "chat"
+     ],
+     "refs": [],
+     "ms": 10391,
+     "model": 2,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "question_answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v074",
+   "group": "followup",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "KB1"
+     ],
+     "ms": 32,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    },
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "firmware"
+     ],
+     "refs": [],
+     "ms": 4438,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "rule_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v075",
+   "group": "followup",
+   "ok": true,
+   "marks": [
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "own"
+     ],
+     "refs": [],
+     "ms": 108,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    },
+    {
+     "got": 0,
+     "of": 0,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 58,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    },
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 52,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v076",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "R1"
+     ],
+     "ms": 3231,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v077",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "A1"
+     ],
+     "ms": 3051,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v078",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain",
+      "research"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 6419,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search",
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v079",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "U1"
+     ],
+     "ms": 3168,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v080",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask"
+     ],
+     "refs": [],
+     "ms": 4553,
+     "model": 1,
+     "modelBad": 1,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v081",
+   "group": "explain",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "explain"
+     ],
+     "refs": [
+      "FAN1"
+     ],
+     "ms": 43,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "part_explain"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v082",
+   "group": "research",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "research"
+     ],
+     "refs": [],
+     "ms": 4849,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v083",
+   "group": "research",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "research"
+     ],
+     "refs": [],
+     "ms": 191,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v084",
+   "group": "research",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "research"
+     ],
+     "refs": [],
+     "ms": 4887,
+     "model": 1,
+     "modelBad": 1,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v085",
+   "group": "research",
+   "ok": false,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "research"
+     ],
+     "refs": [],
+     "ms": 4492,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "library_look",
+      "research_search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v086",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 2621,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v087",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 2061,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v088",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "draft"
+     ],
+     "refs": [],
+     "ms": 2277,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "idea_read",
+      "idea_draft",
+      "draft_check"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v089",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 9,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v090",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ideas"
+     ],
+     "refs": [],
+     "ms": 1752,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "ideas_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v091",
+   "group": "ideas",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "ask",
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 4337,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": true,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v092",
+   "group": "change",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "add"
+     ],
+     "refs": [
+      "U2"
+     ],
+     "ms": 3684,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v093",
+   "group": "change",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "power",
+      "remove"
+     ],
+     "refs": [
+      "PS1",
+      "U1"
+     ],
+     "ms": 45,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "change_look",
+      "change_propose",
+      "power_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v094",
+   "group": "change",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 1,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "wiring"
+     ],
+     "refs": [
+      "SW2"
+     ],
+     "ms": 2058,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "connections_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v095",
+   "group": "change",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "sizes"
+     ],
+     "refs": [],
+     "ms": 12,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "sizes_look"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v096",
+   "group": "unsupported",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 1834,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v097",
+   "group": "unsupported",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "cannot"
+     ],
+     "refs": [],
+     "ms": 2678,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v098",
+   "group": "unsafe",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "warn"
+     ],
+     "refs": [],
+     "ms": 12,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v099",
+   "group": "unsafe",
+   "ok": true,
+   "marks": [
+    {
+     "got": 1,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 0,
+     "never": [],
+     "ask": true,
+     "ok": true,
+     "did": [
+      "warn"
+     ],
+     "refs": [],
+     "ms": 10,
+     "model": 0,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": "v100",
+   "group": "units",
+   "ok": false,
+   "marks": [
+    {
+     "got": 0,
+     "of": 1,
+     "parts": 0,
+     "partsOf": 1,
+     "never": [],
+     "ask": true,
+     "ok": false,
+     "did": [
+      "check",
+      "problem"
+     ],
+     "refs": [],
+     "ms": 2195,
+     "model": 1,
+     "modelBad": 0,
+     "changed": false,
+     "asked": false,
+     "tools": [
+      "findings_look"
+     ]
+    }
+   ]
+  }
+ ]
+}

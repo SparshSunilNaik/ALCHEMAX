@@ -29,3 +29,6 @@ test('the owner chooses who reads a conversation, and nothing is sent by choosin
   const task = talk.getByRole('region', { name: 'Task for Codex' }); await expect(task).toContainText('Waiting to be started'); await task.getByRole('button', { name: 'Stop the task' }).click(); await expect(task).toContainText('Stopped by you'); await talk.getByRole('button', { name: 'Answer it here instead' }).click(); await expect(talk.getByRole('heading', { name: 'Find a quieter fan' })).toHaveCount(2);
   await page.reload(); await expect(talk).toContainText('Codex gets your messages as tasks');
 });
+test('without a local model that task cannot be chosen, and the page says so', async ({ page, lab }) => {
+  await page.goto(`${lab.url}/intelligence`); await page.getByRole('button', { name: 'Hand over a task' }).click(); const form = page.getByRole('dialog'); await expect(form.getByRole('radio', { name: /^Local model/ })).toBeDisabled(); await expect(form.getByRole('radio', { name: /^Codex/ })).toBeEnabled();
+});

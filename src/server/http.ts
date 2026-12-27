@@ -23,6 +23,7 @@ import { readInside, sha256, UserError } from './files.ts';
 import { Clients } from './clients.ts';
 import { providerViews } from './providers.ts';
 import { Handoff } from './handoff.ts';
+import { Worker } from './worker.ts';
 import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
@@ -210,7 +211,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('DELETE', '/api/threads/:id', async (c) => { await talk.remove(c.p[0]!); return {}; });
   // Sessions. Only the owner can pause, stop, answer or delete one. A client has no way to these addresses.
   const ses = e.sessions; on('GET', '/api/sessions', (c) => { const p = c.url.searchParams.get('project'); return ses.list(p ? s.project(p).id : null, c.url.searchParams.get('open') === '1'); }); on('GET', '/api/sessions/:id', (c) => { const x = ses.get(c.p[0]!); return { session: x, lines: ses.lines(x.id), start: hand.start(x) }; });
-  const hand = new Handoff(e, gateway, clients); hand.tidy(); on('POST', '/api/handoff/preview', async (c) => hand.preview(await c.body())); on('POST', '/api/handoff', async (c) => { const b = await c.body(); return job(async () => { const r = await hand.prepare(b); if (r.session.threadId) talk.handed(r.session.threadId, r.session.id); return r; }); }); on('POST', '/api/sessions/:id/run', (c) => job(() => hand.run(c.p[0]!)));
+  const hand = new Handoff(e, gateway, clients, new Worker(e, gateway, { desk })); hand.tidy(); on('POST', '/api/handoff/preview', async (c) => hand.preview(await c.body())); on('POST', '/api/handoff', async (c) => { const b = await c.body(); return job(async () => { const r = await hand.prepare(b); if (r.session.threadId) talk.handed(r.session.threadId, r.session.id); return r; }); }); on('POST', '/api/sessions/:id/run', (c) => job(() => hand.run(c.p[0]!)));
   on('POST', '/api/sessions/:id/pause', (c) => ses.pause(c.p[0]!)); on('POST', '/api/sessions/:id/resume', (c) => ses.resume(c.p[0]!)); on('POST', '/api/sessions/:id/cancel', (c) => ses.cancel(c.p[0]!)); on('POST', '/api/sessions/:id/answer', async (c) => ses.answer(c.p[0]!, z.object({ text: z.string().max(1000) }).strict().parse(await c.body()).text));
   on('DELETE', '/api/sessions/:id', (c) => { ses.remove(c.p[0]!); return {}; }); on('POST', '/api/sessions/clear', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return { removed: ses.clear(b.project ? s.project(b.project).id : null) }; });
   on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });

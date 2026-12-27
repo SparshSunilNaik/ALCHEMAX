@@ -55,6 +55,17 @@ These numbers were saved and published first (commit `52f604b`). Then the failur
 
 This is no longer a fair test, because the program was changed with these sentences in view. The number to quote is 54 %. The next version needs a new set that nobody has read.
 
+### Saying it again in plain words
+
+The third candidate can let the model say a message again in plain sentences, which the rules then read. All sets above have been read by now, so they only show whether such a change helps.
+
+| With model | Before | Saying it again first | Sorting first, saying it again when that finds no wish |
+| --- | --- | --- | --- |
+| Old held-out set, of 120 | 83 (69 %) | 90 (75 %), 4 others lost | **91 (76 %)**, none lost |
+| Validation set, of 100 | 78 | 72 | **78**, none lost |
+
+The obvious order made one set better and the other worse, so the last column was built. [Results](../bench/results/rc3-model-old-heldout.json)
+
 ## The other two sets
 
 These were read while the program was built, so they show less.

@@ -60,7 +60,7 @@ It says so, and shows the nearest thing that exists.
 1. **Slips are mended.** "vlots" becomes "volts". Under your sentence you see what was changed, and **Change it** lets you say it again.
 2. **The message is taken apart.** Each piece is a request, belongs to one, or is listed as not understood. At most six requests are worked on at once. The rest is named, so that you can say it again.
 3. **Fixed rules read each piece.** They need no language model, take a fraction of a second, and give the same result every time.
-4. **A local model helps when the rules are not sure**, if you have one. It fills in a short form: which kind of request, which parts, which new part. Its answer has to fit that form exactly, and it may only name parts that exist or that you wrote yourself. It cannot choose a tool, approve a proposal or write into a project. An answer that does not fit is asked for once more, and then dropped.
+4. **A local model helps when the rules are not sure**, if you have one. It fills in a short form: which kind of request, which parts, which new part. Its answer has to fit that form exactly, and it may only name parts that exist or that you wrote yourself. It cannot choose a tool, approve a proposal or write into a project. An answer that does not fit is asked for once more, and then dropped. When the form finds no wish at all, the model says your message again in up to four plain sentences, and the fixed rules read those. You see them after "I read it as". Numbers that you did not write are refused, and an undo or a decision is only asked about.
 5. **A "no" that is not clear leads to a question.** "I would hate to remove the fan" keeps the fan. When ALCHEMAX cannot tell whether a part should go or stay, it prepares nothing and asks.
 
 With no model, everything in the table above still works. How often each way was right was measured, with the failures: [LANGUAGE_BENCHMARK.md](LANGUAGE_BENCHMARK.md).
@@ -118,6 +118,18 @@ Twenty demonstrations were run on made-up projects, on 27 December 2026. This ta
 | T | A proposal that is out of date | Rules refuse it |
 
 `test/demonstrations.test.ts` runs the older set of nineteen from the sentence to the record, with rules and stand-ins only.
+
+## Which work suits which reader
+
+| Work | Best done by |
+| --- | --- |
+| A clear wish: add, remove, compare, calculate, look up | The rules. At once, and the same every time |
+| An unusual way of saying a clear wish | The rules with the local model |
+| One narrow question that needs two or three tools | The local model as a task. About a minute, and worth checking |
+| Several wishes that hang together, a long conversation, weighing alternatives | A program with a stronger model, such as Claude Code or Codex, as a task. Nobody has measured here how good they are |
+| Ratings, currents, sizes, checks | Always the engine of ALCHEMAX, whoever asks |
+
+[How to hand over a task](AGENT_TASKS.md)
 
 ## What the small model does
 

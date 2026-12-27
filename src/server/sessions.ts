@@ -56,7 +56,7 @@ export class Sessions {
       const left = x.left_ms !== null ? Number(x.left_ms) : (JSON.parse(x.budget as string) as Budget).minutes * 60_000; const until = to === 'active' ? new Date(Date.now() + left).toISOString() : null; const rest = x.state === 'active' && x.until && !over ? Math.max(0, Date.parse(x.until as string) - Date.now()) : x.left_ms;
       const r = this.s.db.run(`UPDATE sessions SET state=?, says=?, until=?, left_ms=?, started=CASE WHEN ?='active' THEN coalesce(started,?) ELSE started END, finished=?, client=coalesce(?,client), question=?, result=coalesce(?,result), code=CASE WHEN ? THEN NULL ELSE code END WHERE id=? AND state IN (${marks(from)})`, to, says.slice(0, 600), until, to === 'active' ? null : rest ?? null, to, t, over ? t : null, client, keep.question ? JSON.stringify(keep.question) : null, keep.result ? JSON.stringify(keep.result) : null, over ? 1 : 0, id, ...from);
       if (!r.changes) throw new UserError(isOpen(x.state as SessionState) ? 'That is not possible in this state of the session.' : 'This session is over.', 409); this.log(id, 'state', says); this.news(id, actor);
-    }); if (to !== 'active') this.stops.get(id)?.abort(); return this.get(id);
+    }); if (!isOpen(to)) this.stops.get(id)?.abort(); return this.get(id);
   }
   /** Ends it if it is still open. Never fails, because somebody else may have ended it first. */
   end(id: string, to: 'expired' | 'interrupted' | 'failed' | 'cancelled', says: string, actor: Actor = 'system') { try { this.move(id, to, says, actor); } catch (e) { if (!(e instanceof UserError)) throw e; } }
@@ -90,9 +90,9 @@ export class Sessions {
   /** Deletes everything that is over, for one project or for all. */
   clear(projectId: string | null): number { return Number(this.s.db.run(`DELETE FROM sessions WHERE (?1 IS NULL OR project_id=?1) AND state NOT IN (${OPEN.map((s) => `'${s}'`).join(',')})`, projectId).changes); }
 
-  /** For work that ALCHEMAX does itself. The signal ends when the session leaves the state "active", also when another program did that. */
+  /** For work that ALCHEMAX does itself. The signal ends when the session is over, also when another program did that. A pause and a question are waited for. */
   worker(id: string): { signal: AbortSignal; release: () => void } {
-    const stop = new AbortController(); this.stops.set(id, stop); this.s.db.run('UPDATE sessions SET pid=?, held=1 WHERE id=?', process.pid, id); const t = setInterval(() => { try { if (this.get(id).state !== 'active') stop.abort(); } catch { stop.abort(); } }, 500); t.unref();
+    const stop = new AbortController(); this.stops.set(id, stop); this.s.db.run('UPDATE sessions SET pid=?, held=1 WHERE id=?', process.pid, id); const t = setInterval(() => { try { if (!isOpen(this.get(id).state)) stop.abort(); } catch { stop.abort(); } }, 500); t.unref();
     return { signal: stop.signal, release: () => { clearInterval(t); this.stops.delete(id); try { this.s.db.run('UPDATE sessions SET held=0 WHERE id=?', id); } catch { /* the database is closed */ } } };
   }
   /** After a start: work that belonged to a program that is gone cannot go on. A client that you start yourself can come back with its code. */
