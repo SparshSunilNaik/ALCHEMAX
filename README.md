@@ -202,7 +202,7 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
 - **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
-- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
+- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Tools and limits](docs/TOOLS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
 - **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence

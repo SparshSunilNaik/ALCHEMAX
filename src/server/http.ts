@@ -22,6 +22,8 @@ import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
 import { Clients } from './clients.ts';
 import { providerViews } from './providers.ts';
+import { CONTRACT, contracts, REACH } from './contract.ts';
+import { AT_ONCE, CLASSES, MODEL_CALLS, PARALLEL, PLAN_MAX, RUN_MS } from '../core/plan.ts';
 import { Handoff } from './handoff.ts';
 import { Worker } from './worker.ts';
 import { Gateway } from './gateway.ts';
@@ -217,6 +219,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });
+  on('GET', '/api/contracts', () => ({ version: CONTRACT, reach: REACH, classes: CLASSES, message: { steps: PLAN_MAX, minutes: RUN_MS / 60_000, together: PARALLEL, model: MODEL_CALLS, requests: AT_ONCE }, tools: contracts() }));
   on('GET', '/api/tools', async (c) => ({ tools: await e.tools.all(c.url.searchParams.get('fresh') === '1'), harnesses: await harnesses.status() }));
   on('POST', '/api/devices/scan', () => job(() => e.task('device.scan', { title: 'List connected devices, read only' }, async (ctx) => { const r = await scanDevices(ctx.signal); return { ok: true, summary: `Saw ${r.usb.length} USB device${r.usb.length === 1 ? '' : 's'} and ${r.ports.length} serial port${r.ports.length === 1 ? '' : 's'}. Nothing was opened.`, result: { count: r.usb.length + r.ports.length } }; }).then(async (t) => ({ task: t, scan: await scanDevices() }))));
   // Serial monitor. Only the owner's browser reaches it; AI clients have no tool for it.

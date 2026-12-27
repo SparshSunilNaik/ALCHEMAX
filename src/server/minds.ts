@@ -2,6 +2,7 @@
 // Those are three different things. Only the first two can be called from here, and nothing here ever calls a paid service.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { MODEL_CALLS } from '../core/plan.ts';
 import { z } from 'zod';
 import { INTENTS, readRules, type IntentKind, type Reading } from '../core/intent.ts';
 import { form, fromSorted, prompt, wrap } from '../core/sort.ts';
@@ -48,6 +49,8 @@ export class Minds {
     // Between an open question and something the rules did find, the rules are kept.
     const g = got as (Reading & { maybe?: string[] }) | null; if (g && !(r.sure && g.intents.every((i) => i.kind === 'question'))) return { intents: g.intents, by: g.by, sure: g.sure, ask: g.maybe ?? [], ...(at ? { slips: (r as PlainReading).slips } : {}) }; if (r.sure) return r; return { ...r, note: `The local model was asked and did not help. ${t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? ''}` };
   }
+  /** One message may ask the model only so many times, whatever happens on the way. */
+  capped<T>(work: () => Promise<T>): Promise<T> { return this.gateway.capped(MODEL_CALLS, work); }
   /** Lets the model say a message again in plain sentences, which rules then read. Null when rules cannot use it. */
   private async again(model: string, text: string, signal: AbortSignal, at: { w: World; said: Said; known: Set<string>; before?: string[] }) {
     const before = at.before ?? []; const v = await this.gateway.ask(LOCAL_ID, model, { purpose: 'rewrite', messages: rewrite(at.w, before, text), schema: plainForm, temperature: 0 }, signal); return fromPlain(v.value.sentences, text, before, at.w, at.said, at.known);

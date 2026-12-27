@@ -3,11 +3,12 @@
 import { z } from 'zod';
 
 export const CLASSES = {
-  read: { name: 'Read', says: 'Looks at stored data.' }, research: { name: 'Research', says: 'Looks for documents. It may contact other sites.' }, calculation: { name: 'Calculated', says: 'Worked out from stored data. It may keep the result as evidence.' },
-  suggestion: { name: 'Suggested', says: 'A language model on this computer wrote it. Nobody has checked it.' }, proposal: { name: 'Proposed', says: 'Prepares a change. The design stays as it is until you decide.' }, approved: { name: 'Approved', says: 'Changes something, and only runs from a button that you press.' },
+  read: { name: 'Read', says: 'Looks at stored data.' }, research: { name: 'Research', says: 'Looks for documents. It may contact other sites.' }, calculation: { name: 'Calculated', says: 'Worked out from stored data. It may keep the result as evidence.' }, simulation: { name: 'Simulated', says: 'Worked out with a simplified model. It is no measurement.' },
+  suggestion: { name: 'Suggested', says: 'A language model on this computer wrote it. Nobody has checked it.' }, proposal: { name: 'Proposed', says: 'Prepares a change. The design stays as it is until you decide.' }, approved: { name: 'Approved', says: 'Changes something, and only runs from a button that you press.' }, report: { name: 'Reported', says: 'Tells the owner how a task is going, or ends it. It never touches a design.' }, entry: { name: 'Entered as a suggestion', says: 'Writes an unapproved entry into the design, marked as made by an AI client. You approve or delete it.' },
 } as const;
 export type StepClass = keyof typeof CLASSES;
-export const PLAN_MAX = 16; export const RUN_MS = 240_000; export const PARALLEL = 2;
+/** What one message may use at most. */
+export const PLAN_MAX = 16; export const MODEL_CALLS = 6; export const AT_ONCE = 4; export const RUN_MS = 240_000; export const PARALLEL = 2;
 
 const StepId = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 export const PlanStep = z.object({

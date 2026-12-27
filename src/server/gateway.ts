@@ -1,5 +1,6 @@
 // The one door to everything that can think. Whoever answers, a request has the same form, the same limits, the same words for trouble, and is counted.
 // The door knows nothing about engineering. What comes back is a form that rules check, and it never changes a project.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { z } from 'zod';
 import { LOCAL_ID, mayBeAutomatic, PROVIDERS, providerOf, type ProviderSpec } from '../core/providers.ts';
 import type { Engine } from './engine.ts';
@@ -25,8 +26,8 @@ class LocalDriver implements Driver {
 }
 
 export class Gateway {
-  readonly ollama: Ollama; private e: Engine; private drivers = new Map<string, Driver>(); private busy = new Map<string, number>(); private line = new Map<string, (() => void)[]>(); private last: { provider: string; kind: Trouble; says: string; at: string } | null = null;
-  constructor(e: Engine, o: Ollama = new Ollama()) { this.e = e; this.ollama = o; this.add(new LocalDriver(o)); o.meter = (u) => this.count(LOCAL_ID, u); }
+  readonly ollama: Ollama; private cap = new AsyncLocalStorage<{ left: number }>(); private e: Engine; private drivers = new Map<string, Driver>(); private busy = new Map<string, number>(); private line = new Map<string, (() => void)[]>(); private last: { provider: string; kind: Trouble; says: string; at: string } | null = null;
+  constructor(e: Engine, o: Ollama = new Ollama()) { this.e = e; this.ollama = o; this.add(new LocalDriver(o)); o.meter = (u) => { const cap = this.cap.getStore(); if (cap) cap.left--; this.count(LOCAL_ID, u); }; }
   /** For a provider that comes later. Its description has to be in the list of providers first. */
   add(d: Driver) { if (!PROVIDERS.includes(d.spec) && providerOf(d.spec.id)) throw new Error(`${d.spec.id} is described in another way in the list`); if (this.drivers.has(d.spec.id)) throw new Error(`${d.spec.id} is there already`); this.drivers.set(d.spec.id, d); }
   driver(id: string): Driver { const d = this.drivers.get(id); if (!d) { const p = providerOf(id); throw new ProviderError('refused', p ? `${p.name} cannot be asked from here. You start it yourself, and it connects to ALCHEMAX.` : 'That provider is not known here.'); } return d; }
@@ -34,7 +35,10 @@ export class Gateway {
   /** What "automatic" may choose from. A provider that costs an allowance or sends words away is never in here. */
   automatic(): Driver[] { return [...this.drivers.values()].filter((d) => mayBeAutomatic(d.spec)); }
 
+  /** Everything that happens inside may ask a model only so many times, second attempts included. Without it a loop could keep the computer busy for ever. */
+  capped<T>(calls: number, work: () => Promise<T>): Promise<T> { return this.cap.run({ left: calls }, work); }
   async ask<T>(id: string, model: string, a: Ask<T>, signal: AbortSignal): Promise<Reply<T>> {
+    const cap = this.cap.getStore(); if (cap && cap.left < 1) throw new ProviderError('busy', 'This message has asked the model as often as it may. Say it in other words, or in smaller steps.');
     const d = this.driver(id); await this.enter(id, signal);
     try { const r = await d.ask(model, a, signal); if (this.last?.provider === id) this.last = null; return r; }
     catch (err) { const x = err instanceof ProviderError ? err : new ProviderError('broken', `${d.spec.name} did not give an answer that can be used.`); if (!(err instanceof ProviderError)) console.error(err); if (x.kind !== 'cancelled') this.last = { provider: id, kind: x.kind, says: x.message, at: new Date().toISOString() }; throw x; }

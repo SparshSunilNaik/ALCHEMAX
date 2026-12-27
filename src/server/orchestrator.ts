@@ -1,6 +1,6 @@
 // Runs a plan. Every limit is here: number of steps, time per step, time for all of it, attempts, and what may run at once.
 import { TASK_KINDS } from '../core/events.ts';
-import { fill, outcome, PARALLEL, Plan, PlanError, RUN_MS, type PlanInput, type RunState, type StepRecord } from '../core/plan.ts';
+import { AT_ONCE, fill, outcome, PARALLEL, Plan, PlanError, RUN_MS, type PlanInput, type RunState, type StepRecord } from '../core/plan.ts';
 import type { Block } from '../core/talk.ts';
 import type { Extra } from '../mcp/tools.ts';
 import type { Engine } from './engine.ts';
@@ -33,7 +33,7 @@ export class Orchestrator {
   }
   async run(raw: PlanInput, o: RunOptions): Promise<RunResult> {
     const p = Plan.safeParse(raw); if (!p.success) throw new UserError(`This plan cannot run: ${p.error.issues[0]!.message}`); const plan = p.data; const { store } = this.engine;
-    const entries = new Map<string, Entry>(plan.steps.map((s) => [s.id, this.registry.forPlan(s.tool, o.pressed ?? null)])); if (this.live.size >= 4) throw new UserError('Four requests are already being worked on. Wait for one or cancel it.', 429);
+    const entries = new Map<string, Entry>(plan.steps.map((s) => [s.id, this.registry.forPlan(s.tool, o.pressed ?? null)])); if (this.live.size >= AT_ONCE) throw new UserError('Four requests are already being worked on. Wait for one or cancel it.', 429);
     const project = o.projectId ? store.project(o.projectId) : null; const id = newId('run'); const steps: StepRecord[] = plan.steps.map((s) => ({ id: s.id, tool: s.tool, title: s.title, class: entries.get(s.id)!.class, state: 'waiting', says: '', tries: 0, ms: 0, essential: s.essential, tasks: [], evidence: [] }));
     const row: RunRow = { id, threadId: o.threadId ?? null, projectId: project?.id ?? null, goal: plan.goal, status: 'running', says: '', steps, docVersion: project?.version ?? null, created: now(), finished: null };
     store.db.run('INSERT INTO runs(id,thread_id,project_id,goal,status,steps,doc_version,pid,created) VALUES(?,?,?,?,?,?,?,?,?)', id, row.threadId, row.projectId, row.goal, 'running', JSON.stringify(steps), row.docVersion, process.pid, row.created);

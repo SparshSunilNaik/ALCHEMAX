@@ -21,6 +21,7 @@
     "local-model": "node scripts/local-model.ts",
     "clients": "node scripts/clients.ts",
     "matrix": "node scripts/matrix.ts",
+    "contracts": "node scripts/contracts.ts",
     "tools": "node scripts/tools.ts",
     "scan": "node scripts/scan-public.ts",
     "measure": "vite build --logLevel warn && node scripts/measure.ts",
