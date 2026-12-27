@@ -24,6 +24,7 @@ import { Clients } from './clients.ts';
 import { providerViews } from './providers.ts';
 import { CONTRACT, contracts, REACH } from './contract.ts';
 import { AT_ONCE, CLASSES, MODEL_CALLS, PARALLEL, PLAN_MAX, RUN_MS } from '../core/plan.ts';
+import { Findings } from './findings.ts';
 import { Handoff } from './handoff.ts';
 import { Worker } from './worker.ts';
 import { Gateway } from './gateway.ts';
@@ -174,6 +175,10 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/research/open', async (c) => { const b = z.object({ url: z.string().max(600), query: z.string().max(200).default(''), name: z.string().trim().min(1).max(120).optional(), dossierId: Rid, projectId: Rid, origin: OriginName.exclude(['you', 'your-file']).optional() }).strict().parse(await c.body()); started(b.projectId); return job(() => desk.addUrl(b.url, b)); });
   on('POST', '/api/research/file', async (c) => { const q = c.url.searchParams; const b = z.object({ name: z.string().trim().min(1).max(200), query: z.string().max(200).default(''), dossierId: Rid, projectId: Rid, origin: OriginName.exclude(['you']).optional(), url: z.string().max(600).optional() }).strict().parse(Object.fromEntries(q)); started(b.projectId); const { name, ...rest } = b; const body = await readRaw(c.req, FILE_MAX); return job(() => desk.addFile(body, { ...rest, title: name })); });
   on('POST', '/api/research/keys', async (c) => { const b = z.object({ id: z.enum(['marginalia', 'brave', 'searxng']), value: z.string().max(300) }).strict().parse(await c.body()); desk.setKey(b.id, b.value); return {}; });
+  const findings = new Findings(e, desk); on('GET', '/api/projects/:id/findings', (c) => ({ findings: findings.list(s.project(c.p[0]!).id, c.url.searchParams.get('session')) }));
+  on('POST', '/api/findings/:id/check', async (c) => ({ finding: await findings.check(c.p[0]!) }));
+  on('POST', '/api/findings/:id/take', async (c) => ({ dossierId: await findings.take(c.p[0]!) }));
+  on('DELETE', '/api/findings/:id', (c) => { findings.remove(c.p[0]!); return {}; });
   on('GET', '/api/research/:id', (c) => desk.view(c.p[0]!));
   on('GET', '/api/research/:id/text/:id', (c) => { const m = s.dossier(c.p[0]!).doc.documents.find((x) => x.id === c.p[1]); const t = m && desk.text(m.sha256); if (!m || !t) throw new UserError('The text of this document is no longer kept here.', 404); const from = Math.max(0, Number(c.url.searchParams.get('from') ?? 0) || 0); const find = (c.url.searchParams.get('find') ?? '').toLowerCase().slice(0, 80); const list = t.blocks.map((x, i) => ({ i, where: x.where, kind: x.kind, text: x.text.slice(0, 1200) })).filter((x) => !find || x.text.toLowerCase().includes(find) || x.where.toLowerCase() === find); return { title: m.title, total: list.length, blocks: list.slice(from, from + 200) }; });
   on('PUT', '/api/research/:id', async (c) => {

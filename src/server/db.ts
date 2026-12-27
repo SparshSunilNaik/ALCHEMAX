@@ -105,6 +105,15 @@ ALTER TABLE proposals ADD COLUMN session TEXT;
     // Who reads the messages of one conversation. Empty means the general setting.
     sql: 'ALTER TABLE threads ADD COLUMN mind TEXT;',
   },
+  {
+    // Quotes from documents that AI programs handed in. They count for nothing until the source was opened, and for no value until the owner has reviewed it.
+    name: 'finds of AI programs',
+    sql: `
+CREATE TABLE findings(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL, provider TEXT NOT NULL, name TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, quote TEXT NOT NULL, property TEXT, retrieved TEXT NOT NULL, state TEXT NOT NULL, says TEXT NOT NULL, value TEXT, origin TEXT, checked TEXT, dossier_id TEXT, created TEXT NOT NULL);
+CREATE INDEX findings_project ON findings(project_id, created);
+CREATE TRIGGER findings_fixed BEFORE UPDATE OF id,project_id,provider,name,url,title,quote,property,retrieved,created ON findings BEGIN SELECT RAISE(ABORT, 'what was handed in cannot be changed'); END;
+`,
+  },
 ];
 
 export class Db {

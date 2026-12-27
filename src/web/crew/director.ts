@@ -20,6 +20,7 @@ const some = (n: unknown, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const NEWS: Partial<Record<LabEvent['type'], (p: Record<string, unknown>) => News[]>> = {
   'measurement.recorded': () => [['probe', 'a reading was written down']], 'proposal.created': () => [['scout', 'a proposal is waiting for you']], 'proposal.decided': () => [['flux', 'your decision is recorded']], 'serial.opened': () => [['chip', 'a port is being read']], 'project.verified': (p) => [['probe', p.damaged ? 'a stored file has changed' : 'all files are intact']],
   'assembly.step': (p) => (p.action === 'done' ? [['bolt', 'you finished a step']] : p.action === 'failed' ? [['bolt', 'a step went wrong']] : []),
+  'finding.state': (p) => [['scout', p.state === 'waiting' ? 'a quote to check' : p.state === 'found' ? 'the words are in the source' : p.state === 'missing' ? 'the words are not in the source' : 'the source did not open']],
   'research.document': (p) => [['scout', !p.facts ? 'no specification in this document' : p.missing ? `${some(p.facts, 'statement')} to check, ${p.missing} still missing` : `${some(p.facts, 'statement')} to check`]],
   'part.saved': (p) => [['scout', p.missing ? `saved, ${some(p.missing, 'value')} still unknown` : 'saved in your library']], 'owned.changed': (p) => (p.action === 'added' || p.action === 'imported' ? [['scout', 'your list of parts has grown']] : []),
   // Volt and Probe are not listed here: after a replacement they run real jobs, and those are shown as jobs.

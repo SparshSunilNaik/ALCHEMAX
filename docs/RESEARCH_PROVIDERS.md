@@ -22,6 +22,24 @@ There is no built-in search of the whole web, and Components, Sources says so. T
 
 A discussion or a public project is never treated as the maker's word. Ratings still come from a document that you read and approve.
 
+## Quotes that an AI program hands in
+
+A program with its own web search, such as Claude Code or Codex, can find a document that the sources above do not find. When you hand it a task with **Look up parts**, it can hand in what it read: the exact model, the address, the title, the words themselves and the day.
+
+| State | What it means |
+|---|---|
+| Not checked | A claim. Nobody has opened the source |
+| The words are there | ALCHEMAX opened the source itself and saw the same words. The number beside it was read out of them by fixed rules |
+| The words are not there | It opened the source, and the words are not in it as quoted. That can also mean that the program copied badly |
+| The source did not open | Nothing is known |
+
+- ALCHEMAX opens a source by itself only when its address is on one of the copied lists of makers and shops. Any other address waits until you press **Open the source and check**. An address can carry words out of a project, so you see it in full first.
+- Even when the words are there, it is no specification. **Review this document** takes it into the usual review, where you approve each value.
+- A name that fits several models, such as "Raspberry Pi 3", is refused.
+- What was handed in cannot be changed afterwards. You can delete it. It is not part of an exported project.
+
+**This does not replace a general web search.** It depends on a program with its own search and on your plan there. No such search has been tried from here, because that would have used your plan. The way was tested with a stand-in for the program and made-up pages.
+
 ## What was tried for real
 
 On 26 December 2026, with eight public part names such as "INA219 current sensor" and "TPS63020 buck-boost":

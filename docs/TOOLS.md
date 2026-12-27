@@ -1,6 +1,6 @@
 # The tools and what they promise
 
-Written by `npm run contracts` from the program itself. Contract version 1, 53 tools for AI clients.
+Written by `npm run contracts` from the program itself. Contract version 1, 54 tools for AI clients.
 
 Every call goes through the same checks: the tool has to be in this list, its input has to fit exactly, unknown fields are refused, every text and list has a longest size, no input is ever run as a command, and a file name only counts inside the folder of its project. An answer that is too long is cut and says so. When a call is stopped, the programs that it has started are stopped too. Only a build that a client has started goes on when the client stops waiting, up to its own limit.
 
@@ -42,6 +42,7 @@ Looks for documents. It may contact other sites.
 | --- | --- | --- | --- | --- | --- | --- |
 | `research_search`<br>Look for a part outside the library | `query` string | Research | If "Look up parts" is on, counts as a search | May fetch the public product lists of makers. The words stay on this computer. | None | 2 min |
 | `research_document_add`<br>Read the document of a part | `url` string, `name` string, `dossier`? string | Research | If "Look up parts" is on, counts as a search | Opens one page and stores its statements for review. | None | 2 min |
+| `evidence_submit`<br>Hand in a quote from a document | `project` string, `name` string, `url` string, `title` string, `quote` string, `property`? one of a list, `retrieved` string | One project | If "Look up parts" is on, counts as a search | Stores a quote with its source as not checked. Opens the source only when it is on a list of a maker or shop. | A quote with its source, never a specification | 2 min |
 
 ## Calculated
 

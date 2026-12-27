@@ -11,7 +11,7 @@ export const RULES: Record<string, Rule> = {
   power_budget_calculate: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } }, validation_run: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } }, simulation_run: { scope: 'calculate', project: 'force', costs: { artifacts: 1 } }, circuit_simulate: { scope: 'calculate', project: 'force', costs: { artifacts: 1 } },
   proposal_create: { scope: 'propose', project: 'must', costs: { proposals: 1 }, fresh: true }, replacement_propose: { scope: 'propose', project: 'must', costs: { proposals: 1 }, fresh: true },
   owned_inspect: { scope: 'owned', project: 'none' }, missing_parts_inspect: { scope: 'owned', project: 'must' },
-  research_search: { scope: 'research', project: 'none', costs: { research: 1 } }, research_document_add: { scope: 'research', project: 'none', costs: { research: 1 } }, research_inspect: { scope: 'research', project: 'none' },
+  research_search: { scope: 'research', project: 'none', costs: { research: 1 } }, research_document_add: { scope: 'research', project: 'none', costs: { research: 1 } }, research_inspect: { scope: 'research', project: 'none' }, evidence_submit: { scope: 'research', project: 'must', costs: { research: 1 } },
 };
 /** Said when a tool exists for other clients but not in a session. */
 const INSTEAD: Record<string, string> = { requirements_update: 'proposal_create', component_add_to_project: 'proposal_create', wiring_connect: 'proposal_create', enclosure_generate: 'proposal_create', test_plan_generate: 'proposal_create', datasheet_reference_add: 'proposal_create', firmware_file_write: 'proposal_create' };

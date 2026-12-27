@@ -7,6 +7,7 @@ import type { ProjectCard } from '../api.ts';
 export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>[]): string {
   const p = projects.find((x) => x.id === e.projectId)?.name.replace(/ —.*/, ''); const on = p ? ` in ${p}` : ''; const by = e.actor === 'mcp' ? ' (AI client)' : e.actor === 'model' ? ' (local model)' : '';
   switch (e.type) {
+    case 'finding.state': return `${providerOf(e.payload.provider)?.name ?? 'An AI program'}: ${{ waiting: 'handed in a quote that nobody has checked', found: 'the quoted words are in the source', missing: 'the quoted words are not in the source', unreachable: 'the source of a quote did not open' }[e.payload.state]}${on}`;
     case 'task.queued': return `${ENGINEERS[e.payload.engineer].name} has a job waiting: ${e.payload.title}`;
     case 'task.running': return `${ENGINEERS[e.payload.engineer].name} started: ${e.payload.title}${by}`;
     case 'task.succeeded': return `${ENGINEERS[e.payload.engineer].name} finished: ${e.payload.title}. ${e.payload.summary}`;

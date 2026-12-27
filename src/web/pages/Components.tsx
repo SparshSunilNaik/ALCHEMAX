@@ -1,3 +1,4 @@
+import { Findings } from '../talk/Findings.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { FAMILIES, isController, type CatalogPart, type Family } from '../../core/catalog.ts';
 import type { ProjectPart } from '../../core/project.ts';
@@ -25,7 +26,7 @@ function Sections({ project }: { project: ProjectCard | null }) {
   if (id === 'review' && sub) return <div className="page wide"><Review key={sub} id={sub} project={project} after={(p) => <AfterSave p={p} project={project} />} /></div>;
   if (id === 'replace') return <div className="page wide">{project ? <Replace project={project} refId={decodeURIComponent(sub ?? '')} to={third ? decodeURIComponent(third) : undefined} /> : <Empty action={<A to="/studio" className="btn go">Start a project</A>}>There is no project whose parts could be replaced.</Empty>}</div>;
   if (id === 'owned') return <div className="page wide"><Owned project={project} sub={sub} nav={<SubNav at="/components/owned" />} /></div>;
-  if (id === 'reviews' || id === 'sources') return <div className="page wide"><PageHead who="scout" title="Components">{id === 'reviews' ? 'Parts whose documents are waiting for your decision, and where approved values came from.' : 'Where parts are looked up, and what leaves this computer.'}</PageHead><SubNav at={`/components/${id}`} />{id === 'reviews' ? <Reviews /> : <SourcesPage />}</div>;
+  if (id === 'reviews' || id === 'sources') return <div className="page wide"><PageHead who="scout" title="Components">{id === 'reviews' ? 'Parts whose documents are waiting for your decision, and where approved values came from.' : 'Where parts are looked up, and what leaves this computer.'}</PageHead><SubNav at={`/components/${id}`} />{id === 'reviews' ? <div className="stack loose"><Reviews />{project && <Findings projectId={project.id} />}</div> : <SourcesPage />}</div>;
   return <Find project={project} id={id} />;
 }
 function AfterSave({ p, project }: { p: CatalogPart; project: ProjectCard | null }) { const add = useAdd(p, project); const [added, setAdded] = useState<string | null>(null); return <div className="stack tight">{added && project && <Added project={project} refId={added} />}<A to={`/components/${p.id}`} className="btn">Open it in the library</A><button className="btn" onClick={() => void ownIt(p)}>I own this</button>{project && <SwapIn p={p} project={project} />}{project && <button className="btn" onClick={() => void add().then(setAdded)}>Add to {project.name.replace(/ —.*/, '')}</button>}</div>; }

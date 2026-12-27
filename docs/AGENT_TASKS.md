@@ -32,6 +32,7 @@ These limits came from watching it fail. In trials on a made-up project `qwen3:4
 
 - One project. Other projects, the notebook and the places and prices of your parts stay closed.
 - The tools of the task. Changes go through proposals only. Nothing in the list can accept a proposal, tick a check, confirm a reading, run a build or use hardware.
+- With "Look up parts": quotes from documents, handed in with their address. They count as not checked until ALCHEMAX has seen the words in the source, and as no specification until you approve the value. [More](RESEARCH_PROVIDERS.md)
 - Its limits: tool calls, minutes, searches, proposals, stored results and the amount of text. A refused call counts too.
 
 A program that was closed can come back with the same line until the time is used up. What it has used stays used.
