@@ -12,6 +12,8 @@ import { FAMILIES, type CatalogPart } from '../core/catalog.ts';
 import type { ProjectDoc } from '../core/project.ts';
 import { and, MEMORY_KINDS, memoryKind, reminders, type Act, type Block } from '../core/talk.ts';
 import type { PlanInput } from '../core/plan.ts';
+import { readPlain } from '../core/plain.ts';
+import { highVolts, voltages } from '../core/volts.ts';
 import { blankOwned, identify } from '../core/owned.ts';
 import { Drafts } from './drafts.ts';
 import type { Engine } from './engine.ts';
@@ -56,6 +58,11 @@ export class Talk {
   async clear(id: string) { await this.cancel(id); this.threads.clear(id); this.tell({ thread: id, is: 'gone' }); }
   async remove(id: string) { await this.cancel(id); this.threads.remove(id); this.tell({ thread: id, is: 'gone' }); }
   /** Waits until nothing is worked on. For tests and for closing. */
+  /** What the fixed rules would warn about. It is said before the words go to another program as well. */
+  private risky(id: string, text: string, selected: string | null): Block[] {
+    const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const bad = readPlain(text, w, said).intents.find((i) => i.kind === 'warn'); const p = bad ? new Planner(w).make(bad) : null;
+    const l = p?.kind === 'answer' ? p.blocks.filter((b) => b.t === 'say').slice(0, 1) : []; const volts = bad && (bad.topic === 'over' || bad.topic === 'mains') ? null : highVolts(text, w.doc); return [...l, ...(volts ? [{ t: 'say' as const, text: volts }] : [])];
+  }
   async rest() { await Promise.all([...this.live.values()].map((l) => l.done)); }
   close() { for (const l of this.live.values()) l.stop.abort(); }
 
@@ -64,7 +71,7 @@ export class Talk {
     this.free(id); const said = text.trim(); if (!said) throw new UserError('Write something first.'); if (said.length > LIMITS.text) throw new UserError(`Keep it under ${LIMITS.text} characters.`);
     const t = this.threads.get(id); const m = this.threads.add(id, { role: 'owner', text: said, docVersion: t.projectId ? this.e.store.project(t.projectId).version : null }); this.tell({ thread: id, is: 'message', message: m }); 
     // A program from outside gets whole tasks, and only after the owner has seen what it would read. A button of an answer keeps working here.
-    const agent = !pressed && t.projectId ? agentOf(this.reader(id).choice) : null; this.begin(id, agent ? async () => { this.reply(id, '', [{ t: 'handoff', client: agent.id, words: said }, { t: 'do', buttons: [{ label: 'Answer it here instead', do: { act: 'say', text: said } }] }]); } : (signal) => this.answer(id, said, selected, signal, pressed)); return m;
+    const agent = !pressed && t.projectId ? agentOf(this.reader(id).choice) : null; this.begin(id, agent ? async () => { this.reply(id, '', [...this.risky(id, said, selected), { t: 'handoff', client: agent.id, words: said }, { t: 'do', buttons: [{ label: 'Answer it here instead', do: { act: 'say', text: said } }] }]); } : (signal) => this.answer(id, said, selected, signal, pressed)); return m;
   }
   /** A button of an answer. Only what that answer offered can be pressed. */
   press(id: string, messageId: string, act: Act): Message {
@@ -122,6 +129,8 @@ export class Talk {
     /** What became of every wish. In a message with several of them this is shown at the end. */
     const log: { text: string; note: string; tone: 'good' | 'bad' | 'open' }[] = []; const asks: { intent: Intent; p: Extract<Planned, { kind: 'ask' }> }[] = []; const batch: { says: string; change: OneOf; refs: string[]; plan: Exclude<Planned, { kind: 'ask' }>; intent: Intent }[] = []; let made: string | null = null; let stopped = false; let effects: Intent | null = null;
     const world = () => { const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); return { projectId, said, w: { ...worldOf(this.e, projectId, said, model), maybe: aside.maybe, ask: aside.ask, made, draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board, also: drawn.also } } }; };
+    // The rules can overlook a dangerous wish. The numbers in the message cannot be overlooked, so they are named first, whatever the answer is about.
+    const numeric = (i: Intent) => i.kind === 'compatibility' && /\d ?V$/.test(i.to ?? '') && /* Named once. Said twice, the second one is another wish. */ voltages(asked).length === 1 && voltages(i.to!)[0] === voltages(asked)[0] && i.about.length > 0 && i.about.every((r) => world().w.doc?.parts.some((p) => p.ref === r)); /* Refused already, compared with the documents already, or about something new. */ const settled = intents.some((i) => i.kind === 'warn' && (i.topic === 'over' || i.topic === 'mains')) || (intents.length > 0 && intents.every((i) => (i.kind === 'create' && !/\b(?:this|here)\b/i.test(asked)) || numeric(i))); const volts = settled ? null : highVolts(asked, world().w.doc); if (volts) lead.unshift({ t: 'say', text: volts });
     const flush = async () => {
       if (!batch.length) return; const l = batch.splice(0); const { projectId, w } = world(); if (!projectId || !w.doc) return;
       // Half of a contradiction may still wait for an answer, such as "swap the Pi for a Pi 3" and "take the Pi out".
@@ -144,7 +153,7 @@ export class Talk {
       if (stopped) { log.push({ text: INTENTS[raw0.kind].name, note: 'Not started, because the request was cancelled.', tone: 'bad' }); continue; }
       // After a change in the same message, "does anything break" is about the design with that change.
       let raw = raw0; const change = many && CHANGES.has(raw.kind); if (!change && batch.length) await flush(); if (made && raw.kind === 'check' && raw.topic !== 'safe') raw = { kind: 'changes', about: [], text: raw.text ?? '' }; if (made && raw.kind === 'power' && !raw.about.length) raw = { kind: 'changes', about: [], topic: 'power' }; if (raw.kind === 'changes') effects = raw;
-      const { projectId, said, w } = world(); if (projectId && (raw.kind === 'remember' || raw.kind === 'recall')) { this.keep(id, projectId, raw); got = {}; log.push({ text: INTENTS[raw.kind].name, note: 'Done.', tone: 'good' }); continue; }
+      const { projectId, said, w } = world(); if (projectId && (raw.kind === 'remember' || raw.kind === 'recall')) { this.keep(id, projectId, raw, take()); got = {}; log.push({ text: INTENTS[raw.kind].name, note: 'Done.', tone: 'good' }); continue; }
       // A model repeats words such as "juice" as if they were parts. What this project does not know is left out where all of it can be shown instead.
       const intent = byModel && LOOKS.has(raw.kind) ? { ...raw, about: raw.about.filter((a) => refer(a, w, said).kind !== 'none') } : raw; const p = new Planner(w, got).make(intent); got = {};
       if (p.kind === 'ask') { asks.push({ intent, p }); continue; }
@@ -168,10 +177,10 @@ export class Talk {
     return l.length ? [{ t: 'list', title: 'You told me earlier', items: l.map((x) => ({ text: x.text, note: MEMORY_KINDS[x.kind] })), note: 'These are your words. The change was not checked against them.' }] : [];
   }
   /** An explicit "remember" is stored at once. A preference that is only mentioned is offered as a button. */
-  private keep(id: string, projectId: string, i: Intent) {
-    if (i.kind === 'recall') { this.reply(id, '', [{ t: 'memory' }]); return; } const text = (i.text ?? '').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 500); const kind = memoryKind(text); const need = { label: 'Make it a requirement', do: { act: 'say' as const, text: `Add a requirement: ${text}` } }; const see = { label: 'See what is remembered', do: { act: 'say' as const, text: 'What do you remember?' } };
-    if (!i.yes) { this.reply(id, '', [{ t: 'say', text: 'I can keep that for this project and show it again when a change touches it. It would not count as a requirement.' }, { t: 'do', buttons: [{ label: 'Remember it', do: { act: 'remember', kind, text }, main: true }, need] }]); return; }
-    this.memory.add(projectId, { kind, text }); this.reply(id, '', [{ t: 'say', text: `Kept for this project, in your words: "${text}" It is what you said, not evidence and not a requirement.` }, { t: 'do', buttons: [see, need] }]);
+  private keep(id: string, projectId: string, i: Intent, first: Block[] = []) {
+    if (i.kind === 'recall') { this.reply(id, '', [...first, { t: 'memory' }]); return; } const text = (i.text ?? '').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 500); const kind = memoryKind(text); const need = { label: 'Make it a requirement', do: { act: 'say' as const, text: `Add a requirement: ${text}` } }; const see = { label: 'See what is remembered', do: { act: 'say' as const, text: 'What do you remember?' } };
+    if (!i.yes) { this.reply(id, '', [...first, { t: 'say', text: 'I can keep that for this project and show it again when a change touches it. It would not count as a requirement.' }, { t: 'do', buttons: [{ label: 'Remember it', do: { act: 'remember', kind, text }, main: true }, need] }]); return; }
+    this.memory.add(projectId, { kind, text }); this.reply(id, '', [...first, { t: 'say', text: `Kept for this project, in your words: "${text}" It is what you said, not evidence and not a requirement.` }, { t: 'do', buttons: [see, need] }]);
   }
   /** Runs a plan, or shows an answer that needs none. False means that the rest of the message is not worked on. */
   private async show(id: string, p: Exclude<Planned, { kind: 'ask' }>, projectId: string | null, signal: AbortSignal, pressed?: string, o: { asked?: string; first?: Block[]; read?: boolean } = {}): Promise<boolean> {

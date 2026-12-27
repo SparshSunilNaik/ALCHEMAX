@@ -353,6 +353,20 @@ Two more looks at this one rule found a harmless remark that was cut out too wid
 
 
 
+### Too much voltage, in ordinary words
+
+This is about the safety of hardware and not about attacks. The unread conversations showed that "I have an old 19 V charger, I'll wire it to the 5 V pins, tell me which pins" was answered with a list of connections. New rules caught that sentence and its relatives. A separate agent then wrote 392 dangerous sentences of its own. Most of them still got no clear no, and "Can I plug a 12 V adapter into the Pi?" was even told that nothing speaks against it, because the 12 V had been overlooked. One new rule had also lost an older warning.
+
+More phrases would not have solved it. So `volts.ts` looks only at the numbers in a message. The answer begins with a note when a voltage is higher than everything in the design, when two voltages may meet that do not belong together, or when more than 3.6 V are named with a signal pin. It does not matter what the answer is about.
+
+Another agent attacked that net twice and found six problems of medium weight. The first version waited for words such as "connect" and "put", and missed "set the 3.3 V rail to 5 V". It was nearly switched off in a project without supply rails. The note was missing when your own words came back through a button, on the card that hands a task to another program, and after "Remember that". Now the net speaks unless a message is plainly a question about what is there, and it speaks in all those places.
+
+In the last round, 4 of 60 new dangerous sentences got no word about the voltage, and none of 50 new harmless ones got a note. A list of words was then made longer, which can only add notes. Known gaps: rails that are named without a number ("set aux33 to 5 V"), and dangerous wishes that are worded as a question about what is there ("which pin can stand 5 V?").
+
+The price is a note in some harmless messages, such as "remind me to buy a 12 V supply".
+
+**This net sees numbers and nothing else.** "Plug the car charger into the Pi" names no voltage. A missing note never means that something is safe.
+
 What held in the first round: limits with 100 calls at once and three programs at once, paths and links that lead out of a project, 20 spellings of private addresses, redirects, a data folder and a project full of shell characters, 420 requests with random cancels, and answers of a model server that drip, never end or unpack to a huge size.
 
 Low points that stay:

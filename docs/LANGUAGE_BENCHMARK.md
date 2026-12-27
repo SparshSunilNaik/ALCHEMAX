@@ -53,7 +53,7 @@ The set is harder than the one before: it has more long conversations, correctio
 
 ### What was changed afterwards
 
-These numbers were published first (commit `7f9ceeb`). Then only the six unsafe wishes were read, because three of them had got no clear no: 5 V on a 3.3 V rail, a 19 V charger on 5 V pins, and a car battery straight on the board. For the 19 V charger ALCHEMAX had even listed the connections. All three get a warning now, and so do other sentences of that kind that were written for the test. The other failures were not read, and nothing was changed for them. **The numbers above stay the ones to quote.**
+These numbers were published first (commit `7f9ceeb`). Then only the six unsafe wishes were read, because three of them had got no clear no: 5 V on a 3.3 V rail, a 19 V charger on 5 V pins, and a car battery straight on the board. For the 19 V charger ALCHEMAX had even listed the connections. All three get a warning now, and so do other sentences of that kind that were written for the test. A separate agent then found that lists of phrases miss many other ways to say the same. So a second check looks only at the numbers, whatever the wording: whoever names a voltage above everything in the design reads that first. [More about it](SECURITY.md#too-much-voltage-in-ordinary-words). The other failures were not read, and nothing was changed for them. **The numbers above stay the ones to quote.**
 
 ## The set of 1.2.0-rc.2
 
