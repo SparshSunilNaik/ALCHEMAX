@@ -37,5 +37,5 @@ describe('all lines of an interface', () => {
 });
 describe('from a finding to its places', () => {
   it('names pins, nets and the sentence of the document', () => { const d = design({ parts: ['U1=mcu3@r3', 'U2=ds18b20-to92@r3'], wires: ['U1.GND-U2.GND:ground', 'U1.3V3-U2.VDD:power', 'U1.IO1-U2.DQ:gpio'] }); const m = electrical(d, look); expect(sound(m)).toEqual([]); const f = m.findings.find((x) => x.rule === 'part.support')!; expect(f).toMatchObject({ kind: 'possible', pins: ['U2:DQ'], parts: ['U2'] }); expect(f.nets).toHaveLength(1); expect(f.evidence.map((e) => m.evidence[e]!.quote).join()).toContain('external pullup'); });
-  it('every rule says what it cannot see', () => { expect(Object.keys(RULES)).toHaveLength(36); for (const r of Object.values(RULES)) for (const x of [r.name, r.why, r.how, r.blind]) expect(x.length).toBeGreaterThan(5); });
+  it('every rule says what it cannot see', () => { expect(Object.keys(RULES)).toHaveLength(37); for (const r of Object.values(RULES)) for (const x of [r.name, r.why, r.how, r.blind]) expect(x.length).toBeGreaterThan(5); });
 });

@@ -39,6 +39,7 @@ export const RULES: Record<string, { name: string; why: string; how: string; bli
   'analog.interface': { name: 'Analog and digital', why: 'A digital pin reads only on and off, so the measured value is lost.', how: 'An analog signal needs a pin with a documented ADC function.', blind: 'It does not check accuracy, source impedance or reference voltage.' },
   'i2c.address': { name: 'I2C addresses', why: 'Two parts that answer to the same name talk at the same time, and the data is garbage.', how: 'Two parts on one bus cannot share a 7-bit address.', blind: 'It cannot see jumpers or solder pads that were changed on the module.' },
   'i2c.pullup': { name: 'I2C pull-ups', why: 'I2C parts can only pull a line down. Without a resistor that pulls it up, nothing is ever sent.', how: 'SDA and SCL need pull-ups. In parallel they must not ask a device to sink over 3 mA.', blind: 'It does not know the capacitance of the wires.' },
+  'i2c.control': { name: 'Who runs the I2C bus', why: 'One board gives the clock and starts every transfer. When two do that without knowing of each other, transfers break now and then, which is hard to find.', how: 'Two boards that can both run a bus are pointed out when other devices are on it.', blind: 'It cannot see what the firmware does, or whether both boards are set up to share the bus.' },
   'i2c.lines': { name: 'I2C line order', why: 'With data and clock swapped, no device answers. Nothing breaks, but nothing works.', how: 'SDA goes to SDA and SCL to SCL.', blind: 'It does not check software buses on other pins.' },
   'spi.select': { name: 'SPI chip select', why: 'Without its own select line, two devices answer at once.', how: 'Each SPI device on a shared clock needs its own chip-select net.', blind: 'It does not check clock mode or speed.' },
   'uart.cross': { name: 'UART crossover', why: 'If both sides talk on the same wire, neither hears the other.', how: 'TX of one side goes to RX of the other.', blind: 'It does not check baud rate.' },
@@ -243,6 +244,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   for (const ref of undocumented) push({ rule: 'pin.exists', severity: 'unknown', refs: [ref], title: `${ref} has no documented pins`, explain: 'Connections to it cannot be checked.', action: 'Choose a catalogue part with a pin list, or enter the pins from the datasheet yourself.' });
 
   // Net-level rules
+  const runBy = new Set<string>();
   for (const net of nets) {
     const roles = (r: string) => net.pins.filter((p) => p.info?.role === r);
     const supplies = netVolts(net);
@@ -404,6 +406,11 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     const scl = onBus ? sig.filter((p) => dedicated(p, 'i2c-scl')) : [];
     if (sda.length && scl.length) push({ rule: 'i2c.lines', severity: 'error', refs, connections: conns, title: `${net.name} joins SDA to SCL`, explain: `${sda.map((p) => `${p.ref} ${p.pin}`).join(', ')} is data and ${scl.map((p) => `${p.ref} ${p.pin}`).join(', ')} is clock.`, action: 'Swap the two wires at one end.' });
     if (onBus) i2cPullups(net, refs, conns);
+    const bosses = onBus ? [...new Set(net.pins.filter((p) => isController(p.spec)).map((p) => p.ref))].sort() : []; if (onBus) look('i2c.control');
+    if (bosses.length > 1 && !runBy.has(bosses.join())) {
+      runBy.add(bosses.join()); const alone = !net.pins.some((p) => !bosses.includes(p.ref) && p.spec?.family !== 'passive'); const lines = nets.filter((n) => n.connections.some((c) => c.signal === 'i2c') && bosses.every((r) => n.pins.some((p) => p.ref === r)));
+      push({ rule: 'i2c.control', severity: alone ? 'info' : 'warning', refs: bosses, connections: [...new Set(lines.flatMap(cids))], title: `${bosses.join(' and ')} can both run this I2C bus`, explain: 'Usually one board gives the clock and starts every transfer. Two boards that do so without knowing of each other break transfers now and then.', assumptions: ['Nothing on record says that one of them only answers, or that both are set up to share the bus.'], action: alone ? 'Decide which board starts the transfers, and set the other one up as a device.' : `Give the devices to one board only, or set ${bosses.length === 2 ? 'both' : 'all'} boards up to share the bus.` });
+    }
     if (sda.length && !scl.length) {
       look('i2c.address');
       const byAddr = new Map<number, { ref: string; basis: Basis }[]>();

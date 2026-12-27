@@ -20,7 +20,8 @@ import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
 import { outdatedText } from '../core/basis.ts';
 import { CannotChange, CHANGE_NAMES, impactBlocks, together, workOut, type ChangeWish, type OneOf } from '../core/change.ts';
-import { originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
+import { impact, isElectrical, torn } from '../core/impact.ts';
+import { applyItems, originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
 import { needs } from '../core/owned.ts';
 import { readiness } from '../core/readiness.ts';
 import { olderThan, replaceReport } from '../core/replace.ts';
@@ -141,12 +142,14 @@ export class Engine {
     return { from, to, changes: diffDocs(a, b), effects: effects(a, b, this.store.lookup), findings: diffFindings(x.findings, y.findings), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
   }
   /** Is a recorded calculation still what the design gives today? Only the two that can be worked out at once are compared. */
-  recheck(doc: ProjectDoc, e: { kind: string; outputs: unknown }): 'same' | 'changed' | null {
+  recheck(doc: ProjectDoc, e: { kind: string; inputs?: unknown; outputs: unknown }): 'same' | 'changed' | null {
     if (e.kind === 'power-budget') return JSON.stringify(budgetRows(railBudgets(doc, this.store.lookup))) === JSON.stringify((e.outputs as { rows?: unknown }).rows) ? 'same' : 'changed';
+    // A simulation that was taken from the wiring stands only as long as the wiring gives the same circuit.
+    if (e.kind === 'simulation') { const c = Circuit.safeParse((e.inputs as { circuit?: unknown } | undefined)?.circuit); return !c.success || !c.data.from ? null : stillSame(c.data, doc, this.store.lookup) ? 'same' : 'changed'; }
     if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.gone.length || d.still.length ? 'changed' : 'same';
   }
   /** Evidence with its standing today: made for a part that is gone, or a calculation that would now give something else. */
-  evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
+  evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: (newest || x.kind === 'simulation') && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
   /** What is settled, what is open and what to do next. */
   readiness(id: string) { return readiness(this.standing(this.store.project(id))); }
   /** What readiness is worked out from. Without "own", nothing about the parts of the owner is in it. */
@@ -201,7 +204,16 @@ export class Engine {
     const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source), new Date().toISOString());
     const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } }
     const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
-    return { version: p.version, ...v, files };
+    const at = new Date().toISOString(); const next = applyItems(p.doc, items.filter((i) => v.results.find((r) => r.id === i.id)?.ok), this.store.lookup, originOf(pr.source), at).doc; const wired = items.some(isElectrical); const at2 = (l: ProjectDoc) => ({ parts: l.parts.filter((x) => x.status !== 'rejected'), connections: l.connections });
+    return { version: p.version, ...v, files, impact: wired ? impact(p.doc, next, this.store.lookup) : null, torn: wired ? torn(p.doc, pr, items.map((i) => i.id), this.store.lookup, originOf(pr.source), at) : null, lapses: this.lapses(p, next), then: wired ? at2(next) : null };
+  }
+  /** Results on record that would no longer describe the design. They are kept, and marked as outdated once the change is made. */
+  lapses(p: ProjectRow, next: ProjectDoc) {
+    const swapped = new Set(p.doc.parts.filter((x) => { const y = next.parts.find((q) => q.ref === x.ref); return !y || y.componentId !== x.componentId || (y.status === 'rejected') !== (x.status === 'rejected'); }).map((x) => x.ref));
+    return this.evidenceRows(p).flatMap((e): { id: string; title: string; created: string; why: string }[] => {
+      if (e.older || e.now === 'changed') return []; const say = (why: string) => [{ id: e.id, title: e.title, created: e.created, why }]; const then = this.recheck(next, e); if (then === 'changed') return say(e.kind === 'simulation' ? 'The wiring it was taken from would be another one.' : 'Worked out again, it would give something else.');
+      return then === null && swapped.size && /^(?:firmware|fw|host|build|image|twin)/.test(e.kind) && p.doc.parts.some((x) => swapped.has(x.ref) && x.componentId && x.componentId === p.doc.firmware?.board) ? say('It was made for the board that would change.') : [];
+    });
   }
   private fileProblem(p: ProjectRow, o: Extract<ProposalItem['op'], { op: 'firmware.file' }>): string | null {
     try { const path = cleanRel(o.path); if (FW_SKIP.test(path) || !TEXT_EXT.test(path)) return 'Only source, configuration and text files can be proposed'; const f = inside(this.fwRoot(p), path); const cur = existsSync(f) ? sha256(readFileSync(f)) : null; return cur === o.replaces ? null : cur === null ? 'The file it replaces no longer exists' : o.replaces === null ? 'A file with this name already exists' : 'The file changed since this was proposed'; } catch (e) { return e instanceof UserError ? e.message : 'That path cannot be used'; }

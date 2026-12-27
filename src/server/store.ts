@@ -1,3 +1,4 @@
+import { torn } from '../core/impact.ts';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -293,6 +294,7 @@ export class Store {
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null; const old = this.outdated(p, pr); const late = items.find((i) => old.has(i.id)); if (late) throw new UserError(`${outdatedText(old.get(late.id)!)} Nothing was changed.`, 409);
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, originOf(pr.source), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
+        const half = torn(p.doc, pr, accept, this.lookup, originOf(pr.source), now()); if (half) throw new UserError(`${half.says} Nothing was changed.`, 409);
         const stop = stops(p.doc, r.doc, this.lookup).filter((f) => !seen.includes(f.key)); if (stop.length) throw new UserError(`This would bring a confirmed incompatibility into the design: ${stop.slice(0, 3).map((f) => f.title).join('. ')}.${stop.length > 3 ? ` And ${stop.length - 3} more.` : ''} Nothing was changed. Read it first, and confirm that you have.`, 409);
         revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
