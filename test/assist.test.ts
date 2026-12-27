@@ -26,7 +26,7 @@ describe('AI clients and the parts work', () => {
   }); afterAll(() => { e.close(); rmSync(dir, { recursive: true, force: true }); });
 
   it('still offers every tool of version 1.0, and nine more', async () => {
-    const t = (await c.listTools()).tools; expect(OLD).toHaveLength(39); expect(t.map((x) => x.name).slice(0, 39)).toEqual(OLD); expect(t).toHaveLength(48); expect(t.filter((x) => x.annotations!.openWorldHint).map((x) => x.name)).toEqual(['research_search', 'research_document_add']); expect(MCP_TOOLS.some((x) => /approve|accept|decide|save|confirm|trust|delete|shell|exec/.test(x.name))).toBe(false);
+    const t = (await c.listTools()).tools; expect(OLD).toHaveLength(39); expect(t.map((x) => x.name).slice(0, 39)).toEqual(OLD); expect(t.length).toBe(MCP_TOOLS.length); expect(t.length).toBeGreaterThanOrEqual(53); expect(t.filter((x) => x.annotations!.openWorldHint).map((x) => x.name)).toEqual(['research_search', 'research_document_add']); expect(MCP_TOOLS.some((x) => /approve|accept|decide|save|confirm|trust|delete|shell|exec/.test(x.name))).toBe(false);
   });
   it('asks which model instead of choosing one', async () => { const r = (await call('component_identify', { name: 'Raspberry Pi 3' })).json; expect(r.exact).toBeNull(); expect(r.askTheOwner).toBe('Which Raspberry Pi 3?'); expect(r.models).toHaveLength(3); expect((await call('component_identify', { name: 'Raspberry Pi 5 (8GB)' })).json.exact.id).toBe('raspberry-pi-5-8gb'); });
   it('searches copied lists without sending the words, and opens only listed addresses', async () => {

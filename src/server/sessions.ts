@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Actor } from '../core/events.ts';
 import { providerOf } from '../core/providers.ts';
 import { Budget, COUNTED, isOpen, NEXT, OPEN, Scope, BUDGETS, type Counted, type SessionLine, type SessionRow, type SessionState } from '../core/session.ts';
+import { clientOf } from './clients.ts';
 import { UserError } from './files.ts';
 import { newId, type Store } from './store.ts';
 
@@ -17,7 +18,7 @@ export class Sessions {
   private s: Store; private stops = new Map<string, AbortController>(); constructor(s: Store) { this.s = s; }
   private row(r: Raw): SessionRow {
     const j = <T>(x: unknown, or: T): T => { try { return x === null ? or : (JSON.parse(x as string) as T); } catch { return or; } };
-    return { id: r.id, projectId: r.project_id, threadId: r.thread_id, provider: r.provider, model: r.model, title: r.title, request: r.request, scope: Scope.parse(JSON.parse(r.scope as string)), budget: Budget.parse(JSON.parse(r.budget as string)), used: Object.fromEntries(COUNTED.map((k) => [k, r[`used_${k}`]])), state: r.state, says: r.says, baseVersion: r.base_version, seenVersion: r.seen_version, client: r.client, question: j(r.question, null), result: j(r.result, null), created: r.created, started: r.started, until: r.until, finished: r.finished, proposals: this.s.db.all<{ id: string }>('SELECT id FROM proposals WHERE session=? ORDER BY rowid', r.id!).map((x) => x.id) } as SessionRow;
+    return { id: r.id, projectId: r.project_id, threadId: r.thread_id, provider: r.provider, model: r.model, title: r.title, request: r.request, scope: Scope.parse(JSON.parse(r.scope as string)), budget: Budget.parse(JSON.parse(r.budget as string)), used: Object.fromEntries(COUNTED.map((k) => [k, r[`used_${k}`]])), state: r.state, says: r.says, baseVersion: r.base_version, seenVersion: r.seen_version, client: r.client, connected: r.held === 2 && isOpen(r.state as SessionState) && alive(r.pid as number), question: j(r.question, null), result: j(r.result, null), created: r.created, started: r.started, until: r.until, finished: r.finished, proposals: this.s.db.all<{ id: string }>('SELECT id FROM proposals WHERE session=? ORDER BY rowid', r.id!).map((x) => x.id) } as SessionRow;
   }
   /** Ends what has run out of time. Asked before every answer, so nobody has to watch the clock. */
   private sweep() { const t = now(); for (const r of this.s.db.all<{ id: string; state: SessionState }>("SELECT id, state FROM sessions WHERE (state='active' AND until<?) OR (state IN ('ready','paused','asking') AND created<?)", t, new Date(Date.now() - SESSION_LIMITS.readyHours * 3_600_000).toISOString())) this.end(r.id, 'expired', r.state === 'active' ? 'Its time was used up.' : 'Nobody went on with it for a day.'); }
@@ -41,8 +42,11 @@ export class Sessions {
   /** A client starts, or comes back after its connection was lost. What it used stays used. */
   open(code: string, client: string): SessionRow {
     const x = this.byCode(code); if (!isOpen(x.state)) throw new UserError(`This session is over: ${x.says}`, 409); const name = client.slice(0, 60);
-    if (x.state === 'ready') { this.move(x.id, 'active', `${name} is connected.`, 'mcp', name); } else { this.s.db.run('UPDATE sessions SET client=? WHERE id=?', name, x.id); this.log(x.id, 'state', `${name} connected again.`); } return this.get(x.id);
+    if (x.state === 'ready') { this.move(x.id, 'active', `${name} is connected.`, 'mcp', name); } else { this.s.db.run('UPDATE sessions SET client=? WHERE id=?', name, x.id); this.log(x.id, 'state', `${name} connected again.`); this.news(x.id, 'mcp'); }
+    this.s.db.run('UPDATE sessions SET held=2, pid=? WHERE id=?', process.pid, x.id); const who = clientOf(name); if (who !== x.provider) this.log(x.id, 'state', `It calls itself "${name}". The task was made for ${providerOf(x.provider)!.name}.`); return this.get(x.id);
   }
+  /** The connection of a client has ended. The task stays open, so that it can come back until the time is used up. */
+  left(id: string) { const r = this.s.db.run('UPDATE sessions SET held=0 WHERE id=? AND held=2 AND pid=?', id, process.pid); if (r.changes && isOpen(this.get(id).state)) { this.log(id, 'state', 'The connection ended before the task was finished.'); this.news(id, 'mcp'); } }
   /** Changes the state in one step, or says why it cannot. Two programs that try at the same time cannot both succeed. */
   move(id: string, to: SessionState, says: string, actor: Actor = 'owner', client: string | null = null, keep: { question?: SessionRow['question']; result?: SessionRow['result'] } = {}): SessionRow {
     const from = (Object.keys(NEXT) as SessionState[]).filter((s) => NEXT[s].includes(to)); const t = now(); const over = !isOpen(to);

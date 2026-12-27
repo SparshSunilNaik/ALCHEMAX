@@ -39,6 +39,6 @@ export const LOG_KINDS = ['state', 'call', 'note', 'ask', 'answer', 'proposal', 
 export interface SessionLine { seq: number; at: string; kind: (typeof LOG_KINDS)[number]; tool: string | null; ok: boolean; text: string; ref: string | null; ms: number | null }
 export interface SessionRow {
   id: string; projectId: string; threadId: string | null; provider: string; model: string | null; title: string; request: string; scope: Scope; budget: Budget; used: Used; state: SessionState; /** Why it is in this state, in one sentence. */ says: string;
-  /** Version of the design when it was made, and the one the provider has read last. */ baseVersion: number; seenVersion: number | null; /** What it said about itself when it connected. Only a claim. */ client: string | null; question: { text: string; options: string[] } | null; result: { summary: string; open: string[] } | null;
+  /** Version of the design when it was made, and the one the provider has read last. */ baseVersion: number; seenVersion: number | null; /** What it said about itself when it connected. Only a claim. */ client: string | null; /** Is that program connected right now? */ connected: boolean; question: { text: string; options: string[] } | null; result: { summary: string; open: string[] } | null;
   created: string; started: string | null; /** The work has to end by then. */ until: string | null; finished: string | null; proposals: string[];
 }

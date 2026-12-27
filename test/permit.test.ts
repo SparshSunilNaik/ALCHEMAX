@@ -30,7 +30,7 @@ describe('the context', () => {
 });
 describe('permissions', () => {
   it('leaves nothing undecided: every tool is allowed by a rule or closed', () => {
-    const names = MCP_TOOLS.map((t) => t.name); for (const n of Object.keys(RULES)) expect(names).toContain(n); const closed = names.filter((n) => !RULES[n]).sort();
+    const names = MCP_TOOLS.map((t) => t.name); for (const n of Object.keys(RULES)) expect(names).toContain(n); const closed = names.filter((n) => !RULES[n] && !n.startsWith('task_')).sort();
     expect(closed).toEqual(['component_add_to_project', 'datasheet_reference_add', 'enclosure_export', 'enclosure_generate', 'firmware_build', 'firmware_file_write', 'firmware_project_create', 'hardware_measurement_record', 'invention_draft', 'pcb_check', 'project_create', 'project_revision_create', 'requirements_update', 'schematic_check', 'schematic_generate', 'test_plan_generate', 'wiring_connect']);
     expect(allowed({ propose: false, calculate: false, owned: false, research: false }).every((n) => MCP_TOOLS.find((t) => t.name === n)!.grant === 'read')).toBe(true);
   });

@@ -21,7 +21,7 @@ const SECRETS: [RegExp, string][] = [
   [/\b(pass(?:word|wort|phrase|wd)?|secret|token|api[ _-]?key|psk|pin code)\b(\s*(?:is|=|:)\s*)(["']?)[^\s"',;]{3,}\3/gi, '$1$2[removed]'], [/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g, '[address removed]'], [/\bbearer\s+[\w.~+/-]{8,}=*/gi, 'bearer [removed]'],
   [/(?:\/Users|\/home)\/[^/\s"']+/g, '~'], [/\b[A-Za-z]:\\Users\\[^\\\s"']+/g, '~'], [/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/g, '$1'],
   // Long random text. Names of parts have dashes and are shorter.
-  [/\b(?=[A-Za-z0-9+/_]*\d)(?=[A-Za-z0-9+/_]*[a-z])(?=[A-Za-z0-9+/_]*[A-Z])[A-Za-z0-9+/_]{32,}={0,2}/g, '[long code removed]'], [/\b[0-9a-f]{40,}\b/gi, '[long code removed]'],
+  [/\b(?=[A-Za-z0-9+/_]*\d)(?=[A-Za-z0-9+/_]*[a-z])(?=[A-Za-z0-9+/_]*[A-Z])[A-Za-z0-9+/_]{32,}={0,2}/g, '[long code removed]'], [/(?<!"sha256": ")\b[0-9a-f]{40,}\b/gi, '[long code removed]'],
 ];
 /** Takes out what looks like a key, an address or a personal folder. It cannot know every secret, so nothing of that kind belongs into a project. */
 export const redact = (t: string): string => SECRETS.reduce((s, [re, to]) => s.replace(re, to), t.replaceAll(homedir(), '~')).replaceAll('<<<', '').replaceAll('>>>', '');
