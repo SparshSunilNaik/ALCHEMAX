@@ -28,7 +28,7 @@ export class Ollama {
   private async call(path: string, body: unknown, signal?: AbortSignal, ms = 5000): Promise<unknown> {
     const s = signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
     const slow = () => s.aborted && !signal?.aborted; const text0 = body ? JSON.stringify(body) : null; let r: IncomingMessage;
-    try { r = await new Promise<IncomingMessage>((ok, no) => { const q = request(this.base + path, { method: body ? 'POST' : 'GET', agent: DIRECT, signal: s, headers: text0 ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text0) } : {} }, ok); q.on('error', no); q.end(text0 ?? undefined); }); }
+    try { r = await new Promise<IncomingMessage>((ok, no) => { const q = request(this.base + path, { method: body ? 'POST' : 'GET', agent: DIRECT, signal: s, headers: text0 ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text0) } : {} }, ok); q.on('error', no); /* An answer that wants to become something else would never end. */ q.on('upgrade', (_r, sock) => { sock.destroy(); no(new Error('upgrade')); }); q.on('close', () => no(new Error('closed'))); q.end(text0 ?? undefined); }); }
     catch { if (signal?.aborted) throw new ProviderError('cancelled', 'Cancelled'); if (slow()) throw new ProviderError('timeout', 'The local model took too long to answer.'); throw new ProviderError('absent', 'Ollama is not running. Start it, then try again.'); }
     /* A redirect is refused like any other answer that is not the expected one. */ const status = r.statusCode ?? 0; if (status < 200 || status > 299) { r.on('error', () => undefined); r.destroy(); throw status === 404 ? new ProviderError('absent', 'Ollama does not have that model.') : new ProviderError('refused', `Ollama refused the request (${status}).`); }
     // An answer can break off in the middle, and it must not be able to fill the memory.
@@ -41,9 +41,9 @@ export class Ollama {
     try {
 const t = Tags.parse(await this.call('/api/tags', null, undefined, 2500)); this.keep(t.models);
       const models = await Promise.all(t.models.slice(0, 40).map(async (m) => {
-        let caps: string[] = []; let context: number | null = null;
-        try { const s = z.object({ capabilities: z.array(z.string()).optional(), model_info: z.record(z.string(), z.unknown()).optional() }).parse(await this.call('/api/show', { model: m.name })); caps = s.capabilities ?? []; const k = Object.entries(s.model_info ?? {}).find(([x]) => x.endsWith('.context_length')); context = typeof k?.[1] === 'number' ? k[1] : null; } catch { /* capability unknown */ }
-        return { name: m.name, bytes: m.size, family: m.details?.family ?? 'unknown', size: m.details?.parameter_size ?? 'unknown', tools: caps.includes('tools'), chat: caps.includes('completion') && !away(m), context, remote: away(m) };
+        let far = away(m); let caps: string[] = []; let context: number | null = null;
+        try { const s = z.object({ capabilities: z.array(z.string()).optional(), model_info: z.record(z.string(), z.unknown()).optional(), remote_host: z.string().nullish(), remote_model: z.string().nullish() }).parse(await this.call('/api/show', { model: m.name })); far ||= !!s.remote_host || !!s.remote_model; caps = s.capabilities ?? []; const k = Object.entries(s.model_info ?? {}).find(([x]) => x.endsWith('.context_length')); context = typeof k?.[1] === 'number' ? k[1] : null; } catch { /* capability unknown */ }
+        return { name: m.name, bytes: m.size, family: m.details?.family ?? 'unknown', size: m.details?.parameter_size ?? 'unknown', tools: caps.includes('tools'), chat: caps.includes('completion') && !far, context, remote: far };
       }));
       return { running: true, models };
     } catch { return { running: false, models: [] }; }
@@ -53,7 +53,7 @@ const t = Tags.parse(await this.call('/api/tags', null, undefined, 2500)); this.
   /** Words only go to a model that Ollama itself lists as being on this computer. Asked again when the answer is older than a minute. */
   private async mustBeHere(model: string, signal: AbortSignal): Promise<void> {
     if (!this.here?.names.has(model) || Date.now() - this.here.at > 60_000) { let l: z.infer<typeof Tags>; try { l = Tags.parse(await this.call('/api/tags', null, signal)); } catch (e) { if (e instanceof ProviderError) throw e; throw new ProviderError('broken', 'Ollama sent a list of models that could not be read.'); } this.keep(l.models); }
-    const far = this.here!.names.get(model); if (far === undefined) throw new ProviderError('absent', 'Ollama does not have that model.'); /* The model itself is asked once as well, in case only it says where it runs. */ if (!far && !this.asked.has(model)) { try { const s = z.object({ remote_host: z.string().nullish(), remote_model: z.string().nullish() }).parse(await this.call('/api/show', { model }, signal)); if (s.remote_host || s.remote_model) { this.here!.names.set(model, true); return this.mustBeHere(model, signal); } this.asked.add(model); } catch (e) { if (e instanceof ProviderError && (e.kind === 'cancelled' || e.kind === 'refused' && /computer of Ollama/.test(e.message))) throw e; } }
+    const far = this.here!.names.get(model); if (far === undefined) throw new ProviderError('absent', 'Ollama does not have that model.'); /* The model itself is asked once as well, in case only it says where it runs. */ if (!far && !this.asked.has(model)) { try { const s = z.object({ remote_host: z.string().nullish(), remote_model: z.string().nullish() }).parse(await this.call('/api/show', { model }, signal)); if (s.remote_host || s.remote_model) { this.here!.names.set(model, true); return this.mustBeHere(model, signal); } this.asked.add(model); } catch (e) { /* Without an answer nobody knows where it runs, so no word is sent. */ if (e instanceof ProviderError) throw e; throw new ProviderError('broken', 'Ollama did not say where this model runs, so nothing was sent to it.'); } }
     if (far) throw new ProviderError('refused', `${model} runs on a computer of Ollama and not on this one. Your words would leave this computer, so it is not used.`);
   }
   async chat<T>(model: string, messages: { role: 'system' | 'user' | 'assistant'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number; purpose?: string; ms?: number } = {}): Promise<{ value: T; tokens: number; in: number; ms: number }> {
@@ -86,10 +86,10 @@ export function projectBrief(d: ProjectDoc, checks?: CheckReport): string {
 
 export function propose(e: Engine, o: Pick<Ollama, 'chat'>, p: ProjectRow, model: string, focus: string) {
   return e.task('model.propose', { projectId: p.id, title: `Ask ${model} for ideas`, actor: 'model' }, async (ctx) => {
-    const { runChecks } = await import('../core/checks.ts');
+    const { runChecks } = await import('../core/checks.ts'); p = e.store.project(p.id); /* The job may have waited. */
     const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Suggest up to 6 specific additions that are missing from the project. Do not repeat what is already there.` }, { role: 'user', content: `Focus: ${focus.slice(0, 300) || 'anything important that is missing'}\n\n<<<PROJECT DATA\n${projectBrief(p.doc, runChecks(p.doc, e.store.lookup))}\nEND>>>` }], Suggestions, ctx.signal, { purpose: 'suggest' });
     if (ctx.signal.aborted) return { ok: false, summary: 'Cancelled' };
-    const d = p.doc; const has = (t: string) => [...d.requirements, ...d.unknowns, ...d.checks].some((x) => x.text.toLowerCase() === t.toLowerCase()) || d.risks.some((x) => x.title.toLowerCase() === t.toLowerCase());
+    const d = e.store.project(p.id).doc; const has = (t: string) => [...d.requirements, ...d.unknowns, ...d.checks].some((x) => x.text.toLowerCase() === t.toLowerCase()) || d.risks.some((x) => x.title.toLowerCase() === t.toLowerCase());
     const items: ProposalItem[] = r.value.suggestions.filter((s) => !has(s.text)).map((s, i) => ({ id: `s${i + 1}`, why: s.why, op: s.area === 'requirement' ? { op: 'requirement.add', text: s.text, kind: 'functional', priority: 'could' } : s.area === 'risk' ? { op: 'risk.add', title: s.text.slice(0, 200), area: 'electrical', likelihood: 3, impact: 3, mitigation: s.why } : s.area === 'check' ? { op: 'check.add', text: s.text, method: 'inspection' } : { op: 'question.add', text: s.text } }));
     if (!items.length) return { ok: true, summary: 'The model had nothing new to add.', result: r.value };
     const pr = e.store.addProposal(p.id, { title: focus.trim() ? `Ideas about ${focus.trim()}`.slice(0, 200) : 'Ideas from the local model', reason: 'Written by a language model. Nobody has checked it.', items }, { source: 'model', author: model, actor: 'model' });

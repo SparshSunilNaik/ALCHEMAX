@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { words } from '../core/identity.ts';
 import { clash, type OneOf } from '../core/change.ts';
-import { leaveSize } from '../core/forbid.ts';
+import { asksSize, badIdea, leaveSize, takenBack } from '../core/forbid.ts';
 import { INTENTS, Intent, type IntentKind } from '../core/intent.ts';
 import { fulfilled, Planner, type Got, type Planned } from '../core/planner.ts';
 import { refer, type Said } from '../core/refer.ts';
@@ -99,11 +99,11 @@ export class Talk {
   private async answer(id: string, text: string, selected: string | null, signal: AbortSignal, pressed = false) {
     const st = this.threads.state(id); const pending = st.pending; if (pending) this.threads.setState(id, { ...st, pending: null }); this.tell({ thread: id, is: 'reading' });
     let intents: Intent[]; let got: Got = {}; let byModel = false; let aside: Aside = NO_ASIDE; const chosen = pending ? Planner.answer(text, pending.options, pending.slot, pending.got) : null;
-    if (pending && chosen) { intents = [pending.intent, ...pending.rest]; got = chosen; }
+    if (pending && chosen) { intents = [pending.intent, ...pending.rest]; got = chosen; byModel = pending.read; }
     else {
-      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const r = await this.minds.read(text, signal, { w, said, known: this.words(w.parts), before: this.before(id, said, w.doc) }, this.threads.get(id).mind); aside = { slips: r.slips ?? [], left: r.left ?? [], maybe: (r.maybe ?? []).map((x) => x.kind), ask: r.ask ?? [], instead: !!r.instead, ...(r.note ? { note: r.note } : {}), ...(r.as ? { as: r.as } : {}) }; if (signal.aborted) throw new UserError('Cancelled.'); intents = r.intents.map((i) => (i.kind === 'modify' && leaveSize(text) ? Intent.parse({ kind: 'drop', topic: 'doubt', about: i.about.slice(0, 6), text: text.slice(0, 2000) }) : i)); byModel = r.by === 'model';
+      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const r = await this.minds.read(text, signal, { w, said, known: this.words(w.parts), before: this.before(id, said, w.doc) }, this.threads.get(id).mind); aside = { slips: r.slips ?? [], left: r.left ?? [], maybe: (r.maybe ?? []).map((x) => x.kind), ask: r.ask ?? [], instead: !!r.instead, ...(r.note ? { note: r.note } : {}), ...(r.as ? { as: r.as } : {}) }; if (signal.aborted) throw new UserError('Cancelled.'); intents = r.intents.map((i) => (i.kind === 'modify' && asksSize(text) ? Intent.parse({ kind: 'dimensions', about: i.about.slice(0, 6), text: text.slice(0, 2000) }) : (i.kind === 'modify' && leaveSize(text)) || (CHANGES.has(i.kind) && badIdea(text, i.kind)) || (CHANGES.has(i.kind) && takenBack(text)) ? Intent.parse({ kind: 'drop', topic: 'doubt', about: i.about.slice(0, 6), text: text.slice(0, 2000) }) : i)); byModel = r.by === 'model';
       // A short answer to an open question belongs to that question.
-      if (pending && (pending.slot === 'purpose' ? !['create', 'help', 'navigate', 'undo', 'restore'].includes(intents[0]?.kind ?? '') : !r.sure && text.split(/\s+/).length <= 8)) { const f = fulfilled(pending.intent, pending.slot, text); if (f) { intents = [f, ...pending.rest]; got = pending.got; byModel = false; } }
+      if (pending && (pending.slot === 'purpose' ? !['create', 'help', 'navigate', 'undo', 'restore'].includes(intents[0]?.kind ?? '') : !r.sure && text.split(/\s+/).length <= 8)) { const f = fulfilled(pending.intent, pending.slot, text); if (f) { intents = [f, ...pending.rest]; got = pending.got; byModel = pending.read; } }
     }
     this.threads.setState(id, { ...this.threads.state(id), last: intents.slice(0, 4).map(({ text: _, ...i }) => ({ ...i })) }); await this.go(id, intents, got, selected, byModel, pending && got === chosen ? pending.asked || text : text, signal, pressed, aside);
   }
@@ -156,7 +156,7 @@ export class Talk {
     const sum: Block[] = log.length > 1 ? [{ t: 'list', title: 'What became of your request', items: log }] : [];
     if (asks.length && !stopped) {
       // The question comes last, when everything that did not depend on it is done.
-      const [q, ...rest] = asks as [(typeof asks)[number], ...typeof asks]; const p = q.p; this.threads.setState(id, { ...this.threads.state(id), options: p.options.slice(0, 12).map(({ id: i, name }) => ({ id: i, name })), pending: { intent: q.intent, rest: [...rest.map((x) => x.intent), ...(effects ? [effects] : [])].slice(0, 8), slot: p.slot, ask: p.ask, options: p.options.slice(0, 40), got: p.got, asked } });
+      const [q, ...rest] = asks as [(typeof asks)[number], ...typeof asks]; const p = q.p; this.threads.setState(id, { ...this.threads.state(id), options: p.options.slice(0, 12).map(({ id: i, name }) => ({ id: i, name })), pending: { intent: q.intent, rest: [...rest.map((x) => x.intent), ...(effects ? [effects] : [])].slice(0, 8), slot: p.slot, ask: p.ask, options: p.options.slice(0, 40), got: p.got, asked, read: byModel } });
       this.reply(id, '', [...take(), ...sum, { t: 'ask', text: p.ask, options: p.options.slice(0, 40) }]); return;
     }
     if (sum.length) this.reply(id, '', sum);

@@ -13,7 +13,7 @@ const Name = z.object({ id: z.string().max(200), name: z.string().max(400) }); c
 /** What the next message may refer to. It holds exact names of parts, never a copy of the design. */
 export const ThreadState = z.object({
   spoken: Refs, findings: Refs, proposal: z.string().max(80).nullable().default(null), options: z.array(Name).max(12).default([]), swap: z.string().max(12).nullable().default(null), /** What stood in the place of "swap" when the list was shown. A list for a part that has changed since is out of date. */ swapWas: z.string().max(120).nullable().default(null), /** Version of the design that all of this was said about. */ version: z.number().int().nullable().default(null), /** What was asked last, so that "and the display?" has something to repeat. */ last: z.array(Intent).max(4).default([]),
-  pending: z.object({ intent: Intent, rest: z.array(Intent).max(9).default([]), slot: z.string().max(40), ask: z.string().max(2000), options: z.array(Name.extend({ note: z.string().max(600).optional() })).max(40), got: z.record(z.string().max(40), z.string().max(400)), /** The request the question belongs to. */ asked: z.string().max(2000).default('') }).nullable().default(null),
+  pending: z.object({ intent: Intent, rest: z.array(Intent).max(9).default([]), slot: z.string().max(40), ask: z.string().max(2000), options: z.array(Name.extend({ note: z.string().max(600).optional() })).max(40), got: z.record(z.string().max(40), z.string().max(400)), /** The request the question belongs to. */ asked: z.string().max(2000).default(''), /** A model had read that request. */ read: z.boolean().default(false) }).nullable().default(null),
 });
 export type ThreadState = z.infer<typeof ThreadState>;
 export const LIMITS = { threads: 40, messages: 200, text: 2000, blocks: 400_000 } as const;
@@ -30,7 +30,7 @@ export class Threads {
       for (const r of this.db.all<{ id: string }>('SELECT id FROM threads WHERE project_id IS ? ORDER BY updated DESC, rowid DESC LIMIT -1 OFFSET ?', projectId, LIMITS.threads)) this.db.run('DELETE FROM threads WHERE id=?', r.id); }); return this.get(id);
   }
   remove(id: string) { this.get(id); this.db.run('DELETE FROM threads WHERE id=?', id); this.db.settle(); }
-  clear(id: string) { this.get(id); this.db.tx(() => { this.db.run('DELETE FROM messages WHERE thread_id=?', id); this.db.run('DELETE FROM runs WHERE thread_id=?', id); this.db.run('DELETE FROM drafts WHERE thread_id=? AND project_id IS NULL', id); this.db.run("UPDATE threads SET state='{}', title='New conversation', updated=? WHERE id=?", now(), id); }); }
+  clear(id: string) { this.get(id); this.db.tx(() => { this.db.run('DELETE FROM messages WHERE thread_id=?', id); this.db.run('DELETE FROM runs WHERE thread_id=?', id); this.db.run('DELETE FROM drafts WHERE thread_id=? AND project_id IS NULL', id); this.db.run("UPDATE threads SET state='{}', title='New conversation', updated=? WHERE id=?", now(), id); }); this.db.settle(); }
   setMind(id: string, mind: string | null) { this.get(id); this.db.run('UPDATE threads SET mind=? WHERE id=?', mind, id); }
   /** An idea has become a project, and its conversation goes along. */
   move(id: string, projectId: string) { this.db.run('UPDATE threads SET project_id=?, updated=? WHERE id=?', projectId, now(), id); }

@@ -19,7 +19,7 @@ export class Findings {
   private e: Engine; private desk: Desk; constructor(e: Engine, desk: Desk) { this.e = e; this.desk = desk; }
   get(id: string): Finding { const r = this.e.store.db.get<Row>('SELECT * FROM findings WHERE id=?', id); if (!r) throw new UserError('That is not here any more.', 404); return read(r); }
   list(projectId: string, sessionId: string | null = null): Finding[] { return this.e.store.db.all<Row>('SELECT * FROM findings WHERE project_id=?1 AND (?2 IS NULL OR session_id=?2) ORDER BY created DESC, rowid DESC', projectId, sessionId).map(read); }
-  remove(id: string) { this.get(id); this.e.store.db.run('DELETE FROM findings WHERE id=?', id); }
+  remove(id: string) { this.get(id); this.e.store.db.run('DELETE FROM findings WHERE id=?', id); this.e.store.db.settle(); }
   private set(id: string, state: FindingState, x: { says: string; value?: string | null; origin?: string | null }) {
     this.e.store.db.run('UPDATE findings SET state=?, says=?, value=?, origin=?, checked=? WHERE id=?', state, x.says.slice(0, 400), x.value ?? null, x.origin ?? null, now(), id); const f = this.get(id); this.news(f, 'system'); return f;
   }

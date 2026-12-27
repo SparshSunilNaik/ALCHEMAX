@@ -119,7 +119,7 @@ export class Store {
     return this.db.tx(() => { const r = this.dossier(id); if (version !== null && version !== r.version) throw new UserError('This research changed since you opened it. Load it again.', 409); let next: Dossier; try { next = change(structuredClone(r.doc)); } catch (e) { throw e instanceof UserError ? e : new UserError(e instanceof Error ? e.message : 'That did not work'); } const d = Dossier.parse(next); this.db.run('UPDATE dossiers SET doc=?, name=?, status=?, part_id=?, version=version+1, updated=? WHERE id=?', JSON.stringify(d), d.identity.name || d.query, o.status ?? r.status, o.partId ?? r.partId, now(), id); return this.dossier(id); });
   }
   /** Only research that never became a part can be removed. The rest is where approved values came from. */
-  deleteDossier(id: string) { const r = this.dossier(id); if (r.partId) throw new UserError('Values of a part in your library come from this research, so it stays.'); this.db.run('DELETE FROM dossiers WHERE id=?', id); }
+  deleteDossier(id: string) { const r = this.dossier(id); if (r.partId) throw new UserError('Values of a part in your library come from this research, so it stays.'); this.db.run('DELETE FROM dossiers WHERE id=?', id); this.db.settle(); }
 
   // Parts the owner has. Nothing in a project ever writes here on its own.
   private ow(r: Record<string, unknown>): OwnedRow { return { id: r.id as string, version: r.version as number, created: r.created as string, updated: r.updated as string, doc: OwnedDoc.parse(JSON.parse(r.doc as string)) }; }
@@ -335,7 +335,7 @@ export class Store {
   setArchived(id: string, archived: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET archived=?, updated=? WHERE id=?', archived ? 1 : 0, now(), p.id); this.emit('project.archived', { archived }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   setTrusted(id: string, trusted: boolean) { const p = this.project(id); this.db.run('UPDATE projects SET trusted=? WHERE id=?', trusted ? 1 : 0, p.id); this.emit('project.trusted', { trusted }, { projectId: p.id, actor: 'owner' }); return this.project(p.id); }
   /** Permanent. Only an archived project can be deleted, so it always takes two decisions. */
-  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); const dir = this.folder(p.slug); for (const r of this.owned()) if (r.doc.uses.some((u) => u.projectId === p.id)) this.updateOwned(r.id, null, (d) => ({ ...d, uses: d.uses.filter((u) => u.projectId !== p.id) }), 'released', `${p.name} was deleted`); this.db.run('DELETE FROM projects WHERE id=?', p.id); rmSync(dir, { recursive: true, force: true }); }
+  deleteProject(id: string) { const p = this.project(id); if (!p.archived) throw new UserError('Archive the project first'); const dir = this.folder(p.slug); for (const r of this.owned()) if (r.doc.uses.some((u) => u.projectId === p.id)) this.updateOwned(r.id, null, (d) => ({ ...d, uses: d.uses.filter((u) => u.projectId !== p.id) }), 'released', `${p.name} was deleted`); this.db.run('DELETE FROM projects WHERE id=?', p.id); this.db.settle(); rmSync(dir, { recursive: true, force: true }); }
 
   // Revisions
   createRevision(id: string, label: string, note = '', actor: Actor = 'owner') {

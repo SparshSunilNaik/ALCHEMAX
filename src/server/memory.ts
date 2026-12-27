@@ -25,6 +25,6 @@ export class Memory {
   }
   private one(projectId: string, mid: string): MemoryRow { const r = this.lines(projectId).find((x) => x.id === mid); if (!r) throw new UserError('That line does not exist any more.', 404); return r; }
   edit(id: string, mid: string, raw: unknown): MemoryRow { const v = MemoryLine.parse(raw); const p = this.e.store.project(id); this.one(p.id, mid); this.e.store.db.run('UPDATE memory SET kind=?, text=?, updated=? WHERE id=? AND project_id=?', v.kind, v.text, now(), mid, p.id); return this.one(p.id, mid); }
-  remove(id: string, mid: string) { const p = this.e.store.project(id); this.one(p.id, mid); this.e.store.db.run('DELETE FROM memory WHERE id=? AND project_id=?', mid, p.id); }
-  clear(id: string) { this.e.store.db.run('DELETE FROM memory WHERE project_id=?', this.e.store.project(id).id); }
+  remove(id: string, mid: string) { const p = this.e.store.project(id); this.one(p.id, mid); this.e.store.db.run('DELETE FROM memory WHERE id=? AND project_id=?', mid, p.id); this.e.store.db.settle(); }
+  clear(id: string) { this.e.store.db.run('DELETE FROM memory WHERE project_id=?', this.e.store.project(id).id); this.e.store.db.settle(); }
 }

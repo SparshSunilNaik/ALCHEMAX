@@ -261,12 +261,105 @@ They found nothing critical and nothing high, five medium and seventeen low prob
 | Deleted conversations could still be found in the file of the database | Low |
 | Some requests to the local model did not wait in the line, a wrong token count broke the overview, and a line that repeats itself was slow to read | Low |
 
-All of them are fixed. `test/review-rc3-agents.test.ts` and `test/review-rc3-models.test.ts` replay them. One more came up while the tests were written, without a model and older than this version: "do not make the enclosure smaller" prepared a smaller enclosure. That is fixed too.
+All of them are fixed. `test/review-rc3-agents.test.ts` and `test/review-rc3-models.test.ts` replay them, together with what a second look at the fixes found (below). One more came up while the tests were written, without a model and older than this version: "do not make the enclosure smaller" prepared a smaller enclosure. That is fixed too.
 
-What held: limits with 100 calls at once and three programs at once, paths and links that lead out of a project, 20 spellings of private addresses, redirects, a data folder and a project full of shell characters, 420 requests with random cancels, and answers of a model server that drip, never end or unpack to a huge size.
+### The fixes, attacked again
+
+A third agent, who had not seen the first reviews at work, attacked only the fixes. It found nothing critical and nothing high, three medium and ten low problems. Most were gaps in the fixes, and some were caused by them.
+
+| Problem | Severity |
+| --- | --- |
+| The other way round, the owner was led to a review that a task had started. A private file added there could then be read by the task | Medium |
+| Test plans, assembly plans and firmware plans were still worked out on the old design when they had to wait | Medium |
+| Many ways to refuse a change still led to a proposal: "Do not, under any circumstances, ...", "Add a BME280? No!", "... is a bad idea" | Medium |
+| Ordinary wishes were refused, such as "Don't forget to make the enclosure smaller" | Low |
+| Names such as `wifiPass`, `pwd[]` and `WiFi.begin("...", "...")` kept their passwords, and technical words such as `PASS_EN` or "Passband" were cut | Low |
+| "Max. 35 mA", "5 mA per MHz" and "3 x 35 mA" could give a wrong plain number | Low |
+| A strange answer of a model server could hold a request for ever, and words were sent when it gave no answer about where a model runs | Low |
+| Clearing a conversation or the memory left words in a file beside the database, and deleting could stop the program for five seconds | Low |
+| OpenCode went on after ALCHEMAX had been ended by force | Low |
+| The note that a model had read the message was lost after a question in between | Low |
+| A waiting proposal of a task could rest on a design that it had not read | Low |
+
+All of them are fixed, and `test/review-rc3-fixes.test.ts` replays them.
+
+### The third round
+
+A fourth agent attacked those fixes. Nothing critical and nothing high again, and three medium problems. **Two of them had been caused by the fixes of the round before.**
+
+| Problem | Severity |
+| --- | --- |
+| The new search for passwords skipped the name behind another name. A plain `password:` in a settings file of ESPHome reached a task in clear text | Medium |
+| One search pattern was slow. A 12 KB file with many blanks stopped the program for six seconds | Medium |
+| A task could still read a review that the owner had added a private file to, by adding the same web address again | Medium |
+| "No need to connect ENC1 to U1" led to a proposal to leave both out, and more ways to say no were missed | Low to medium |
+| Values typed in by the owner did not take a review away from a task | Low |
+| "20 mA per LED" could give a plain value when only "20 mA" was quoted | Low |
+| Wishes such as "make it smaller without losing the battery" were refused | Low |
+| A program kept running when the note that it runs could not be written. Words of a deleted project stayed in a file beside the database | Low |
+
+### The fourth round
+
+The search for secrets had been a pile of patterns, and was rewritten so that it goes through a text once. The fifth agent found that this new version was worse in one place, and the problem was high: **with six or more blanks before the `=`, as in tidy columns, a password was not removed any more.** This was never published.
+
+| Problem | Severity |
+| --- | --- |
+| Six or more blanks before `=` or `:` let a password through | High |
+| An empty password made the search eat the code behind it and show the next secret | Medium |
+| `&` ended a password without quotes, so the rest of it was shown | Medium |
+| "Leaving the fan in is a bad idea, remove it" and 15 more ordinary wishes were refused | Medium |
+| "35 mA per USB port" and "1½ A" could give a plain wrong value | Low to medium |
+| Some calls such as `WiFi.beginAP(...)` were not known any more, and ordinary code such as `token == "GPIO"` was cut | Low to medium |
+
+The search is now a small reader (`src/server/secrets.ts`) that follows quotes, blanks and brackets sign by sign and has no limit for blanks.
+
+### The fifth round
+
+The sixth agent attacked the new reader. It never lost, doubled or mixed up text in 6.6 million random inputs, but four problems were high. This version was never published either.
+
+| Problem | Severity |
+| --- | --- |
+| A file made for it could stop the program for 20 seconds | High |
+| `strncpy((char*)config.password, "...", 64)`, `#define TOKEN "..."`, and a backslash or a quote inside of a password let it through | High |
+| Two texts in one line could make the code between them vanish | Medium |
+| Passwords of several words, lists with several logins, and tables with a column "Password" were shown. No version before had found them | Medium |
+| "Must not exceed 5 V" and "below 5 V" gave a plain 5 V | Medium |
+| `password: ${wifi_password}`, a reference and no secret, was cut | Medium |
+
+### The sixth round
+
+The seventh agent looked at what was new again. One high problem was left, and four medium ones.
+
+| Problem | Severity |
+| --- | --- |
+| In a group such as `{"credentials": {"username": "admin", "password": 12345678}}` the name was removed and the password without quotes stayed | High |
+| A group longer than 1,500 signs could show a password at the place where the reader stopped | Medium |
+| Lists in YAML with quoted passwords were shown. No version before had found them | Medium |
+| The steps of a program behind `case State::ENTER_PASSWORD: {` were taken for a list of passwords | Medium |
+| "Supply voltage 5 V (see table below)" gave no value any more | Medium, on the safe side |
+
+All of it is fixed. Hostile files of 200,000 signs now take about a tenth of a second. A new test writes random passwords with every special sign in 18 usual forms, behind up to 260 blanks, and none may come through. The known exception is an address such as `mqtt://user:password@host` when the password holds `<` or `>`. What is no secret stays: `sk6812_rgbw_strip` is an LED, and "pin code uses GPIO4" is about a pin. `test/review-rc3-again.test.ts` replays rounds three to seven.
+
+### The seventh round
+
+The eighth agent looked only at those repairs. The search for secrets was clean at medium and above: 255,000 texts of 17 common kinds and 2,242 real files showed no gap that an earlier version had closed. One medium problem was left somewhere else. "Do not exceed the rated voltage of 5 V" gave a plain 5 V again, because the repair before had been too narrow. The next repair was still too narrow for "Do not power the ESP32 with 5 V".
+
+So the rule was turned around. Any word that limits or refuses, anywhere in the statement, now means that no plain value is taken. Only a short list of whole remarks, such as "adapter not included", does no harm. The next look found that an exception for limits about another unit let "Do not exceed 5 V or 500 mA" through, so that exception is gone. In doubt you enter the value yourself.
+
+Two more looks at this one rule found a harmless remark that was cut out too widely ("under no condition"), and wordings that it did not know yet, such as "5 V or higher" and `Vmax = 5 V`. The remark was narrowed and the words were added. Such a change can only refuse more and never accept more. A comparison of 400,000 random sentences with the version before confirmed that, and after the last addition the rounds ended.
+
+**Result: no critical, high or medium problem is known to be open.** The rounds also show how this kind of check works: every one of them found something, and three times the repair itself was the problem. Another reviewer would probably find more, and no person has audited the program.
+
+
+
+
+What held in the first round: limits with 100 calls at once and three programs at once, paths and links that lead out of a project, 20 spellings of private addresses, redirects, a data folder and a project full of shell characters, 420 requests with random cancels, and answers of a model server that drip, never end or unpack to a huge size.
 
 Low points that stay:
 
+- Nobody can list every way to say no. A refusal in unusual words can still lead to a proposal, above all when a local model reads it. It changes nothing until you accept it.
+- Keys are found by the names beside them and by their form. A password in the middle of a sentence is not recognised.
+- A program that is connected without a task may read the firmware files of all projects as they are, passwords included.
 - What was deleted is overwritten in the database. Copies in backups, and what the disk itself keeps, are not touched by that.
 - A program is recognised as running by its process number. After a crash another program could have the same number, and the task would look connected until you stop it.
 - When ten other requests wait for the local model, a task for it ends instead of waiting.

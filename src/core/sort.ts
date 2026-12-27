@@ -70,7 +70,7 @@ export function held(about: string[], text: string, quote: string, w: World, sai
 }
 /** The same for a part that would come in, a wire, or a change of the enclosure. `names` are the words for it. */
 export function refused(kind: IntentKind, names: string[], text: string, w: World, said: Said): boolean {
-  if (kind === 'modify') return leaveSize(text);
+  if (kind === 'modify') return leaveSize(text, true);
   if (kind !== 'add' && kind !== 'connect') return false; const l = text.split(/[.,;:!]+\s+|\s+(?:but|so|and then)\s+/).filter((x) => x.trim()); const about = names.filter(Boolean); const isRef = (n: string) => !!w.doc?.parts.some((p) => p.ref === n); const tokens = about.flatMap((n) => (isRef(n) ? [] : n.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])); const refs = about.filter(isRef);
   const hit = l.map((s) => { const low = s.toLowerCase(); return tokens.some((t) => low.includes(t)) || spot(s, w, said.spoken).some((q) => q.refs.some((r) => refs.includes(r))); });
   // The piece that names it, and a short one right after it: "a BME280, never".

@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'memory' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it holds more memory than this. Looked at five times a second, not on Windows. */ maxMemMb?: number; /** The program may not start others, so nothing of it can outlive its time. Only with a sandbox. */ alone?: boolean; signal?: AbortSignal | undefined; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it holds more memory than this. Looked at five times a second, not on Windows. */ maxMemMb?: number; /** The program may not start others, so nothing of it can outlive its time. Only with a sandbox. */ alone?: boolean; signal?: AbortSignal | undefined; /** Hears the number of the process as soon as it runs. */ started?: (pid: number) => void; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
 /** Where macOS, Xcode and Homebrew keep programs and libraries. */
@@ -34,7 +34,7 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
       // The whole process group, so compilers started by a build tool die too.
       try { if (posix && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { /* already gone */ }
     };
-    const timer = setTimeout(() => kill('timeout'), o.timeoutMs); let asking = false;
+    const timer = setTimeout(() => kill('timeout'), o.timeoutMs); try { if (child.pid) o.started?.(child.pid); } catch (e) { err.push(Buffer.from((e instanceof Error && e.message) || 'The start could not be noted')); kill('spawn-error'); } let asking = false;
     const scale = o.maxMemMb && posix && child.pid ? setInterval(() => { if (asking || done) return; asking = true; execFile('/bin/ps', ['-o', 'rss=', '-p', String(child.pid)], { timeout: 2000 }, (e, text) => { asking = false; if (!e && !done && Number(text) / 1024 > o.maxMemMb!) kill('memory'); }); }, 200) : null;
     const abort = () => kill('cancelled');
     o.signal?.addEventListener('abort', abort, { once: true });

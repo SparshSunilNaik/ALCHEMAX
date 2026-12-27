@@ -161,7 +161,7 @@ export class Engine {
   advise(id: string, topic: Topic, actor: Actor = 'owner') {
     const p = this.store.project(id); if (!(topic in TOPICS)) throw new UserError('That is not a topic');
     return this.task(({ fixes: 'change.electrical', tests: 'change.tests', assembly: 'change.mechanical', stages: 'proposal.make', firmware: 'change.firmware' } as const)[topic], { projectId: p.id, title: TOPICS[topic].name, actor }, async () => {
-      const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
+      /* The job may have waited. */ const p = this.store.project(id); const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
       for (const i of v.items) if (i.op.op === 'firmware.file') { try { i.op.replaces = this.fwRead(p.id, i.op.path).sha256; } catch { i.op.replaces = null; } }
       const pr = this.store.addProposal(p.id, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
@@ -172,10 +172,10 @@ export class Engine {
     const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => ({ id: e.id, title: e.title, kind: e.kind, created: e.created })); return { version: p.version, ...replaceReport(p.doc, ref, componentId, this.store.lookup, { evidence }, new Date().toISOString()) };
   }
   /** Turns the comparison into a proposal. The part changes only when the owner accepts it. */
-  proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner', read = false) {
+  proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner', read = false, /** The version that an AI program has read. */ seen?: number) {
     const p = this.store.project(id); const r = this.replacement(id, ref, componentId);
     return this.task('proposal.make', { projectId: p.id, title: `Work out ${ref} as ${r.to.name}`, actor }, async () => {
-      /* The job may have waited. What is proposed always belongs to the design as it is now. */ const r = this.replacement(id, ref, componentId); const n = r.counts; const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.${read ? ` ${READ}` : ''}`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+      /* The job may have waited. What is proposed always belongs to the design as it is now. */ const r = this.replacement(id, ref, componentId); if (seen !== undefined && r.version !== seen) throw new UserError(`The design has changed since you read it (version ${seen}, now ${r.version}). Read it again before you propose anything.`, 409); const n = r.counts; const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.${read ? ` ${READ}` : ''}`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
   /** Works out a change that somebody asked for in words, and what it does to the design. Stores nothing. */

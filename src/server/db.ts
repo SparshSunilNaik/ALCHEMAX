@@ -137,8 +137,14 @@ export class Db {
     try { const r = fn(); this.raw.exec('COMMIT'); return r; } catch (e) { /* SQLite has rolled back by itself after some errors. The first error is the one that says what happened. */ if (this.raw.isTransaction) this.raw.exec('ROLLBACK'); throw e; } finally { this.depth--; }
   }
   /** What was deleted also leaves the file that SQLite writes beside the database. Without this, the words could be read there for a while. */
-  settle() { if (!this.depth) try { this.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* another program reads right now. It happens with the next one */ } }
-  close() { this.raw.close(); }
+  settle(tries = 20) {
+    if (this.depth) return; clearTimeout(this.later); let busy = true;
+    // Another program may be reading right now. Nobody waits for it: it is tried again a little later.
+    try { this.raw.exec('PRAGMA busy_timeout=50'); busy = this.get<{ busy: number }>('PRAGMA wal_checkpoint(TRUNCATE)')?.busy !== 0; } catch { /* closed, or busy */ } finally { try { this.raw.exec('PRAGMA busy_timeout=5000'); } catch { /* closed */ } }
+    if (busy && tries > 0 && this.raw.isOpen) { this.later = setTimeout(() => this.settle(tries - 1), 3000); this.later.unref(); }
+  }
+  private later: NodeJS.Timeout | undefined;
+  close() { clearTimeout(this.later); this.raw.close(); }
 }
 
 /** What ANALYZE writes, word for word. Anything else under these names is not SQLite's own. */
