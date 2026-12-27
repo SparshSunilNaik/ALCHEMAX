@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { clash, together, type OneOf } from '../src/core/change.ts';
+import { readPlain } from '../src/core/plain.ts';
+import { nothingSaid } from '../src/core/refer.ts';
 import { bundle, leadFor } from '../src/core/proposal.ts';
 import { labRegistry } from '../src/server/labtools.ts';
 import { Minds } from '../src/server/minds.ts';
@@ -16,6 +18,8 @@ const pi = parts.find((p) => /Raspberry Pi 4/.test(p.name) || (p.family === 'ras
 describe('several changes of one message', () => {
   it('become one proposal in which every item says which wish it is for', () => { const r = go([{ do: 'remove', refs: ['FAN1'] }, { do: 'remove', refs: ['ENC1'] }]); expect(new Set(r.items.map((i) => bundle(i.id)))).toEqual(new Set(['w1-', 'w2-'])); expect(new Set(r.items.map((i) => i.id)).size).toBe(r.items.length); expect(r.parts.every((p) => p.items > 0 && !p.problem)).toBe(true); });
   it('name the wish that cannot be done and keep the others', () => { const r = go([{ do: 'remove', refs: ['FAN1'] }, { do: 'remove', refs: ['XX9'] }]); expect(r.parts[0]!.items).toBeGreaterThan(0); expect(r.parts[1]).toMatchObject({ items: 0, problem: expect.any(String) }); });
+  it('know when a part already leaves with another one', () => { const zero = parts.find((p) => /Zero 2 W/.test(p.name))!; const r = go([{ do: 'replace', ref: 'U1', componentId: zero.id }, { do: 'remove', refs: ['A1'] }]); expect(r.parts[1]).toMatchObject({ items: 0, within: 'A1 already leaves with the other change.' }); expect(r.parts[1]!.problem).toBeUndefined(); expect(r.items.filter((i) => i.op.op === 'part.reject' && i.op.ref === 'A1')).toHaveLength(1); const m = go([{ do: 'replace', ref: 'U1', componentId: zero.id }, { do: 'remove', refs: ['A1', 'ENC1'] }]); expect(m.parts[1]!.items).toBeGreaterThan(0); expect(m.items.filter((i) => i.op.op === 'part.reject' && i.op.ref === 'A1')).toHaveLength(1); });
+  it.each(['Remove the fan and see what that does to the power', 'Remove the fan and tell me what it would do to the current', 'Remove the fan, then show me what this means for the power budget'])('ask for the effect in an indirect question: %s', (t) => { const r = readPlain(t, { doc, parts, owned: [], lookup: e0.store.lookup } as never, nothingSaid()); expect(r.intents.map((i) => i.kind)).toEqual(['remove', 'changes']); expect(r.intents[1]!.topic).toBe('power'); });
   it.each<[string, OneOf[]]>([
     ['removed and replaced', [{ do: 'remove', refs: ['U1'] }, { do: 'replace', ref: 'U1', componentId: pi.id }]], ['removed and connected', [{ do: 'connect', a: 'DS2', b: 'U2' }, { do: 'remove', refs: ['DS2'] }]],
     ['connected and taken apart', [{ do: 'connect', a: 'SW1', b: 'U2' }, { do: 'disconnect', a: 'U2', b: 'SW1' }]], ['removed and added', [{ do: 'remove', refs: ['ENC1'] }, { do: 'add', items: [{ componentId: doc.parts.find((p) => p.ref === 'ENC1')!.componentId!, qty: 1 }] }]],

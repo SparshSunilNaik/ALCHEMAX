@@ -183,7 +183,7 @@ export function workOut(doc: ProjectDoc, w: ChangeWish, parts: CatalogPart[], lo
 /** One wish of a message with several. A replacement is worked out by its own rules. */
 export const Several = z.array(z.union([ChangeWish, z.object({ do: z.literal('replace'), ref: Ref, componentId: Id }).strict()])).min(1).max(9);
 export type OneOf = z.infer<typeof Several>[number];
-export interface Joint extends Worked { /** What became of each wish, in the order of the message. */ parts: { says: string; items: number; problem?: string }[] }
+export interface Joint extends Worked { /** What became of each wish, in the order of the message. */ parts: { says: string; items: number; problem?: string; /** The whole wish is already part of another one. */ within?: string }[] }
 const RANK: Record<OneOf['do'], number> = { replace: 0, disconnect: 1, remove: 1, add: 2, connect: 3, shrink: 4, requirement: 5, requirements: 5 };
 /** Two wishes that cannot both be carried out. Nobody picks one of them. */
 export function clash(doc: ProjectDoc, l: OneOf[]): { a: number; b: number; says: string } | null {
@@ -194,8 +194,11 @@ export function clash(doc: ProjectDoc, l: OneOf[]): { a: number; b: number; says
 /** Works out several wishes one after the other, each on the design that the ones before it leave behind. */
 export function together(doc: ProjectDoc, l: OneOf[], parts: CatalogPart[], lookup: Lookup): Joint {
   const bad = clash(doc, l); if (bad) throw new CannotChange(bad.says); let cur = doc; const items: ProposalItem[] = []; const refs = new Set<string>(); const out: Joint['parts'] = l.map(() => ({ says: '', items: 0 })); const why: string[] = [];
-  for (const [k, w] of [...l.entries()].sort((a, b) => RANK[a[1].do] - RANK[b[1].do])) {
-    try {
+  for (const [k, w0] of [...l.entries()].sort((a, b) => RANK[a[1].do] - RANK[b[1].do])) {
+    let cut: OneOf = w0;
+    // A part can leave with another one, such as a board that only fits the old computer.
+    if (w0.do === 'remove') { const gone = w0.refs.filter((r) => alive(doc).some((p) => p.ref === r) && !alive(cur).some((p) => p.ref === r)); const rest = w0.refs.filter((r) => !gone.includes(r)); if (gone.length && !rest.length) { out[k] = { says: `Leave out ${and(gone)}`, items: 0, within: `${and(gone)} already ${gone.length === 1 ? 'leaves' : 'leave'} with the other change.` }; continue; } if (gone.length) cut = { ...w0, refs: rest }; }
+    const w = cut; try {
       const r = w.do === 'replace' ? (() => { const has = cur.parts.find((p) => p.ref === w.ref) ?? no(`${w.ref} is not in this design.`); const to = lookup(w.componentId) ?? no('That part is not in your library.'); const rep = replaceReport(cur, w.ref, w.componentId, lookup); return { title: `Replace ${w.ref} with ${brief(to.name)}`, reason: `${brief(has.name)} makes room for ${brief(to.name)}. ${rep.counts.lost} cannot come along, ${rep.counts.modify} have to be changed and ${rep.counts.unknown} are unknown.`, items: rep.items, refs: [w.ref] }; })() : workOut(cur, w, parts, lookup);
       const seen = new Set<string>(); const mine = r.items.map((i) => { let id = `w${k + 1}-${i.id}`.slice(0, 48); for (let n = 2; seen.has(id); n++) id = `${`w${k + 1}-${i.id}`.slice(0, 44)}-${n}`; seen.add(id); return { ...i, id }; }); /* The names of what an item needs change with the names. */ const to = new Map(r.items.map((i, n) => [i.id, mine[n]!.id])); for (const i of mine) if (i.needs) i.needs = i.needs.map((n) => to.get(n) ?? n); const next = applyItems(cur, mine, lookup, 'calculated', '1970-01-01T00:00:00.000Z'); const good = mine.filter((i) => next.results.find((x) => x.id === i.id)?.ok); if (!good.length) throw new CannotChange('Nothing of it is left to do after the other changes.');
       if (items.length + good.length > 120) throw new CannotChange('Together these are more than 120 single changes. Ask for this one by itself.'); { const has = new Set(good.map((i) => i.id)); for (const i of good) { const l = (i.needs ?? []).filter((n) => has.has(n)); /* A wire that an earlier wish takes away belongs to this part as well. */ if (i.op.op === 'part.reject') { const ref = i.op.ref; for (const e of items) if (e.op.op === 'connection.remove') { const id = e.op.id; const c = doc.connections.find((x) => x.id === id); if (c && (c.from.ref === ref || c.to.ref === ref)) l.push(e.id); } } if (l.length) i.needs = l; else delete i.needs; } } cur = next.doc; items.push(...good); for (const x of r.refs) refs.add(x); out[k] = { says: r.title, items: good.length }; why.push(r.reason);
