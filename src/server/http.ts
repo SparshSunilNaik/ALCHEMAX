@@ -119,6 +119,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/integrity', (c) => e.integrity(c.p[0]!));
   on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
   const Ids = z.array(z.string().max(48)).max(120).default([]); const Swap = z.object({ ref: z.string().max(8), componentId: z.string().max(64) }).strict();
+  // What the owner drew. It takes the same way as every other proposal, so nothing is in the design before it was looked at.
+  on('POST', '/api/projects/:id/proposals', async (c) => s.addProposal(s.project(c.p[0]!).id, await c.body(), { source: 'owner', author: '', actor: 'owner' }));
   on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(120).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
   on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids, seen: z.array(z.string().max(400)).max(200).default([]) }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject, b.seen);
     // After a replacement the old results no longer describe the design, so rules and budget run at once.
