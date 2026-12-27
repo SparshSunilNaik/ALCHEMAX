@@ -2,7 +2,8 @@
 import type { Basis } from './catalog.ts';
 import type { ProjectDoc, ProjectPart, Rail } from './project.ts';
 import { add, currentFor, milliamps, mulDiv, power, scale, volts, type MicroA, type MicroV, type MicroW, showMa, showV, showW } from './units.ts';
-import type { Lookup } from './wiring.ts';
+import { Flow } from './reach.ts';
+import { buildNets, type Lookup } from './wiring.ts';
 
 export interface Load { ref: string; name: string; qty: number; typ: MicroA | null; peak: MicroA | null; basis: Basis; from: string }
 export interface RailBudget {
@@ -36,6 +37,12 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
   const done = new Map<string, RailBudget>();
   const visiting = new Set<string>();
   const byId = new Map(doc.rails.map((r) => [r.id, r]));
+  // Resistors and lights that hang straight on a supply. Nobody lists them as consumers, so they are found through the wires.
+  let flow: Flow | null = null; const alive = new Set(doc.parts.filter((p) => p.status !== 'rejected').map((p) => p.ref)); const counted = new Set(doc.parts.filter((p) => p.typMa !== undefined || p.peakMa !== undefined).map((p) => p.ref));
+  const direct = (rail: Rail) => {
+    const plain = doc.parts.some((p) => alive.has(p.ref) && lookup(p.componentId)?.family === 'passive'); if (!plain || !doc.connections.length) return []; flow ??= new Flow(doc, lookup, buildNets({ ...doc, connections: doc.connections.filter((c) => alive.has(c.from.ref) && alive.has(c.to.ref)) }, lookup)); const v = Number(rail.volts); const same = (x: number) => Math.abs(x - v) <= Math.abs(v) * 0.05; const only = doc.rails.filter((r) => same(Number(r.volts))).length === 1;
+    return flow.nets.flatMap((n) => { if (n.kind === 'ground') return []; const mine = flow!.supplies(n).some((s) => same(s.v) && (s.real ? s.ref === rail.partRef || (rail.source === 'external' && only) : doc.parts.find((p) => p.ref === s.ref)?.railId === rail.id && !flow!.supplies(n).some((q) => q.real && q.ref !== rail.partRef && rail.source === 'regulator'))); if (!mine) return []; const d = flow!.drain(n, v, counted); return d.amps >= 0.0005 || d.open.length ? [d] : []; });
+  };
 
   const visit = (rail: Rail): RailBudget => {
     const hit = done.get(rail.id);
@@ -50,6 +57,7 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
       if (c.typ === null) b.unknown.push(p.ref); else if (!c.peakKnown) b.typOnly.push(p.ref);
       b.loads.push({ ref: p.ref, name: p.name, qty: p.qty, typ: c.typ === null ? null : scale(c.typ, p.qty), peak: c.peak === null ? null : scale(c.peak, p.qty), basis: c.basis, from: c.from });
     }
+    for (const d of direct(rail)) { if (d.amps) { const i = milliamps(Math.round(d.amps * 1e6) / 1000); b.loads.push({ ref: d.refs[0] ?? 'R', name: `${d.refs.slice(0, 4).join(', ') || 'Resistors'}, straight on the supply`, qty: 1, typ: i, peak: i, basis: 'calculated', from: 'worked out from the wiring: voltage divided by resistance' }); } b.unknown.push(...d.open); }
     // Loads on downstream rails appear here, reflected through their converter.
     for (const child of doc.rails) {
       if (child.source !== 'regulator' || child.inputRailId !== rail.id) continue;

@@ -18,6 +18,8 @@ ALCHEMAX runs on your computer for one person. It is not built to be a shared or
 | A crafted build log | Lines are cut before they are searched, so a log cannot block the server |
 | A backup from someone else | `npm run restore -- <backup> <folder> --untrusted` removes trust and AI permissions. A database with a table, view or trigger that ALCHEMAX did not make is refused. Folder names from the database are checked |
 | AI clients | A fixed list of tools, no shell tool, rate limits, permissions and a log. Everything they write is marked as an AI suggestion |
+| A circuit from someone else | Names and numbers are checked before a circuit reaches the simulator, and models from outside are never loaded. ngspice runs in a closed process without files, network or other programs, with limits on time and memory |
+| A document that wants to give orders | Its text is data. Values and pins from it wait for your decision, one by one |
 | Runaway requests | Limits on writes, jobs, windows and request size |
 | Editing history | The database refuses changes to events, evidence and revisions |
 
@@ -58,6 +60,8 @@ Under Intelligence you control what MCP clients may do.
 | Read | always on | projects, parts, evidence |
 | Suggest | on | proposals, calculations, files in the project folder |
 | Run build tools | off | firmware builds, KiCad checks |
+
+**What "suggest" means.** The newer tools end in a proposal, which changes nothing until you accept it. Six older ones write into the design at once: `requirements_update`, `component_add_to_project`, `datasheet_reference_add`, `wiring_connect`, `enclosure_generate` and `test_plan_generate`. What they write is marked as made by an AI and as not approved, the electrical rules look at it like at everything else, and you can delete it. They do not work inside a task that you hand to another program. They stay as they are, because connected programs rely on them. Turn "suggest" off if you want none of it.
 
 Text in projects and files is data. A model can still be misled by it, which is why its output is never treated as checked.
 
@@ -377,6 +381,45 @@ Low points that stay:
 - What was deleted is overwritten in the database. Copies in backups, and what the disk itself keeps, are not touched by that.
 - A program is recognised as running by its process number. After a crash another program could have the same number, and the task would look connected until you stop it.
 - When ten other requests wait for the local model, a task for it ends instead of waiting.
+
+## Review before 1.3.0-rc.1
+
+Two separate AI agents attacked the electronics part on frozen copies with made-up parts. One went for the electrical rules, the sentences and the proposals. The other went for data sheets, the simulator, the interface of the server and the use of memory and time. Nobody reviewed this by hand, and no real hardware was touched.
+
+They found nothing critical, three high, eleven medium and seven low problems. "High" means here that ALCHEMAX stayed silent about a circuit that can destroy parts. No document, client or circuit changed a design, approved anything, or reached files or the network.
+
+| Problem | Severity |
+| --- | --- |
+| Two supplies joined through a fuse or a button counted as fine | High |
+| A supply that can go higher than its name, such as a 12 V adapter with up to 16 V or a full battery, was not compared with what the part takes | High |
+| "Can I connect this pin to that pin?" got an answer about the two parts, and not about the wire. "The wrong way round" and "two supplies in parallel" were passed over | High |
+| A sentence about one wire, such as "remove only the SDA wire of the display", prepared the removal of all wires or of the whole part | Medium |
+| "Only", "but not" and "what if I" were passed over, and a proposal came all the same | Medium |
+| A resistor or a light that hangs straight on a supply was missing in the power budget | Medium |
+| An absolute maximum was shown as a range to work in | Medium |
+| Older tools for AI programs write marked suggestions into the design at once, while the documents promised proposals only | Medium |
+| In a simulation, a capacitor or a coil with a loss inside became a plain resistor | Medium |
+| In a simulation, a way back to the source that nobody had wired was closed without a word | Medium |
+| Pull-ups of a module on a higher supply were not mentioned as an open point | Medium |
+| A proposal with an item called "constructor" could never be decided | Medium |
+| A project file of 219 KB blocked the server for 95 seconds at every look at it | Medium |
+| A document that was found not to be from the maker left its lines and pins marked as the word of the maker | Medium |
+| Half a supply range counted as enough when the part was only wired | Low |
+| A part that keeps two grounds apart counted as joining them | Low |
+| Doing an undone proposal again does not show its warnings a second time | Low |
+| A pin that has to be read in the document was taken as verified | Low |
+| Ten fast square waves in one circuit could fill 1.2 GB for a minute | Low |
+| A circuit with a node called "constructor" ended in an error | Low |
+| The conversation did not say when the second solver came to another result | Low |
+
+All of them are fixed, except for two. The older tools stay, and the promise is now worded as it is (see [AI permissions](#ai-permissions)). And doing a proposal again goes back to a state that you decided on before, so it does not ask a second time. The findings stay visible at the wires. `test/review-1-3.test.ts` replays the others.
+
+What held: 12 hostile texts as names in a circuit, files and network from inside the simulator, foreign origins and missing keys at every new address, all new tools with the name of another project, old and double decisions, decisions through another project, and changes that only make sense together.
+
+Low points that stay:
+
+- A circuit that hardly loses any energy can keep the simulator busy for the full 60 seconds. Then it is stopped. The rest of ALCHEMAX goes on.
+- A potentiometer of a few ohms with all three pins wired gets no warning about its current.
 
 ## Checks
 

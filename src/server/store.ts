@@ -234,7 +234,7 @@ export class Store {
 
   /** An undone proposal waits for a decision again. Files it wrote are not part of undo, so those items stay accepted. */
   private reopenItems(projectId: string, from: { id: string; items: string[] }, redo: boolean) {
-    const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); if (!r) return; const pr = this.pr(r); const decisions = { ...pr.decisions };
+    const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); if (!r) return; const pr = this.pr(r); const decisions: Proposal['decisions'] = { __proto__: null as never, ...pr.decisions };
     for (const x of from.items) if (redo) decisions[x] = 'accepted'; else if (pr.items.find((i) => i.id === x)?.op.op !== 'firmware.file') delete decisions[x]; const left = pr.items.some((i) => !decisions[i.id]);
     this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pr.id);
   }
@@ -258,7 +258,7 @@ export class Store {
   }
 
   // Proposals. The items never change; only the owner's decision about each of them is added.
-  private pr(r: Record<string, unknown>): Proposal { return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: JSON.parse(r.items as string), baseVersion: r.base_version, decisions: JSON.parse(r.decisions as string), status: r.status, created: r.created, closed: r.closed } as Proposal; }
+  private pr(r: Record<string, unknown>): Proposal { return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: JSON.parse(r.items as string), baseVersion: r.base_version, decisions: { __proto__: null, ...JSON.parse(r.decisions as string) }, status: r.status, created: r.created, closed: r.closed } as Proposal; }
   proposals(projectId: string, open = false): Proposal[] { return this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=? ${open ? "AND status='open'" : ''} ORDER BY created DESC, rowid DESC LIMIT 100`, projectId).map((r) => this.pr(r)); }
   proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return this.pr(r); }
   addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
@@ -300,7 +300,7 @@ export class Store {
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
         const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length, touches: [...(isDeepStrictEqual(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null, this.lookup(r.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null) ? [] : ['size' as const]), ...(p.doc.firmware && isController(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)) ? ['firmware' as const] : [])] }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }
       }
-      const decisions = { ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
+      const decisions: Proposal['decisions'] = { __proto__: null as never, ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
       this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pid);
       // The accepted part of a proposal changes the ground of the rest. What was up to date before stays up to date.
       const base = this.basis(pid); if (left && items.length && base) this.db.run('UPDATE proposals SET basis=? WHERE id=?', JSON.stringify(basisOf(this.project(p.id).doc, pr.items.filter((i) => !decisions[i.id] && !old.has(i.id)), this.lookup, base)), pid);

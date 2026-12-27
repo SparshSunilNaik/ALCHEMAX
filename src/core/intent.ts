@@ -30,6 +30,8 @@ export const Intent = z.object({
   about: z.array(Phrase).max(MANY).default([]),
   /** The new part of a replacement, or the other end of a connection. */
   to: Phrase.optional(),
+  /** Somebody asks what a change would do, and does not ask for it. It is worked out and nothing is prepared. */
+  idle: z.boolean().optional(),
   aim: z.enum(Object.keys(AIMS) as [Aim, ...Aim[]]).optional(),
   /** The idea, question, statement or requirement, word for word. */
   text: z.string().max(2000).optional(),

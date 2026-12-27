@@ -17,7 +17,7 @@ import type { PinPoint } from './project.ts';
 import { pinsOf, type Lookup } from './wiring.ts';
 
 const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const Id = z.string().min(1).max(64);
-const PinAt = z.object({ ref: Ref, pin: z.string().min(1).max(40) }).strict();
+export const PinAt = z.object({ ref: Ref, pin: z.string().min(1).max(40) }).strict();
 /** What one proposal takes. More is refused with a sentence that says so. */
 export const AT_ONCE = { remove: 12, add: 8, each: 8 } as const;
 export const ChangeWish = z.discriminatedUnion('do', [

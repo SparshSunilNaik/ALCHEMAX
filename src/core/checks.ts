@@ -286,6 +286,8 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
         if (!r || r.basis === 'unknown') { if (!ranged.has(p.ref)) push({ rule: 'supply.range', severity: 'unknown', refs: [p.ref], connections: cids(net), title: `${p.ref} supply range is unknown`, explain: `It is wired to ${s.from} at ${v2(s.volts)}, and the catalogue has no documented range for it.`, action: 'Read the supply range in the datasheet and add it to the part.' }); continue; }
         if ((r.max !== undefined && s.volts > r.max) || (r.min !== undefined && s.volts < r.min))
           push({ rule: 'supply.range', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} ${p.pin} is wired to ${v2(s.volts)}`, explain: `${p.part.name} is rated for ${r.min ?? '?'} to ${r.max ?? '?'} V, and ${s.from} supplies ${v2(s.volts)}.`, inputs: [{ label: 'Rated supply', value: `${r.min ?? '?'} to ${r.max ?? '?'} V`, basis: r.basis }], action: 'Connect it to a supply within its range.' });
+        else if (r.limit === 'absolute' && r.max !== undefined && s.volts > r.max * 0.9) push({ rule: 'supply.range', severity: 'warning', refs: [p.ref], connections: cids(net), title: `${p.ref} would run close to its absolute maximum`, explain: `${v2(r.max)} is where damage starts, not a voltage to work at. ${s.from} supplies ${v2(s.volts)}.`, inputs: [{ label: 'Absolute maximum', value: v2(r.max), basis: r.basis }], assumptions: ['Less than 10 % distance is treated as too close.'], action: 'Use a lower input voltage.' });
+        else if ((r.min === undefined || r.max === undefined) && (r.min !== undefined || r.max !== undefined) && !railOf(p.ref)) push({ rule: 'supply.range', severity: 'unknown', refs: [p.ref], connections: cids(net), title: `${p.ref} has only half a supply range`, explain: `The ${r.min === undefined ? 'lowest' : 'highest'} supply voltage of ${p.part.name} is not documented here, so ${v2(s.volts)} cannot be cleared.`, action: 'Read both ends of the range in the datasheet.' });
       }
       // The low side of a level converter must not be above its high side.
       for (const p of roles('power-in')) { if (p.spec?.family !== 'level-shifter' || !['LV', 'VCCA'].includes(p.pin)) continue; const hi = fixed(nets.find((n) => n.pins.some((q) => q.ref === p.ref && ['HV', 'VCCB'].includes(q.pin)))); const lo = supplies[0]!.volts; if (hi !== undefined && volts(lo) > volts(hi)) push({ rule: 'supply.range', severity: 'error', refs: [p.ref], connections: cids(net), title: `${p.ref} has its two supplies swapped`, explain: `${p.pin} is the low side and gets ${v2(lo)}, while the high side gets ${v2(hi)}.`, calc: `${v2(lo)} > ${v2(hi)}`, action: 'Swap the two supplies, and the signals with them.' }); }
@@ -440,13 +442,20 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     return v === undefined ? undefined : { v, basis: 'calculated' };
   }
 
+  /** Pull-ups on a module that runs above the limit of its neighbours. Its outputs may be lower, but where the pull-ups go decides what the bus rests at. */
+  function risingBus(net: Net, conns: string[]) {
+    for (const p of net.pins) { const pull = p.spec?.ratings.busPullupOhm; if (!pull || pull.basis === 'unknown') continue; const v = supplyOf(p.ref); const out = val(lookup, p, 'logicV', 'typ') ?? val(lookup, p, 'logicV', 'max'); if (v === undefined || !out || volts(out.v) >= volts(v) * 0.95) continue;
+      const weak = net.pins.filter((q) => q.ref !== p.ref && q.info?.role === 'signal').map((q) => ({ q, l: val(lookup, q, 'ioMaxV', 'max') })).filter((x) => x.l && volts(x.l.v) < volts(v)); if (!weak.length) continue;
+      push({ rule: 'logic.level', severity: 'unknown', refs: [p.ref, ...new Set(weak.map((x) => x.q.ref))], connections: conns, title: `Where the pull-ups of ${p.ref} go is not on record`, explain: `${p.ref} runs from ${v2(v)} and has pull-up resistors for the bus. If they go to its supply, the bus rests at ${v2(v)}, and ${weak.map((x) => `${x.q.ref} ${x.q.pin} takes ${v2(x.l!.v)} at most`).slice(0, 3).join(', ')}.`, action: 'Look at the schematic of the module, or measure the bus with nothing else connected to it.' }); }
+  }
+
   function dedicated(p: NetPin, f: 'i2c-sda' | 'i2c-scl') {
     const other = f === 'i2c-sda' ? 'i2c-scl' : 'i2c-sda';
     return p.info!.fns.includes(f) && !p.info!.fns.includes(other);
   }
 
   function i2cPullups(net: Net, refs: string[], conns: string[]) {
-    look('i2c.pullup'); const pulls: { ref: string; ohm: number; basis: Basis }[] = [];
+    risingBus(net, conns); look('i2c.pullup'); const pulls: { ref: string; ohm: number; basis: Basis }[] = [];
     for (const p of net.pins) {
       const b = p.spec?.ratings.busPullupOhm;
       if (b && b.basis !== 'unknown' && (b.typ ?? b.max) !== undefined) pulls.push({ ref: p.ref, ohm: (b.typ ?? b.max)!, basis: b.basis });
@@ -718,12 +727,14 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   }
 
   // What only shows when a voltage is followed further than one wire
-  const told = new Map<string, Finding>(); const paths = flow.problems(); for (const n of nets) if (n.kind !== 'ground' && flow.spread(n).length) look('voltage.path');
+  // A design may bring thousands of these, all at the same few wires. Each pair of a part and a way is compared with the findings once, and then only with the ones that came since.
+  const told = new Map<string, { f: Finding; merged: Set<string[]> }>(); const paths = flow.problems(); const wiresIn = new Map<Finding, Set<string>>(); const setOf = (f: Finding) => { let x = wiresIn.get(f); if (!x) wiresIn.set(f, (x = new Set(f.connections))); return x; }; const known = new Map<string[], Map<string, { upTo: number; yes: boolean }>>(); for (const n of nets) if (n.kind !== 'ground' && flow.spread(n).length) look('voltage.path');
   for (const p of paths) {
-    const bad = p.kind === 'incompatible' ? 'error' as const : 'warning' as const; const covers = (f: Finding) => f.rule !== p.rule && (f.severity === 'error' || (f.severity === 'warning' && bad === 'warning')) && f.refs.includes(p.sink.ref) && (f.connections.length ? p.wires.every((w) => f.connections.includes(w)) : /^supply\./.test(f.rule) && p.sink.info?.role === 'power-in'); if (out.some(covers)) continue;
+    const bad = p.kind === 'incompatible' ? 'error' as const : 'warning' as const; const covers = (f: Finding) => f.rule !== p.rule && (f.severity === 'error' || (f.severity === 'warning' && bad === 'warning')) && f.refs.includes(p.sink.ref) && (f.connections.length ? p.wires.every((w) => setOf(f).has(w)) : /^supply\./.test(f.rule) && p.sink.info?.role === 'power-in');
+    const at = known.get(p.wires) ?? new Map<string, { upTo: number; yes: boolean }>(); known.set(p.wires, at); const same = `${p.rule}|${bad}|${p.sink.ref}|${p.sink.info?.role === 'power-in'}`; const seen = at.get(same) ?? { upTo: 0, yes: false }; at.set(same, seen); while (!seen.yes && seen.upTo < out.length) seen.yes = covers(out[seen.upTo++]!); if (seen.yes) continue;
     // Several pins of one part at one source are one problem.
-    const k = `${p.rule}|${bad}|${p.source?.ref ?? ''}|${p.source?.v ?? ''}|${p.sink.ref}`; const old = told.get(k); if (old) { old.connections = [...new Set([...old.connections, ...p.wires])]; old.refs = [...new Set([...old.refs, ...p.refs])]; continue; }
-    push({ rule: p.rule, severity: bad, refs: p.refs, connections: p.wires, title: p.title, explain: p.explain, ...(p.calc ? { calc: p.calc } : {}), inputs: p.source ? [{ label: p.source.what, value: `${p.source.v} V`, basis: p.source.sure ? 'calculated' : 'assumption' }] : [], action: p.action }); told.set(k, out.at(-1)!);
+    const k = `${p.rule}|${bad}|${p.source?.ref ?? ''}|${p.source?.v ?? ''}|${p.sink.ref}`; const old = told.get(k); if (old) { if (!old.merged.has(p.wires)) { old.merged.add(p.wires); old.f.connections = [...new Set([...old.f.connections, ...p.wires])]; wiresIn.delete(old.f); } if (p.refs.some((r) => !old.f.refs.includes(r))) old.f.refs = [...new Set([...old.f.refs, ...p.refs])]; continue; }
+    push({ rule: p.rule, severity: bad, refs: p.refs, connections: p.wires, title: p.title, explain: p.explain, ...(p.calc ? { calc: p.calc } : {}), inputs: p.source ? [{ label: p.source.what, value: `${p.source.v} V`, basis: p.source.sure ? 'calculated' : 'assumption' }] : [], action: p.action }); told.set(k, { f: out.at(-1)!, merged: new Set([p.wires]) });
   }
 
   const order: Record<Severity, number> = { error: 0, warning: 1, unknown: 2, info: 3 };

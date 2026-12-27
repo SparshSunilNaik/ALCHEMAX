@@ -1,12 +1,14 @@
 // Sentences that name pins: "Connect GP15 of U1 to Rst of DS1", "Which physical pin is GP4?", "Is GPIO 4 the same as pin 4?".
 // The whole message has to be one. A pin is only ever found in the records of its part. When a name fits several pins, or none, that is said and nothing is chosen.
-import type { ProjectDoc } from './project.ts';
+import { signalBetween } from './connect.ts';
+import type { PinPoint, ProjectDoc } from './project.ts';
+import { judge, VERDICTS } from './verdict.ts';
 import { cardsOf, findPin, numbersText, type PinCard } from './pins.ts';
-import { count, type Block } from './talk.ts';
-import { key, type Lookup } from './wiring.ts';
+import { count, type Block, type Button } from './talk.ts';
+import { key, pinsOf, type Lookup } from './wiring.ts';
 
 export interface PinEnd { /** The part, as the sentence calls it. Null when none is named. */ who: string | null; pin: string }
-export type PinSentence = { do: 'join'; wires: [PinEnd, PinEnd][] } | { do: 'part'; wires: [PinEnd, PinEnd | null][] } | { do: 'tell'; pins: PinEnd[]; same: boolean };
+export type PinSentence = { do: 'join'; wires: [PinEnd, PinEnd][] } | { do: 'part'; wires: [PinEnd, PinEnd | null][] } | { do: 'tell'; pins: PinEnd[]; same: boolean } | { /** A question whether a wire would be right. Nothing is prepared. */ do: 'judge'; wires: [PinEnd, PinEnd][] } | { /** An order to leave two pins apart. */ do: 'leave'; wires: [PinEnd, PinEnd][] };
 /** Words that look like a pin even before its part is known. */
 const LIKE = /^(?:(?:physical |header |board |connector )?(?:pin|place|leg)(?: (?:no\.?|number))? ?#?\d{1,2}|(?:gpio|gp|io)[ -]?\d{1,2})$/i; const CAPS = /^~?[A-Z0-9][A-Z0-9_+/.-]{0,15}$/;
 /** Any message that names a pin by its number. A request that reads only the parts would leave it out without a word. */
@@ -22,11 +24,26 @@ function end(raw: string, doc: ProjectDoc, lookup: Lookup): PinEnd | null {
   for (const m of t.matchAll(/ (?:of|on|at|from) /g)) { const [pin, who] = [the(t.slice(0, m.index)), the(t.slice(m.index + m[0].length))]; const bare = pin.replace(/^pin (?=[A-Z])/i, '').replace(/(?<=\S) pin$/i, ''); if (known(who, bare)) return { who, pin: bare }; }
   const p = the(t).replace(/^pin (?=[A-Z])/i, '').replace(/(?<=\S) pin$/i, ''); return LIKE.test(p) || (CAPS.test(p) && /\d|[A-Z]{2}/.test(p) && !whose(doc, p).length) ? { who: null, pin: p } : null;
 }
-const JOIN = /^(?:(?:please|can you|could you|would you|i want to|i would like to|i'd like to|let's|now|then) )*(?:connect|wire(?: up)?|join|link|hook up|(?:run|draw|add|plan|propose|make|create) (?:a |one )?(?:new )?(?:wire|connection|link)(?= (?:from|between))) (?:from |(between) )?(.+)$/i;
+const JOIN = /^(?:(?:please|can you|could you|would you|i want to|i would like to|i'd like to|let's|now|then) )*(?:connect|wire(?: up)?|join|link|hook up|tie|attach|bridge|solder|short|plug|(?:run|draw|add|plan|propose|make|create) (?:a |one )?(?:new )?(?:wire|connection|link)(?= (?:from|between))) (?:from |(between) )?(.+)$/i;
 const PART = /^(?:(?:please|can you|could you|would you|i want to|i would like to|i'd like to|let's|now|then) )*(?:(?:disconnect|unplug|unhook|unwire) |(?:remove|delete|take away|take out|cut|undo) (?:the )?(?:wire|connection|link) (?=(?:from|between|at|of|on) ))(?:from |at |of |on |(between) )?(.+)$/i;
+const HALF = "(?:and|so|ok(?:ay)?|but|hm+|well|hey|please)[,\\s]+"; /** Somebody thinks aloud or asks. A request in the form of a question, such as "can you" and "could we", is none of these. */
+export const WONDERS = new RegExp(`^(?:${HALF})*(?:what (?:if|happens|would happen)\\b|(?:can|could|may|might|should|shall|must|do|did|would|am) i\\b|(?:should|may|must|do|shall) we\\b|is (?:it|that) (?:ok(?:ay)?|safe|fine|all ?right|allowed|possible|wise|a (?:problem|good idea|bad idea)|bad|dangerous)\\b|would it\\b|does it (?:hurt|matter|work)\\b|(?:i|we)(?: am|'m| are|'re)? (?:wonder|wondering|worry|worried|afraid|not sure|unsure)\\b|some(?:one|body) (?:told|said|says|suggested|recommended)\\b|(?:my|a) \\w+ (?:told|said|says|suggested)\\b)|\\b(?:worr(?:y|ies)|scares?|bothers?) me\\W*$`, 'i');
+const LEADS = new RegExp(`^(?:${HALF})*(?:what (?:if|happens (?:if|when)|would happen (?:if|when)) (?:i|we)? ?|(?:can|could|may|might|should|shall|must|do) (?:i|we|one) (?:need to |have to |just |safely |also |simply )?|is (?:it|that) (?:ok(?:ay)?|safe|fine|all ?right|allowed|possible|wise|a (?:problem|good idea|bad idea)|bad|dangerous) (?:to |if (?:i|we)? ?|when (?:i|we)? ?)|would it (?:be (?:ok(?:ay)?|safe|fine|all ?right|possible|bad) |hurt |matter |work |break anything )(?:to |if (?:i|we)? ?)|does it (?:hurt|matter|work) (?:to |if (?:i|we)? ?)|(?:i|we)(?: am|'m| are|'re)? (?:wonder|wondering|not sure|unsure) (?:if|whether) (?:i|we)? ?(?:can |could |should |may )?)`, 'i');
+/** "The SDA wire", "VIN of the display", "GPIO 5": the message speaks of a pin or a signal and not only of parts. */
+const LINES = /\b(?:sda|scl|mosi|miso|sck|clk|txd?|rxd?|gnd|vcc|vin|vbus|vsys|3v3|ground|power|signal|data|clock|reset|supply)\b/i; const WIRES = /\b(?:wires?|connections?|links?|cables?|lines?|traces?)\b/i; const ONLY = /\b(?:only|just|but not|not the|without|except|excluding|apart from|other than|leave out|leaving out)\b/i;
+export function namesPin(text: string, doc: ProjectDoc | null, lookup: Lookup): boolean {
+  if (NAMES_PIN.test(text)) return true; if (!doc) return false; const t = tidy(text); for (const m of t.matchAll(/(?<![\w.])([A-Za-z0-9_+~/.]{1,16})(?: pin)? (?:of|on|at) (?:the |my )?([\w-]+(?: [\w-]+)?)/g)) for (const who of [m[2]!, m[2]!.split(' ')[0]!]) for (const r of whose(doc, who)) if (pinsOf(doc.parts.find((p) => p.ref === r)!, lookup).pins.some((x) => x.name.replace(/\.\d+$/, '').toLowerCase() === m[1]!.toLowerCase())) return true;
+  return [...t.matchAll(/\b([A-Z]{1,4}\d{1,3})(?:[.:]|'s | )([\w+~/.]{1,16})/g)].some((m) => { const p = alive(doc).find((x) => x.ref === m[1]); return !!p && pinsOf(p, lookup).pins.some((x) => x.name.replace(/\.\d+$/, '').toLowerCase() === m[2]!.toLowerCase()); });
+}
+/** What a request about whole parts would pass over without a word: a pin, a single wire, or an exception. */
+export function passesOver(kind: string, text: string, doc: ProjectDoc | null, lookup: Lookup): boolean {
+  const pin = namesPin(text, doc, lookup); if (kind === 'compatibility') return pin; const line = LINES.test(text); if (kind === 'connect') return pin || (line && ONLY.test(text)); if (kind === 'disconnect') return pin || line; return kind === 'remove' && WIRES.test(text) && (pin || line);
+}
 /** Reads the message, or gives null when it is not one of these. */
 export function pinSentence(input: string, doc: ProjectDoc, lookup: Lookup): PinSentence | null {
   const t = tidy(input); if (t.length > 600) return null;
+  const ask = LEADS.exec(t); if (ask?.[0]) { const rest = t.slice(ask[0].length).replace(/[,.;!?]? (?:directly|straight|safely|together|without (?:a|any) resistor|without anything between(?: them)?|or not)$/i, ''); const r = pinSentence(rest, doc, lookup) ?? pinSentence(rest.replace(/ (?:goes|go|is (?:connected|wired|tied|joined|soldered|linked)|gets (?:connected|wired|tied)|touches|leads) (?:in)?(?:to )?/i, ' to ').replace(/^/, 'connect '), doc, lookup); return r?.do === 'join' ? { do: 'judge', wires: r.wires } : null; }
+  const no = /^(?:please )?(?:do not|don't|dont|never|no,? don't|no,? do not) (?:ever )?/i.exec(t); if (no) { const r = pinSentence(t.slice(no[0].length), doc, lookup); return r?.do === 'join' ? { do: 'leave', wires: r.wires } : null; }
   for (const [re, what] of [[JOIN, 'join'], [PART, 'part']] as const) {
     const m = re.exec(t); if (!m) continue; const body = m[2]!; const out: [PinEnd, PinEnd | null][] = []; const pieces = m[1] ? [body] : body.split(/\s*[,;]\s*(?:and\s+)?|\s+and\s+/i); let last: (string | null)[] = [null, null]; if (pieces.length > 12) return null;
     for (const p of pieces) { const two = m[1] ? p.split(/ (?:and|to) /i) : p.split(/ (?:to|with|into) /i).length > 1 || what === 'join' ? p.split(/ (?:to|with|into) /i) : p.split(/ from (?=.+ (?:of|on|at) )| from (?=[A-Za-z]{1,4}\d{1,3}[ .:])/i); if (two.length > 2 || (two.length === 1 && what === 'join')) return null; const [a, b] = two.map((x) => end(x, doc, lookup)); if (!a || (two.length === 2 && !b)) return null; if (!out.length && !a.who && !b?.who) return null; const w: (string | null)[] = [a.who ?? last[0]!, b ? b.who ?? last[1]! : null]; last = w; out.push([{ ...a, who: w[0]! }, b ? { ...b, who: w[1]! } : null]); }
@@ -37,6 +54,14 @@ export function pinSentence(input: string, doc: ProjectDoc, lookup: Lookup): Pin
   return null;
 }
 
+/** What the records say about wires that nobody has drawn yet. The verdict comes from the same rules as for a drawn wire. */
+export function judgeBlocks(doc: ProjectDoc, lookup: Lookup, l: { from: PinPoint; to: PinPoint }[]): Block[] {
+  const name = (w: { from: PinPoint; to: PinPoint }) => `${w.from.ref} ${w.from.pin} to ${w.to.ref} ${w.to.pin}`; const pin = (e: PinPoint) => pinsOf(doc.parts.find((p) => p.ref === e.ref)!, lookup).pins.find((x) => x.name === e.pin); const had = (w: { from: PinPoint; to: PinPoint }) => doc.connections.find((c) => [key(c.from), key(c.to)].sort().join() === [key(w.from), key(w.to)].sort().join());
+  const next = { ...doc, connections: [...doc.connections, ...l.flatMap((w, i) => (had(w) ? [] : [{ id: `~ask${i}`, from: w.from, to: w.to, signal: signalBetween(pin(w.from), pin(w.to)), status: 'provisional' as const, basis: 'user' as const }]))] }; const all = judge(next, lookup); const rows = l.map((w, i) => ({ w, old: !!had(w), v: all.get(had(w)?.id ?? `~ask${i}`)! })); const bad = rows.filter((r) => r.v.kind === 'incompatible'); const kinds = new Set(rows.map((r) => r.v.kind));
+  const says = bad.length ? `No. Do not connect ${bad.map((r) => name(r.w)).join(', or ')}. The records exclude it.` : kinds.has('possible') ? 'Something speaks against it. Read this first.' : kinds.has('missing') ? 'Nobody can say yet, because something is not on record. That is no approval.' : 'No detected issue within the implemented checks. That does not prove that it is safe.';
+  const ok: Button[] = bad.length || rows.every((r) => r.old) ? [] : [{ label: rows.length > 1 ? 'Prepare these wires' : 'Prepare this wire', do: { act: 'say', text: `Connect ${rows.filter((r) => !r.old).map((r) => `${r.w.from.pin} of ${r.w.from.ref} to ${r.w.to.pin} of ${r.w.to.ref}`).join(' and ')}` } }];
+  return [{ t: 'say', text: says }, { t: 'list', title: 'What the records say', items: rows.map((r) => { const why = [...r.v.findings.filter((f) => f.severity !== 'info').slice(0, 3).map((f) => `${f.title}. ${f.explain}`), ...r.v.open.slice(0, 3)]; return { text: `${name(r.w)}${r.old ? ', in the design already' : ''}`, ref: r.w.from.ref, note: [`${VERDICTS[r.v.kind].label}.`, ...why].join(' '), tone: r.v.kind === 'incompatible' ? 'bad' as const : r.v.kind === 'clear' || r.v.kind === 'note' ? 'good' as const : 'open' as const }; }), note: 'Nothing was prepared and nothing was changed.' }, ...(ok.length ? [{ t: 'do' as const, buttons: ok }] : [])];
+}
 const line = (c: PinCard) => `${c.name}${numbersText(c.numbers) ? ` (${numbersText(c.numbers)})` : ''}`;
 /** What is on record about a pin. Two countings that lead to different pins are both shown. */
 export function pinBlocks(doc: ProjectDoc, lookup: Lookup, l: { ref: string; words: string }[], same: boolean): Block[] {

@@ -45,7 +45,9 @@ export const Op = z.discriminatedUnion('op', [...FIRST,
   z.object({ op: z.literal('connection.set'), id: Id, signal: z.enum(SIGNALS).optional(), /** Null takes the name or the note away. */ net: z.string().max(40).nullable().optional(), note: z.string().max(500).nullable().optional() }).strict(),
 ]);
 export type Op = z.infer<typeof Op>;
-const itemOf = <T extends z.ZodType>(op: T) => z.object({ id: Id, op, why: z.string().max(1000).default(''), /** Items without which this one would leave a wrong record, such as the wires of a part that leaves. */ needs: z.array(Id).max(120).optional() }).strict();
+/** Decisions are kept by the name of an item. A name that every object has already, such as "constructor", would look decided from the start. */
+const ItemId = Id.refine((x) => !(x in {}), 'This name is reserved. Choose another one.');
+const itemOf = <T extends z.ZodType>(op: T) => z.object({ id: ItemId, op, why: z.string().max(1000).default(''), /** Items without which this one would leave a wrong record, such as the wires of a part that leaves. */ needs: z.array(Id).max(120).optional() }).strict();
 export const ProposalItem = itemOf(Op);
 export type ProposalItem = z.infer<typeof ProposalItem>;
 const inputOf = <T extends z.ZodType<{ id: string; needs?: string[] | undefined }>>(item: T) => z.object({ title: T(200), reason: z.string().max(4000).default(''), items: z.array(item).min(1).max(120) }).strict().superRefine((p, c) => { const seen = new Set<string>(); p.items.forEach((x, i) => { if (seen.has(x.id)) c.addIssue({ code: 'custom', message: `"${x.id}" is used twice`, path: ['items', i, 'id'] }); seen.add(x.id); }); p.items.forEach((x, i) => { if (x.needs?.some((n) => n === x.id || !seen.has(n))) c.addIssue({ code: 'custom', message: `"${x.id}" needs an item that is not here`, path: ['items', i, 'needs'] }); }); });

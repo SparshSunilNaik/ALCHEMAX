@@ -88,7 +88,7 @@ export function fromSorted(raw: unknown, text: string, w: World, said: Said): (R
     // Words that mean exactly one part weigh more than the pick of the model.
     const plain = fresh ? nounRefs(fresh, w, said.spoken) : []; if (plain.length === 1 && !about.includes(plain[0]!) && x.kind !== 'swap_for' && x.kind !== 'add') about.push(plain[0]!); const named = [...new Set(spot(quote, w, said.spoken).filter((q) => q.kind === 'part' && q.refs.length === 1).map((q) => q.refs[0]!))]; if (named.length === 1 && about.length === 1 && about[0] !== named[0]) about = named;
     const base: Partial<Intent> = { text: quote.slice(0, 2000) };
-    if (x.kind === 'connect' && NAMES_PIN.test(text)) base.topic = 'unread-pin'; if (x.kind === 'swap_for') { if (!about.length || !fresh) { if (!about.length) continue; } else base.to = fresh; about = about.slice(0, 1); }
+    if (x.kind === 'swap_for') { if (!about.length || !fresh) { if (!about.length) continue; } else base.to = fresh; about = about.slice(0, 1); }
     else if (x.kind === 'connect') { if (about.length === 2) base.to = about.pop()!; else if (about.length === 1 && fresh) base.to = fresh; else continue; }
     else if (x.kind === 'fits_together') { if (!about.length && fresh) about = [fresh]; else if (about.length === 1 && fresh) base.to = fresh; else if (about.length >= 2) { base.to = about[1]!; about = [about[0]!]; } }
     else if (x.kind === 'add') { if (!fresh) { if (!about.length) continue; } else about = [fresh]; }

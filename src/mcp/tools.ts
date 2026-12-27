@@ -38,7 +38,8 @@ const ratings = (p: CatalogPart) => Object.fromEntries(Object.entries(p.ratings)
 const short = (p: CatalogPart) => ({ id: p.id, name: p.name, manufacturer: p.manufacturer, mpn: p.mpn, family: p.family, confidence: p.confidence, summary: p.summary });
 const outcome = (e: Engine, t: TaskRow) => ({ task: t.id, status: t.status, summary: t.summary, evidenceId: t.evidenceId, ...(t.evidenceId ? { evidence: (({ level, outcome: o, tool, toolVersion, outputs }) => ({ level, outcome: o, tool, toolVersion, outputs }))(e.store.evidence(t.evidenceId)) } : {}) });
 const tied = (x: Extra): string => { if (!x.session) throw new UserError('This connection does not work on a task. The owner prepares one in ALCHEMAX and gives you a code for task_open.', 409); return x.session; };
-const newId = (tag: string, i: number) => `${tag}${Date.now().toString(36)}${i}`;
+let turn = 0; /** Two calls can come within one millisecond, so the clock alone does not tell them apart. */
+const newId = (tag: string, i: number) => `${tag}${Date.now().toString(36)}${(turn = (turn + 1) % 46656).toString(36).padStart(3, '0')}${i}`;
 const edit = (e: Engine, id: string, f: (d: ProjectDoc) => ProjectDoc) => { const p = e.store.updateDoc(id, null, f, 'mcp'); return { saved: true, version: p.version, note: 'Stored as an unapproved AI suggestion. The owner accepts or rejects it in ALCHEMAX.' }; };
 const part = (e: Engine, id: string) => { e.store.parts(); const p = e.store.lookup(id); if (!p) throw new UserError(`No catalogue part has the id "${id}". Use component_search.`, 404); return p; };
 
