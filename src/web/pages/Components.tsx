@@ -5,7 +5,7 @@ import type { ProjectPart } from '../../core/project.ts';
 import { ambiguity, names, searchLibrary } from '../../core/identity.ts';
 import { appState, catalog, editProject, fail, go, loadCatalog, loadProject, projectNow, partQuery, post, toast, useBox, useProject, useRoute, type ProjectCard } from '../api.ts';
 import { A, Dialog, Empty, PageHead, Status } from '../ui/kit.tsx';
-import { Compare, Documents, Missing, Pins, Ratings, Traits } from '../ui/PartFacts.tsx';
+import { Compare, Documents, Missing, Pins, Ratings, SheetFacts, Traits } from '../ui/PartFacts.tsx';
 import { errand, searchNow, setErrand } from '../errand.ts';
 import { RailPick } from '../ui/RailPick.tsx';
 import { ErrandBar } from '../ui/ErrandBar.tsx';
@@ -80,7 +80,7 @@ function Detail({ p, project }: { p: CatalogPart; project: ProjectCard | null })
   const add = useAdd(p, project); const [added, setAdded] = useState<string | null>(null); const v = useProject(project?.id ?? '-').view; const inUse = v?.project.doc.parts.filter((x) => x.componentId === p.id).map((x) => x.ref) ?? [];
   return <article className="panel stack loose" aria-label={p.name}><header className="row top"><div className="grow stack tight"><h2 style={{ fontSize: 22 }}>{p.name}</h2><p className="soft">{p.manufacturer}, {p.mpn}{p.variant ? `, ${p.variant}` : ''}</p><p style={{ maxWidth: '72ch' }}>{p.summary}</p><div className="row"><Status s={confOf(p)[0]} label={confOf(p)[1]} />{p.lastVerified && <span className="small dim">Sources read on {p.lastVerified}</span>}{p.availability.status !== 'unknown' && <span className="small dim">{{ active: 'In production', nrnd: 'Not for new designs', eol: 'End of life' }[p.availability.status]}</span>}</div></div>{project && <button className={`btn ${added ? '' : 'go'}`} onClick={() => void add().then(setAdded)}>Add {added ? 'another one' : `to ${project.name.replace(/ —.*/, '')}`}</button>}<button className="btn" onClick={() => void ownIt(p)}>I own this</button>{project && <div style={{ width: 200 }}><SwapIn p={p} project={project} /></div>}</header>{added && project && <Added project={project} refId={added} />}{inUse.length > 0 && <p className="small soft">Used in {project!.name.replace(/ —.*/, '')} as {inUse.map((r, i) => <span key={r}>{i > 0 && ', '}<button className="link" title="Show it on the table" onClick={() => visit(project!, { part: r })}>{r}</button></span>)}.</p>}
     {p.notes.length > 0 && <div className="note warn"><ul className="small stack tight">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul></div>}
-    <Missing p={p} /><Ratings p={p} /><Traits p={p} /><Pins p={p} /><Documents p={p} /></article>;
+    <Missing p={p} /><Ratings p={p} /><Traits p={p} /><Pins p={p} /><SheetFacts p={p} /><Documents p={p} /></article>;
 }
 function Own({ onClose }: { onClose: () => void }) {
   const [f, set] = useState({ name: '', manufacturer: '', mpn: '', family: 'sensor', summary: '', datasheetUrl: '', vmin: '', vmax: '', logic: '', ma: '' }); const put = (k: keyof typeof f) => (e: { target: { value: string } }) => set({ ...f, [k]: e.target.value });

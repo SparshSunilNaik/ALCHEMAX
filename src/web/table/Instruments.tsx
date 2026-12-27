@@ -9,7 +9,7 @@ import { Budget } from '../ui/Budget.tsx';
 import { Findings } from '../ui/Findings.tsx';
 import { A, BasisTag, Empty, Source, Status, useBusy, when } from '../ui/kit.tsx';
 import { NoteForm, NoteList } from '../ui/Notes.tsx';
-import { Compare, Documents, Pins, Ratings } from '../ui/PartFacts.tsx';
+import { Compare, Documents, Pins, Ratings, SheetFacts } from '../ui/PartFacts.tsx';
 import { Plot } from '../ui/Plot.tsx';
 import { Assembly } from '../ui/Assembly.tsx';
 import { Proposals } from '../ui/Proposals.tsx';
@@ -43,7 +43,7 @@ function Pinout(p: ToolProps) {
   return <Choose p={p}>{(r) => { const spec = p.s.spec(p.s.v.project.doc.parts.find((x) => x.ref === r)!.componentId); if (!spec) return <NoSpec r={r} />; return <Pins p={spec} used={(pin) => wires.filter((c) => (c.from.ref === r && c.from.pin === pin) || (c.to.ref === r && c.to.pin === pin)).map((c) => { const o = c.from.ref === r && c.from.pin === pin ? c.to : c.from; return <div key={c.id}><button className="link" onClick={() => p.pick({ kind: 'wire', id: c.id })}>{o.ref} {o.pin}</button></div>; })} />; }}</Choose>;
 }
 function Datasheet(p: ToolProps) {
-  return <Choose p={p}>{(r) => { const spec = p.s.spec(p.s.v.project.doc.parts.find((x) => x.ref === r)!.componentId); if (!spec) return <NoSpec r={r} />; return <div className="cols gearing"><Ratings p={spec} /><div className="stack"><div><strong>{spec.name}</strong><p className="small soft">{spec.manufacturer}, {spec.mpn}</p></div><Documents p={spec} /><p className="small dim">The documents stay on the maker's website and open in a new tab.</p>{spec.notes.length > 0 && <ul className="small stack tight">{spec.notes.map((n) => <li key={n}>{n}</li>)}</ul>}<A to={`/components/${spec.id}`} className="btn sm">Open in Components</A></div></div>; }}</Choose>;
+  return <Choose p={p}>{(r) => { const spec = p.s.spec(p.s.v.project.doc.parts.find((x) => x.ref === r)!.componentId); if (!spec) return <NoSpec r={r} />; return <div className="cols gearing"><div className="stack"><Ratings p={spec} /><SheetFacts p={spec} /></div><div className="stack"><div><strong>{spec.name}</strong><p className="small soft">{spec.manufacturer}, {spec.mpn}</p></div><Documents p={spec} /><p className="small dim">The documents stay on the maker's website and open in a new tab.</p>{spec.notes.length > 0 && <ul className="small stack tight">{spec.notes.map((n) => <li key={n}>{n}</li>)}</ul>}<A to={`/components/${spec.id}`} className="btn sm">Open in Components</A></div></div>; }}</Choose>;
 }
 function Catalogue({ s, part, pick }: ToolProps) {
   const cat = useBox(catalog); const [q, setQ] = useState(''); const [id, setId] = useState<string | null>(null); const here = s.v.project.doc.parts.find((x) => x.ref === part); const mine = s.spec(here?.componentId);

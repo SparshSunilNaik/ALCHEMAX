@@ -2,7 +2,7 @@
 // Input: one line of JSON ({"kind":"pdf"|"html"|"links"}), a newline, then the raw bytes. Output: JSON.
 import { Parser } from 'htmlparser2';
 
-export interface Block { where: string; kind: 'heading' | 'text' | 'row'; text: string; cells?: string[] }
+export interface Block { where: string; kind: 'heading' | 'text' | 'row'; text: string; cells?: string[]; /** Where each cell begins and ends across the page, so that an empty cell does not move its neighbours. */ x?: [number, number][] }
 export interface Parsed { title: string; description: string; site: string; pages: number | null; blocks: Block[]; links: { href: string; text: string }[]; data: { name?: string; brand?: string; mpn?: string; sku?: string; description?: string } | null; cut: boolean }
 const MAX_BLOCKS = 45_000; const MAX_TEXT = 4_000_000; const MAX_PAGES = 1200;
 const tidy = (s: string) => s.replace(/[\s\u00a0\u200b]+/g, ' ').trim();
@@ -56,12 +56,12 @@ async function pdf(bytes: Uint8Array): Promise<Parsed> {
     const page = await doc.getPage(n); const c = await page.getTextContent(); const lines = new Map<number, Item[]>();
     for (const i of c.items as Item[]) { if (typeof i.str !== 'string' || !i.str.trim()) continue; const y = Math.round(i.transform[5]! / 3); const k = lines.has(y) ? y : lines.has(y + 1) ? y + 1 : lines.has(y - 1) ? y - 1 : y; (lines.get(k) ?? lines.set(k, []).get(k)!).push(i); }
     for (const [, items] of [...lines].sort((a, b) => b[0] - a[0])) {
-      items.sort((a, b) => a.transform[4]! - b.transform[4]!); const cells: string[] = []; let cur = ''; let end = -1;
+      items.sort((a, b) => a.transform[4]! - b.transform[4]!); const cells: string[] = []; const spans: [number, number][] = []; let cur = ''; let end = -1; let from = 0;
       // A wide gap means a new table column.
-      for (const i of items) { const x = i.transform[4]!; const h = Math.abs(i.transform[3]!) || i.height || 10; if (end >= 0 && x - end > h * 1.1) { cells.push(tidy(cur)); cur = ''; } else if (end >= 0 && x - end > h * 0.12 && !cur.endsWith(' ')) cur += ' '; cur += i.str; end = x + i.width; }
-      cells.push(tidy(cur)); const got = cells.filter(Boolean); const text = got.join(got.length > 1 ? ' | ' : '').slice(0, 2000); if (!text) continue;
+      for (const i of items) { const x = i.transform[4]!; const h = Math.abs(i.transform[3]!) || i.height || 10; if (end >= 0 && x - end > h * 1.1) { cells.push(tidy(cur)); spans.push([Math.round(from), Math.round(end)]); cur = ''; } else if (end >= 0 && x - end > h * 0.12 && !cur.endsWith(' ')) cur += ' '; if (!cur.trim()) from = x; cur += i.str; end = x + i.width; }
+      cells.push(tidy(cur)); spans.push([Math.round(from), Math.round(end)]); const got = cells.filter(Boolean); const at = spans.filter((_, k) => cells[k]); const text = got.join(got.length > 1 ? ' | ' : '').slice(0, 2000); if (!text) continue;
       size += text.length; if (out.blocks.length >= MAX_BLOCKS || size > MAX_TEXT) { full = true; break; }
-      out.blocks.push({ where: `page ${n}`, kind: got.length > 1 ? 'row' : 'text', text, ...(got.length > 1 ? { cells: got.slice(0, 20) } : {}) });
+      out.blocks.push({ where: `page ${n}`, kind: got.length > 1 ? 'row' : 'text', text, x: at.slice(0, 20), ...(got.length > 1 ? { cells: got.slice(0, 20) } : {}) });
     }
     page.cleanup();
   }
