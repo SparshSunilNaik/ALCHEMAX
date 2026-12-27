@@ -1,5 +1,13 @@
 # Checkpoints
 
+## 1.3.0, first candidate (development)
+
+Interactive electronics: pins, wires, supplies and simulation as one electrical model. This work stands on the branch `development/v1.3-electronics` and is not part of `main`. Every row is one commit and one push. The hash of a row is entered with the row after it.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline of 1.2.0-rc.3 measured again, the development branch, and a backup that was read back. The form of all 54 tools for AI clients is written down, and a test fails when one of them changes | NEXT | 2,239 unit tests passed. Browsers: 155 Chromium, 143 Firefox, 140 WebKit, 2 skipped. The data of the owner is unchanged | One WebKit test lost a text that was typed into a field. It is the known fault that comes and goes, and it is not repaired |
+
 ## 1.2.0, third candidate
 
 This work makes ALCHEMAX independent of a single model. Every row is one commit and one push. The hash of a row is entered with the row after it, because a commit cannot contain its own hash.
