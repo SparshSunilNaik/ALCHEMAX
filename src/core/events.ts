@@ -103,6 +103,7 @@ export const EVENT_PAYLOADS = {
   'part.replaced': z.object({ ref: z.string().max(8), from: z.string().max(200), to: z.string().max(200), wires: n, kept: n, touches: z.array(z.enum(['size', 'firmware'])).optional() }).strict(),
   'owned.changed': z.object({ name: z.string().max(200), action: z.enum(['added', 'edited', 'removed', 'allocated', 'released', 'imported']) }).strict(),
   'mcp.call': z.object({ tool: z.string(), ok: z.boolean(), client: z.string(), detail: z.string().max(300).optional() }).strict(),
+  'session.state': z.object({ sessionId: id, state: z.enum(['ready', 'active', 'paused', 'asking', 'done', 'failed', 'cancelled', 'expired', 'interrupted']), provider: z.string().max(40) }).strict(),
   'settings.changed': z.object({ key: z.string(), value: z.string() }).strict(),
 } as const;
 export type EventType = keyof typeof EVENT_PAYLOADS;

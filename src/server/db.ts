@@ -88,6 +88,18 @@ ALTER TABLE proposals ADD COLUMN basis TEXT;
     name: 'use of providers',
     sql: 'CREATE TABLE provider_use(day TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, purpose TEXT NOT NULL, calls INTEGER NOT NULL, failed INTEGER NOT NULL, tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY(day,provider,model,purpose));',
   },
+  {
+    // Work that one provider does for one project, with its permissions, its limits and what happened.
+    name: 'sessions',
+    sql: `
+CREATE TABLE sessions(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, thread_id TEXT REFERENCES threads(id) ON DELETE SET NULL, provider TEXT NOT NULL, model TEXT, title TEXT NOT NULL, request TEXT NOT NULL, scope TEXT NOT NULL, budget TEXT NOT NULL, state TEXT NOT NULL, says TEXT NOT NULL, base_version INTEGER NOT NULL, seen_version INTEGER, client TEXT, question TEXT, result TEXT, code TEXT UNIQUE, pid INTEGER NOT NULL, held INTEGER NOT NULL DEFAULT 0, left_ms INTEGER, used_calls INTEGER NOT NULL DEFAULT 0, used_steps INTEGER NOT NULL DEFAULT 0, used_retries INTEGER NOT NULL DEFAULT 0, used_research INTEGER NOT NULL DEFAULT 0, used_context INTEGER NOT NULL DEFAULT 0, used_artifacts INTEGER NOT NULL DEFAULT 0, used_proposals INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, started TEXT, until TEXT, finished TEXT);
+CREATE INDEX sessions_project ON sessions(project_id, state, created);
+CREATE TRIGGER sessions_fixed BEFORE UPDATE OF id,project_id,provider,request,scope,budget,base_version,created ON sessions BEGIN SELECT RAISE(ABORT, 'the terms of a session cannot be changed'); END;
+CREATE TABLE session_log(seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, at TEXT NOT NULL, kind TEXT NOT NULL, tool TEXT, ok INTEGER NOT NULL, text TEXT NOT NULL, ref TEXT, ms INTEGER);
+CREATE INDEX session_log_session ON session_log(session_id, seq);
+ALTER TABLE proposals ADD COLUMN session TEXT;
+`,
+  },
 ];
 
 export class Db {

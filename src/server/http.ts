@@ -192,7 +192,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/models', () => ollama.models());
   const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); const clients = o.clients ?? new Clients(); on('GET', '/api/providers', () => providerViews(e, minds, clients)); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
   // Conversations. An answer is worked out in the background, and open windows are told about every step.
-  const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
+  const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); e.sessions.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
   on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));
   on('POST', '/api/drafts/:id/create', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120) }).strict().parse(await c.body()); return job(() => talk.build(c.p[0]!, b.name)); });
   on('GET', '/api/projects/:id/memory', (c) => talk.memory.view(c.p[0]!)); on('POST', '/api/projects/:id/memory', async (c) => talk.memory.add(c.p[0]!, await c.body())); on('DELETE', '/api/projects/:id/memory', (c) => { talk.memory.clear(c.p[0]!); return talk.memory.view(c.p[0]!); });
@@ -206,6 +206,10 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/threads/:id/clear', async (c) => { await talk.clear(c.p[0]!); return talk.view(c.p[0]!); });
   on('POST', '/api/threads/:id/let-go', (c) => talk.letGo(c.p[0]!));
   on('DELETE', '/api/threads/:id', async (c) => { await talk.remove(c.p[0]!); return {}; });
+  // Sessions. Only the owner can pause, stop, answer or delete one. A client has no way to these addresses.
+  const ses = e.sessions; on('GET', '/api/sessions', (c) => { const p = c.url.searchParams.get('project'); return ses.list(p ? s.project(p).id : null, c.url.searchParams.get('open') === '1'); }); on('GET', '/api/sessions/:id', (c) => ({ session: ses.get(c.p[0]!), lines: ses.lines(c.p[0]!) }));
+  on('POST', '/api/sessions/:id/pause', (c) => ses.pause(c.p[0]!)); on('POST', '/api/sessions/:id/resume', (c) => ses.resume(c.p[0]!)); on('POST', '/api/sessions/:id/cancel', (c) => ses.cancel(c.p[0]!)); on('POST', '/api/sessions/:id/answer', async (c) => ses.answer(c.p[0]!, z.object({ text: z.string().max(1000) }).strict().parse(await c.body()).text));
+  on('DELETE', '/api/sessions/:id', (c) => { ses.remove(c.p[0]!); return {}; }); on('POST', '/api/sessions/clear', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return { removed: ses.clear(b.project ? s.project(b.project).id : null) }; });
   on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
   on('POST', '/api/ask', async (c) => { const b = z.object({ projectId: z.string().nullable(), model: z.string().min(1).max(120), question: z.string().max(1500) }).strict().parse(await c.body()); return job(() => ask(e, ollama, b.projectId ? s.project(b.projectId) : null, b.model, b.question)); });
   on('POST', '/api/projects/:id/propose', async (c) => { const b = z.object({ model: z.string().min(1).max(120), focus: z.string().max(300).default('') }).strict().parse(await c.body()); return job(() => propose(e, ollama, s.project(c.p[0]!), b.model, b.focus)); });

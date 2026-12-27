@@ -26,6 +26,7 @@ import { olderThan, replaceReport } from '../core/replace.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
 import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
+import { Sessions } from './sessions.ts';
 import { cleanRel, inside, listFiles, readInside, sha256, UserError, writeInside } from './files.ts';
 import { inspectImage, PICO_BOARDS } from '../core/image.ts';
 import { inspectStl, type MeshReport } from '../core/mesh.ts';
@@ -67,13 +68,13 @@ export function parseDiagnostics(text: string): Diagnostic[] {
 }
 
 export class Engine {
-  store: Store; tools: Toolbox;
+  store: Store; tools: Toolbox; sessions: Sessions;
   private running = 0; private waiting: (() => void)[] = []; private aborts = new Map<string, AbortController>(); private poll: NodeJS.Timeout | null = null;
   private scope = new AsyncLocalStorage<Scope>();
   readonly dataDir: string;
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
     this.dataDir = dataDir;
-    this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog'));
+    this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog')); this.sessions = new Sessions(this.store);
     this.tools = new Toolbox({ 'ngspice-wasm': `45.2 (eecircuit-engine ${depVersion('eecircuit-engine')})`, manifold: depVersion('manifold-3d') }, o.toolPath);
   }
   close() { for (const a of this.aborts.values()) a.abort(); if (this.poll) clearInterval(this.poll); this.store.close(); }
