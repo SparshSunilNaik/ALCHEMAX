@@ -9,7 +9,7 @@ export const detail = new Box<Detail>((() => { try { return localStorage.getItem
 export const setDetail = (d: Detail) => { try { localStorage.setItem(KEY, d); } catch { /* private mode */ } detail.set(d); };
 
 /** Something to do as soon as the page that can do it is open: pick a part, open an instrument, start a form. */
-export interface Visit { part?: string; tool?: string; view?: string; then?: 'measure' | 'note' | 'ask' | 'talk'; /** A question that was already typed. */ text?: string }
+export interface Visit { part?: string; /** A connection, by its id. */ wire?: string; tool?: string; view?: string; then?: 'measure' | 'note' | 'ask' | 'talk'; /** A question that was already typed. */ text?: string }
 export const visiting = new Box<Visit | null>(null);
 export interface Where { id: string; slug: string }
 export function visit(p: Where, v: Visit, to: '/' | '/electronics' = '/') { setCurrent(p.id); visiting.set(v); go(to); }

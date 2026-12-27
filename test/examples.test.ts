@@ -1,6 +1,8 @@
 // The six example circuits, the way from idea to simulation, the lessons that use the open circuit, and who does which work.
 import { describe, expect, it } from 'vitest';
 import { runChecks } from '../src/core/checks.ts';
+import { questionsFor } from '../src/core/circuitask.ts';
+import { electrical } from '../src/core/electrical.ts';
 import { ENGINEERS, TASK_KINDS } from '../src/core/events.ts';
 import { EXAMPLE_IDS, EXAMPLES, pathOf, type ExampleId } from '../src/core/examples.ts';
 import { TOPICS } from '../src/core/learn.ts';
@@ -48,7 +50,13 @@ describe('lessons that start with the open circuit', () => {
   it('says "at least" when a current is not on record, and names who is missing', () => { const d = cyberdeck(parts); expect(says('current', d)).toMatch(/at least .+Nobody has written down what .*FAN1/); expect(says('watts', d)).toContain('is at least'); });
   it('says that something is not there instead of making it up', () => {
     const d = design({ parts: [] }); for (const id of HERE_IDS) { const t = says(id, d, made); if (t !== null) expect(t, id).not.toMatch(/\d ?(?:V|A|mA|W|Ω|kΩ)\b/); }
-    expect(says('domains', make('display'))).toContain('The signal voltage of DS1 is not on record, so whether it fits is open'); expect(says('watts', make('led'))).toBe('No current is on record here, so no power can be worked out.');
+    expect(says('domains', make('display'))).toContain('DS1 has no fixed signal voltage on record. The wired pins take up to 5 V.'); expect(says('watts', make('led'))).toBe('No current is on record here, so no power can be worked out.');
+  });
+  it('never says that a wire is open when its verdict says that every comparison was possible', () => {
+    for (const id of EXAMPLE_IDS) { const d = make(id); const m = electrical(d, L); const open = /signal voltage of (.+?) is not on record, and/.exec(says('domains', d)!)?.[1]?.split(/, | and /) ?? []; const clear = m.wires.filter((w) => !['power', 'ground'].includes(w.signal) && w.verdict === 'clear').flatMap((w) => [w.from.split(':')[0]!, w.to.split(':')[0]!]); for (const r of open) expect(clear, `${id} ${r}`).not.toContain(r); }
+  });
+  it('the circuit page offers only questions that the reader knows', () => {
+    for (const id of EXAMPLE_IDS) { const d = make(id); const ats = [{ part: null, wire: null }, ...d.parts.map((p) => ({ part: p.ref, wire: null })), ...d.connections.map((c) => ({ part: null, wire: c.id }))]; const all = new Set(['diagram', 'power', 'sim', 'talk'].flatMap((tab) => ats.flatMap((at) => questionsFor(d, L, { tab, ...at, marked: true, first: EXAMPLES[id].try })))); for (const q of all) { const r = readPlain(q, { doc: d, parts }, nothingSaid()); expect(r.sure, q).toBe(true); expect(r.left, q).toEqual([]); expect(r.intents.length, q).toBe(1); } }
   });
   it('does not change the design', () => { const d = make('desk'); const was = JSON.stringify(d); for (const id of HERE_IDS) hereIn(id, d, L); expect(JSON.stringify(d)).toBe(was); });
   it.each([['What is voltage?', 'voltage'], ['Explain current in my circuit', 'current'], ['What does a resistor do?', 'resistance'], ['What are watts?', 'watts'], ['Explain capacitors', 'capacitor'], ['What is an analog signal?', 'analog'], ['Explain voltage domains', 'domains'], ['How do parts talk to each other?', 'digital-buses'], ['What does a simulation tell me?', 'simulation'], ['Why should I measure?', 'measuring']])('"%s" is read as %s', (q, id) => expect(readPlain(q, { doc: make('temperature'), parts }, nothingSaid()).intents.map((i) => `${i.kind} ${i.topic}`)).toEqual([`explain ${id}`]));

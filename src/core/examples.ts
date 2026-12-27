@@ -17,6 +17,9 @@ export const EXAMPLES = {
 export type ExampleId = keyof typeof EXAMPLES;
 export const EXAMPLE_IDS = Object.keys(EXAMPLES) as [ExampleId, ...ExampleId[]];
 
+/** The question that suits an example best. Null for every other project. */
+export const tryOf = (name: string): string | undefined => { const x = EXAMPLE_IDS.find((i) => name.includes(EXAMPLES[i].name)); return x && EXAMPLES[x].try; };
+
 export interface PathStep { id: 'idea' | 'circuit' | 'connections' | 'checks' | 'simulation'; name: string; state: 'there' | 'open' | 'not possible'; says: string; tab?: WiringTab; part?: 'overview' | 'table' }
 const n = (x: number, w: string) => `${x} ${w}${x === 1 ? '' : 's'}`;
 /** Where a project stands on the way from an idea to a simulation. "There" means that something is on record, never that it is right. */

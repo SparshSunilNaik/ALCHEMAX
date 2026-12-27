@@ -11,7 +11,7 @@ import { A, BasisTag, Ext, Status } from '../ui/kit.tsx';
 import { NextSteps } from '../ui/NextSteps.tsx';
 import { PartActions } from '../ui/PartActions.tsx';
 import type { Readiness } from '../../core/readiness.ts';
-import type { Visit } from '../visit.ts';
+import { visit, type Visit } from '../visit.ts';
 import type { ToolId, ViewId } from './layout.ts';
 import { Pinned } from './Pinned.tsx';
 
@@ -59,7 +59,7 @@ export function BlockPanel({ id, s }: { id: string; s: Seen }) {
 }
 export function WirePanel({ id, s }: { id: string; s: Seen }) {
   const c = s.v.project.doc.connections.find((x) => x.id === id); if (!c) return <p className="soft">This connection is no longer in the project.</p>; const finds = s.a?.checks.findings.filter((f) => f.connections.includes(id)) ?? []; const net = s.a?.nets.find((n) => n.connections.includes(id));
-  return <div className="stack"><header className="stack tight"><h2>{SIGNAL_NAME[c.signal]} connection</h2><p className="small soft">{c.status === 'provisional' ? 'Provisional. Review it before you build it.' : 'You reviewed this connection.'}</p></header><dl className="facts small">{[c.from, c.to].map((e, i) => <div key={i} style={{ display: 'contents' }}><dt>{i ? 'To' : 'From'}</dt><dd><button className="link" onClick={() => s.pick({ kind: 'part', id: e.ref })}>{e.ref}</button> {e.pin}</dd></div>)}{net && <><dt>Net</dt><dd>{net.name}, {net.pins.length} pins</dd></>}</dl>{finds.length ? <Section title="Findings" n={finds.length}>{finds.map((f) => <FindingRow key={f.id} f={f} />)}</Section> : <p className="small soft">No rule has anything to say about this connection. That is not proof that it works.</p>}<Section title="Pinned notes"><Pinned v={s.v} on={{ on: 'connection', target: id }} /></Section><A to="/electronics" className="btn sm">Edit the wiring</A></div>;
+  return <div className="stack"><header className="stack tight"><h2>{SIGNAL_NAME[c.signal]} connection</h2><p className="small soft">{c.status === 'provisional' ? 'Provisional. Review it before you build it.' : 'You reviewed this connection.'}</p></header><dl className="facts small">{[c.from, c.to].map((e, i) => <div key={i} style={{ display: 'contents' }}><dt>{i ? 'To' : 'From'}</dt><dd><button className="link" onClick={() => s.pick({ kind: 'part', id: e.ref })}>{e.ref}</button> {e.pin}</dd></div>)}{net && <><dt>Net</dt><dd>{net.name}, {net.pins.length} pins</dd></>}</dl>{finds.length ? <Section title="Findings" n={finds.length}>{finds.map((f) => <FindingRow key={f.id} f={f} />)}</Section> : <p className="small soft">No rule has anything to say about this connection. That is not proof that it works.</p>}<Section title="Pinned notes"><Pinned v={s.v} on={{ on: 'connection', target: id }} /></Section><button className="btn sm" onClick={() => visit(s.v.project, { wire: id }, '/electronics')}>Edit it in the circuit</button></div>;
 }
 export function EnclosurePanel({ s }: { s: Seen }) {
   const e = s.v.project.doc.enclosure; if (!e) return <p className="soft">This project has no enclosure yet.</p>; const last = s.v.evidence.find((x) => x.kind === 'enclosure'); const files = last ? s.v.artifacts.filter((a) => a.evidenceId === last.id) : [];

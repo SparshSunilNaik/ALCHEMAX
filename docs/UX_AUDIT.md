@@ -1,6 +1,6 @@
 # Usability audit
 
-The first part is the audit for version 1.1. [Version 1.2](#version-12-working-in-your-own-words) has its own part at the end.
+The first part is the audit for version 1.1. [Version 1.2](#version-12-working-in-your-own-words) and [version 1.3](#version-13-the-circuit-page) have their own parts at the end.
 
 This audit was made before any work on version 1.1 began, on version 1.0.0 (`f98d39f`), in a real browser with throwaway data. It was done by the developer of the software, by walking through the interface and by reading its source. It is a design review. Nobody was observed while using ALCHEMAX, so nothing here is user research.
 
@@ -175,3 +175,22 @@ What stays open:
 - A small local model needs minutes for a small task and does not always finish.
 - The Intelligence page is long, and it has two places for the local model: one for reading your messages, and one at the end for asking it directly.
 - Screen readers and touch have not been tried by hand.
+
+## Version 1.3: the circuit page
+
+This review was done from real screenshots of every view of the Electronics page, at 1366 and at 390 pixels, with a made-up device that has three supplies, a made-up temperature monitor, and the Cyberdeck starter.
+
+| What was seen | What was done |
+|---|---|
+| A wire from the first to the third column ran straight through the box in the middle, at the height of one of its pins. It looked connected there. Six wires in four of the examples were drawn like this. | Wires go around parts they do not belong to. A test checks it for all examples, both older samples and the Cyberdeck, as delivered and after tidying. |
+| A wire that was picked with the keyboard got a box around it that covered the pin names. | The wire itself lights up. |
+| The page had no way to ask a question. The conversation was one page away. | A line for questions stands above the views, with up to three questions that fit what is picked. A test checks that the reader knows every one of them. |
+| From the circuit there was no way to the same part or wire on the Invention Table. | "Show it on the table" and "Edit it in the circuit" lead both ways, for parts and wires. |
+| The connection table said "Missing evidence" in many rows and not what is missing. | Each row names the first reason and how many more there are. |
+| On a narrow screen that column was cut off. | Signal, net and basis are left out there. They are shown when a wire is picked. |
+| The lesson about voltage areas said that it is open whether a display fits, while its wires were fully compared. | The lesson uses the documented limit of the pins. A test keeps both in agreement. |
+| "12 V input, 12 V" and "Heat: at least 0 W" said nothing. | The voltage is not repeated, and unknown heat is called unknown. |
+| Two empty views led nowhere. | "Simulate" leads to the small circuits and the examples, "Compare revisions" to the history. |
+| The way of an example filled the whole first screen of a phone. | It takes one line per step there. |
+
+Still open: on the Invention Table, the thin lines from labels to parts can cross when many small parts stand close together. The diagram does not avoid that two wires share the same line for a short piece. Picking one of them tells them apart.
