@@ -42,6 +42,8 @@ const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modu
 
 /** The workflow a job belongs to. Cancelling the workflow cancels its jobs, and the workflow learns which jobs it caused. */
 export interface Scope { signal: AbortSignal; job: (id: string) => void; /** For whom the work is done and with which tool. */ by?: { provider: string | null; session: string | null; tool: string } }
+/** How work with foreign data is locked in: it reads the program and nothing else, writes nothing, starts nothing and reaches no network. */
+export const CLOSED = ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`];
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
@@ -426,8 +428,8 @@ export class Engine {
   // ---- Workers -----------------------------------------------------------
   async worker<T>(name: string, input: string | Buffer, signal: AbortSignal, timeoutMs: number): Promise<T> {
     // Node's permission model blocks writes, child processes, the network and reads outside the app folder. Before version 25 it did not cover the network.
-    if (Number(process.versions.node.split('.')[0]) < 25) throw new UserError('Reading documents needs Node.js 25 or newer, because older versions cannot keep the reader away from the network.');
-    const r = await run(process.execPath, ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000, maxMemMb: 1200 });
+    if (Number(process.versions.node.split('.')[0]) < 25) throw new UserError('Documents, circuits and cases need Node.js 25 or newer. They run in a closed process, and older versions cannot keep it away from the network.');
+    const r = await run(process.execPath, [...CLOSED, join(HERE, 'workers', `${name}.ts`)], { cwd: ROOT, timeoutMs, signal, stdin: input, maxOutput: 60_000_000, maxMemMb: 1200 });
     if (r.ended !== 'exit') throw new UserError(describeEnd(r, timeoutMs));
     try { return JSON.parse(r.stdout) as T; } catch { throw new UserError(`The ${name} process ended without a usable result. ${scrub(r.stderr, [ROOT]).split('\n').find((l) => /Error/.test(l))?.slice(0, 200) ?? ''}`.trim()); }
   }

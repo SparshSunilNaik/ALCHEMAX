@@ -55,7 +55,7 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | "This data was written by a newer ALCHEMAX" | Update the program. Your data is unchanged |
 | A sentence was misunderstood | Press **Change it** and say it another way, with one wish per message. [More](NATURAL_LANGUAGE.md#when-it-goes-wrong) |
 | "It" means the wrong part | Open **In mind** above the line and press **Let go of this** |
-| ALCHEMAX does not start after an update of Node | It needs Node.js 25 or newer |
+| ALCHEMAX does not start after an update of Node | It needs Node.js 25 or newer, best 26. [Why](RUNTIME.md) |
 | "The design has changed since this was worked out" | Press **Work it out again** |
 | The table looks wrong or a panel is lost | **Layout, Reset the layout** |
 | An AI client finds no tools | Start it inside the ALCHEMAX folder, or use the full path to `src/mcp/server.ts` |

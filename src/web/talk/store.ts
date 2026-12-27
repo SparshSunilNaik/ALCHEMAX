@@ -12,6 +12,8 @@ const roomOf = (key: string) => { let b = rooms.get(key); if (!b) { b = new Box<
 const of = (project: string | null) => (project ? `?project=${project}` : '');
 /** Text that was typed and not sent yet. It survives closing the panel and changing the page. */
 const drafts = new Map<string, Box<string>>(); export const draftOf = (key: string) => { let b = drafts.get(key); if (!b) { b = new Box(''); drafts.set(key, b); } return b; };
+/** What was typed while there was no project goes along to the first one. Without this it would be out of sight for good. True when something was moved. */
+export function bring(key: string): boolean { const from = drafts.get(''); const to = draftOf(key); if (!key || !from?.v || to.v) return false; to.set(from.v); from.set(''); return true; }
 
 export async function loadRoom(project: string | null, thread?: string) {
   const b = roomOf(project ?? ''); const before = b.v.view; try { const list = await api<ThreadRow[]>(`/threads${of(project)}`); const id = thread ?? (list.some((t) => t.id === b.v.view?.thread.id) ? b.v.view!.thread.id : list[0]?.id); const view = id ? await api<ThreadView>(`/threads/${id}`) : null; /* What happened while this was loading is newer than what was loaded. */ const now = b.v.view; b.set(!thread && now !== before ? { ...b.v, list, loaded: true } : { view, list, reading: false, loaded: true }); } catch (e) { fail(e); b.set({ ...b.v, loaded: true }); }

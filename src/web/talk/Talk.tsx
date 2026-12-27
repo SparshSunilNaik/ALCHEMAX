@@ -9,7 +9,7 @@ import type { Mind } from '../../server/talk.ts';
 import type { Where } from '../visit.ts';
 import { Card, Work, type CardProps } from './Cards.tsx';
 import { Reader } from './Tasks.tsx';
-import { cancel, choose, draftOf, forget, fresh, inWindow, letGo, loadRoom, perform, press, say, useRoom } from './store.ts';
+import { bring, cancel, choose, draftOf, forget, fresh, inWindow, letGo, loadRoom, perform, press, say, useRoom } from './store.ts';
 
 interface Base { project: Where | null; /** The part that is picked on the table. */ part: string | null; about: string | null }
 /** Set when the panel opens because somebody has just sent something, so that the keyboard stays in the line. */
@@ -17,6 +17,7 @@ let carry = false;
 /** One line that is always there. What is typed can be a question, an idea or a change. */
 export function Composer({ project, part, about, onSent, onUnpick, busy = false, big = false }: Base & { onSent?: () => void; onUnpick?: () => void; busy?: boolean; big?: boolean }) {
   const box = draftOf(project?.id ?? ''); const q = useBox(box); const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => { const t = ref.current!; if (bring(project?.id ?? '') && (document.activeElement === document.body || !document.activeElement)) { t.focus(); requestAnimationFrame(() => { if (document.activeElement === t) t.setSelectionRange(t.value.length, t.value.length); }); } }, [project?.id]);
   useLayoutEffect(() => { const t = ref.current!; t.style.height = '0'; t.style.height = `${Math.min(big ? 168 : 74, Math.max(34, t.scrollHeight + 2))}px`; }, [q, big]);
   useEffect(() => { if (big && carry) { carry = false; ref.current?.focus(); } }, [big]);
   const send = async () => { const t = q.trim(); if (!t || busy) return; /* Cleared at once, so that what is typed next is never lost to a late confirmation. */ box.set(''); if (onSent) { carry = true; onSent(); } if (!(await say(project, t, part)) && !box.v.trim()) box.set(t); };

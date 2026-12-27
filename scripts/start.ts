@@ -6,7 +6,7 @@ import { Engine, ROOT, VERSION } from '../src/server/engine.ts';
 import { seed, startApp } from '../src/server/http.ts';
 
 const [major = 0] = process.versions.node.split('.').map(Number);
-if (major < 25) { console.error(`ALCHEMAX needs Node.js 25 or newer. This is ${process.versions.node}.`); process.exit(1); }
+if (major < 25) { console.error(`ALCHEMAX needs Node.js 25 or newer, best the long-term version 26. This is ${process.versions.node}. docs/RUNTIME.md says why.`); process.exit(1); }
 const newest = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((m, x) => Math.max(m, x.isDirectory() ? newest(join(d, x.name)) : statSync(join(d, x.name)).mtimeMs), 0);
 const built = join(ROOT, 'dist', 'index.html');
 if (!existsSync(built) || statSync(built).mtimeMs < Math.max(newest(join(ROOT, 'src', 'web')), newest(join(ROOT, 'src', 'core')))) {

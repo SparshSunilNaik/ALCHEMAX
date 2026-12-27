@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyDoc } from '../src/core/project.ts';
 import { makeBackup, restoreBackup } from '../src/server/backup.ts';
 import { exportBundle, importBundle } from '../src/server/bundle.ts';
@@ -33,8 +33,8 @@ function lab(answer: (host: string, n: number) => Page) {
 describe('who receives the words of a search', () => {
   it('names every service that can be asked, with the address of an own server', () => { const l = lab(() => EMPTY); expect(l.desk.askable).toEqual(['Wikidata', 'Electronics Stack Exchange', 'GitHub', 'Marginalia Search']); l.desk.setKey('searxng', 'https://one.site-a.org'); expect(l.desk.askable.at(-1)).toBe('SearXNG (one.site-a.org)'); });
   it('sends them only to the services that the card named', async () => {
-    const l = lab((h, n) => (h === 'api.stackexchange.com' && n === 0 ? { body: { items: [], backoff: 1 } } : EMPTY)); await l.desk.search('SHT45', true); const th = l.talk.create(null).id; l.talk.send(th, 'Research the XQ77 sensor', null); await l.talk.rest(); const m = l.talk.threads.messages(th).at(-1)!; const card = m.blocks.find((x) => x.t === 'terms'); expect(card?.t === 'terms' && card.to).not.toContain('Electronics Stack Exchange');
-    const n = l.seen.length; await new Promise((r) => setTimeout(r, 1100)); l.desk.setKey('searxng', 'https://one.site-a.org'); l.talk.press(th, m.id, { act: 'web', words: 'XQ77 sensor' }); await l.talk.rest(); expect(l.hosts(n).length).toBeGreaterThan(0); expect(l.hosts(n)).not.toContain('api.stackexchange.com'); expect(l.hosts(n)).not.toContain('one.site-a.org');
+    const l = lab((h, n) => (h === 'api.stackexchange.com' && n === 0 ? { body: { items: [], backoff: 60 } } : EMPTY)); await l.desk.search('SHT45', true); const th = l.talk.create(null).id; l.talk.send(th, 'Research the XQ77 sensor', null); await l.talk.rest(); const m = l.talk.threads.messages(th).at(-1)!; const card = m.blocks.find((x) => x.t === 'terms'); expect(card?.t === 'terms' && card.to).not.toContain('Electronics Stack Exchange');
+    const n = l.seen.length; /* The pause of the service is over. The clock is moved, so a slow computer cannot change the result. */ const now = Date.now(); const clock = vi.spyOn(Date, 'now').mockImplementation(() => now + 61_000); l.desk.setKey('searxng', 'https://one.site-a.org'); l.talk.press(th, m.id, { act: 'web', words: 'XQ77 sensor' }); await l.talk.rest(); expect(l.hosts(n).length).toBeGreaterThan(0); expect(l.hosts(n)).not.toContain('api.stackexchange.com'); expect(l.hosts(n)).not.toContain('one.site-a.org'); clock.mockRestore();
   });
   it('never accepts a list of receivers from the page', async () => { const l = lab(() => EMPTY); const th = l.talk.create(null).id; l.talk.send(th, 'Research the XQ77 sensor', null); await l.talk.rest(); const m = l.talk.threads.messages(th).at(-1)!; expect(() => l.talk.press(th, m.id, { act: 'web', words: 'XQ77', to: ['GitHub'] } as never)).toThrow(/does not offer/); });
   it('does not mix up the answers of two servers', async () => {

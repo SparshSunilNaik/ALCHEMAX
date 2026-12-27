@@ -11,7 +11,7 @@ ALCHEMAX is made for people who know software and are starting with hardware. It
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 25 or newer.
+You need [Node.js](https://nodejs.org) 26, the long-term version. 25 works as well, 24 does not ([why](docs/RUNTIME.md)).
 
 ```
 git clone https://github.com/SparshSunilNaik/ALCHEMAX.git

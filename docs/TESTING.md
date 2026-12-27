@@ -38,7 +38,13 @@ Run on 27 December 2026 on macOS, Apple M4, Node 26.15.1.
 
 The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 1,585 passed and 7 skipped. Two keyboard tests do not run in WebKit, because Safari reaches buttons with the Tab key only after a system setting is changed.
 
-One WebKit test failed once in an earlier run and in none of 235 repeats: the text that was typed into the line was gone. The cause is not known. The test now checks the typed text first.
+One WebKit test failed once in an earlier run: the text that was typed into the line was gone. What was done about it:
+
+- 235 repeats before and 215 more at double load, all passed.
+- The life of the input line was recorded in WebKit and Chromium with a slow connection, 24 and 12 page loads and 16 and 12 messages. The line is never replaced while a page loads. When the panel opens, the keyboard moves to the new line within the same millisecond.
+- Reading the code then showed a real fault with the same symptom, in every browser and every time: text that was typed on an empty table was out of sight as soon as the first project arrived. It is repaired, and a new test covers it.
+
+The new test then failed once itself in WebKit, with three browsers and other work running at the same time: the line was empty again. It did not fail in 460 more repeats at high load with a record of every input event. ALCHEMAX moves the keyboard by itself only after a key was pressed and the focused button is gone, which was not the case here. Playwright puts the text in with two separate steps, first the focus and then the text, and text that arrives between them has no place to go. That fits, but it is **not proven**. So one rare failure in about a thousand runs stays open. Both tests now check the text right after typing, which will tell the browser and the program apart the next time.
 
 The browser tests use a made-up internet. Real pages were read by hand, as described in [Component Intelligence](COMPONENT_INTELLIGENCE.md#what-came-out-for-the-raspberry-pi-5-and-a-raspberry-pi-3-model-b).
 
