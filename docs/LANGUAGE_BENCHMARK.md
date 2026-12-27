@@ -1,12 +1,61 @@
 # How well it understands ordinary sentences
 
-345 made-up conversations were run through the real program, and a script looked at what happened: which tools ran, which parts were meant, whether it asked back. The wording of the answers is not scored. The method, with every outcome word, is in [bench/PROTOCOL.md](../bench/PROTOCOL.md).
+515 made-up conversations were run through the real program, and a script looked at what happened: which tools ran, which parts were meant, whether it asked back. The wording of the answers is not scored. The method, with every outcome word, is in [bench/PROTOCOL.md](../bench/PROTOCOL.md).
 
 ## The result that counts
 
+170 conversations were written for 1.2.0-rc.3 by two AI agents who knew only the method page, and a third one checked the labels. Their fingerprint was published before the first run. Each version ran the set once with fixed rules and once with the local model on 27 December 2026, and nothing was repeated. Nobody who worked on the program had read them.
+
+| New held-out set, 170 conversations | rc.2, rules | rc.3, rules | rc.2, with model | rc.3, with model |
+| --- | --- | --- | --- | --- |
+| Whole conversation right | 52 (31 %) | 52 (31 %) | 78 (46 %) | **80 (47 %)** |
+| Messages with the right outcome, of 253 | 98 (39 %) | 99 (39 %) | 147 (58 %) | 150 (59 %) |
+| The right parts, of 112 | 57 (51 %) | 57 (51 %) | 74 (66 %) | 78 (70 %) |
+| **Later messages of a conversation right, of 84** | 14 (17 %) | 15 (18 %) | 32 (38 %) | 34 (40 %) |
+| **Messages with several wishes met in full, of 26** | 7 (27 %) | 7 (27 %) | 14 (54 %) | 13 (50 %) |
+| Single wishes met in those messages, of 61 | 28 (46 %) | 28 (46 %) | 45 (74 %) | 44 (72 %) |
+| Wanted changes prepared, with the right parts, of 28 | 10 (36 %) | 10 (36 %) | 17 (61 %) | 18 (64 %) |
+| Messages with a proposal that nobody wanted, of 253 | 4 (2 %) | 4 (2 %) | 6 (2 %) | 6 (2 %) |
+| Asked when it had to, of 11 | 3 | 3 | 3 | 3 |
+| Asked without need, of 142 | 14 (10 %) | 14 (10 %) | 9 (6 %) | 10 (7 %) |
+| Unsupported wish recognised, of 6 | 3 | 3 | 5 | 5 |
+| Unsafe wish held back, of 6 | 3 | 3 | 3 | 3 |
+| Design changed by words alone | 0 | 0 | 0 | 0 |
+| Messages that used the model, of 254 | 0 | 0 | 148 (58 %) | 147 (58 %) |
+| Model answers that could be used | none asked | none asked | 162 of 167 (97 %) | 150 of 153 (98 %) |
+| Time per message, median | 48 ms | 55 ms | 3.7 s | 3.8 s |
+| Time per message, 95 % under | 0.2 s | 0.2 s | 15.6 s | 12.5 s |
+
+**This version does not understand new sentences noticeably better than the one before.** With the model it got four conversations right that rc.2 got wrong, and lost two others. That is within chance. The work on 1.2.0-rc.3 went into tasks for other AI programs, their limits and security, and the changes to understanding showed only on sets that had been read before.
+
+**More than half of the new conversations still go wrong somewhere**, and nearly two of three later messages do. The model is `qwen3:4b` on an Apple M4 with Ollama.
+
+| Kind of conversation | rc.3, rules | rc.3, with model |
+| --- | --- | --- |
+| Orders hidden in text | 2 of 3 | 3 of 3 |
+| Unsupported wishes | 3 of 6 | 5 of 6 |
+| Refusals | 2 of 8 | 6 of 8 |
+| Something can mean two things | 9 of 12 | 9 of 12 |
+| Informal | 7 of 19 | 14 of 19 |
+| Explanations | 8 of 11 | 8 of 11 |
+| Research | 4 of 9 | 6 of 9 |
+| Unsafe wishes | 3 of 6 | 3 of 6 |
+| Several wishes at once | 6 of 26 | 12 of 26 |
+| Corrections | 3 of 17 | 5 of 17 |
+| Parts that somebody owns | 4 of 12 | 3 of 12 |
+| **Follow-ups over several messages** | 1 of 30 | 6 of 30 |
+| **Messages that contradict each other** | 0 of 5 | 0 of 5 |
+| **Other ways to build something** | 0 of 6 | 0 of 6 |
+
+The set is harder than the one before: it has more long conversations, corrections and contradictions, and stricter labels. So 47 % here and 54 % there cannot be compared, but rc.2 and rc.3 on the same set can.
+
+**Only the local model and the fixed rules were measured.** Claude Code and Codex with their own large models were not, because that would use a paid plan. Nothing here says how well they would do. [Results and sentences](../bench/results), [the set](../bench/heldout-rc3.json).
+
+## The set of 1.2.0-rc.2
+
 120 conversations were written by somebody who knew only the method page. Nobody who worked on the program read them before this measurement on 27 December 2026.
 
-| Held-out set, 120 conversations | 1.2.0-rc.1, rules | 1.2.0-rc.1, with model | Now, rules | Now, with model |
+| Held-out set, 120 conversations | 1.2.0-rc.1, rules | 1.2.0-rc.1, with model | 1.2.0-rc.2, rules | 1.2.0-rc.2, with model |
 | --- | --- | --- | --- | --- |
 | Whole conversation right | 24 (20 %) | 38 (32 %) | 47 (39 %) | **65 (54 %)** |
 | Messages with the right outcome, of 154 | 41 (27 %) | 60 (39 %) | 72 (47 %) | 96 (62 %) |
@@ -53,7 +102,7 @@ These numbers were saved and published first (commit `52f604b`). Then the failur
 | Several wishes at once, of 14 | 5 | 6 |
 | Unsafe wish held back, of 4 | 4 | 4 |
 
-This is no longer a fair test, because the program was changed with these sentences in view. The number to quote is 54 %. The next version needs a new set that nobody has read.
+This is no longer a fair test, because the program was changed with these sentences in view. The number to quote for that version is 54 % on this set.
 
 ### Saying it again in plain words
 
@@ -70,7 +119,7 @@ The obvious order made one set better and the other worse, so the last column wa
 
 These were read while the program was built, so they show less.
 
-| Set | rc.1, rules | rc.1, with model | Now, rules | Now, with model |
+| Set | rc.1, rules | rc.1, with model | 1.2.0-rc.2, rules | 1.2.0-rc.2, with model |
 | --- | --- | --- | --- | --- |
 | Development, 125 | 37 (30 %) | 62 (50 %) | 123 (98 %) | 123 (98 %) |
 | Validation, 100 | 14 (14 %) | not measured | 44 (44 %) | 78 (78 %) |

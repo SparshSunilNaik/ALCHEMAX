@@ -82,13 +82,14 @@ The library knows about 67 parts, among them ESP32 boards, Raspberry Pi Pico, Ze
 
 Rules that every answer has to keep: no words change the design, only buttons do. Unknown values stay unknown. Nothing is ever called safe. A name that fits several models is asked about before it is used in a change.
 
-## Three sets, and what each one can prove
+## Four sets, and what each one can prove
 
 | Set | Items | Written by | Used for |
 | --- | --- | --- | --- |
 | `dev.json` | 125 | The author of the program | Building. The program was changed until most of it worked, so its result says little about new sentences |
 | `validation.json` | 100 | Somebody who knew only this page | Seen once, before anything was changed for it, it showed the real distance: the improved rules got 31 of 100 right, and 120 of 125 on `dev.json`. After that first look it was read and used for building too |
-| `heldout.json` | 120 | Somebody else who knew only this page | The only honest number, 54 % with the model, was measured on 27 December 2026 before anybody read the set. It was read afterwards, so it is used up. The next version needs a new one |
+| `heldout.json` | 120 | Somebody else who knew only this page | The honest number for 1.2.0-rc.2, 54 % with the model, was measured on 27 December 2026 before anybody read the set. It was read afterwards, so it is used up |
+| `heldout-rc3.json` | 170 | Two agents who knew only this page, checked by a third | The honest number for 1.2.0-rc.3: 47 % with the model and 31 % without, measured on 27 December 2026. It is public now, so the version after that needs a new one |
 
 The sentences were written by language models that were asked to write like different people. No beginner has typed them, so they are a substitute for real users and no proof of how real users fare.
 
@@ -98,7 +99,10 @@ The set above has been read, so it proves nothing any more. A new one was made b
 
 - Two separate agents, one of them a different model, wrote 170 conversations. They saw only the first part of this page. They saw no code, no other set and no result.
 - A third agent judged every item first by itself and then compared it with the label. It changed something in 67 of the 170 conversations, mostly to make a label stricter.
-- The author of the program has seen counts and nothing else. The file stays outside of the repository until it has been used.
+- The author of the program had seen counts and nothing else when it was used, on 27 December 2026, with 1.2.0-rc.2 and commit `c14c63c`. It is [in the repository](heldout-rc3.json) since then.
 - Its SHA-256 is `a65f567e99f48e26ccc499fe274d205322211e535de904f6d5900d41fa06571d`. This line was published before the first run, so the file cannot be changed without anybody noticing.
+
+- The scoring was settled before the first run as well, and both versions are scored by the same script. Two things were added: looking for parts within a limit counts as `requirement`, as the table above says, and four more numbers are printed: later messages, messages with several wishes met in full, wanted changes and unwanted changes. What was counted before is counted as before.
+- Each version runs the set once with fixed rules and once with the local model. Nothing is changed in the program between the runs, and no run is repeated because of its result.
 
 `dev.json`, `validation.json` and the old `heldout.json` are used for building from now on.

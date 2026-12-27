@@ -106,13 +106,13 @@ You start it, and it connects to ALCHEMAX. What it reads goes to its maker. Uses
 | Limits | yes. Allowed tools and a sandbox | [Its maker says so, not tried](https://developers.openai.com/codex/mcp) |
 
 - **It runs a tool: worked** (version 0.167.1, 2026-12-27). It found every tool and ran one, without a model.
-- **Its model chooses a tool: worked** (version 0.167.1, 2026-12-27). With qwen3:4b on this kind of computer it solved 2 of 2 small tasks, in 100 and 43 seconds. No model of OpenAI was asked.
+- **Its model chooses a tool: worked** (version 0.167.1, 2026-12-27). With qwen3:4b on this kind of computer it solved 2 of 2 small tasks, in 100 and 43 seconds. As a task from ALCHEMAX the same small model read it and gave no result, twice. No model of OpenAI was asked.
 
 ## OpenCode
 
 An open program that works with many models. ALCHEMAX prepares it for your local model.
 
-You start it, and it connects to ALCHEMAX. ALCHEMAX starts it for one task. Where the words go depends on the model you gave it. So does the cost. Room for text: With the usual settings of Ollama 4,096 tokens, which 48 tool descriptions do not fit.
+You start it, and it connects to ALCHEMAX. ALCHEMAX starts it for one task. Where the words go depends on the model you gave it. So does the cost. Room for text: With the usual settings of Ollama 4,096 tokens, which the descriptions of all tools do not fit.
 
 | Ability | What that means | Known from |
 | --- | --- | --- |
@@ -129,4 +129,4 @@ You start it, and it connects to ALCHEMAX. ALCHEMAX starts it for one task. Wher
 | Usage | partly. Tokens are reported at the end | Tried |
 | Limits | yes. Everything is refused except the tools that are named | Tried |
 
-- **Its model chooses a tool: worked** (version 2.5.1, 2026-12-26). With qwen3:4b it solved 2 of 3 small tasks, in 30 to 35 seconds each.
+- **Its model chooses a tool: worked** (version 2.5.1, 2026-12-27). With qwen3:4b it solved 2 of 3 small tasks. As a task from ALCHEMAX it finished 2 of 3, in two and a half to three and a half minutes, and the other one ran out of time.
