@@ -15,8 +15,12 @@ try {
     sim.setNetList(l);
     const r = await sim.runSim();
     const data: Record<string, number[]> = {};
-    for (const d of r.data as { name: string; values: unknown[] }[]) data[d.name.toLowerCase()] = d.values.map((v) => (typeof v === 'number' ? v : NaN));
-    runs.push({ ok: r.numPoints > 0, points: r.numPoints, data, errors: (sim.getError() ?? []).slice(0, 10) });
+    const said = (sim.getError() ?? []).filter((e) => e.trim());
+    // After a failed run the engine still holds the numbers of the run before, so a number of points alone proves nothing.
+    const failed = said.some((e) => /^\s*error|aborted|too small|no writable vector|could not be simulated|unable to find|unknown (?:model|subckt|parameter)/i.test(e));
+    // Answers to a sine have a real and an imaginary part. The second one gets a name of its own.
+    if (!failed) for (const d of r.data as { name: string; values: unknown[] }[]) { const n = d.name.toLowerCase(); const cx = typeof d.values[0] === 'object'; data[n] = d.values.map((v) => (typeof v === 'number' ? v : (v as { real?: number } | null)?.real ?? NaN)); if (cx && n !== 'frequency') data[`${n}#i`] = d.values.map((v) => (v as { img?: number } | null)?.img ?? NaN); }
+    runs.push({ ok: !failed && r.numPoints > 0, points: failed ? 0 : r.numPoints, data, errors: said.slice(0, 40).map((e) => e.trim().slice(0, 300)) });
     if (!runs.at(-1)!.ok) break;
   }
   const version = /ngspice-([\d.]+)/.exec(sim.getInitInfo() ?? '')?.[1] ?? 'unknown';

@@ -9,7 +9,7 @@ import { budgetRows, budgetSays, railBudgets, bomTotal } from '../core/budget.ts
 import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
-import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, solveLinear } from '../core/circuit.ts';
+import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, secondLook, whyFailed } from '../core/circuit.ts';
 import { runChecks, type CheckReport } from '../core/checks.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
 import { diffDocs, diffFindings } from '../core/diff.ts';
@@ -514,15 +514,16 @@ export class Engine {
     const v = Circuit.safeParse(raw); if (!v.success) throw new UserError(`${v.error.issues[0]!.message}${v.error.issues[0]!.path.length ? ` (${v.error.issues[0]!.path.join(' ')})` : ''}`); const c = v.data; const bad = circuitIssues(c); if (bad.length) throw new UserError(bad[0]!); const p = projectId ? this.store.project(projectId) : null;
     return this.task('circuit.run', { projectId: p?.id ?? null, title: `Circuit: ${c.name}`, actor }, async (ctx) => {
       const lists = netlists(c); const o = await this.worker<{ version: string; runs: { ok: boolean; points: number; data: Record<string, (number | null)[]>; errors: string[] }[] }>('spice', JSON.stringify(lists.map((x) => x.text)), ctx.signal, 60_000);
-      const lost = o.runs.find((r) => !r.ok); if (lost || o.runs.length !== lists.length) { const reason = (lost?.errors[0] ?? 'ngspice returned no data').slice(0, 300); this.store.emit('calculation.failed', { what: c.name, reason }, { projectId: p?.id ?? null, actor }); throw new UserError(`ngspice did not solve this circuit. ${reason}`); }
+      const lost = o.runs.find((r) => !r.ok); if (lost || o.runs.length !== lists.length) { const reason = whyFailed(lost?.errors ?? []); this.store.emit('calculation.failed', { what: c.name, reason }, { projectId: p?.id ?? null, actor }); throw new UserError(`ngspice did not solve this circuit. ${reason}`); }
       const runs = o.runs.map((r, i) => ({ value: lists[i]!.value, data: Object.fromEntries(Object.entries(r.data).map(([k, x]) => [k, x.map((q) => q ?? NaN)])) })); const r = circuitResult(c, runs); const nodes = nodesOf(c).filter((n) => n !== '0');
-      const missing = c.analysis.kind === 'dc' ? r.table.some((t) => /no value|NaN/.test(t.value)) : r.series.length !== nodes.length || r.series.some((x) => !x.points.length || x.points.some(([a, b]) => !Number.isFinite(a) || !Number.isFinite(b))); if (missing) throw new UserError('ngspice returned incomplete data, so there is no result.');
-      // Circuits without diodes have an exact answer. Compare the simulator with it instead of trusting either one.
-      let second: { solver: string; largestDifferenceV: number } | null = null;
-      if (c.analysis.kind === 'dc') { const own = solveLinear(c); if (own) { const worst = Math.max(...nodes.map((n) => Math.abs((runs[0]!.data[n] ?? runs[0]!.data[`v(${n})`] ?? [NaN]).at(-1)! - own[n]!))); second = { solver: 'ALCHEMAX nodal analysis', largestDifferenceV: worst }; const span = Math.max(1, ...Object.values(own).map(Math.abs)); if (!(worst <= span * 1e-3)) throw new UserError('ngspice and the built-in solver disagree about this circuit, so there is no result.'); } }
-      const ev = this.proof(p, ctx, { kind: 'simulation', level: 'simulator', title: c.name, outcome: 'info', tool: 'ngspice', toolVersion: o.version, inputs: { model: 'circuit', engine: 'ngspice', circuit: c, netlist: lists[0]!.text, runs: lists.length }, outputs: { ...r, second } });
+      const missing = c.analysis.kind === 'dc' ? r.table.some((t) => /no value|NaN/.test(t.value)) : !r.series.length || (c.analysis.kind !== 'ac' && r.series.length !== nodes.length) || r.series.some((x) => !x.points.length || x.points.some(([a, b]) => !Number.isFinite(a) || !Number.isFinite(b))); if (missing) throw new UserError('ngspice returned incomplete data, so there is no result.');
+      // Circuits of straight-line parts can be solved a second way. Compare the simulator with that instead of trusting either one. Over time both take steps, so a small difference is normal and is shown.
+      const own = secondLook(c, runs); if (own && c.analysis.kind !== 'time' && !(own.largestDifferenceV <= Math.max(1, own.span) * 1e-3)) throw new UserError('ngspice and the built-in solver disagree about this circuit, so there is no result.');
+      const second = own && { solver: own.solver, largestDifferenceV: own.largestDifferenceV, far: !(own.largestDifferenceV <= Math.max(1e-9, own.span) * 0.02) }; const warned = [...new Set(o.runs.flatMap((x) => x.errors))].slice(0, 5);
+      const thin = { ...r, series: r.series.map((x) => ({ ...x, points: x.points.length > 1500 ? x.points.filter((_, i) => i % Math.ceil(x.points.length / 1500) === 0 || i === x.points.length - 1) : x.points })) };
+      const ev = this.proof(p, ctx, { kind: 'simulation', level: 'simulator', title: c.name, outcome: 'info', tool: 'ngspice', toolVersion: o.version, inputs: { model: 'circuit', engine: 'ngspice', circuit: c, netlist: lists[0]!.text, runs: lists.length }, outputs: { ...thin, second, warned } });
       this.store.emit('simulation.completed', { model: c.name, engine: 'ngspice', evidenceId: ev }, { projectId: p?.id ?? null, actor });
-      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...r, second, netlist: lists[0]!.text, level: 'simulator', tool: 'ngspice', version: o.version } };
+      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...thin, second, warned, netlist: lists[0]!.text, level: 'simulator', tool: 'ngspice', version: o.version } };
     });
   }
 

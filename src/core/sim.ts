@@ -6,7 +6,7 @@ export type SimEngine = 'analytical' | 'simplified' | 'ngspice';
 export const ENGINE_LEVEL: Record<SimEngine, Level> = { analytical: 'analytical', simplified: 'simplified', ngspice: 'simulator' };
 export interface Param { key: string; label: string; unit: Unit | '' | '°C' | 'bit' | 'baud'; def: number; min: number; max: number; int?: boolean; help?: string }
 export interface Series { name: string; unit: string; points: [number, number][]; step?: boolean }
-export interface SimResult { series: Series[]; xLabel: string; xUnit: string; table: { label: string; value: string }[]; explain: string; assumptions: string[] }
+export interface SimResult { series: Series[]; xLabel: string; xUnit: string; /** Equal distances on this axis mean equal factors, as with frequencies. */ xLog?: boolean; table: { label: string; value: string }[]; explain: string; assumptions: string[] }
 export interface SimModel {
   id: string; name: string; about: string; engines: SimEngine[]; params: Param[]; text?: { key: string; label: string; def: string };
   run: (p: Record<string, number>, text: string, engine: 'analytical' | 'simplified') => SimResult;
