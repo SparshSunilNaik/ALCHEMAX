@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.2.0-rc.3, 27 December 2026
+
+The third candidate. You choose who helps with your project: fixed rules, a model on your computer, or a program such as Claude Code, Codex or OpenCode. Everything still works with none of them. The 48 tools from before keep their names and inputs.
+
+New:
+
+- **One place for all AI.** The Intelligence page shows five entries, what each can do, where your words go, and whether that was tried here, tested or only said by its maker. [The full table](docs/PROVIDER_MATRIX.md)
+- **Choose who reads** in the conversation, for this one or for all of them
+- **Hand over a task.** You see what the program will read, set limits on time, tool calls and proposals, watch each real step, answer its questions and decide about its proposals. ALCHEMAX never starts Claude Code or Codex for you. [How it works](docs/AGENT_TASKS.md)
+- **The local model can work on a small task** and picks one tool at a time
+- **Evidence from other programs** needs an address, an exact model and the exact words. It counts as "not checked" until ALCHEMAX has opened the source itself
+- **Say it again in plain words.** When the rules find no wish at all, the local model restates the message, and the rules read that
+- Six new tools for AI clients, 54 in all, each with its limits in writing. [All tools](docs/TOOLS.md)
+- The engineers say who a job was done for, and which tool ran
+- `npm run demonstrate` goes through 24 demonstrations against a real server on made-up projects. [What came out](docs/DEMONSTRATIONS.md)
+- A guide: [Using Claude Code, Codex, OpenCode and Ollama with ALCHEMAX](docs/AI_PROGRAMS_GUIDE.md)
+
+Changed:
+
+- "What does that do to the power?" after a change compares before and after, also as an indirect question
+- An answer says when a local model has read the message, and so does the proposal
+- Deleted conversations and tasks are overwritten in the database, not only marked as deleted
+- A model that runs on a computer of Ollama is never used, also when only the model itself says so
+
+Fixed:
+
+- **Too much voltage was often not noticed.** "Can I plug a 12 V adapter into the Pi?" was told that nothing speaks against it. An answer now begins with the voltage when it is higher than anything in the design. [What it can and cannot see](docs/SECURITY.md#too-much-voltage-in-ordinary-words)
+- "Do not make the enclosure smaller" prepared a smaller enclosure. Many other ways to say no are understood now as well
+- A sentence typed on the empty table was lost when the first project arrived
+- Problems found by separate AI agents. None was critical or high. No person has audited the program. [What they were](docs/SECURITY.md#review-before-120-rc3)
+
 ## 1.2.0-rc.2, 27 December 2026
 
 The second candidate. You no longer have to begin with a verb or say one thing at a time. The table, the six engineers, your projects and the 48 tools for AI clients stay as they are.

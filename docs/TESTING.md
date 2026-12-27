@@ -19,24 +19,24 @@
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
-## Results for 1.2.0-rc.2
+## Results for 1.2.0-rc.3
 
 Run on 27 December 2026 on macOS, Apple M4, Node 26.15.1.
 
 | Check | Result |
 | --- | --- |
 | Types | No errors |
-| Unit and integration | 1,592 passed, 0 failed |
-| Chromium | 146 passed, 0 failed |
-| Firefox | 134 passed, 0 failed |
-| WebKit | 132 passed, 0 failed |
+| Unit and integration | 2,239 passed, 0 failed |
+| Chromium | 155 passed, 0 failed |
+| Firefox | 143 passed, 0 failed |
+| WebKit | 141 passed, 0 failed, 2 not run |
 | Accessibility, axe on 22 pages and the conversation | No violations |
 | Page width at 390, 820 and 1920 px | Nothing runs off the side |
 | Catalogue | 67 parts, 0 problems |
 | `npm audit` | 0 vulnerabilities |
 | Scan for private data, all commits | Nothing found |
 
-The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 1,585 passed and 7 skipped. Two keyboard tests do not run in WebKit, because Safari reaches buttons with the Tab key only after a system setting is changed.
+The accessibility and page width tests run in Chromium only. Seven of the unit tests need the optional Pico SDK or OpenSCAD. Without them these tests are skipped, so a fresh clone reports 2,232 passed and 7 skipped. Two keyboard tests do not run in WebKit, because Safari reaches buttons with the Tab key only after a system setting is changed.
 
 One WebKit test failed once in an earlier run: the text that was typed into the line was gone. What was done about it:
 
@@ -44,26 +44,26 @@ One WebKit test failed once in an earlier run: the text that was typed into the 
 - The life of the input line was recorded in WebKit and Chromium with a slow connection, 24 and 12 page loads and 16 and 12 messages. The line is never replaced while a page loads. When the panel opens, the keyboard moves to the new line within the same millisecond.
 - Reading the code then showed a real fault with the same symptom, in every browser and every time: text that was typed on an empty table was out of sight as soon as the first project arrived. It is repaired, and a new test covers it.
 
-The new test then failed once itself in WebKit, with three browsers and other work running at the same time: the line was empty again. It did not fail in 460 more repeats at high load with a record of every input event. ALCHEMAX moves the keyboard by itself only after a key was pressed and the focused button is gone, which was not the case here. Playwright puts the text in with two separate steps, first the focus and then the text, and text that arrives between them has no place to go. That fits, but it is **not proven**. So one rare failure in about a thousand runs stays open. Both tests now check the text right after typing, which will tell the browser and the program apart the next time.
+The new test then failed once itself in WebKit, with three browsers and other work running at the same time: the line was empty again. It did not fail in 460 more repeats at high load with a record of every input event. ALCHEMAX moves the keyboard by itself only after a key was pressed and the focused button is gone, which was not the case here. Playwright puts the text in with two separate steps, first the focus and then the text, and text that arrives between them has no place to go. That fits, but it is **not proven**. So one rare failure in about a thousand runs stays open. Both tests now check the text right after typing, which will tell the browser and the program apart the next time. In the runs for rc.3 it did not come back, which does not prove that it is solved.
 
 The browser tests use a made-up internet. Real pages were read by hand, as described in [Component Intelligence](COMPONENT_INTELLIGENCE.md#what-came-out-for-the-raspberry-pi-5-and-a-raspberry-pi-3-model-b).
 
 ## Steady use
 
-With 1.2.0-rc.2, a script used a copy with a fictional project for 31 minutes, with `qwen3:4b` for the sentences the rules are not sure of. It asked questions, wrote everyday sentences, asked for several things at once, accepted half of a proposal, took it back, stopped a running request, edited, checked, built solid models, opened every kind of page and let an AI client read and write. Halfway it killed the server and started it again.
+With 1.2.0-rc.3, a script used a copy with a fictional project for 31 minutes, with `qwen3:4b` for the sentences the rules are not sure of. It asked questions, wrote everyday sentences, asked for several things at once, accepted half of a proposal, took it back, stopped a running request, edited, checked, built solid models, opened every kind of page let an AI client read and write, and handed out tasks. In turn a task was finished after a question, its program was killed in the middle, or it was stopped. Halfway it killed the server and started it again.
 
 | | After 2 minutes | At the end |
 | --- | --- | --- |
-| Actions | 55 | 796 |
+| Actions | 56 | 794, with 53 tasks for another program |
 | Problems | 0 | 0 |
-| Server memory | 193 MB | 205 MB, between 174 and 238 MB in between |
-| Page memory, after clean-up | 6.8 MB | 7.7 MB |
-| Database | 4.8 MB | 10.6 MB |
-| Rules, 95 % faster than | 4 ms | 4 ms |
+| Server memory | 150 MB | 226 MB, between 150 and 245 MB in between, with no trend |
+| Page memory, after clean-up | 7.3 MB | 7.1 MB |
+| Database | 4.9 MB | 10.9 MB |
+| Rules, 95 % faster than | 4 ms | 5 ms |
 
-342 messages were answered, half of them in under 32 ms. The longest took 5.9 seconds, with the model.
+318 messages were answered, half of them in under 38 ms. The longest took 6.2 seconds, with the model. A run before it, with the browser tests going on at the same time, had 768 actions, no problem and one answer that took 22 seconds.
 
-**The first two attempts failed**, and that is why such a run is worth its time. In one, the model read a sentence with three short wishes worse than the rules did. In the other, no proposal could be made after nine minutes, because undoing and asking again left a new one each time, and twenty is the limit. Both are repaired.
+**With rc.2 the first two attempts failed**, and that is why such a run is worth its time. In one, the model read a sentence with three short wishes worse than the rules did. In the other, no proposal could be made after nine minutes, because undoing and asking again left a new one each time, and twenty is the limit. Both are repaired.
 
 The database grows because evidence, messages and events are never deleted. Half an hour does not show what happens after days.
 
@@ -89,6 +89,8 @@ The database grows because evidence, messages and events are never deleted. Half
 - **Failures**: a process killed while it decides, a locked database, broken and endless model answers, six approvals at once, a refresh and a change of project during work
 - **Durability**: restart, interrupted jobs, conflicting edits, migrations, export and import, damaged files
 - **Tools**: missing, outdated, broken, slow, too much output, cancelled
+- **Tasks for other programs**: a real server process as the other side, limits, foreign projects, stopping, a program that dies, answers to questions
+- **Too much voltage**: how it is said, and the net that looks at the numbers only
 - **Real programs**: clang logic tests, Cortex-M objects, the macOS sandbox, ngspice, Manifold
 - **Security**: session key, foreign sites and hosts, path escapes, symbolic links, imported projects, permissions
 - **MCP**: real server process, permissions, limits, marking of AI suggestions

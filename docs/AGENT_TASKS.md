@@ -10,6 +10,10 @@ You describe what you want to know or change. A program with its own model does 
 4. **Prepare the task**, then paste the line into a terminal. The program starts with the task. The local model has nothing to paste, and it and OpenCode with a local model start with **Start it here**.
 5. Watch the steps, answer its questions, and decide about its proposals.
 
+![A task that has read the project, calculated, made one proposal and now asks a question](images/task.png)
+
+In this picture a test program plays the part of Codex, on a sample project.
+
 ## What is prepared
 
 A folder of its own, outside of ALCHEMAX, that only your user can read. It holds a start file, the settings for this one task and a code. The folder is deleted when the task is over. The code is in none of the commands, because other programs can read those.

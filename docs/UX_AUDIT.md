@@ -151,3 +151,27 @@ What stays open:
 - In a window 800 pixels wide, the conversation covers the drawing until it is hidden.
 - Everything is in English.
 - Screen readers and touch have not been tried by hand.
+
+## Third candidate of 1.2: choosing who helps
+
+The question was whether somebody can tell who does the work, where their words go, and how to stop it. It was looked at in a browser by the AI that wrote it, with a made-up project. No other person has tried it.
+
+What the pages say now:
+
+| Question | Where the answer stands |
+| --- | --- |
+| Is this program only installed, or has it really worked here? | Beside each name: "Prepared, not used here yet" or "Has used a tool here", with the day |
+| Where do my words go, and does it cost something? | One line for each entry: it stays on this computer, or it goes to the maker and uses your plan |
+| What will the other program read? | Shown part by part before a task can be prepared, and again after each change of a permission |
+| What is it doing? | Each real tool call, with the time. Nothing is shown that was not recorded |
+| Is the result right? | "Nobody has checked it", with a link to the proposal that waits |
+| Who reads my messages? | One line in the conversation, which opens the choice. Choosing alone sends nothing |
+
+One fault was found by a browser test in Firefox under load: the page moves once when the list of programs arrives, so a very early click can miss. The test now waits for the list. The page still moves.
+
+What stays open:
+
+- Preparing a task for Claude Code or Codex needs a terminal. That is on purpose, because ALCHEMAX does not start programs that use your plan.
+- A small local model needs minutes for a small task and does not always finish.
+- The Intelligence page is long, and it has two places for the local model: one for reading your messages, and one at the end for asking it directly.
+- Screen readers and touch have not been tried by hand.

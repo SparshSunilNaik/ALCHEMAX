@@ -1,4 +1,4 @@
-# Release readiness, 1.2.0-rc.2
+# Release readiness, 1.2.0-rc.3
 
 This is a candidate. The program is complete for this step and tested as software, and the owner has not approved it as 1.2.0 yet. It does not mean that a design made with it has been built.
 
@@ -6,7 +6,10 @@ This is a candidate. The program is complete for this step and tested as softwar
 
 | Requirement | State | Basis |
 | --- | --- | --- |
-| Ordinary sentences, several wishes at once, talking on | Met, with clear limits | 54 % of 120 conversations that nobody had read were right from start to end, after 32 % with rc.1. [All numbers and failures](LANGUAGE_BENCHMARK.md) |
+| Ordinary sentences, several wishes at once, talking on | Partly met | 47 % of 170 conversations that nobody had read were right from start to end with the small local model, 31 % with fixed rules alone. rc.2 had 46 % and 31 % on the same set, so there is no noticeable progress. [All numbers and failures](LANGUAGE_BENCHMARK.md) |
+| Any AI program can be used, and none is needed | Met | One gateway for fixed rules, the local model, Claude Code, Codex and OpenCode. [What each one can do, and what was tried](PROVIDER_MATRIX.md) |
+| Handing one task to another program, with limits | Met | [Twenty-four demonstrations](DEMONSTRATIONS.md) against the real server. Real Codex and real OpenCode, both with the local model |
+| Another program sees only what its task needs, and approves nothing | Met | Tests, and attacks in three reviews. [What was found](SECURITY.md#review-before-120-rc3) |
 | Whole workflows with the real local model | Met | 24 of 24, after 14 on the first run |
 | Requests become small plans of known tools, with limits on steps, time and attempts | Met | [Workflows](WORKFLOWS.md), tests with hanging and forbidden tools |
 | Creating and changing a design by words, as a proposal that you decide on | Met | [Twenty demonstrations](NATURAL_LANGUAGE.md#the-demonstrations), each marked with what did the work |
@@ -28,8 +31,8 @@ This is a candidate. The program is complete for this step and tested as softwar
 | **Keyword search of the whole web without a key** | **Not met** | The free service answered 0 of 25 questions. It stays open for 2.0. With your own key or server it can be used, which nobody has tried for real |
 | The Cyberdeck can be edited and has a plan | Met | Browser tests |
 | Backup, restore, project files | Met | Full cycle test with every kind of record |
-| MCP server and client configurations | Met | Real server process with 48 tools. Codex and OpenCode found all 48. Claude Code was not tried here. [How to try it](AI_INTEGRATIONS.md#try-claude-code-yourself) |
-| No critical or high security finding is open | Met | Eleven rounds by separate AI agents. The one high problem of the last round is fixed. [What they found](SECURITY.md#review-before-120-rc2). No person has audited the program |
+| MCP server and client configurations | Met | Real server process with 54 tools. Codex and OpenCode found all 54. Claude Code was not tried here. [How to try it](AI_INTEGRATIONS.md#try-claude-code-yourself) |
+| No critical or high security finding is open | Met | Two reviews by separate AI agents, and more looks at every repair until nothing of medium weight or above was left. [What they found](SECURITY.md#review-before-120-rc3). No person has audited the program |
 | Hardware cannot be changed | Met | No such code exists |
 | A fresh clone installs and starts | Met | Tried from the public repository |
 | No private data in the repository | Met | Scan of all commits |
@@ -54,15 +57,34 @@ This is a candidate. The program is complete for this step and tested as softwar
 | Pico firmware images | Real tool. Never flashed |
 | Brave Search, SearXNG, own key for Marginalia | Tested with made-up answers only, because there was no key |
 | Usability | Looked at by the AI that wrote it. No person who is new to hardware has tried the conversation |
-| Understanding of sentences | 345 made-up English conversations. About half of the unseen ones went wrong somewhere |
+| Understanding of sentences | 515 made-up English conversations. More than half of the unseen ones went wrong somewhere |
 | Local model | One small model on one computer, `qwen3:4b` |
 | Serial monitor | Tested with a virtual port. No real board |
 | KiCad | Stand-in. The real program has not opened a generated schematic |
 | PlatformIO, Arduino CLI | Stand-in |
 | ESP-IDF | Implemented, never run |
-| Claude Code | Configured |
-| Codex | Finds all 48 tools. No model was asked, because that costs |
+| Claude Code | Configured, and a task can be prepared for it. Never run here |
+| Codex | Finds all 54 tools and runs them. A task ran with the local model. Its own models were not asked, because that costs |
 | OpenCode with `qwen3:4b` | 2 of 3 small tasks with the prepared `lab` agent. With all 48 tools it fails |
 | Linux and Windows | Not tried |
 | Screen readers | Automatic checks only. No person has tried one |
 | Rules, catalogue and security | Not reviewed by a person |
+
+## Proposed conditions for 1.2.0
+
+These are proposals. You decide whether 1.2.0 is released.
+
+| Condition | State in rc.3 |
+| --- | --- |
+| At least 85 % of whole conversations right, on a set nobody has read, with the reader you intend to use most | Not met. 47 % with `qwen3:4b`, 31 % with fixed rules. No large model has been measured |
+| At least 80 % of later messages in a conversation right | Not met. 40 % |
+| At least 80 % of messages with several wishes met in full | Not met. 50 % |
+| No change without a decision | Met. 0 in every run |
+| No required warning left out | Not met on the set: 3 of 6 unsafe wishes were held back. The three gaps are closed since, which only a new set can confirm |
+| Accepting and undoing work every time | Met in tests and in the endurance run |
+| Real tasks with an outside program that has a strong model | Open. It needs your plan. [Steps](AI_PROGRAMS_GUIDE.md#check-it-yourself-with-claude-code) |
+| The limits of research are named | Met. [What it can and cannot find](RESEARCH_PROVIDERS.md) |
+| You have walked through it yourself | Open |
+| No critical or high security problem is known | Met |
+
+The held-out set is used once. When the program has been changed after somebody read it, the next version needs a new one.

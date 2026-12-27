@@ -159,12 +159,16 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 
 ## AI, if you want it
 
-![AI clients, their permissions and the local model](docs/images/intelligence.png)
+![Who can help, what each may do, and a task that waits for an answer](docs/images/intelligence.png)
 
-- **MCP server** with 48 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
+In this picture a test program plays the part of Codex. The real Codex has connected here and read a task, but its own models were never asked.
+
+- **MCP server** with 54 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
 - **Ollama** for open questions and unclear sentences, with a model on your own computer. The conversation works without it.
 
-Everything works without a model. Whatever an AI writes is a suggestion until you accept it. A small local model finished three narrow tasks through the tools. Claude Code was not tested. [What was tested, level by level](docs/AI_INTEGRATIONS.md).
+- **One task, one program.** Hand a single task to Claude Code, Codex, OpenCode or the local model. It sees one project, a few tools and a limit, and you watch each step.
+
+Everything works without a model. Whatever an AI writes is a suggestion until you accept it. Claude Code has not been run here, because that uses a plan. **[Using Claude Code, Codex, OpenCode and Ollama with ALCHEMAX](docs/AI_PROGRAMS_GUIDE.md)**, and [what each of them can do and what was tried](docs/PROVIDER_MATRIX.md).
 
 ## Your data and security
 
@@ -179,7 +183,7 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 - No design made with ALCHEMAX has been built yet, and no reading has come from real hardware.
 - No electrical engineer has reviewed the rules or the catalogue.
 - The table is an illustration. Only the enclosure is drawn to scale.
-- The conversation understands English. It gets about half of longer, unseen conversations fully right with the small local model, and fewer without one. It says what it did not understand in most cases. [Measured results](docs/LANGUAGE_BENCHMARK.md)
+- The conversation understands English. It gets a little less than half of longer, unseen conversations fully right with the small local model, and a third without one. It says what it did not understand in most cases. [Measured results](docs/LANGUAGE_BENCHMARK.md)
 - Keyword search of the whole web is not dependable without a key of your own. Discussions and open projects are found without one.
 - Pins are not read from datasheets. You take them over from a similar part or type them in.
 - The catalogue has no prices, because none were checked.
@@ -187,13 +191,14 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 
 ## Tests
 
-| Check | Result for 1.2.0-rc.2 |
+| Check | Result for 1.2.0-rc.3 |
 | --- | --- |
-| Unit and integration tests | 1,592 passed |
-| Browser tests | 146 passed in Chromium, 134 in Firefox, 132 in WebKit |
+| Unit and integration tests | 2,239 passed |
+| Browser tests | 155 passed in Chromium, 143 in Firefox, 141 in WebKit |
 | Automatic accessibility check (axe) | No violations on 22 pages and in the conversation |
-| 31 minutes of steady use with a local model and a crash halfway | 796 actions, 0 problems, memory level |
-| 120 conversations nobody had read before | 54 % right from start to end with a small local model, 39 % without. [Method](docs/LANGUAGE_BENCHMARK.md) |
+| 31 minutes of steady use with a local model and a crash halfway | 794 actions, 53 of them tasks for another program, 0 problems, memory level |
+| 170 conversations nobody had read before | 47 % right from start to end with a small local model, 31 % without. rc.2 had 46 % and 31 % on the same set. [Method](docs/LANGUAGE_BENCHMARK.md) |
+| 24 demonstrations on made-up projects | All shown. [What was real in each](docs/DEMONSTRATIONS.md) |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).
@@ -202,7 +207,7 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
 - **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
-- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI](docs/AI_INTEGRATIONS.md), [Tools and limits](docs/TOOLS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
+- **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI programs, the short guide](docs/AI_PROGRAMS_GUIDE.md), [Setting them up](docs/AI_INTEGRATIONS.md), [What each can do](docs/PROVIDER_MATRIX.md), [Handing over a task](docs/AGENT_TASKS.md), [Demonstrations](docs/DEMONSTRATIONS.md), [Tools and limits](docs/TOOLS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
 - **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 
 ## Licence

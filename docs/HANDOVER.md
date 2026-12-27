@@ -18,7 +18,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 5. Accept, change or reject its requirements. They are all still proposals.
 6. Under **Components, What you own**, write down the parts you have. Leave the exact model open if you do not know it.
 7. Write **Replace this Raspberry Pi 5 with my Raspberry Pi 3**. It asks which exact model you have. Follow the steps up to the comparison. Nothing changes until you accept a proposal.
-8. Write **I want to build a small box with a button that lights an LED**. You get a draft. It becomes a project when you press the button.
+8. Open **Intelligence**. It shows which AI programs are on this computer and what each may do. Hand over a small task to the local model and watch it. [The short guide](AI_PROGRAMS_GUIDE.md).
+9. Write **I want to build a small box with a button that lights an LED**. You get a draft. It becomes a project when you press the button.
 
 ## Where things are
 
@@ -41,6 +42,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Words that say no | `src/core/forbid.ts` |
 | The form a local model fills in | `src/core/sort.ts` |
 | Language benchmark and its results | `bench/` |
+| Tasks for other programs, their limits and what they may see | `src/server/sessions.ts`, `src/server/permit.ts`, `src/server/context.ts` |
+| What each AI program can do | `src/core/capabilities.ts` |
 | Plans, tools and their limits | `src/core/planner.ts`, `src/server/registry.ts` |
 
 **Back up:** `npm run backup`, or Settings. [Restore](PORTABILITY.md). **Start over:** stop it and move `data/` somewhere else.
@@ -58,6 +61,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | ALCHEMAX does not start after an update of Node | It needs Node.js 25 or newer, best 26. [Why](RUNTIME.md) |
 | "The design has changed since this was worked out" | Press **Work it out again** |
 | The table looks wrong or a panel is lost | **Layout, Reset the layout** |
+| A task stays at "Waiting to be started" | Paste its line into a terminal. ALCHEMAX does not start Claude Code or Codex |
+| A program says that the design has changed | It has to read the project again. That is on purpose |
 | An AI client finds no tools | Start it inside the ALCHEMAX folder, or use the full path to `src/mcp/server.ts` |
 
 ## Before you build anything
@@ -87,6 +92,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - Fixed rules read a sentence before any model does, so the same words lead to the same result
 - When it is not clear whether a part should go or stay, ALCHEMAX asks and prepares nothing
 - A message that asks for a change and forbids it as well prepares nothing
+- Claude Code and Codex are never started for you, because they use your plan
+- What another program may read is chosen for each task, and it sees no other project
 - Changes from one message become one proposal, and you can accept a part of it
 - What belongs together in a proposal can only be accepted together
 - If you have a model in Ollama, it is used for unclear sentences and open questions. One setting under Intelligence turns that off

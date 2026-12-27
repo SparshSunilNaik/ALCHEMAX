@@ -45,7 +45,9 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 ## From a sentence to a decision
 
-A sentence is read by rules, turned into a plan of known tools, run with limits, and answered with blocks that the interface draws. A change ends in a proposal. The parts are `intent.ts`, `refer.ts`, `planner.ts` and `talk.ts` in `src/core`, and `registry.ts`, `orchestrator.ts`, `minds.ts` and `talk.ts` in `src/server`. [WORKFLOWS.md](WORKFLOWS.md) describes them. AI clients do not use this path. They call the 48 tools directly, under the same rules for changes.
+A sentence is read by rules, turned into a plan of known tools, run with limits, and answered with blocks that the interface draws. A change ends in a proposal. The parts are `intent.ts`, `refer.ts`, `planner.ts` and `talk.ts` in `src/core`, and `registry.ts`, `orchestrator.ts`, `minds.ts` and `talk.ts` in `src/server`. [WORKFLOWS.md](WORKFLOWS.md) describes them. AI clients do not use this path.
+
+Before anything goes to a model or another program, `context.ts` picks what the task needs and `secrets.ts` takes out passwords and keys. `finding.ts` in `src/core` decides whether a quote from another program may carry a plain value. `volts.ts` names a voltage that is too high for the design before any answer. `forbid.ts` tells whether a sentence about a change wants it, forbids it or leaves it open. They call the 54 tools directly, under the same rules for changes.
 
 ## Events
 
