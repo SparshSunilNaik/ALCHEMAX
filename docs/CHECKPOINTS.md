@@ -1,5 +1,13 @@
 # Checkpoints
 
+## 1.2.0, third candidate
+
+This work makes ALCHEMAX independent of a single model. Every row is one commit and one push. The hash of a row is entered with the row after it, because a commit cannot contain its own hash.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline of 1.2.0-rc.2 measured again: repository, tag, releases, tests and data. A new backup, read back. The 48 tools for AI clients are written down in a file, and a test now fails when one of them changes its name, permission or input | NEXT | On the tagged code: 1,585 unit tests passed and 7 skipped for lack of optional tools, 146 Chromium, 134 Firefox and 132 WebKit tests passed. 1.1.0 is still the latest stable release. The data of the owner is identical to the backup made at rc.2 | The WebKit failure that appeared once did not appear again. Checkpoint 14 looks into it |
+
 ## 1.2.0, second candidate
 
 This work makes ALCHEMAX understand ordinary language better, tests that against requests nobody tuned for, and looks again at research and safety.
