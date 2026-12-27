@@ -13,6 +13,7 @@ export function starters(doc: ProjectDoc, waiting: string | null): Starter[] {
     ...(waiting ? [{ title: 'Waiting for you', items: ['Why did you suggest that?', 'What would that change?'] }] : []),
     { title: 'Understand it', items: [heart ? `What is the ${heart.w} doing in here?` : 'Tell me about this project', ...(doc.rails.length ? ['Is there enough power for everything?'] : []), 'Which numbers are guesses?', 'What should I do next?'] },
     { title: 'Change it', items: [...(small ? [`The ${small.w} is too big, is there something smaller?`] : []), ...(drop ? [`Could I do without the ${drop.w}?`] : []), ...(b && b !== drop && b !== small ? [`I don't like the ${b.w}, what else is there?`] : []), ...(small && drop && small !== drop ? [`Get rid of the ${drop.w} and tell me what that does to the power`] : []), 'It should be easy to repair'].slice(0, 4) },
+    ...(doc.connections.length ? [{ title: 'Look into the circuit', items: ['Explain this circuit like I am a beginner', 'Which pins are still unused?', parts.some((p) => /\bresist|\bcapacit|\bled\b/i.test(p.name)) ? 'Simulate this circuit' : 'Show me the power rails'] }] : []),
     { title: 'Before you build', items: ['Is anything dangerous in here?', 'What do I still have to buy?', 'Will I have to solder anything?'] },
   ];
 }

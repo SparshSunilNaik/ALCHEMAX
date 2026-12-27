@@ -1,5 +1,6 @@
 // Turns an intent into a plan. Only this file decides which tools run, and it knows the project, the library and the conversation.
 // When something is missing it asks one question. When something is not possible it says what is.
+import { busIn, type CircuitAsk } from './circuitask.ts';
 import { isController, ratingText, type CatalogPart } from './catalog.ts';
 import { AT_ONCE, CannotChange, hostsFor, workOut, type ChangeWish, type OneOf } from './change.ts';
 import type { Finding } from './checks.ts';
@@ -43,10 +44,13 @@ const Q = (label: string, text = label): Button => ({ label, do: { act: 'say', t
 export const EXAMPLES: { title: string; items: string[] }[] = [
   { title: 'Ask', items: ['Is there enough power for everything?', 'Why does this display need its own supply?', 'What do I still not know?', 'Can I connect the BME280 to the Raspberry Pi 5?'] },
   { title: 'Change', items: ['I only have a Raspberry Pi 3, can we use that?', 'The display is too big', 'Get rid of the storage and tell me what breaks', 'It would be nice to have a knob'] },
+  { title: 'Circuit', items: ['Explain this circuit like I am a beginner', 'Which pins are still unused?', 'Which components have unknown current requirements?', 'Simulate this circuit'] },
   { title: 'Start', items: ['I want a small desk device that shows the time and the weather. I have an ESP32.', 'I am bored, what could I build?'] },
   { title: 'Look up', items: ['Do you know anything about the BME688?', 'What is better, the BME280 or the SHT45?', 'What do I still have to buy?'] },
 ];
-export const helpBlocks = (open: boolean): Block[] => [{ t: 'say', text: `Write what you want in your own words. ${open ? 'I look at the open project, work things out from its records and prepare changes.' : 'Describe an idea, ask about a part, or open a project to work on it.'} A change always waits for your decision.` }, ...EXAMPLES.filter((e) => open || e.title !== 'Change').map((e): Block => ({ t: 'do', buttons: e.items.map((x) => Q(x)) }))];
+/** Groups of examples that speak of an open design. */
+export const OF_A_PROJECT = new Set(['Change', 'Circuit']);
+export const helpBlocks = (open: boolean): Block[] => [{ t: 'say', text: `Write what you want in your own words. ${open ? 'I look at the open project, work things out from its records and prepare changes.' : 'Describe an idea, ask about a part, or open a project to work on it.'} A change always waits for your decision.` }, ...EXAMPLES.filter((e) => open || !OF_A_PROJECT.has(e.title)).map((e): Block => ({ t: 'do', buttons: e.items.map((x) => Q(x)) }))];
 
 const VALUE = new RegExp(`(${NUMBER})\\s*([pnuµmkKM])?\\s*(ohms?|Ω|volts?|V|F|farads?|baud)(?![a-z])`, 'g');
 /** A value in the request that can mean two things, such as "1,000 ohm". */
@@ -123,6 +127,23 @@ export class Planner {
   /** Fills in the answer to a question. Null means that the message is something else. */
   static answer(text: string, options: Choice[], slot: string, got: Got): Got | null { const id = choose(text, options); return id ? { ...got, [slot]: id } : null; }
 
+  /** Two different parts for a question about both. Whoever says "these" and has marked none is asked, because a guess would answer about other parts. */
+  private pair(i: Intent): [string, string] {
+    const lost = i.about.length < 2 ? [...new Set((i.text ?? '').match(/\b(?:U|DS|D|R|C|SW|ENC|KB|FAN|PS|S|M|J|X|A|L|Q|BT|SP|F)\d{1,3}\b/g) ?? [])].filter((r) => !this.w.doc!.parts.some((p) => p.ref === r)) : []; if (lost.length) throw new Stop(say(`${and(lost)} ${lost.length > 1 ? 'are' : 'is'} not in this design.`, Q('Show all parts', 'Which parts are missing?')));
+    const pool = this.w.doc!.parts.filter((p) => p.status !== 'rejected' && (this.spec(p.ref)?.pins.length ?? 0) > 2); const list = (not?: string) => (pool.length > 1 ? pool : this.w.doc!.parts.filter((p) => p.status !== 'rejected')).filter((p) => p.ref !== not).slice(0, 14).map((p) => ({ id: p.ref, name: this.name(p.ref) })); if (list().length < 2) throw new Stop(say('That takes two parts, and this design has fewer.'));
+    const mark = this.w.said.selected; const first = this.got.about0 || i.about[0] ? this.one('about0', i.about[0] ?? '') : mark && pool.some((p) => p.ref === mark) ? mark : null; if (!first) throw new Ask('Which two parts do you mean? Choose the first one.', 'about0', list()); if (!this.got.about1 && !i.about[1]) throw new Ask(`${this.name(first)} is the first one. Which is the second?`, 'about1', list(first)); const second = this.one('about1', i.about[1] ?? ''); if (first === second) throw new Stop(say('Both names lead to the same part. Name two different ones.')); return [first, second];
+  }
+  /** A question about the circuit. It is answered from the records, and a run of the simulator is the only thing that leaves something behind. */
+  private circuit(i: Intent): Planned {
+    const p = this.project(); const ask = i.topic as CircuitAsk; const bus = i.to ? busIn(i.to.toLowerCase()) : undefined; const look = (says: string, refs: string[] = [], x: Record<string, unknown> = {}) => this.plan(says, [step('look', 'circuit_look', says, { ...p, ask, refs, ...x })], refs);
+    if (ask === 'link' || ask === 'propose') { const [a, b] = this.pair(i); return ask === 'propose' ? this.of({ kind: 'connect', about: [a], to: b }) : this.plan(`See whether ${a} and ${b} can exchange data`, [step('look', 'circuit_look', 'Compare their pins, voltages, ground and addresses', { ...p, ask, refs: [a, b], ...(bus ? { bus } : {}) })], [a, b]); }
+    const refs = i.about.length ? [...new Set(i.about.flatMap((x, k) => this.refs(`about${k}`, x)))].slice(0, 12) : [];
+    if (ask === 'joined') return this.plan(refs.length ? `Show the connections of ${and(refs)}` : 'Show how the parts are connected', [step('wires', 'connections_look', 'Read the wiring', { ...p, refs: refs.slice(0, 6) })], refs);
+    if (ask === 'simulate' || ask === 'time') return this.plan(refs.length ? `Simulate ${and(refs)} from the wiring` : 'Simulate what the wiring allows', [step('run', 'wiring_simulate', 'Take the circuit from the wiring and solve it', { ...p, refs, over: ask === 'time' ? 'time' : 'auto' })], refs);
+    if (ask === 'rails' || ask === 'rail' || ask === 'currents') return this.plan({ rails: 'Follow the power through the design', rail: `See what feeds ${and(refs)}`, currents: 'Look for currents that are not known' }[ask], [step('look', 'supply_look', 'Go through every supply and what hangs on it', { ...p, ask, refs: refs.slice(0, 3) })], refs);
+    return look({ free: 'Look for pins without a wire', wire: refs.length ? `See what is said about the wires of ${and(refs)}` : 'See what is said about the wires', walk: 'Go through the circuit', needs: 'See what a review would still need', swap: 'Compare other parts' }[ask], refs, i.long ? { long: true } : {});
+  }
+
   protected of(i: Intent): Planned {
     const w = this.w; const a = i.about[0]; const doc = w.doc; this.now = i; this.soft = ['power', 'connections', 'dimensions'].includes(i.kind) ? 'all' : i.kind === 'explain' || i.kind === 'modify' || (i.kind === 'replace' && !i.to) ? 'main' : null;
     switch (i.kind) {
@@ -147,6 +168,7 @@ export class Planner {
       case 'power': { const refs = a ? this.refs('about0', a) : []; return this.plan(refs.length ? `Look at the power of ${and(refs)}` : 'Look at the power budget', [step('power', 'power_look', 'Add up the currents on each rail', { ...this.project(), refs })], refs); }
       case 'connections': { const refs = a ? i.about.flatMap((x, k) => this.refs(`about${k}`, x)).slice(0, 6) : []; return this.plan(refs.length ? `Show the connections of ${and(refs)}` : 'Show the connections', [step('wires', 'connections_look', 'Read the wiring', { ...this.project(), refs, ...(w.made ? { with: w.made } : {}) })], refs); }
       case 'dimensions': { const f = a ? refer(a, w, w.said) : { kind: 'project' as const }; const refs = f.kind === 'enclosure' || f.kind === 'project' ? [] : this.refs('about0', a!); return this.plan(refs.length ? `Look at the size of ${and(refs)}` : f.kind === 'enclosure' ? 'Look at the enclosure' : 'Look at the sizes', [step('sizes', 'sizes_look', 'Read the sizes on record', { ...this.project(), refs, enclosure: f.kind === 'enclosure' })], refs); }
+      case 'circuit': return this.circuit(i);
       case 'check': if (i.topic === 'safe') { const refs = this.mentioned(i.text ?? ''); return this.plan('Look at what the rules know', [step('rules', 'findings_look', 'Go through every electrical rule', { ...this.project(), refs, safe: true })], refs); } return this.plan('Check the design with every rule', [step('check', 'validation_run', 'Run every electrical rule', this.project()), step('list', 'findings_look', 'Sort what was found', this.project(), { needs: ['check'] })]);
       case 'diagnose': {
         const t = i.text ?? ''; const named = /^explain the finding "(.+)"$/i.exec(t.trim())?.[1]; if (named) { const f = w.findings.find((x) => x.title.replaceAll('"', '') === named); return f ? this.plan(`Explain "${f.title}"`, [step('finding', 'finding_explain', 'Read the rule and its inputs', { ...this.project(), id: f.id })], f.refs) : { kind: 'answer', says: '', blocks: say('That finding is gone. The design has changed since it was shown.', Q('Check the design')), refs: [] }; }

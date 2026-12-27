@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EXAMPLES } from '../../core/planner.ts';
+import { EXAMPLES, OF_A_PROJECT } from '../../core/planner.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { starters } from '../../core/starters.ts';
 import { standing, type Act } from '../../core/talk.ts';
@@ -54,6 +54,6 @@ function InMind({ m, busy, onLetGo, onPart }: { m: Mind; busy: boolean; onLetGo:
     <div className="row"><button className="btn sm" disabled={busy} onClick={onLetGo}>Let go of this</button><span className="soft">The conversation, the project and its proposals stay.</span></div></div></details>;
 }
 function Start({ doc, open, waiting, onSay }: { doc: ProjectDoc | null; open: boolean; waiting: string | null; onSay: (t: string) => void }) {
-  const groups = open ? (doc ? starters(doc, waiting) : []) : [...EXAMPLES].filter((e) => e.title !== 'Change').map((e) => ({ title: e.title, items: e.items.filter((x) => !/this|still|everything/.test(x)) })).sort((a, b) => Number(b.title === 'Start') - Number(a.title === 'Start'));
+  const groups = open ? (doc ? starters(doc, waiting) : []) : EXAMPLES.filter((e) => !OF_A_PROJECT.has(e.title)).map((e) => ({ title: e.title, items: e.items.filter((x) => !/this|still|everything/.test(x)) })).sort((a, b) => Number(b.title === 'Start') - Number(a.title === 'Start'));
   return <div className="stack start"><p>{open ? 'Say what you want in your own words, as you would to a person. Half a sentence is enough. ALCHEMAX works things out from this project and prepares changes. You decide on every change.' : 'Say what you would like to have, in your own words. ALCHEMAX drafts a project for you to look at. Nothing is created before you say so.'}</p>{groups.map((e) => <section key={e.title} className="stack tight"><h3>{e.title}</h3>{e.items.map((x) => <button key={x} className="try" onClick={() => onSay(x)}>{x}</button>)}</section>)}</div>;
 }

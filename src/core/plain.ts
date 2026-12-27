@@ -1,6 +1,8 @@
 // Reads what somebody writes the way people talk. The exact rules in intent.ts stay as they are and are asked for every clause.
 // Here the words around a part count, not the part: "the fan can go" and "the fan is overkill" become "#p can go" and "#p is overkill".
 // The result is the same small form as before. It holds no tool and no command, and a change still ends in a proposal.
+import { circuitAsk } from './circuitask.ts';
+import { BUSES } from './interfaces.ts';
 import { foreign, fromList, libraryAsk } from './listed.ts';
 import { hazard } from './hazard.ts';
 import { Intent, MANY, readRules, sentences, subjectOf, type IntentKind, type Reading } from './intent.ts';
@@ -243,6 +245,8 @@ function readPart(raw: string, w: World, said: Said): { got: Intent[]; strong: b
   // Voltages and questions about safety are read by rules that were attacked three times. Nothing here may be softer than they are.
   const own = firm && rule.length === 1 && (rule[0]!.kind === 'compatibility' && !!rule[0]!.to || rule[0]!.topic === 'safe' || rule[0]!.topic === 'list') ? rule.map((i) => sharpen(i, w, said)) : null;
   for (const [re, f] of DANGER) { const m = re.exec(raw.toLowerCase()); if (m) { const i = f({ ...bare, raw: raw.trim(), m: raw.toLowerCase() }, m); if (i && !(own && (i.kind === 'check' || i.topic === 'mains'))) return { got: [i], strong: true }; } }
+  // Questions about the circuit of the open design. They are read before the looser patterns, which only know a wire or a part. A sentence with a voltage stays with the strict rules.
+  if (w.doc && raw.length <= 300 && !(own && /\d\s*v(?:olts?|dc)?\b/i.test(raw))) { const l = c.spots.filter((s) => s.kind === 'part'); const k = circuitAsk(c.m, l.length, raw); const refs = k?.whole ? [] : about(k?.last ? l.slice(-1) : l); if (k) return { got: [k.ask === 'propose' && refs.length === 2 ? make({ kind: 'connect', about: [refs[0]!], to: refs[1]!, text: raw.trim() }) : k.ask === 'swap' ? make({ kind: 'replace', about: refs, text: raw.trim() }) : make({ kind: 'circuit', topic: k.ask, about: refs, ...(k.bus ? { to: BUSES[k.bus].name } : {}), text: raw.trim(), ...(ASKS_MORE.test(raw) ? { long: true } : {}) })], strong: true }; }
   if (own) return { got: own, strong: true };
   // Nobody says one thing in so many words. Danger and the exact rules were looked at above, and the looser patterns are not tried.
   if (raw.length > 500) return { got: firm ? rule : [], strong: firm };
@@ -264,6 +268,7 @@ function sharpen(i0: Intent, w: World, said: Said): Intent { const i = i0.about.
   const fix = (p: string) => { if (/^[A-Z]{1,4}\d{1,3}$/.test(p)) return [p]; const l = spot(p, w, said.spoken).filter((s) => s.kind === 'part'); return l.length === 1 && l[0]!.phrase.length >= p.trim().length - 5 && (l[0]!.refs.length === 1 || l[0]!.all) ? l[0]!.refs : [p]; };
   if (['create', 'own', 'research', 'help', 'requirement', 'remember', 'add'].includes(i.kind)) return i; const names = i.about.filter((x) => !/^(?:nothing (?:else|more)|not (?:later|tomorrow|now|yet|necessary|needed)|no longer needed)$/i.test(x.trim())); return { ...i, about: [...new Set((names.length ? names : i.about).flatMap(fix))].slice(0, MANY), ...(i.to && ['connect', 'disconnect'].includes(i.kind) ? { to: fix(i.to)[0]! } : {}) };
 }
+const ASKS_MORE = /\b(?:in (?:more |full |every )?detail|thorough\w*|step by step|deeper|at length)\b/i;
 const LINK = /(,?\s+(?:and then|and also|and|then|but|plus|as well as|also)\s+|\s*[,;]\s+(?:and |then |but |also |plus )?|\s+[-\u2013\u2014]+\s+)/i; const TOO = /^(?:the |its |his |my |also |both |all )*(.+?)(?:,? (?:too|as well|also|likewise|with it|along with it))$/i;
 
 /** Words behind an "and" that change nothing about what was read before them. They are named as not understood. A reason or a condition is no wish. */

@@ -9,7 +9,8 @@ import { SIGNALS, type Connection, type PinPoint, type ProjectDoc } from '../../
 import { applyItems, opTitle, type ProposalItem } from '../../core/proposal.ts';
 import { judge, type Verdict, type VerdictKind } from '../../core/verdict.ts';
 import { assemblySteps, buildNets, key, pinsOf, type Lookup, type Net } from '../../core/wiring.ts';
-import { api, catalog, editProject, fail, job, loadProject, post, stepBack, toast, useBox, useProject, type Comparison, type ProjectView } from '../api.ts';
+import { api, catalog, editProject, fail, job, loadProject, post, stepBack, toast, useBox, useProject, wiringTab, type Comparison, type ProjectView } from '../api.ts';
+import type { WiringTab } from '../../core/talk.ts';
 import { useDraft } from '../draft.ts';
 import { Budget } from '../ui/Budget.tsx';
 import { EvidenceDialog } from '../ui/Evidence.tsx';
@@ -28,7 +29,7 @@ import { Rails } from './Workspace.tsx';
 
 type Signal = Connection['signal']; const NONE: Connection[] = []; const samePin = (a: PinPoint | null, b: PinPoint) => !!a && a.ref === b.ref && a.pin === b.pin;
 export default function Electronics({ id }: { id: string }) {
-  const { view: v } = useProject(id); const cat = useBox(catalog); const [tab, setTab] = useState<'diagram' | 'table' | 'talk' | 'power' | 'sim' | 'compare' | 'steps'>('diagram'); const [part, setPart] = useState<string | null>(null); const [wire, setWire] = useState<string | null>(null); const [pin, setPin] = useState<PinPoint | null>(null); const [start, setStart] = useState<PinPoint | null>(null); const [find, setFind] = useState<Finding | null>(null); const [ev, setEv] = useState<string | null>(null); const [busy, run] = useBusy(); const [only, setOnly] = useState<Signal | null>(null); const [open, setOpen] = useState<Set<string>>(() => new Set()); const [asked, setAsked] = useState<string | null>(null);
+  const { view: v } = useProject(id); const cat = useBox(catalog); const tab = useBox(wiringTab); const setTab = (t: WiringTab) => wiringTab.set(t); const [part, setPart] = useState<string | null>(null); const [wire, setWire] = useState<string | null>(null); const [pin, setPin] = useState<PinPoint | null>(null); const [start, setStart] = useState<PinPoint | null>(null); const [find, setFind] = useState<Finding | null>(null); const [ev, setEv] = useState<string | null>(null); const [busy, run] = useBusy(); const [only, setOnly] = useState<Signal | null>(null); const [open, setOpen] = useState<Set<string>>(() => new Set()); const [asked, setAsked] = useState<string | null>(null);
   const [draft, setDraft] = useDraft(id); const call = useBox(visiting); useEffect(() => { if (call) { visiting.set(null); if (call.part) { setPart(call.part); setWire(null); setPin(null); } } }, [call]);
   const a = useAnalysis(id, v?.project.version); const own = v?.parts; const byId = useMemo(() => new Map([...(cat?.parts ?? []), ...(own ?? [])].map((p) => [p.id, p])), [cat, own]); const lookup = useMemo((): Lookup => (c) => (c ? byId.get(c) : undefined), [byId]);
   const stored = v?.project.doc; const drawn = useMemo(() => (stored ? applyItems(stored, draft, lookup, 'user', '') : null), [stored, draft, lookup]); const d = drawn?.doc;

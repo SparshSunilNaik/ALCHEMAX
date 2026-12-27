@@ -1,3 +1,4 @@
+import type { WiringTab } from '../core/talk.ts';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CatalogPart } from '../core/catalog.ts';
 import type { CheckReport } from '../core/checks.ts';
@@ -129,6 +130,8 @@ export async function job(path: string, body: unknown = {}, quiet = false): Prom
 export const route = new Box(location.pathname);
 /** What was typed into the parts search. It outlives the page, so going back shows the same results. */
 export const partQuery = new Box('');
+/** The tab of the wiring page. An answer in the conversation can open the one it speaks of. */
+export const wiringTab = new Box<WiringTab>('diagram');
 addEventListener('popstate', () => route.set(location.pathname));
 export function go(to: string) { if (to !== location.pathname) history.pushState(null, '', to); route.set(to); scrollTo(0, 0); }
 export const useRoute = () => useBox(route);

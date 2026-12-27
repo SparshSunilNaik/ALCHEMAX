@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import type { Act, Block } from '../../core/talk.ts';
 import type { TalkNews, ThreadView } from '../../server/talk.ts';
 import type { Message, ThreadRow } from '../../server/threads.ts';
-import { api, Box, fail, go, online, onTalk, opened, post, useBox } from '../api.ts';
+import { api, Box, wiringTab, fail, go, online, onTalk, opened, post, useBox } from '../api.ts';
 import { follow, visit, type Where } from '../visit.ts';
 
 export interface Room { view: ThreadView | null; list: ThreadRow[]; reading: boolean; loaded: boolean }
@@ -49,6 +49,6 @@ const VIEW = new Set(['assembly', 'exploded', 'architecture', 'electrical', 'dia
 /** What a button does in this window. Everything that changes something goes to the server instead. */
 export function perform(a: Act, p: Where | null) {
   if (a.act === 'go') return go(a.to); if (a.act === 'part') { if (p) visit(p, { part: a.ref }); return; } if (a.act !== 'open') return; const part = a.ref ? { part: a.ref } : {};
-  if (p && TOOL.has(a.place)) return visit(p, { ...part, tool: a.place }); if (p && VIEW.has(a.place)) return visit(p, { ...part, view: a.place }); if (p && TAB[a.place]) return follow(p, { tab: TAB[a.place]! }); go(PAGE[a.place] ?? `/${a.place}`);
+  if (a.tab) wiringTab.set(a.tab); if (p && TOOL.has(a.place)) return visit(p, { ...part, tool: a.place }); if (p && VIEW.has(a.place)) return visit(p, { ...part, view: a.place }); if (p && TAB[a.place]) return follow(p, { tab: TAB[a.place]! }); go(PAGE[a.place] ?? `/${a.place}`);
 }
 export const inWindow = (a: Act) => a.act === 'go' || a.act === 'part' || a.act === 'open';

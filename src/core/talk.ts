@@ -2,20 +2,25 @@
 import type { Basis } from './catalog.ts';
 import type { Severity } from './checks.ts';
 import type { PLACES } from './intent.ts';
+import type { SimResult } from './sim.ts';
 
 export interface Cell { v: string; basis?: Basis; src?: string; /** Where exactly it was read: document, place, wording, day. */ how?: string }
 export interface Choice { id: string; name: string; note?: string }
 /** What a button does. A sentence never does any of this by itself. */
 export type Act =
-  | { act: 'say'; text: string } | { act: 'part'; ref: string } | { act: 'open'; place: (typeof PLACES)[number]; ref?: string } | { act: 'go'; to: string }
+  | { act: 'say'; text: string } | { act: 'part'; ref: string } | { act: 'open'; place: (typeof PLACES)[number]; ref?: string; /** A tab of the wiring page. */ tab?: WiringTab } | { act: 'go'; to: string }
   | { act: 'undo' | 'redo'; /** The design it was offered for. When that has changed, nothing happens. */ version: number } | { act: 'restore'; revision: number; version?: number } | { act: 'web'; words: string; /** Who may receive them. Filled in by the server from the card that was shown. */ to?: string[] } | { act: 'job'; job: 'validate' | 'budget' }
   | { act: 'reading'; name: string; value: number; unit: string } | { act: 'own'; items: { name: string; componentId?: string; quantity?: number }[] } | { act: 'remember'; kind: MemoryKind; text: string };
+export const WIRING_TABS = ['diagram', 'table', 'talk', 'power', 'sim', 'compare', 'steps'] as const;
+export type WiringTab = (typeof WIRING_TABS)[number];
 export interface Button { label: string; do: Act; main?: boolean }
 export type Block =
   | { t: 'say'; text: string; /** Written by a model. Nobody has checked it. */ model?: string; verify?: string[] }
   | { t: 'facts'; title: string; rows: (Cell & { k: string })[]; note?: string; ref?: string }
   | { t: 'table'; title: string; cols: string[]; rows: { name: string; cells: Cell[] }[]; note?: string }
   | { t: 'rails'; title: string; rails: { name: string; volts: string; typ: string; peak: string; limit: string; /** Percent of the limit that the known peak takes. */ share: number | null; open: string[]; fit: 'over' | 'open' | 'fits' | 'empty'; error?: string }[]; note: string }
+  /** A result of the simulator over time or against a value. */
+  | { t: 'plot'; title: string; r: Pick<SimResult, 'series' | 'xLabel' | 'xUnit' | 'xLog'>; note: string }
   | { t: 'findings'; title: string; items: { id: string; severity: Severity; title: string; explain: string; action: string; refs: string[] }[]; more?: number; note?: string }
   | { t: 'list'; title: string; /** The list offers parts in place of this one. */ swap?: string; items: { text: string; note?: string; ref?: string; /** Library id, so that "the second one" has a meaning. */ part?: string; /** Stored result that can be opened. */ evidence?: string; tone?: 'good' | 'bad' | 'open' }[]; more?: number; note?: string; ordered?: boolean }
   | { t: 'changes'; title: string; rows: { title: string; was: string; now: string; tone?: 'better' | 'worse' | 'neutral' }[]; more?: number; note?: string }
