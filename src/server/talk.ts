@@ -39,7 +39,7 @@ const NO_ASIDE: Aside = { slips: [], left: [], maybe: [], ask: [], instead: fals
 /** So many wishes of one message are carried out. The rest is named and not started. */
 const WISHES = 6;
 const CHANGES = new Set<IntentKind>(['remove', 'replace', 'add', 'connect', 'disconnect', 'modify']);
-const sentence = (c: OneOf, name: (id: string) => string): string => (c.do === 'replace' ? `Replace ${c.ref} with ${name(c.componentId)}` : c.do === 'remove' ? `Remove ${c.refs.join(', ')}` : c.do === 'add' ? `Add ${name(c.items[0]!.componentId)}` : c.do === 'connect' ? `Connect ${c.a} to ${c.b}` : c.do === 'disconnect' ? `Disconnect ${c.a}${c.b ? ` from ${c.b}` : ''}` : 'Make the enclosure smaller');
+const sentence = (c: OneOf, name: (id: string) => string): string => (c.do === 'replace' ? `Replace ${c.ref} with ${name(c.componentId)}` : c.do === 'remove' ? `Remove ${c.refs.join(', ')}` : c.do === 'add' ? `Add ${name(c.items[0]!.componentId)}` : c.do === 'connect' ? `Connect ${c.a} to ${c.b}` : c.do === 'disconnect' ? `Disconnect ${c.a}${c.b ? ` from ${c.b}` : ''}` : c.do === 'wires' ? `${c.add.length ? 'Connect' : 'Disconnect'} the named pins` : 'Make the enclosure smaller');
 const LOOKS = new Set(['power', 'connections', 'dimensions']);
 
 export class Talk {

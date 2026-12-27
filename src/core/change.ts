@@ -12,19 +12,23 @@ import { applyItems, type Op, type ProposalItem } from './proposal.ts';
 import { alternatives, replaceReport } from './replace.ts';
 import { and, count, type Block, type Button } from './talk.ts';
 import { showMa, type MicroA } from './units.ts';
+import { drawWire } from './connect.ts';
+import type { PinPoint } from './project.ts';
 import { pinsOf, type Lookup } from './wiring.ts';
 
 const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const Id = z.string().min(1).max(64);
+const PinAt = z.object({ ref: Ref, pin: z.string().min(1).max(40) }).strict();
 /** What one proposal takes. More is refused with a sentence that says so. */
 export const AT_ONCE = { remove: 12, add: 8, each: 8 } as const;
 export const ChangeWish = z.discriminatedUnion('do', [
   z.object({ do: z.literal('remove'), refs: z.array(Ref).min(1).max(AT_ONCE.remove) }).strict(), z.object({ do: z.literal('add'), items: z.array(z.object({ componentId: Id, qty: z.number().int().min(1).max(AT_ONCE.each).default(1) }).strict()).min(1).max(AT_ONCE.add), host: Ref.optional() }).strict(),
   z.object({ do: z.literal('connect'), a: Ref, b: Ref }).strict(), z.object({ do: z.literal('disconnect'), a: Ref, b: Ref.optional() }).strict(), z.object({ do: z.literal('shrink') }).strict(),
+  z.object({ do: z.literal('wires'), add: z.array(z.object({ from: PinAt, to: PinAt }).strict()).max(12).default([]), drop: z.array(Id).max(24).default([]) }).strict().refine((w) => w.add.length + w.drop.length > 0, 'Name at least one wire'),
   z.object({ do: z.literal('requirement'), text: z.string().trim().min(3).max(1000) }).strict(), z.object({ do: z.literal('requirements') }).strict(),
 ]);
 export type ChangeWish = z.infer<typeof ChangeWish>;
 /** Names of the jobs. They stay in the log, so they hold no words of the conversation. */
-export const CHANGE_NAMES: Record<ChangeWish['do'], string> = { remove: 'Work out what leaves with a part', add: 'Work out how a part joins the design', connect: 'Plan wires between two parts', disconnect: 'Work out which wires go', shrink: 'Work out a smaller enclosure', requirement: 'Write down a requirement', requirements: 'Look for missing requirements' };
+export const CHANGE_NAMES: Record<ChangeWish['do'], string> = { remove: 'Work out what leaves with a part', add: 'Work out how a part joins the design', connect: 'Plan wires between two parts', wires: 'Prepare the named wires', disconnect: 'Work out which wires go', shrink: 'Work out a smaller enclosure', requirement: 'Write down a requirement', requirements: 'Look for missing requirements' };
 /** The change cannot be prepared. The message says why, and what can be done. */
 export class CannotChange extends Error {}
 export interface Worked { title: string; reason: string; items: ProposalItem[]; /** Parts the change is about. */ refs: string[]; source: 'rules' | 'owner' }
@@ -153,6 +157,13 @@ function disconnect(doc: ProjectDoc, a: string, b: string | undefined): Worked {
   return { title: `Take the wires ${b ? `between ${a} and ${b}` : `of ${a}`} away`, reason: `${count(w.length, 'wire')} would be removed. The parts stay in the design.`, items: it.list, refs: [a, ...(b ? [b] : [])], source: 'rules' };
 }
 
+/** Exactly the wires that somebody named, pin by pin. What the records say about them stands beside the proposal, and nothing is added or moved in silence. */
+function wires(doc: ProjectDoc, add: { from: PinPoint; to: PinPoint }[], drop: string[], lookup: Lookup): Worked {
+  const it = new Items(); const refs = new Set<string>(); const say = (p: PinPoint) => `${p.ref} ${p.pin}`; let l: ProposalItem[] = [];
+  for (const w of add) { for (const e of [w.from, w.to]) { const p = alive(doc).find((x) => x.ref === e.ref) ?? no(`${e.ref} is not in this design.`); if (!pinsOf(p, lookup).pins.some((x) => x.name === e.pin)) no(`${e.ref} has no pin called ${e.pin} on record.`); refs.add(e.ref); } const r = drawWire(l, doc, lookup, w.from, w.to); if (r.note) no(`${say(w.from)} to ${say(w.to)}: ${r.note}${add.length > 1 ? ' None of the wires was prepared. Leave this one out and send the rest again.' : ''}`); l = r.items; }
+  for (const i of l) it.add(i.id, i.op, 'You named both pins.'); const old = drop.map((id) => doc.connections.find((c) => c.id === id) ?? no('That wire is not in the design.')); for (const c of old) { it.add(`wire-${c.id}`, { op: 'connection.remove', id: c.id }, 'You asked to take it away.'); refs.add(c.from.ref); refs.add(c.to.ref); } if (old.length) reopen(doc, it, [], new Set(old.map((c) => c.id)), [], 'A wire was taken away. Read this again before you do it.');
+  const named = [...add.map((w) => `${say(w.from)} to ${say(w.to)}`), ...old.map((c) => `${say(c.from)} from ${say(c.to)}`)]; const rest = named.length > 2 ? ` and ${named.length - 2} more` : ''; return { title: `${add.length ? 'Connect' : 'Disconnect'} ${named.slice(0, 2).join(', ')}${rest}`.slice(0, 120), reason: `${count(named.length, 'wire')} between pins that you named: ${named.join(', ')}. Nothing else changes.`, items: it.list, refs: [...refs], source: 'owner' };
+}
 /** The smallest inner size that still holds every planned mount and opening. Parts without a planned place are not counted, and that is said. */
 export function shrink(doc: ProjectDoc, lookup: Lookup): Worked {
   const e = doc.enclosure ?? no('This project has no enclosure yet, so there is nothing to make smaller. The fabrication page can plan one.'); const side = (s: string[], k: 'x' | 'y', d: 'w' | 'h') => e.cutouts.filter((c) => s.includes(c.side)).map((c) => c[k] + c[d] / 2 + 3); const gap = 5;
@@ -177,17 +188,17 @@ function requirements(doc: ProjectDoc, parts: CatalogPart[]): Worked {
   const n = it.list.filter((x) => x.op.op === 'requirement.add').length; return { title: 'Requirements that are missing', reason: `${n ? `${count(n, 'requirement')} ${n === 1 ? 'follows' : 'follow'} from the summary and ${n === 1 ? 'is' : 'are'} not written down yet. ` : ''}${it.list.length - n ? `${count(it.list.length - n, 'question')} ${it.list.length - n === 1 ? 'is' : 'are'} not answered by any requirement.` : ''}`.trim(), items: it.list, refs: [], source: 'rules' };
 }
 export function workOut(doc: ProjectDoc, w: ChangeWish, parts: CatalogPart[], lookup: Lookup): Worked {
-  switch (w.do) { case 'remove': return remove(doc, [...new Set(w.refs)], lookup); case 'add': return add(doc, w, parts, lookup); case 'connect': return connect(doc, w.a, w.b, parts, lookup); case 'disconnect': return disconnect(doc, w.a, w.b); case 'shrink': return shrink(doc, lookup); case 'requirement': return requirement(doc, w.text); case 'requirements': return requirements(doc, parts); }
+  switch (w.do) { case 'remove': return remove(doc, [...new Set(w.refs)], lookup); case 'add': return add(doc, w, parts, lookup); case 'connect': return connect(doc, w.a, w.b, parts, lookup); case 'disconnect': return disconnect(doc, w.a, w.b); case 'wires': return wires(doc, w.add, w.drop, lookup); case 'shrink': return shrink(doc, lookup); case 'requirement': return requirement(doc, w.text); case 'requirements': return requirements(doc, parts); }
 }
 
 /** One wish of a message with several. A replacement is worked out by its own rules. */
 export const Several = z.array(z.union([ChangeWish, z.object({ do: z.literal('replace'), ref: Ref, componentId: Id }).strict()])).min(1).max(9);
 export type OneOf = z.infer<typeof Several>[number];
 export interface Joint extends Worked { /** What became of each wish, in the order of the message. */ parts: { says: string; items: number; problem?: string; /** The whole wish is already part of another one. */ within?: string }[] }
-const RANK: Record<OneOf['do'], number> = { replace: 0, disconnect: 1, remove: 1, add: 2, connect: 3, shrink: 4, requirement: 5, requirements: 5 };
+const RANK: Record<OneOf['do'], number> = { replace: 0, disconnect: 1, remove: 1, add: 2, connect: 3, wires: 3, shrink: 4, requirement: 5, requirements: 5 };
 /** Two wishes that cannot both be carried out. Nobody picks one of them. */
 export function clash(doc: ProjectDoc, l: OneOf[]): { a: number; b: number; says: string } | null {
-  const touch = (w: OneOf) => (w.do === 'replace' ? [w.ref] : w.do === 'connect' ? [w.a, w.b] : w.do === 'disconnect' ? [w.a, ...(w.b ? [w.b] : [])] : []); const id = (r: string) => doc.parts.find((p) => p.ref === r)?.componentId; const pair = (w: OneOf) => (w.do === 'connect' || w.do === 'disconnect' ? [w.a, w.b ?? ''].sort().join() : '');
+  const touch = (w: OneOf) => (w.do === 'replace' ? [w.ref] : w.do === 'connect' ? [w.a, w.b] : w.do === 'disconnect' ? [w.a, ...(w.b ? [w.b] : [])] : w.do === 'wires' ? w.add.flatMap((x) => [x.from.ref, x.to.ref]) : []); const id = (r: string) => doc.parts.find((p) => p.ref === r)?.componentId; const pair = (w: OneOf) => (w.do === 'connect' || w.do === 'disconnect' ? [w.a, w.b ?? ''].sort().join() : '');
   for (const [a, x] of l.entries()) for (const [b, y] of l.entries()) { if (a >= b) continue; for (const [p, q] of [[x, y], [y, x]] as const) { if (p.do === 'remove') { const r = p.refs.find((q1) => touch(q).includes(q1)); if (r) return { a, b, says: `${r} cannot leave and be ${q.do === 'replace' ? 'replaced' : q.do === 'connect' ? 'connected' : 'changed'} at the same time.` }; if (q.do === 'add') { const c = p.refs.find((q1) => q.items.some((i) => i.componentId === id(q1))); if (c) return { a, b, says: `The same part would leave as ${c} and come in again.` }; } } }
     if (x.do === 'replace' && y.do === 'replace' && x.ref === y.ref && x.componentId !== y.componentId) return { a, b, says: `${x.ref} cannot become two different parts.` }; if (pair(x) && pair(x) === pair(y) && x.do !== y.do) return { a, b, says: 'The same two parts would be connected and taken apart.' }; } return null;
 }

@@ -13,7 +13,7 @@ import { VERDICTS, VERDICT_ORDER, type VerdictKind } from './verdict.ts';
 import type { Lookup } from './wiring.ts';
 
 /** What can be asked. "simulate" and "time" end in a run of the simulator, "swap" in a comparison of parts, and "propose" in a proposal. Everything else only reads. */
-export const CIRCUIT_ASKS = ['free', 'link', 'wire', 'rails', 'rail', 'currents', 'walk', 'needs', 'simulate', 'time', 'swap', 'propose', 'joined'] as const;
+export const CIRCUIT_ASKS = ['free', 'link', 'wire', 'rails', 'rail', 'currents', 'walk', 'needs', 'simulate', 'time', 'swap', 'propose', 'joined', 'pin'] as const;
 export type CircuitAsk = (typeof CIRCUIT_ASKS)[number];
 export interface Asked { ask: CircuitAsk; bus?: BusKind; /** Only the last name is what is asked about: "which supply is the display on". */ last?: boolean; /** The names in it say what kind of circuit it is. They are no parts. */ whole?: boolean; /** The words speak of "these" parts and name none. */ these?: boolean }
 const BUS: [BusKind, RegExp][] = [['i2c', /\bi2c\b|\bi²c\b|\btwi\b/], ['spi', /\bspi\b/], ['uart', /\buart\b|\bserial\b|\brs-?232\b/], ['usb', /\busb\b/], ['pwm', /\bpwm\b/], ['analog', /\banalog(?:ue)?\b/], ['gpio', /\bgpio\b/]];
