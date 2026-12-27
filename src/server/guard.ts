@@ -30,7 +30,7 @@ export async function callAs(e: Engine, sessionId: string, name: string, args: R
     let ok: ReturnType<typeof permit>; try { ok = permit(e, x, name, v.data as Record<string, unknown>); } catch (err) { /* A refusal counts as well, or a client could try for ever. */ s.spend(sessionId, { calls: 1 }); throw err; } if (x.budget.context - x.used.context < 500) throw new UserError('The limit is reached: this session has read as much as it may. Finish with what you have.', 429); s.spend(sessionId, ok.costs);
     const p = e.store.project(x.projectId); const since = new Date().toISOString();
     // Jobs that the tool starts end together with the session, also when another program has stopped it.
-    let r = await bounded(e, name, { signal, stopped: 'The owner stopped this session.', over: () => s.get(sessionId).state !== 'active' }, () => tool.run(e, ok.args as never, { ...extra, session: sessionId }));
+    let r = await bounded(e, name, { signal, stopped: 'The owner stopped this session.', over: () => s.get(sessionId).state !== 'active', by: { provider: x.provider, session: sessionId } }, () => tool.run(e, ok.args as never, { ...extra, session: sessionId }));
     r = trim(e, name, r, p, x.scope.owned); if (name === 'project_inspect') s.saw(sessionId, (r as { version: number }).version);
     // The work is done by now, so an answer that is too long is cut and not refused.
     let text = redact(JSON.stringify(r, null, 1) ?? 'null'); const whole = text.length; const y = s.get(sessionId); text = text.slice(0, Math.min(ANSWER.task, y.budget.context - y.used.context));

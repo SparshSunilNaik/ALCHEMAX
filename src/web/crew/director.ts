@@ -1,12 +1,13 @@
 // Decides what each engineer does. Work comes only from recorded events. Everything else is marked as pastime.
 // This file draws nothing, starts no timers and knows no screen positions, so it can be tested on its own.
+import { newsOf, whoAsked } from '../../core/crew.ts';
 import { ENGINEER_IDS, TASK_KINDS, type EngineerId, type LabEvent, type TaskKind } from '../../core/events.ts';
 
 export type Mood = 'idle' | 'walk' | 'wait' | 'work' | 'success' | 'fail' | 'cancelled';
 /** What an engineer does for fun. None of these may look like engineering work. */
 export type Act = 'none' | 'sit' | 'wave' | 'stretch' | 'look';
 export type Phase = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
-export interface Job { taskId: string; kind: TaskKind; project: string | null; title: string; phase: Phase; summary: string }
+export interface Job { taskId: string; kind: TaskKind; project: string | null; title: string; phase: Phase; summary: string; /** The provider that asked for it. */ by?: string | null }
 /** A place to stand, for example "part:U1", "tool:power" or "edge:3". */
 export type Spot = string;
 export interface Point { x: number; y: number }
@@ -20,6 +21,8 @@ const some = (n: unknown, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const NEWS: Partial<Record<LabEvent['type'], (p: Record<string, unknown>) => News[]>> = {
   'measurement.recorded': () => [['probe', 'a reading was written down']], 'proposal.created': () => [['scout', 'a proposal is waiting for you']], 'proposal.decided': () => [['flux', 'your decision is recorded']], 'serial.opened': () => [['chip', 'a port is being read']], 'project.verified': (p) => [['probe', p.damaged ? 'a stored file has changed' : 'all files are intact']],
   'assembly.step': (p) => (p.action === 'done' ? [['bolt', 'you finished a step']] : p.action === 'failed' ? [['bolt', 'a step went wrong']] : []),
+  'mcp.call': (p) => newsOf(String(p.tool), p.ok === true, p.provider),
+  'session.state': (p) => { const w = whoAsked(p.provider); const t = p.left ? `${w} has left before the end` : ({ active: `${w} works on a task`, asking: `${w} has a question for you`, done: `${w} handed in a result`, failed: `${w} could not do its task` } as Record<string, string>)[String(p.state)]; return t ? [['scout', t]] : []; },
   'finding.state': (p) => [['scout', p.state === 'waiting' ? 'a quote to check' : p.state === 'found' ? 'the words are in the source' : p.state === 'missing' ? 'the words are not in the source' : 'the source did not open']],
   'research.document': (p) => [['scout', !p.facts ? 'no specification in this document' : p.missing ? `${some(p.facts, 'statement')} to check, ${p.missing} still missing` : `${some(p.facts, 'statement')} to check`]],
   'part.saved': (p) => [['scout', p.missing ? `saved, ${some(p.missing, 'value')} still unknown` : 'saved in your library']], 'owned.changed': (p) => (p.action === 'added' || p.action === 'imported' ? [['scout', 'your list of parts has grown']] : []),
@@ -50,16 +53,16 @@ export class Director {
     }
   }
   /** Work that was already open when the page loaded. */
-  adopt(tasks: { id: string; kind: string; title: string; status: string; engineer: string; projectId?: string | null }[]) { for (const t of tasks) if ((t.status === 'queued' || t.status === 'running') && t.kind in TASK_KINDS) this.push(t.engineer as EngineerId, { taskId: t.id, kind: t.kind as TaskKind, project: t.projectId ?? null, title: t.title, phase: t.status, summary: '' }); }
+  adopt(tasks: { id: string; kind: string; title: string; status: string; engineer: string; projectId?: string | null; provider?: string | null }[]) { for (const t of tasks) if ((t.status === 'queued' || t.status === 'running') && t.kind in TASK_KINDS) this.push(t.engineer as EngineerId, { taskId: t.id, kind: t.kind as TaskKind, project: t.projectId ?? null, title: t.title, phase: t.status, summary: '', by: t.provider ?? null }); }
   /** Feeds one event. Returns false for anything already seen, so a reconnect cannot replay an animation. */
   feed(e: LabEvent): boolean {
     if (e.seq <= this.seq) return false;
     this.seq = e.seq;
     if (!e.type.startsWith('task.')) { for (const [id, says, part] of NEWS[e.type]?.(e.payload as Record<string, unknown>) ?? []) { const a = this.actor(id); if (a.job || a.queue.length) continue; a.news = says; a.newsLeft = part ? 4200 : 3200; if (part && !this.reduced && !this.quiet) { const to = this.free(a, [`part:${part}`, `part:${part}:2`]); if (this.stage.at(to)) { this.send(a, to); a.calm = 9000; } } } return true; }
-    const p = e.payload as { taskId: string; kind: TaskKind; engineer: EngineerId; title: string; summary?: string }; const phase = e.type.slice(5) as Phase;
+    const p = e.payload as { taskId: string; kind: TaskKind; engineer: EngineerId; title: string; summary?: string; by?: string }; const phase = e.type.slice(5) as Phase;
     if (!(p.kind in TASK_KINDS)) return true;
     const a = this.actor(p.engineer); const known = a.job?.taskId === p.taskId ? a.job : a.queue.find((j) => j.taskId === p.taskId);
-    if (known) { known.phase = phase; known.summary = p.summary ?? ''; } else this.push(p.engineer, { taskId: p.taskId, kind: p.kind, project: e.projectId, title: p.title, phase, summary: p.summary ?? '' });
+    if (known) { known.phase = phase; known.summary = p.summary ?? ''; } else this.push(p.engineer, { taskId: p.taskId, kind: p.kind, project: e.projectId, title: p.title, phase, summary: p.summary ?? '', by: p.by ?? null });
     return true;
   }
   /** The owner picked a part. Somebody who knows such parts comes over to look. This is a pastime and is marked as one. */

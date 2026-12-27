@@ -114,6 +114,11 @@ CREATE INDEX findings_project ON findings(project_id, created);
 CREATE TRIGGER findings_fixed BEFORE UPDATE OF id,project_id,provider,name,url,title,quote,property,retrieved,created ON findings BEGIN SELECT RAISE(ABORT, 'what was handed in cannot be changed'); END;
 `,
   },
+  {
+    // Who a job was done for and with which tool, so that an engineer can say so.
+    name: 'jobs know who asked',
+    sql: 'ALTER TABLE tasks ADD COLUMN provider TEXT; ALTER TABLE tasks ADD COLUMN session TEXT; ALTER TABLE tasks ADD COLUMN tool TEXT;',
+  },
 ];
 
 export class Db {

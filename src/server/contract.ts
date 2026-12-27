@@ -32,10 +32,10 @@ export const contracts = (): Contract[] => [...ALL.values()].map(contractOf);
 export const timeOf = (tool: string): number => ALL.get(tool)?.timeoutMs ?? 10_000;
 
 /** Runs one tool for a client and stops waiting at its time limit. Jobs that it has started, and the programs of those jobs, end with it. */
-export async function bounded<T>(e: Engine, tool: string, o: { signal?: AbortSignal | undefined; /** Said when it is stopped from outside. */ stopped?: string; /** Looked at a few times a second, because another program can end the work too. */ over?: () => boolean }, work: () => T | Promise<T>): Promise<T> {
+export async function bounded<T>(e: Engine, tool: string, o: { signal?: AbortSignal | undefined; /** Said when it is stopped from outside. */ stopped?: string; /** Looked at a few times a second, because another program can end the work too. */ over?: () => boolean; /** Who asked, as the owner sees it at the engineers. */ by?: { provider: string; session: string | null } | undefined }, work: () => T | Promise<T>): Promise<T> {
   const x = ALL.get(tool); const ms = timeOf(tool); const stop = new AbortController(); let why = o.stopped ?? 'The program that asked has called it off.'; const off = () => stop.abort(); if (o.signal?.aborted) off(); else o.signal?.addEventListener('abort', off, { once: true });
   const clock = setTimeout(() => { why = `${x?.title ?? tool} took longer than ${Math.round(ms / 1000)} seconds and was stopped.`; stop.abort(); }, ms); const watch = o.over ? setInterval(() => { let gone = true; try { gone = o.over!(); } catch { /* it does not exist any more */ } if (gone) stop.abort(); }, 400) : null;
-  try { return await e.within({ signal: stop.signal, job: () => undefined }, () => Promise.race([Promise.resolve().then(work), new Promise<never>((_, no) => { const end = () => no(new UserError(why, 409)); if (stop.signal.aborted) end(); else stop.signal.addEventListener('abort', end, { once: true }); })])); }
+  try { return await e.within({ signal: stop.signal, job: () => undefined, by: { provider: o.by?.provider ?? 'mcp', session: o.by?.session ?? null, tool } }, () => Promise.race([Promise.resolve().then(work), new Promise<never>((_, no) => { const end = () => no(new UserError(why, 409)); if (stop.signal.aborted) end(); else stop.signal.addEventListener('abort', end, { once: true }); })])); }
   finally { clearTimeout(clock); if (watch) clearInterval(watch); o.signal?.removeEventListener('abort', off); }
 }
 

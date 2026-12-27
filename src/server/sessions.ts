@@ -46,7 +46,7 @@ export class Sessions {
     this.s.db.run('UPDATE sessions SET held=2, pid=? WHERE id=?', process.pid, x.id); const who = clientOf(name); if (who !== x.provider) this.log(x.id, 'state', `It calls itself "${name}". The task was made for ${providerOf(x.provider)!.name}.`); return this.get(x.id);
   }
   /** The connection of a client has ended. The task stays open, so that it can come back until the time is used up. */
-  left(id: string) { const r = this.s.db.run('UPDATE sessions SET held=0 WHERE id=? AND held=2 AND pid=?', id, process.pid); if (r.changes && isOpen(this.get(id).state)) { this.log(id, 'state', 'The connection ended before the task was finished.'); this.news(id, 'mcp'); } }
+  left(id: string) { const r = this.s.db.run('UPDATE sessions SET held=0 WHERE id=? AND held=2 AND pid=?', id, process.pid); if (r.changes && isOpen(this.get(id).state)) { this.log(id, 'state', 'The connection ended before the task was finished.'); this.news(id, 'mcp', true); } }
   /** Changes the state in one step, or says why it cannot. Two programs that try at the same time cannot both succeed. */
   move(id: string, to: SessionState, says: string, actor: Actor = 'owner', client: string | null = null, keep: { question?: SessionRow['question']; result?: SessionRow['result'] } = {}): SessionRow {
     const from = (Object.keys(NEXT) as SessionState[]).filter((s) => NEXT[s].includes(to)); const t = now(); const over = !isOpen(to);
@@ -85,7 +85,7 @@ export class Sessions {
     this.s.db.run('DELETE FROM session_log WHERE session_id=? AND seq<=(SELECT seq FROM session_log WHERE session_id=? ORDER BY seq DESC LIMIT 1 OFFSET ?)', id, id, SESSION_LIMITS.lines);
   }
   /** The event says which session and which state. What was asked stays out of the log of the project. */
-  private news(id: string, actor: Actor = 'owner') { const x = this.s.db.get<{ project_id: string; state: SessionState; provider: string }>('SELECT project_id, state, provider FROM sessions WHERE id=?', id)!; this.s.emit('session.state', { sessionId: id, state: x.state, provider: x.provider }, { projectId: x.project_id, actor }); }
+  private news(id: string, actor: Actor = 'owner', left = false) { const x = this.s.db.get<{ project_id: string; state: SessionState; provider: string }>('SELECT project_id, state, provider FROM sessions WHERE id=?', id)!; this.s.emit('session.state', { sessionId: id, state: x.state, provider: x.provider, ...(left ? { left } : {}) }, { projectId: x.project_id, actor }); }
   remove(id: string) { const x = this.get(id); if (isOpen(x.state)) this.cancel(id); this.s.db.run('DELETE FROM sessions WHERE id=?', id); }
   /** Deletes everything that is over, for one project or for all. */
   clear(projectId: string | null): number { return Number(this.s.db.run(`DELETE FROM sessions WHERE (?1 IS NULL OR project_id=?1) AND state NOT IN (${OPEN.map((s) => `'${s}'`).join(',')})`, projectId).changes); }

@@ -22,7 +22,7 @@ export interface ProjectRow { id: string; slug: string; name: string; stage: Sta
 type RawProject = Omit<ProjectRow, 'doc' | 'demo' | 'trusted' | 'archived'> & { doc: string; demo: number; trusted: number; archived: number };
 export interface Evidence { id: string; projectId: string | null; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; inputs: unknown; outputs: unknown; docVersion: number | null; created: string }
 export interface Artifact { id: string; projectId: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
-export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: string; actor: string; summary: string | null; result: unknown; evidenceId: string | null; created: string; started: string | null; finished: string | null }
+export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: string; actor: string; summary: string | null; result: unknown; evidenceId: string | null; /** Who asked and with which tool, when it was not a button. */ provider: string | null; session: string | null; tool: string | null; created: string; started: string | null; finished: string | null }
 export interface Measurement { id: string; projectId: string; name: string; quantity: Quantity; value: number | null; text: string | null; unit: string; uncertainty: number | null; expected: number | null; tolerance: number | null; expectedFrom: string | null; component: string | null; revision: number | null; docVersion: number | null; method: string; instrument: string; conditions: string; notes: string; source: 'reported' | 'imported'; verdict: Verdict; confirmed: boolean; withdrawn: string | null; checkId: string | null; stepId: string | null; evidenceId: string | null; actor: Actor; taken: string; created: string }
 export interface Proposal { id: string; projectId: string; title: string; reason: string; source: ProposalSource; author: string; actor: Actor; items: ProposalItem[]; baseVersion: number; decisions: Record<string, ItemState>; status: 'open' | 'closed'; created: string; closed: string | null }
 export type AssemblyAction = 'started' | 'done' | 'reopened' | 'failed' | 'observation' | 'paused' | 'resumed';
@@ -425,7 +425,7 @@ export class Store {
 
   // Tasks
   task(id: string): TaskRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM tasks WHERE id=?', id); if (!r) throw new UserError('That task does not exist', 404); return this.tr(r); }
-  private tr(r: Record<string, unknown>): TaskRow { return { id: r.id, projectId: r.project_id, kind: r.kind, engineer: r.engineer, room: r.room, title: r.title, status: r.status, actor: r.actor, summary: r.summary, result: r.result ? JSON.parse(r.result as string) : null, evidenceId: r.evidence_id, created: r.created, started: r.started, finished: r.finished } as TaskRow; }
+  private tr(r: Record<string, unknown>): TaskRow { return { id: r.id, projectId: r.project_id, kind: r.kind, engineer: r.engineer, room: r.room, title: r.title, status: r.status, actor: r.actor, summary: r.summary, result: r.result ? JSON.parse(r.result as string) : null, evidenceId: r.evidence_id, provider: r.provider, session: r.session, tool: r.tool, created: r.created, started: r.started, finished: r.finished } as TaskRow; }
   tasks(o: { projectId?: string; engineer?: string; room?: string; active?: boolean; limit?: number } = {}) {
     const w: string[] = []; const p: (string | number)[] = [];
     if (o.projectId) { w.push('project_id=?'); p.push(o.projectId); } if (o.engineer) { w.push('engineer=?'); p.push(o.engineer); } if (o.room) { w.push('room=?'); p.push(o.room); }
@@ -435,7 +435,7 @@ export class Store {
   engineers() {
     return ENGINEER_IDS.map((id) => {
       const pick = (s: string) => { const r = this.db.get<Record<string, unknown>>(`SELECT * FROM tasks WHERE engineer=? AND status IN (${s}) ORDER BY COALESCE(finished,created) DESC, rowid DESC LIMIT 1`, id); return r ? this.tr(r) : null; };
-      return { id, current: pick("'running','queued'"), lastDone: pick("'succeeded'"), lastFailed: pick("'failed'"), counts: Object.fromEntries(this.db.all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM tasks WHERE engineer=? GROUP BY status', id).map((r) => [r.status, r.n])) };
+      return { id, current: pick("'running','queued'"), lastDone: pick("'succeeded'"), lastFailed: pick("'failed'"), /** Proposals that came out of the work of this engineer and wait for a decision. What a program writes without a job goes to Scout. */ waiting: this.db.all<{ id: string; title: string; projectId: string }>("SELECT p.id, p.title, p.project_id AS projectId FROM proposals p WHERE p.status='open' AND COALESCE((SELECT t.engineer FROM tasks t WHERE json_extract(t.result,'$.proposalId')=p.id LIMIT 1),'scout')=? ORDER BY p.created DESC LIMIT 3", id), counts: Object.fromEntries(this.db.all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM tasks WHERE engineer=? GROUP BY status', id).map((r) => [r.status, r.n])) };
     });
   }
   /** Tasks left open by a process that is gone did not finish. Say so instead of leaving them "running". */

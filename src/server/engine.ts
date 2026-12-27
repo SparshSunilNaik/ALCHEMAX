@@ -41,7 +41,7 @@ export const VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf
 const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modules', n, 'package.json'), 'utf8')) as { version: string }).version;
 
 /** The workflow a job belongs to. Cancelling the workflow cancels its jobs, and the workflow learns which jobs it caused. */
-export interface Scope { signal: AbortSignal; job: (id: string) => void }
+export interface Scope { signal: AbortSignal; job: (id: string) => void; /** For whom the work is done and with which tool. */ by?: { provider: string | null; session: string | null; tool: string } }
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
@@ -90,9 +90,9 @@ export class Engine {
   async task(kind: TaskKind, o: { projectId?: string | null; title: string; actor?: Actor }, work: (ctx: TaskCtx) => Promise<TaskOutcome>): Promise<TaskRow> {
     const s = this.store; const { engineer, room } = TASK_KINDS[kind];
     if (this.waiting.length >= MAX_WAITING) throw new UserError('Too many jobs are waiting. Let some finish or cancel them.', 429);
-    const id = newId('task'); const actor = o.actor ?? 'owner'; const projectId = o.projectId ?? null;
-    const base = { taskId: id, kind, engineer, room, title: o.title.slice(0, 300) } as EventPayload<'task.queued'>; const at = { projectId, actor };
-    s.db.tx(() => { s.db.run('INSERT INTO tasks(id,project_id,kind,engineer,room,title,status,actor,pid,created) VALUES(?,?,?,?,?,?,?,?,?,?)', id, projectId, kind, engineer, room, base.title, 'queued', actor, process.pid, new Date().toISOString()); s.emit('task.queued', base, at); });
+    const by = this.scope.getStore()?.by; const id = newId('task'); const actor = o.actor ?? 'owner'; const projectId = o.projectId ?? null;
+    const base = { taskId: id, kind, engineer, room, title: o.title.slice(0, 300), ...(by?.provider ? { by: by.provider } : {}) } as EventPayload<'task.queued'>; const at = { projectId, actor };
+    s.db.tx(() => { s.db.run('INSERT INTO tasks(id,project_id,kind,engineer,room,title,status,actor,pid,created,provider,session,tool) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, projectId, kind, engineer, room, base.title, 'queued', actor, process.pid, new Date().toISOString(), by?.provider ?? null, by?.session ?? null, by?.tool ?? null); s.emit('task.queued', base, at); });
     const ac = new AbortController(); this.aborts.set(id, ac); this.watchCancels(); const scope = this.scope.getStore(); const stop = () => ac.abort(); scope?.job(id); if (scope?.signal.aborted) stop(); else scope?.signal.addEventListener('abort', stop, { once: true });
     const finish = (status: 'succeeded' | 'failed' | 'cancelled', r: { summary: string; evidenceId?: string | undefined; result?: unknown }) => {
       const summary = r.summary.slice(0, 600);

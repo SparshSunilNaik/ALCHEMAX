@@ -49,7 +49,7 @@ export class Orchestrator {
         try {
           const input = fill(s.input, results); const c: CallCtx = { engine: this.engine, extra: o.extra, projectId: row.projectId, signal, threadId: row.threadId }; let end: (() => void) | undefined;
           // The race makes sure that a tool that ignores the signal cannot hold up the answer.
-          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); } }, () => this.work(e, row.projectId, () => this.registry.call(s.tool, c, input, o.pressed ?? null))); work.catch(() => undefined);
+          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); }, by: { provider: null, session: null, tool: s.tool } }, () => this.work(e, row.projectId, () => this.registry.call(s.tool, c, input, o.pressed ?? null))); work.catch(() => undefined);
           const v = await Promise.race([work, new Promise<never>((_, no) => { end = () => no(new UserError(stop.signal.aborted ? 'Cancelled.' : `It took longer than ${Math.round(e.timeoutMs / 1000)} seconds and was stopped.`)); if (signal.aborted) end(); else signal.addEventListener('abort', end, { once: true }); })]).finally(() => { if (end) signal.removeEventListener('abort', end); });
           const j = v as { status?: string; summary?: string | null; evidenceId?: string | null }; if (typeof j?.evidenceId === 'string') r.evidence.push(j.evidenceId); if (j?.status === 'cancelled') throw new UserError(j.summary ?? 'Cancelled.');
           // A finished check that found errors is a result. A job without any result is not.

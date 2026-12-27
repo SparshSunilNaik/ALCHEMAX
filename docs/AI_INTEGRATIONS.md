@@ -110,7 +110,7 @@ The line at the bottom of the workbench works without a model. Fixed rules read 
 | "Is there enough juice for all of it?" | Led to the power budget |
 | "Tell me why the sky is blue" | A fair answer in 7 to 9 s, marked as unchecked |
 
-The six engineers are not six models. They are drawn when a recorded job runs, whatever does the work.
+The six engineers are not six models. They are drawn when a recorded job runs, whatever does the work. When another program works on a task, the engineer whose kind of work it is shows it with the name of the program: "Codex read a part". That name comes from the task that you made and not from what the program says about itself. Click an engineer to see who asked, which tool ran, what came out and what waits for your decision.
 
 Claude Code, Codex and OpenCode are clients: you start them, and they call ALCHEMAX. ALCHEMAX cannot start or ask them, and the page under Intelligence says so.
 

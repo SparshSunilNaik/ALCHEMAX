@@ -56,7 +56,7 @@ export type TaskStatus = z.infer<typeof TaskStatus>;
 
 const id = z.string().min(1).max(80);
 const n = z.number().int().min(0);
-const task = { taskId: id, kind: z.enum(Object.keys(TASK_KINDS) as [TaskKind, ...TaskKind[]]), engineer: z.enum(ENGINEER_IDS as [EngineerId, ...EngineerId[]]), room: z.enum(ROOM_IDS), title: z.string().max(300) };
+const task = { taskId: id, kind: z.enum(Object.keys(TASK_KINDS) as [TaskKind, ...TaskKind[]]), engineer: z.enum(ENGINEER_IDS as [EngineerId, ...EngineerId[]]), room: z.enum(ROOM_IDS), title: z.string().max(300), /** The provider that asked for it, when that was not the owner. */ by: z.string().max(40).optional() };
 
 export const EVENT_PAYLOADS = {
   'task.queued': z.object(task).strict(),
@@ -104,7 +104,7 @@ export const EVENT_PAYLOADS = {
   'owned.changed': z.object({ name: z.string().max(200), action: z.enum(['added', 'edited', 'removed', 'allocated', 'released', 'imported']) }).strict(),
   'mcp.call': z.object({ tool: z.string(), ok: z.boolean(), client: z.string(), detail: z.string().max(300).optional(), /** The task it belongs to, and for whom the owner made that task. */ session: id.optional(), provider: z.string().max(40).optional() }).strict(),
   'finding.state': z.object({ findingId: id, state: z.enum(['waiting', 'found', 'missing', 'unreachable']), provider: z.string().max(40), session: id.optional() }).strict(),
-  'session.state': z.object({ sessionId: id, state: z.enum(['ready', 'active', 'paused', 'asking', 'done', 'failed', 'cancelled', 'expired', 'interrupted']), provider: z.string().max(40) }).strict(),
+  'session.state': z.object({ sessionId: id, state: z.enum(['ready', 'active', 'paused', 'asking', 'done', 'failed', 'cancelled', 'expired', 'interrupted']), provider: z.string().max(40), /** The program has closed its connection, and the work is still open. */ left: z.boolean().optional() }).strict(),
   'settings.changed': z.object({ key: z.string(), value: z.string() }).strict(),
 } as const;
 export type EventType = keyof typeof EVENT_PAYLOADS;

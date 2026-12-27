@@ -52,7 +52,7 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'part.replaced': return `Replaced ${e.payload.ref}${on}: ${e.payload.to} instead of ${e.payload.from}. ${e.payload.kept} of ${e.payload.wires} wires kept`;
     case 'owned.changed': return `Your parts: ${e.payload.name} ${({ added: 'added', edited: 'edited', removed: 'removed', allocated: 'set aside for a project', released: 'free again', imported: 'imported' })[e.payload.action]}`;
     case 'mcp.call': return `${e.payload.client} used ${e.payload.tool}${e.payload.ok ? '' : `, refused: ${e.payload.detail ?? ''}`}`;
-    case 'session.state': return `${providerOf(e.payload.provider)?.name ?? e.payload.provider}${on}: ${SESSION_STATES[e.payload.state][1].toLowerCase()}`;
+    case 'session.state': return `${providerOf(e.payload.provider)?.name ?? e.payload.provider}${on}: ${e.payload.left ? 'left before the task was finished' : SESSION_STATES[e.payload.state][1].toLowerCase()}`;
     case 'settings.changed': return `Setting ${e.payload.key} is now ${e.payload.value}`;
   }
 }

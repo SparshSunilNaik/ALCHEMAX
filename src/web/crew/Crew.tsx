@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { whoAsked } from '../../core/crew.ts';
 import { ENGINEERS, ENGINEER_IDS, type EngineerId, type LabEvent } from '../../core/events.ts';
 import { TRAY, type Scene } from '../../core/scene.ts';
 import { appState, onEvent } from '../api.ts';
@@ -13,7 +14,7 @@ import { sprite, SPRITE_H, SPRITE_W } from './sprites.ts';
 const PAPER = new Set<string>(['component.research', 'proposal.make', 'model.propose', 'invention.draft', 'project.create', 'revision.create', 'look.power', 'look.rules', 'look.fit', 'look.parts', 'change.review', 'change.wiring', 'change.electrical', 'change.mechanical', 'change.firmware', 'change.tests']);
 const LABELS = 166; const FRAME = 1000 / 24; const STEP = 170;
 /** What is written above an engineer, after the name. Empty when there is no job. */
-export const caption = (a: Actor): string => (!a.job ? a.news : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.title);
+export const caption = (a: Actor): string => (!a.job ? a.news : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.by ? `${a.job.title}, for ${whoAsked(a.job.by)}` : a.job.title);
 /** Captions of engineers who stand close together are put one above the other. */
 function spread(tags: { el: HTMLElement; x: number; y: number }[]): void {
   const put: { l: number; r: number; y: number }[] = []; for (const t of tags.sort((a, b) => b.y - a.y || a.x - b.x)) { const half = 8 + ((t.el.textContent?.length ?? 0) * 7.4) / 2; let up = 0; while (up < 130 && put.some((q) => t.x - half < q.r && t.x + half > q.l && Math.abs(t.y - up - q.y) < 24)) up += 25; put.push({ l: t.x - half, r: t.x + half, y: t.y - up }); const v = up ? `${up}px` : ''; if (t.el.style.marginBottom !== v) t.el.style.marginBottom = v; }
