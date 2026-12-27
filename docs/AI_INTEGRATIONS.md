@@ -99,7 +99,7 @@ The line at the bottom of the workbench works without a model. Fixed rules read 
 
 | Place | What it may do | What stops it |
 | --- | --- | --- |
-| A sentence that no rule fits | Sort it into one of the known kinds of request, by filling in a small form | The form is checked. Parts it names must be words you wrote. It cannot choose undo, restore, memory or a page |
+| A sentence that no rule fits | Sort it into one of the known kinds of request, by filling in a small form | The form is checked. Parts it names must be words you wrote. It cannot choose undo, restore, a decision or what is remembered. It can open a page or show what is remembered, which changes nothing |
 | A question that no rule can answer | Write an answer, marked **Suggested by**, with what to check yourself | Nothing from it is stored in the design. The answer stays in the conversation |
 
 **To set it up:** start Ollama and open **Intelligence**. The first model that you already have is used without a setting, and you can name another one or switch it off. Press **Try it** to see what it is worth: ALCHEMAX sends it four sentences with a known meaning. A model that gets half of them wrong is no longer chosen by itself. ALCHEMAX never downloads a model and never calls a paid service.

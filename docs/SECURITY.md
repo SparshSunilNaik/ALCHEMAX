@@ -236,6 +236,41 @@ Low problems that stay:
 - The session cookie is valid for this computer, not for one port. Another program on this computer that you open in the same browser could receive it. It cannot be read by web pages
 - The separate process that reads documents may send signals to the main program. It has no access to files, to the network or to other programs
 
+## Review before 1.2.0-rc.3
+
+Two separate AI agents attacked what is new: tasks for other programs, their limits and tools, the gateway, the local model as a reader and as a worker. Each had its own part, a frozen copy of the program and made-up services, and proved what it claims with small programs. Nobody reviewed this by hand.
+
+They found nothing critical and nothing high, five medium and seventeen low problems. No agent, sentence, model answer or made-up button changed a design, approved anything, raised a limit or brought a finished task back to life.
+
+| Problem | Severity |
+| --- | --- |
+| A task that may look up parts could be led to a review of the owner, with private files in it, by reading the same listed page under the same name | Medium |
+| Passwords and keys inside of a file came through to a task, because they were looked for after the text had been packed | Medium |
+| A change that had to wait in the line was worked out on the old design and stored as if it belonged to the new one | Medium |
+| "Never put a BME280 in there" still led to a proposal when a local model read the "never" wrongly | Medium |
+| With a proxy in the settings of the terminal, words for the local model went through that proxy | Medium |
+| Text of an imported project was marked as the words of the owner, and a line break in it could forge a line | Low |
+| The list of what was left out was not complete, and what a task had read was counted too low | Low |
+| A quote such as "235 mA" out of "1 235 mA", or "5 mA" out of "5 mA/MHz", counted as found | Low |
+| A paused or interrupted task could be shown as working with no program behind it, and a stopped one could still be started | Low |
+| Closing the terminal window left started programs running | Low |
+| The record did not say that a model had read the message | Low |
+| A model could name a change that the words did not ask for, or a number that was part of a name | Low |
+| Stop did not stop "remember that" | Low |
+| A local model with "claude" in its name made it look as if Claude Code had been used | Low |
+| Deleted conversations could still be found in the file of the database | Low |
+| Some requests to the local model did not wait in the line, a wrong token count broke the overview, and a line that repeats itself was slow to read | Low |
+
+All of them are fixed. `test/review-rc3-agents.test.ts` and `test/review-rc3-models.test.ts` replay them. One more came up while the tests were written, without a model and older than this version: "do not make the enclosure smaller" prepared a smaller enclosure. That is fixed too.
+
+What held: limits with 100 calls at once and three programs at once, paths and links that lead out of a project, 20 spellings of private addresses, redirects, a data folder and a project full of shell characters, 420 requests with random cancels, and answers of a model server that drip, never end or unpack to a huge size.
+
+Low points that stay:
+
+- What was deleted is overwritten in the database. Copies in backups, and what the disk itself keeps, are not touched by that.
+- A program is recognised as running by its process number. After a crash another program could have the same number, and the task would look connected until you stop it.
+- When ten other requests wait for the local model, a task for it ends instead of waiting.
+
 ## Checks
 
 ```

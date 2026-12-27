@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { FAMILIES, RATING_UNITS, type CatalogPart, type Family, type RatingKey } from '../../core/catalog.ts';
 import type { Actor } from '../../core/events.ts';
 import { type Extracted, type ExtractInput, factText, FACT_NAMES, isRating, needed, readQuantity, type DocBlock, type Fact, type Origin } from '../../core/extract.ts';
+import { quoted } from '../../core/finding.ts';
 import { ambiguity, exactVariant, names, searchLibrary, VARIANT_FAMILIES, type VariantFamily } from '../../core/identity.ts';
 import { differences, editDossier, partIdOf, review, toPart, type DocMeta, type Dossier, type DossierEdit, type DossierRow } from '../../core/research.ts';
 import type { Engine } from '../engine.ts';
@@ -30,11 +31,6 @@ const revisionOf = (blocks: DocBlock[], title: string) => { for (const t of [tit
 function place(d: Dossier, meta: DocMeta, facts: Fact[]): { dossier: Dossier; doc: DocMeta } {
   if (d.documents.some((m) => m.sha256 === meta.sha256)) throw new UserError('This document is already here.', 409); if (d.documents.length >= 20) throw new UserError('Twenty documents are enough for one part.');
   const id = `d${Math.max(0, ...d.documents.map((m) => Number(m.id.slice(1)) || 0)) + 1}`; const doc = { ...meta, id }; return { doc, dossier: { ...d, documents: [...d.documents, doc], facts: [...d.facts, ...facts.map((f) => ({ ...f, docId: id, id: `${id}-${f.id.slice(meta.id.length + 1)}` }))].slice(0, 400) } };
-}
-/** The value of a quote, when the whole sentence around it says the same. A model may quote "5 mA" out of "1235 mA", or one end of a range. */
-export function quoted(text: string, quote: string, kind: Parameters<typeof readQuantity>[1]): ReturnType<typeof readQuantity> {
-  const flat = (s: string) => s.replace(/\s+/g, ' ').trim(); const t = flat(text); const q = flat(quote); const low = t.toLowerCase(); const i = low.length === t.length ? low.indexOf(q.toLowerCase()) : -1; if (i < 0 || !q) return null;
-  let a = 0; for (const m of t.slice(0, i).matchAll(/[.;!?]\s/g)) a = m.index + 2; const z = /[.;!?](\s|$)/.exec(t.slice(i + q.length - 1)); const whole = t.slice(a, z ? i + q.length + z.index : t.length); const v = readQuantity(t.slice(i, i + q.length), kind); return v && JSON.stringify(v) === JSON.stringify(readQuantity(whole, kind)) ? v : null;
 }
 
 const bare = (u: URL) => u.hostname.replace(/^www\./, '');
@@ -150,7 +146,7 @@ export class Desk {
   private async facts(doc: DocMeta, d: ParsedDoc, model: string, signal: AbortSignal) { const inp: ExtractInput = { docId: doc.id, model, title: d.title, blocks: d.blocks, origin: doc.origin, retrieved: doc.retrieved, shop: d.data }; const r = await this.e.worker<Extracted>('extract', JSON.stringify(inp), signal, 60_000); return { ...r, facts: r.facts.map((f) => ({ ...f, id: `${doc.id}-${f.id}` })) }; }
 
   /** Adds a document to a component under review, or starts a new review with it. */
-  private async take(body: Buffer, o: { url?: string | undefined; title: string; origin?: Origin | undefined; etag?: string | null; dossierId: string | null; query: string; projectId: string | null; name?: string | undefined }, signal: AbortSignal, actor: Actor): Promise<{ row: DossierRow; doc: DocMeta; found: number }> {
+  private async take(body: Buffer, o: { url?: string | undefined; title: string; origin?: Origin | undefined; etag?: string | null; dossierId: string | null; query: string; projectId: string | null; name?: string | undefined; mine?: ((id: string) => boolean) | undefined }, signal: AbortSignal, actor: Actor): Promise<{ row: DossierRow; doc: DocMeta; found: number }> {
     const { kind, doc: d } = await this.parse(body, signal); const sha = sha256(body); const store = this.e.store;
     if (o.dossierId) { const old = store.dossier(o.dossierId); if (old.doc.documents.some((x) => x.sha256 === sha)) throw new UserError('This document is already here.', 409); if (old.doc.documents.length >= 20) throw new UserError('Twenty documents are enough for one part.'); }
     const before = o.dossierId ? store.dossier(o.dossierId).doc : null; const site = o.url ? siteOf(o.url) : undefined; const wanted = exactVariant(o.query);
@@ -160,12 +156,12 @@ export class Desk {
     const says = (t: string) => ({ at: new Date().toISOString(), says: t.slice(0, 300) }); const line = says(`Read ${meta.title}: ${x.facts.length} statements.`);
     if (o.dossierId) { this.mayAdd(o.dossierId, actor); let added = meta; const row = store.updateDossier(o.dossierId, null, (b) => { const r = place(b, meta, x.facts); added = r.doc; return { ...r.dossier, log: [...b.log, line].slice(-200) }; }); return { row, doc: added, found: x.facts.length }; }
     // The same document for the same part is the same review.
-    const twin = store.dossiers().find((r) => r.status === 'open' && r.name === name && r.doc.documents.some((m) => m.sha256 === sha)); if (twin) { const m = twin.doc.documents.find((y) => y.sha256 === sha)!; return { row: twin, doc: m, found: twin.doc.facts.filter((f) => f.docId === m.id).length }; }
+    const twin = store.dossiers().find((r) => r.status === 'open' && r.name === name && r.doc.documents.some((m) => m.sha256 === sha) && (!o.mine || o.mine(r.id))); if (twin) { const m = twin.doc.documents.find((y) => y.sha256 === sha)!; return { row: twin, doc: m, found: twin.doc.facts.filter((f) => f.docId === m.id).length }; }
     const maker = wanted && name === wanted.name && wanted.maker ? wanted.maker : d.data?.brand || (origin === 'maker' ? site?.name ?? '' : ''); const doc: Dossier = { ...(actor === 'mcp' ? { by: 'mcp' as const } : {}), query: o.query.slice(0, 200) || name, identity: { manufacturer: maker.slice(0, 80), name, mpn: (d.data?.mpn || (d.data?.sku && origin === 'maker' ? d.data.sku : '')).slice(0, 80), variant: '', boardRevision: '', family: familyOf(`${name} ${kind === 'pdf' && !o.url ? 'datasheet' : ''}`), confirmed: false }, documents: [meta], facts: x.facts, pins: null, summary: (d.data?.description || d.description || '').replace(/\s+/g, ' ').slice(0, 300), log: [line] };
     return { row: store.createDossier(doc, o.projectId), doc: meta, found: x.facts.length };
   }
   private done(r: { row: DossierRow; doc: DocMeta; found: number }) { const v = review(r.row.doc); this.e.store.emit('research.document', { dossierId: r.row.id, title: r.doc.title, facts: r.found, missing: v.missing.length }, { projectId: r.row.projectId }); return { ok: true, summary: r.found ? `Read ${r.doc.title}. ${r.found} statements are waiting for your review.` : `Read ${r.doc.title}, but found no specification of ${r.row.name} in it.`, result: { dossierId: r.row.id, docId: r.doc.id, found: r.found } }; }
-  addUrl(url: string, o: { dossierId: string | null; query: string; projectId: string | null; origin?: Origin | undefined; name?: string | undefined }, actor: Actor = 'owner') {
+  addUrl(url: string, o: { dossierId: string | null; query: string; projectId: string | null; origin?: Origin | undefined; name?: string | undefined; /** For a task: which reviews it may be led to. A review of the owner can hold private files. */ mine?: (id: string) => boolean }, actor: Actor = 'owner') {
     const u = cleanUrl(url); if (o.dossierId) this.mayAdd(o.dossierId, actor); return this.e.task('component.research', { projectId: o.projectId, title: `Read ${u.hostname.replace(/^www\./, '')}${u.pathname.length > 1 ? u.pathname.slice(0, 80) : ''}`, actor }, async (ctx) => { const r = await this.fetchPage(u.href, ctx.signal, actor === 'mcp' ? (to) => bare(to) === bare(u) || knownHost(to.href) : undefined); this.notes.set('address', { state: 'ready', at: new Date().toISOString(), says: 'The last page was read.' }); return this.done(await this.take(r.body, { ...o, url: r.url, title: u.hostname, etag: r.etag }, ctx.signal, actor)); });
   }
   /** Opens an address and gives its text, without starting a review. A client only gets to sites that ALCHEMAX knows, also after a redirect. */
@@ -200,7 +196,7 @@ export class Desk {
     });
   }
   /** A local model may point at sentences the fixed rules missed. It cannot add a number of its own: every value is read again from words that stand in the document. */
-  suggest(id: string, model: string, ollama: Ollama) {
+  suggest(id: string, model: string, ollama: Pick<Ollama, 'chat'>) {
     const row = this.e.store.dossier(id); const gaps = needed(row.doc.identity.family).filter((k): k is RatingKey => isRating(k) && !row.doc.facts.some((f) => f.key === k && f.status !== 'rejected' && f.limit !== 'absolute')); const docs = row.doc.documents.filter((m) => !m.replacedBy && m.scope !== 'none').map((m) => ({ m, d: this.text(m.sha256) })).filter((x): x is { m: DocMeta; d: ParsedDoc } => !!x.d);
     if (!gaps.length) throw new UserError('Nothing that a model could look for is missing.'); if (!docs.length) throw new UserError('The text of these documents is no longer kept here. Read them again first.');
     return this.e.task('component.research', { projectId: row.projectId, title: `Let ${model} look for ${gaps.map((k) => FACT_NAMES[k].toLowerCase()).join(', ')}`.slice(0, 290), actor: 'model' }, async (ctx) => {

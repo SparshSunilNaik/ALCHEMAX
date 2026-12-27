@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { Intent, sentences, subjectOf, type Aim, type IntentKind, type Reading } from './intent.ts';
 import { nounRefs, spot } from './nouns.ts';
-import { asWish, stance } from './forbid.ts';
+import { asWish, leaveSize, saysNo, stance, wants } from './forbid.ts';
 import { hazard } from './hazard.ts';
 import type { Said } from './refer.ts';
 import type { World } from './wish.ts';
@@ -62,10 +62,19 @@ const HANDS_OFF: Partial<Record<Sort, string>> = { undo: 'Undo the last change',
 export function held(about: string[], text: string, quote: string, w: World, said: Said): { about: string[]; drop?: string } {
   const refsOf = (t: string) => spot(t, w, said.spoken).filter((q) => q.kind === 'part').flatMap((q) => q.refs);
   // "Encoder out, fan stays" with both parts from the model: the one that stays is taken off.
+  /* Nobody can tell whether a "never" belongs to a part that the message does not name in words we know. */ if (!sentences(text).some((s) => refsOf(s).some((r) => about.includes(r)))) { const l = sentences(text); const w0 = l.filter((s) => wants(s)); if (saysNo((w0.length ? w0 : l).join(' '), true)) return { about, drop: 'unsure' }; }
   const piece = text.split(/[,.;:!]+\s*|\s+(?:but|and)\s+/); const stays = (r: string) => piece.some((p) => refsOf(p).includes(r) && /\b(?:stays?|keep\w*|remains?|hands off|leave\b.{0,30}\b(?:in|alone|there))\b|^\W*not\b/i.test(p) && !/\b(?:remov\w*|out|away|delete|drop|lose|ditch|replac\w*|swap)\b/i.test(p));
   if (about.length > 1 && about.some((r) => !stays(r))) about = about.filter((r) => !stays(r)); /* "Throw the fan out, but make sure the fan stays in" says both, so the owner decides. */ if (about.length && about.every(stays)) return { about, drop: 'unsure' };
   // The whole sentences that name the part, or speak of "it" right after. A model may begin its quote behind the "not".
   let near = false; const own = sentences(text).filter((s) => { const hit = refsOf(s).some((r) => about.includes(r)); near = hit || near && !refsOf(s).length && /\b(?:it|them|that|this|those|these)\b/i.test(s); return near; }).join(' ') || quote; const st = stance(asWish(own), about, refsOf); return st.is === 'go' ? { about } : { about, drop: st.is };
+}
+/** The same for a part that would come in, a wire, or a change of the enclosure. `names` are the words for it. */
+export function refused(kind: IntentKind, names: string[], text: string, w: World, said: Said): boolean {
+  if (kind === 'modify') return leaveSize(text);
+  if (kind !== 'add' && kind !== 'connect') return false; const l = text.split(/[.,;:!]+\s+|\s+(?:but|so|and then)\s+/).filter((x) => x.trim()); const about = names.filter(Boolean); const isRef = (n: string) => !!w.doc?.parts.some((p) => p.ref === n); const tokens = about.flatMap((n) => (isRef(n) ? [] : n.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])); const refs = about.filter(isRef);
+  const hit = l.map((s) => { const low = s.toLowerCase(); return tokens.some((t) => low.includes(t)) || spot(s, w, said.spoken).some((q) => q.refs.some((r) => refs.includes(r))); });
+  // The piece that names it, and a short one right after it: "a BME280, never".
+  const near = l.filter((s, i) => hit[i] || (hit[i - 1] && s.trim().split(/\s+/).length < 6)); return saysNo((near.length ? near : [text]).join(' '));
 }
 /** Checks what a model made of a message. Null when nothing of it can be used. */
 export function fromSorted(raw: unknown, text: string, w: World, said: Said): (Reading & { maybe: string[] }) | null {
@@ -83,7 +92,7 @@ export function fromSorted(raw: unknown, text: string, w: World, said: Said): (R
     else if (x.kind === 'fits_together') { if (!about.length && fresh) about = [fresh]; else if (about.length === 1 && fresh) base.to = fresh; else if (about.length >= 2) { base.to = about[1]!; about = [about[0]!]; } }
     else if (x.kind === 'add') { if (!fresh) { if (!about.length) continue; } else about = [fresh]; }
     else if (x.kind === 'look_up' || x.kind === 'i_have' || x.kind === 'compare' || x.kind === 'explain') { if (fresh) about = x.kind === 'compare' ? [...about, fresh] : about.length ? about : [fresh]; if (x.kind === 'look_up' && !about.length || x.kind === 'compare' && !about.length) continue; }
-    if (CHANGE.has(kind) && !about.length) continue; if (['remove', 'replace', 'disconnect'].includes(kind)) { const g = held(about, text, quote, w, said); about = g.about; if (g.drop) { out.push(Intent.parse({ kind: 'drop', topic: g.drop, about: about.slice(0, 6), text: quote.slice(0, 2000) })); continue; } } if (kind === 'modify') base.aim = GOAL[x.kind]!; if (x.kind === 'safety') { base.topic = 'safe'; about = []; } if (x.kind === 'part_list') base.topic = 'list'; if (x.kind === 'cannot_do') base.topic = 'order'; if (x.kind === 'price') base.topic = 'price'; if (x.kind === 'explain') { const s = subjectOf(low); if (s && !about.length) base.topic = s; else if (!about.length) { out.push(Intent.parse({ kind: 'question', about: [], text: quote })); continue; } }
+    if (CHANGE.has(kind) && !about.length) continue; if (['remove', 'replace', 'disconnect'].includes(kind)) { const g = held(about, text, quote, w, said); about = g.about; if (g.drop) { out.push(Intent.parse({ kind: 'drop', topic: g.drop, about: about.slice(0, 6), text: quote.slice(0, 2000) })); continue; } } if (refused(kind, [...about, base.to ?? ''], text, w, said)) { out.push(Intent.parse({ kind: 'drop', topic: 'doubt', about: [...about, ...(base.to ? [base.to] : [])].slice(0, 6), text: quote.slice(0, 2000) })); continue; } if (kind === 'modify') base.aim = GOAL[x.kind]!; if (x.kind === 'safety') { base.topic = 'safe'; about = []; } if (x.kind === 'part_list') base.topic = 'list'; if (x.kind === 'cannot_do') base.topic = 'order'; if (x.kind === 'price') base.topic = 'price'; if (x.kind === 'explain') { const s = subjectOf(low); if (s && !about.length) base.topic = s; else if (!about.length) { out.push(Intent.parse({ kind: 'question', about: [], text: quote })); continue; } }
     const v = Intent.safeParse({ kind, about: ['check', 'readiness', 'missing', 'assembly', 'firmware', 'tests', 'help', 'ideas', 'create', 'requirement', 'undo', 'decide', 'changes', 'architecture', 'question', 'drop'].includes(kind) ? [] : about.slice(0, 6), ...base }); if (v.success && !out.some((o) => JSON.stringify(o) === JSON.stringify(v.data))) out.push(v.data);
   }
   /* An idea keeps its warning, whoever read it. */ if (out.some((i) => i.kind === 'create') && !out.some((i) => i.kind === 'warn')) { const h = hazard(text); if (h) out.unshift(Intent.parse({ kind: 'warn', about: [], topic: h, text: text.slice(0, 2000) })); }

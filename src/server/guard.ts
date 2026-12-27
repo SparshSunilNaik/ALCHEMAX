@@ -5,7 +5,7 @@ import type { ProjectRow } from './store.ts';
 import type { Extra, Tool } from '../mcp/tools.ts';
 import { MCP_TOOLS } from '../mcp/tools.ts';
 import { readiness } from '../core/readiness.ts';
-import { redact } from './context.ts';
+import { redact, redactAll } from './context.ts';
 import { ANSWER, bounded } from './contract.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
@@ -28,15 +28,15 @@ export async function callAs(e: Engine, sessionId: string, name: string, args: R
   try {
     const x = s.get(sessionId); s.spend(sessionId, {}); if (!tool) throw new UserError(`There is no tool "${name.slice(0, 60)}".`); const v = tool.input.safeParse(args); if (!v.success) { s.spend(sessionId, { calls: 1 }); throw v.error; }
     let ok: ReturnType<typeof permit>; try { ok = permit(e, x, name, v.data as Record<string, unknown>); } catch (err) { /* A refusal counts as well, or a client could try for ever. */ s.spend(sessionId, { calls: 1 }); throw err; } if (x.budget.context - x.used.context < 500) throw new UserError('The limit is reached: this session has read as much as it may. Finish with what you have.', 429); s.spend(sessionId, ok.costs);
-    const p = e.store.project(x.projectId); const since = new Date().toISOString();
+    s.here(sessionId); const p = e.store.project(x.projectId); const since = new Date().toISOString();
     // Jobs that the tool starts end together with the session, also when another program has stopped it.
     let r = await bounded(e, name, { signal, stopped: 'The owner stopped this session.', over: () => s.get(sessionId).state !== 'active', by: { provider: x.provider, session: sessionId } }, () => tool.run(e, ok.args as never, { ...extra, session: sessionId }));
-    r = trim(e, name, r, p, x.scope.owned); if (name === 'project_inspect') s.saw(sessionId, (r as { version: number }).version);
+    r = trim(e, name, r, p, x.scope.owned); 
     // The work is done by now, so an answer that is too long is cut and not refused.
-    let text = redact(JSON.stringify(r, null, 1) ?? 'null'); const whole = text.length; const y = s.get(sessionId); text = text.slice(0, Math.min(ANSWER.task, y.budget.context - y.used.context));
-    s.spend(sessionId, { context: text.length }); if (text.length < whole) text += '\n... cut off here'; const m = made(name, r); const failed = (r as { status?: string } | null)?.status === 'failed'; if (m?.kind === 'proposal') e.store.db.run('UPDATE proposals SET session=? WHERE id=? AND project_id=? AND session IS NULL AND created>=?', sessionId, m.id, p.id, since);
+    let text = JSON.stringify(redactAll(r), null, 1) ?? 'null'; const whole = text.length; const y = s.get(sessionId); text = text.slice(0, Math.min(ANSWER.task, y.budget.context - y.used.context));
+    s.spend(sessionId, { context: text.length }); /* A design that was cut off has not been read. */ if (name === 'project_inspect' && text.length === whole) s.saw(sessionId, (r as { version: number }).version); if (text.length < whole) text += '\n... cut off here'; const m = made(name, r); const failed = (r as { status?: string } | null)?.status === 'failed'; if (m?.kind === 'proposal') e.store.db.run('UPDATE proposals SET session=? WHERE id=? AND project_id=? AND session IS NULL AND created>=?', sessionId, m.id, p.id, since);
     if (failed) throw new UserError(String((r as { summary?: string }).summary ?? 'It failed.')); const ms = performance.now() - t0; s.log(sessionId, m?.kind === 'proposal' ? 'proposal' : 'call', tool.title, { tool: name, ms, ...(m ? { ref: m.id } : {}) }); return { text, result: r, ms: Math.round(ms) };
   } catch (err) {
-    const m = spoken(err); if (m === null) console.error(err); const says = m ?? 'ALCHEMAX hit an internal error.'; try { s.log(sessionId, 'refused', says, { tool: name.slice(0, 60), ok: false, ms: performance.now() - t0 }); } catch { /* the session is gone */ } throw err instanceof UserError ? err : new UserError(says, 400);
+    const m = spoken(err); if (m === null) console.error(err); const says = m === null ? 'ALCHEMAX hit an internal error.' : redact(m); try { s.log(sessionId, 'refused', says, { tool: name.slice(0, 60), ok: false, ms: performance.now() - t0 }); } catch { /* the session is gone */ } throw err instanceof UserError && says === m ? err : new UserError(says, err instanceof UserError ? err.status : 400);
   }
 }

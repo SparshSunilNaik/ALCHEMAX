@@ -44,6 +44,8 @@ export class Gateway {
     catch (err) { const x = err instanceof ProviderError ? err : new ProviderError('broken', `${d.spec.name} did not give an answer that can be used.`); if (!(err instanceof ProviderError)) console.error(err); if (x.kind !== 'cancelled') this.last = { provider: id, kind: x.kind, says: x.message, at: new Date().toISOString() }; throw x; }
     finally { this.leave(id); }
   }
+  /** For the few places that ask the local model without a purpose of the gateway. They wait in the same line. */
+  readonly direct: Pick<Ollama, 'chat'> = { chat: async (model, messages, schema, signal, o) => { await this.enter(LOCAL_ID, signal); try { return await this.ollama.chat(model, messages, schema, signal, o); } finally { this.leave(LOCAL_ID); } } };
   /** The last thing that went wrong, until it works again. */
   trouble(id: string) { return this.last?.provider === id ? this.last : null; }
   private async enter(id: string, signal: AbortSignal) {

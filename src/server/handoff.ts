@@ -15,7 +15,7 @@ import { UserError } from './files.ts';
 import type { Gateway } from './gateway.ts';
 import { allowed } from './permit.ts';
 import { describeEnd, run } from './runner.ts';
-import { NewSession } from './sessions.ts';
+import { alive, NewSession } from './sessions.ts';
 import type { Worker } from './worker.ts';
 
 const PREFIX = 'alchemax-task-'; const win = platform() === 'win32';
@@ -27,6 +27,7 @@ export const Handover = NewSession.omit({ title: true }).extend({ title: z.strin
 /** For a shell. Everything between single quotes is taken as it is. */
 const sh = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`; const folderOf = (id: string) => join(tmpdir(), PREFIX + id);
 
+const CLOSED = 'ALCHEMAX was closed while it worked. What it had proposed is still there.';
 export class Handoff {
   private e: Engine; private g: Gateway; private clients: Clients; private live = new Map<string, Promise<void>>(); private stops = new Set<AbortController>();
   private worker: Worker | null; constructor(e: Engine, g: Gateway, clients: Clients, worker: Worker | null = null) { this.e = e; this.g = g; this.clients = clients; this.worker = worker; }
@@ -61,17 +62,23 @@ export class Handoff {
     const x = this.e.sessions.get(id); if (x.provider === LOCAL_ID && this.worker) { if (this.live.size) throw new UserError('Another task runs right now. A second one would only slow both down.', 429); return this.worker.start(id); } if (x.state !== 'ready' || this.live.has(id)) throw new UserError('This task has been started already.', 409); const st = this.start(x); if (!st?.here || !x.model || x.provider !== 'opencode') throw new UserError('You start this program yourself. ALCHEMAX must not do that for you.', 403);
     const m = (await this.g.ollama.models()).models.find((y) => y.name === x.model); if (!m || m.remote) throw new UserError('Its model is not on this computer any more.', 409); const bin = await this.clients.find('opencode'); if (!bin) throw new UserError('OpenCode is not on this computer.');
     if (this.live.size || this.worker?.busy) throw new UserError('Another task runs right now. A second one would only slow both down.', 429);
-    const home = join(st.folder, 'home'); mkdirSync(home, { recursive: true, mode: 0o700 }); const env = { HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share'), XDG_STATE_HOME: join(home, 'state'), XDG_CACHE_HOME: join(home, 'cache'), TMPDIR: st.folder };
+    /* Looking for the model took a moment, and the task may be over by now. Its folder holds the rules that hold the program back, so nothing starts without it. */ if (this.e.sessions.get(id).state !== 'ready' || !existsSync(join(st.folder, 'opencode.json'))) throw new UserError('This task is over.', 409); writeFileSync(join(st.folder, 'here'), String(process.pid), { mode: 0o600 });
+    const home = join(st.folder, 'home'); mkdirSync(home, { mode: 0o700 }); const env = { HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share'), XDG_STATE_HOME: join(home, 'state'), XDG_CACHE_HOME: join(home, 'cache'), TMPDIR: st.folder };
     const s = this.e.sessions; const stop = new AbortController(); this.stops.add(stop); const watch = setInterval(() => { try { const y = s.get(id); if (!isOpen(y.state) || y.state === 'paused') stop.abort(); } catch { stop.abort(); } }, 500); s.log(id, 'state', `ALCHEMAX started OpenCode with ${x.model}.`);
     const work = (async () => { try {
       const r = await run(bin.path, ['run', '--standalone', '--agent', 'task', '--model', `ollama/${x.model}`, '--format', 'json', '--title', 'Task', PROMPT], { cwd: st.folder, timeoutMs: x.budget.minutes * 60_000, maxOutput: 4_000_000, env, signal: stop.signal }); const said = redact(spoken(r.stdout)); const y = s.get(id); const end = describeEnd(r, x.budget.minutes * 60_000);
+      if (y.state === 'paused') { s.end(id, 'interrupted', 'You paused it. OpenCode cannot wait, so this ended the task. What it had proposed is still there.'); return; }
       // Small models often answer without the last step. What they said is then the result, and it is called what it is.
       if (y.state === 'active' && r.ended === 'exit' && r.code === 0 && said) s.move(id, 'done', 'It ended without handing in a result. These are its last words.', 'model', null, { result: { summary: said, open: [] } });
+      else if (this.closing && isOpen(y.state)) s.end(id, 'interrupted', CLOSED);
       else if (isOpen(y.state)) { if (said) s.log(id, 'note', `Unchecked: ${said}`); s.end(id, 'failed', y.state === 'ready' ? `OpenCode ended without connecting. ${end}.` : `OpenCode ended without handing in a result. ${end}.`); }
     } catch (err) { console.error(err); s.end(id, 'failed', 'OpenCode could not be started.'); } finally { clearInterval(watch); this.stops.delete(stop); this.live.delete(id); this.tidy(); } })(); this.live.set(id, work); return s.get(id);
   }
   /** Ends what was started from here, with everything that it started itself. */
-  close() { for (const s of this.stops) s.abort(); }
+  close() { this.closing = true; for (const s of this.stops) s.abort(); }
+  private closing = false;
+  /** After a start: what ALCHEMAX had started itself ended together with it, and nobody will come back with the code. */
+  recover() { for (const x of this.e.sessions.list(null, true)) { if (x.provider !== 'opencode' || this.live.has(x.id)) continue; let pid = 0; try { if (readFileSync(join(folderOf(x.id), 'owner'), 'utf8') === resolve(this.e.dataDir)) pid = Number(readFileSync(join(folderOf(x.id), 'here'), 'utf8')); } catch { continue; } if (pid && (pid === process.pid || !alive(pid))) this.e.sessions.end(x.id, 'interrupted', CLOSED); } }
   /** Stops every task and removes its folder. For the end of a test. */
   clear() { for (const x of this.e.sessions.list(null, true)) this.e.sessions.cancel(x.id); this.tidy(); }
   /** For tests and for closing. */

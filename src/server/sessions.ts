@@ -10,7 +10,7 @@ import { newId, type Store } from './store.ts';
 
 export const SESSION_LIMITS = { open: 10, kept: 60, lines: 600, request: 4000, /** A session that nobody starts ends after this time. */ readyHours: 24 } as const;
 const now = () => new Date().toISOString(); const digest = (code: string) => createHash('sha256').update(code).digest('hex');
-const marks = (l: readonly unknown[]) => l.map(() => '?').join(','); const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
+const marks = (l: readonly unknown[]) => l.map(() => '?').join(','); export const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
 export const NewSession = z.object({ projectId: z.string().min(1).max(80), threadId: z.string().max(80).nullable().default(null), provider: z.string().max(40), model: z.string().max(120).nullable().default(null), title: z.string().trim().min(1).max(160), request: z.string().trim().min(3).max(SESSION_LIMITS.request), scope: Scope.prefault({}), budget: Budget.prefault({}) }).strict();
 type Raw = Record<string, string | number | null>;
 
@@ -45,6 +45,8 @@ export class Sessions {
     if (x.state === 'ready') { this.move(x.id, 'active', `${name} is connected.`, 'mcp', name); } else { this.s.db.run('UPDATE sessions SET client=? WHERE id=?', name, x.id); this.log(x.id, 'state', `${name} connected again.`); this.news(x.id, 'mcp'); }
     this.s.db.run('UPDATE sessions SET held=2, pid=? WHERE id=?', process.pid, x.id); const who = clientOf(name); if (who !== x.provider) this.log(x.id, 'state', `It calls itself "${name}". The task was made for ${providerOf(x.provider)!.name}.`); return this.get(x.id);
   }
+  /** A program that works is there. Two programs can hold the same code, and one of them may have left. */
+  here(id: string) { this.s.db.run("UPDATE sessions SET held=2, pid=? WHERE id=? AND held=0 AND state='active'", process.pid, id); }
   /** The connection of a client has ended. The task stays open, so that it can come back until the time is used up. */
   left(id: string) { const r = this.s.db.run('UPDATE sessions SET held=0 WHERE id=? AND held=2 AND pid=?', id, process.pid); if (r.changes && isOpen(this.get(id).state)) { this.log(id, 'state', 'The connection ended before the task was finished.'); this.news(id, 'mcp', true); } }
   /** Changes the state in one step, or says why it cannot. Two programs that try at the same time cannot both succeed. */
@@ -86,9 +88,9 @@ export class Sessions {
   }
   /** The event says which session and which state. What was asked stays out of the log of the project. */
   private news(id: string, actor: Actor = 'owner', left = false) { const x = this.s.db.get<{ project_id: string; state: SessionState; provider: string }>('SELECT project_id, state, provider FROM sessions WHERE id=?', id)!; this.s.emit('session.state', { sessionId: id, state: x.state, provider: x.provider, ...(left ? { left } : {}) }, { projectId: x.project_id, actor }); }
-  remove(id: string) { const x = this.get(id); if (isOpen(x.state)) this.cancel(id); this.s.db.run('DELETE FROM sessions WHERE id=?', id); }
+  remove(id: string) { const x = this.get(id); if (isOpen(x.state)) this.cancel(id); this.s.db.run('DELETE FROM sessions WHERE id=?', id); this.s.db.settle(); }
   /** Deletes everything that is over, for one project or for all. */
-  clear(projectId: string | null): number { return Number(this.s.db.run(`DELETE FROM sessions WHERE (?1 IS NULL OR project_id=?1) AND state NOT IN (${OPEN.map((s) => `'${s}'`).join(',')})`, projectId).changes); }
+  clear(projectId: string | null): number { const n = Number(this.s.db.run(`DELETE FROM sessions WHERE (?1 IS NULL OR project_id=?1) AND state NOT IN (${OPEN.map((s) => `'${s}'`).join(',')})`, projectId).changes); this.s.db.settle(); return n; }
 
   /** For work that ALCHEMAX does itself. The signal ends when the session is over, also when another program did that. A pause and a question are waited for. */
   worker(id: string): { signal: AbortSignal; release: () => void } {

@@ -29,7 +29,7 @@ export class Threads {
     const id = newId('th'); const t = now(); this.db.tx(() => { this.db.run('INSERT INTO threads(id,project_id,title,created,updated) VALUES(?,?,?,?,?)', id, projectId, 'New conversation', t, t);
       for (const r of this.db.all<{ id: string }>('SELECT id FROM threads WHERE project_id IS ? ORDER BY updated DESC, rowid DESC LIMIT -1 OFFSET ?', projectId, LIMITS.threads)) this.db.run('DELETE FROM threads WHERE id=?', r.id); }); return this.get(id);
   }
-  remove(id: string) { this.get(id); this.db.run('DELETE FROM threads WHERE id=?', id); }
+  remove(id: string) { this.get(id); this.db.run('DELETE FROM threads WHERE id=?', id); this.db.settle(); }
   clear(id: string) { this.get(id); this.db.tx(() => { this.db.run('DELETE FROM messages WHERE thread_id=?', id); this.db.run('DELETE FROM runs WHERE thread_id=?', id); this.db.run('DELETE FROM drafts WHERE thread_id=? AND project_id IS NULL', id); this.db.run("UPDATE threads SET state='{}', title='New conversation', updated=? WHERE id=?", now(), id); }); }
   setMind(id: string, mind: string | null) { this.get(id); this.db.run('UPDATE threads SET mind=? WHERE id=?', mind, id); }
   /** An idea has become a project, and its conversation goes along. */

@@ -5,6 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { Engine, ROOT, VERSION } from '../server/engine.ts';
+import { redact } from '../server/context.ts';
 import { UserError } from '../server/files.ts';
 import { Desk } from '../server/research/desk.ts';
 import { Bucket, seed } from '../server/http.ts';
@@ -35,7 +36,7 @@ export function buildMcp(engine: Engine, o: { limits?: { all: Bucket; write: Buc
     if (offered && !offered.has(t.name)) continue;
     server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.input, annotations: { readOnlyHint: t.grant === 'read', destructiveHint: false, openWorldHint: t.open } }, async (args: unknown, more: { signal?: AbortSignal }) => {
       const client = name();
-      const log = (ok: boolean, detail?: string) => { try { const x = session ? engine.sessions.get(session) : null; s.emit('mcp.call', { tool: t.name, ok, client, ...(detail ? { detail: detail.slice(0, 300) } : {}), ...(x ? { session: x.id, provider: x.provider } : {}) }, { actor: 'mcp', ...(x ? { projectId: x.projectId } : {}) }); } catch { /* never let logging break a call */ } };
+      const log = (ok: boolean, detail?: string) => { try { const x = session ? engine.sessions.get(session) : null; s.emit('mcp.call', { tool: t.name, ok, client, ...(detail ? { detail: redact(detail).slice(0, 300) } : {}), ...(x ? { session: x.id, provider: x.provider } : {}) }, { actor: 'mcp', ...(x ? { projectId: x.projectId } : {}) }); } catch { /* never let logging break a call */ } };
       const refuse = (m: string) => { log(false, m); return { isError: true, content: [{ type: 'text' as const, text: m }] }; };
       /* Refusals for speed are written down now and then only, so that nobody can fill the log with them. */ const slow = () => { const m = 'Too many calls. Wait a few seconds.'; if (Date.now() - quiet > 10_000) { quiet = Date.now(); log(false, m); } return { isError: true, content: [{ type: 'text' as const, text: m }] }; };
       if (!lim.all.take()) return slow(); 
@@ -67,5 +68,5 @@ if (import.meta.main) {
   const file = process.env.ALCHEMAX_TASK_FILE; let task = process.env.ALCHEMAX_TASK ?? null; if (file !== undefined) try { task = readFileSync(file, 'utf8').trim(); } catch { task = ''; }
   const server = buildMcp(engine, { task, small: process.env.ALCHEMAX_TASK_SMALL === '1' }); await server.connect(new StdioServerTransport());
   let over = false; const stop = async () => { if (over) return; over = true; await server.close().catch(() => undefined); engine.close(); process.exit(0); };
-  process.stdin.on('close', () => void stop()); process.on('SIGINT', () => void stop()); process.on('SIGTERM', () => void stop());
+  process.stdin.on('close', () => void stop()); process.on('SIGINT', () => void stop()); process.on('SIGTERM', () => void stop()); process.on('SIGHUP', () => void stop());
 }

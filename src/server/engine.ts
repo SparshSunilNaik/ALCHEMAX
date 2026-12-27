@@ -44,6 +44,7 @@ const depVersion = (n: string) => (JSON.parse(readFileSync(join(ROOT, 'node_modu
 export interface Scope { signal: AbortSignal; job: (id: string) => void; /** For whom the work is done and with which tool. */ by?: { provider: string | null; session: string | null; tool: string } }
 /** How work with foreign data is locked in: it reads the program and nothing else, writes nothing, starts nothing and reaches no network. */
 export const CLOSED = ['--no-warnings', '--permission', `--allow-fs-read=${join(ROOT, 'node_modules')}`, `--allow-fs-read=${join(ROOT, 'src')}`, `--allow-fs-read=${join(ROOT, 'package.json')}`];
+const READ = 'A local model read your message, so check that this is what you meant.';
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
@@ -171,28 +172,28 @@ export class Engine {
     const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => ({ id: e.id, title: e.title, kind: e.kind, created: e.created })); return { version: p.version, ...replaceReport(p.doc, ref, componentId, this.store.lookup, { evidence }, new Date().toISOString()) };
   }
   /** Turns the comparison into a proposal. The part changes only when the owner accepts it. */
-  proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner') {
-    const p = this.store.project(id); const r = this.replacement(id, ref, componentId); const n = r.counts;
+  proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner', read = false) {
+    const p = this.store.project(id); const r = this.replacement(id, ref, componentId);
     return this.task('proposal.make', { projectId: p.id, title: `Work out ${ref} as ${r.to.name}`, actor }, async () => {
-      const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+      /* The job may have waited. What is proposed always belongs to the design as it is now. */ const r = this.replacement(id, ref, componentId); const n = r.counts; const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.${read ? ` ${READ}` : ''}`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
   /** Works out a change that somebody asked for in words, and what it does to the design. Stores nothing. */
   change(id: string, wish: ChangeWish) {
     const p = this.store.project(id); try { const w = workOut(p.doc, wish, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence: wish.do === 'requirement' || wish.do === 'requirements' ? [] : evidence, basis: originOf(w.source) }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
   }
-  proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner') {
+  proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner', read = false) {
     const p = this.store.project(id); const w = this.change(id, wish);
     const kind = wish.do === 'shrink' ? 'change.mechanical' : w.items.some((i) => i.op.op === 'connection.add' || i.op.op === 'connection.remove') ? 'change.wiring' : 'proposal.make';
-    return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
+    return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const w = this.change(id, wish); const pr = this.store.addProposal(p.id, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
   }
   /** Several wishes of one message, worked out one on top of the other. Stores nothing. */
   together(id: string, l: OneOf[]) {
     const p = this.store.project(id); try { const w = together(p.doc, l, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
   }
-  proposeTogether(id: string, l: OneOf[], actor: Actor = 'owner') {
-    const p = this.store.project(id); const w = this.together(id, l);
-    return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const pr = this.store.addProposal(p.id, { title: w.title, reason: w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
+  proposeTogether(id: string, l: OneOf[], actor: Actor = 'owner', read = false) {
+    const p = this.store.project(id); this.together(id, l);
+    return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const w = this.together(id, l); const pr = this.store.addProposal(p.id, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
   }
   preview(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));

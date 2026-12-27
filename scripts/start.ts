@@ -28,4 +28,4 @@ console.log(`\nALCHEMAX ${VERSION}\n\n  ${app.url()}\n\nFirst time in this brows
 if (!process.argv.includes('--no-open')) { const [cmd, args] = process.platform === 'darwin' ? ['open', [link]] : process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', link]] : ['xdg-open', [link]]; spawn(cmd as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); }
 let stopping = false;
 const stop = async () => { if (stopping) return; stopping = true; await app.close(); engine.close(); process.exit(0); };
-process.on('SIGINT', stop); process.on('SIGTERM', stop);
+process.on('SIGINT', stop); process.on('SIGTERM', stop); /* The terminal was closed. */ process.on('SIGHUP', stop);

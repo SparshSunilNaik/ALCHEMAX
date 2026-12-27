@@ -23,6 +23,13 @@ const PAST = /^\W*(?:(?:and|so|but|ok(?:ay)?|hey|wait),? )*(?:did|have|has|had)(
 export const asWish = (t: string): string => t.replace(/\s{2,}/g, ' ').replace(/[\u2018\u2019`]/g, "'").replace(new RegExp(REMIND.source, 'gi'), ' ').replace(/\s*,?\s*\bbut (?:also|as well)\b/i, (m, at: number, all: string) => (/\bnot (?:only|just)\b/i.test(t) ? ' and' : all.slice(at, at + m.length))).replace(/ {2,}/g, ' ').trim();
 /** "I would hate to remove the fan" forbids a change. A question such as "why don't we remove it" does not. */
 export const forbids = (t: string): boolean => { const l = tidied(t); return (NEGATED.test(l) || ILL.test(l)) && !QUESTION.test(l) && !ASKS.test(l) && !/^\W*why\b/.test(l); };
+/** Any "no" in these words, whatever it belongs to. For a wish that only a model has read: there, a doubt is enough to ask. `lenient` lets reasons pass, such as "we do not need it". */
+export const saysNo = (t: string, lenient = false): boolean => { const l = tidied(t); return !QUESTION.test(l) && !ASKS.test(l) && DOUBT.test((lenient ? l.replace(FINE, ' ') : l).replace(/\b(?:why not|if not|not sure (?:what|why|which)|no problem|no idea|nothing else|no longer)\b/g, ' ')); };
+/** "Do not make the case smaller". This holds for every reader, the fixed rules as well. */
+export const leaveSize = (text: string): boolean => !/^\W*(?:\w+,? ){0,2}(?:why|can't|couldn't|shouldn't|won't|don't (?:we|you))\b/i.test(text) && /\b(?:never|don'?t|do not|mustn'?t|must not|shouldn'?t|should not|nobody|no one)\b[^.,;?]{0,30}\b(?:shrink|resize|reduce|(?:make|making|made|get)\b(?![^.,;?]*\b(?:too|so|that)\b)[^.,;?]{0,40}\b(?:small|tin[iy]|compact|slim|thin|flat|short|narrow|big|larg|wid|tall)\w*)/i.test(text.replace(/[\u2018\u2019`]/g, "'"));
+export const wants = (t: string): boolean => HAS.test(tidied(t));
+/** Do these words ask for something to be done at all? "That thing feels wrong to me" does not. */
+export const acts = (t: string): boolean => { const l = tidied(t); return HAS.test(l) || /\b(?:add|put|place|mount|use|need|want|wanna|get|give|have|connect\w*|wire|wiring|hook|attach|plug|link|join|out|off|away|gone|without|instead|enough|less|more|fewer|make|build|turn|let's|lets|could|can|please|better|prefer|upgrade|downgrade|rather)\b/.test(l); };
 export type Stance = 'go' | 'keep' | 'unsure' | 'past';
 /** How a sentence stands to changing these parts. `refs` names the parts of a piece of it. */
 export function stance(raw: string, about: string[], refs: (piece: string) => string[]): { is: Stance; about: string[] } {

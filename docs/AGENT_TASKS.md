@@ -44,7 +44,7 @@ A program that was closed can come back with the same line until the time is use
 | Waiting to be started | Prepared. Nobody has connected |
 | Working | A program has connected with the code. "Connected now" is only shown while it really is |
 | Waiting for your answer | It has asked something. The clock stands still |
-| Paused, stopped | By you. Tools refuse from that moment |
+| Paused, stopped | By you. Tools refuse from that moment. OpenCode started by ALCHEMAX cannot wait, so a pause ends its task |
 | Finished, failed | It says so itself, or it ended |
 | Ran out of time, interrupted | The time was used up, or ALCHEMAX was closed while it worked |
 

@@ -126,7 +126,7 @@ export class Db {
   private depth = 0;
   constructor(file: string) {
     this.raw = new DatabaseSync(file);
-    this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;');
+    this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;');
   }
   all<T>(sql: string, ...p: SQLInputValue[]): T[] { return this.raw.prepare(sql).all(...p) as T[]; }
   get<T>(sql: string, ...p: SQLInputValue[]): T | undefined { return this.raw.prepare(sql).get(...p) as T | undefined; }
@@ -136,6 +136,8 @@ export class Db {
     this.raw.exec('BEGIN IMMEDIATE'); this.depth++;
     try { const r = fn(); this.raw.exec('COMMIT'); return r; } catch (e) { /* SQLite has rolled back by itself after some errors. The first error is the one that says what happened. */ if (this.raw.isTransaction) this.raw.exec('ROLLBACK'); throw e; } finally { this.depth--; }
   }
+  /** What was deleted also leaves the file that SQLite writes beside the database. Without this, the words could be read there for a while. */
+  settle() { if (!this.depth) try { this.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* another program reads right now. It happens with the next one */ } }
   close() { this.raw.close(); }
 }
 
