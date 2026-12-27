@@ -9,7 +9,7 @@ test('instruments that calculate show real figures and what they leave out', asy
   r = await open(page, 'size', 'Dimensions'); await expect(r.locator('tr', { hasText: 'DS1' })).toContainText('189.5'); await expect(r.locator('tr', { hasText: 'U1 Raspberry' })).toContainText('unknown'); await expect(r).toContainText('216 × 146 × 51 mm');
 });
 test('instruments follow the part picked on the table', async ({ page }) => {
-  await pick(page, 'U2'); await page.getByRole('complementary', { name: 'Inspector' }).getByRole('button', { name: 'Pins' }).click(); let r = page.getByRole('region', { name: 'Pinout', exact: true }); await expect(r.locator('tr', { hasText: 'IO25' }).first()).toBeVisible(); await expect(r.locator('tr', { hasText: 'J2-1' }).first()).toContainText('DS2 VIN');
+  await pick(page, 'U2'); await page.getByRole('complementary', { name: 'Inspector' }).getByRole('button', { name: 'Pins' }).click(); let r = page.getByRole('region', { name: 'Pinout', exact: true }); await expect(r.locator('tr', { hasText: 'IO25' }).first()).toBeVisible(); await expect(r.locator('tr', { hasText: '1 on J2' }).first()).toContainText('DS2 VIN');
   await r.getByLabel('Part').selectOption('DS2'); await expect(page.locator('.tpart[data-part=DS2]')).toHaveAttribute('aria-pressed', 'true');
   r = await open(page, 'datasheet', 'Datasheet'); await expect(r.getByRole('link', { name: 'Source' }).first()).toHaveAttribute('href', /^https:/);
   r = await open(page, 'parts', 'Catalogue'); await r.getByLabel('Search the catalogue').fill('pico 2'); await r.getByRole('button', { name: /Pico 2/ }).first().click(); await expect(r.locator('th')).toHaveCount(3);
