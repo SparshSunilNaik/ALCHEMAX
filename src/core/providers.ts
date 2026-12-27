@@ -16,7 +16,7 @@ export const PROVIDERS: ProviderSpec[] = [
   { id: LOCAL_ID, name: 'Local model', about: 'A language model that Ollama runs on this computer. It helps when the rules are not sure.', ways: ['direct'], data: 'stays', cost: 'free' },
   { id: 'claude-code', name: 'Claude Code', about: 'The program of Anthropic. You start it with a task that ALCHEMAX has prepared.', ways: ['external'], data: 'leaves', cost: 'plan' },
   { id: 'codex', name: 'Codex', about: 'The program of OpenAI. You start it with a task that ALCHEMAX has prepared.', ways: ['external'], data: 'leaves', cost: 'plan' },
-  { id: 'opencode', name: 'OpenCode', about: 'An open program that works with many models. ALCHEMAX prepares it for your local model.', ways: ['external'], data: 'depends', cost: 'depends' },
+  { id: 'opencode', name: 'OpenCode', about: 'An open program that works with many models. ALCHEMAX prepares it for your local model.', ways: ['external', 'mediated'], data: 'depends', cost: 'depends' },
 ];
 export const providerOf = (id: string): ProviderSpec | undefined => PROVIDERS.find((p) => p.id === id);
 /** Only these may ever be used without the owner choosing them for a request. */

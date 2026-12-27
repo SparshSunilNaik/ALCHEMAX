@@ -12,7 +12,7 @@ Made from `src/core/capabilities.ts` with `npm run matrix`. Please change that f
 | Tools | yes | partly, tried | yes, read | yes, tried | partly, tried |
 | Live progress | yes | no | partly | partly | yes, tried |
 | Continuing | yes | no | yes, read | yes, read | yes, read |
-| Stopping | yes | yes, tried | no | no | no |
+| Stopping | yes | yes, tried | no | no | yes |
 | Web search | partly | no | yes, read | yes, read | partly, read |
 | Files | no | no | yes, read | yes, read | yes, read |
 | Offline | yes | yes, tried | no, read | partly, tried | yes, tried |
@@ -112,7 +112,7 @@ You start it, and it connects to ALCHEMAX. What it reads goes to its maker. Uses
 
 An open program that works with many models. ALCHEMAX prepares it for your local model.
 
-You start it, and it connects to ALCHEMAX. Where the words go depends on the model you gave it. So does the cost. Room for text: With the usual settings of Ollama 4,096 tokens, which 48 tool descriptions do not fit.
+You start it, and it connects to ALCHEMAX. ALCHEMAX starts it for one task. Where the words go depends on the model you gave it. So does the cost. Room for text: With the usual settings of Ollama 4,096 tokens, which 48 tool descriptions do not fit.
 
 | Ability | What that means | Known from |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ You start it, and it connects to ALCHEMAX. Where the words go depends on the mod
 | Tools | partly. With a small local model it solves small tasks when it gets few tools | Tried |
 | Live progress | yes. Steps and tool calls while it works | Tried |
 | Continuing | yes. In your terminal. ALCHEMAX does not use it | [Its maker says so, not tried](https://opencode.ai/docs/cli/) |
-| Stopping | no. You start it and you stop it. ALCHEMAX can only close the task, and then its tools refuse | Built that way |
+| Stopping | yes. ALCHEMAX ends what it has started itself | Built that way |
 | Web search | partly. With permission. The prepared task switches it off | [Its maker says so, not tried](https://opencode.ai/docs/permissions/) |
 | Files | yes. The prepared task switches this off | [Its maker says so, not tried](https://opencode.ai/docs/permissions/) |
 | Offline | yes. With a local model | Tried |

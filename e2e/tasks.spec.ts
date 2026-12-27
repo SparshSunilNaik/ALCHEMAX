@@ -1,0 +1,23 @@
+import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { expect, test } from './kit.ts';
+
+const root = join(import.meta.dirname, '..');
+/** Takes the place of an AI program: it connects over the real protocol, as a program of its own. */
+async function client(dir: string, folder: string) { const c = new Client({ name: 'codex-mcp-client', version: '1' }); await c.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'src/mcp/server.ts')], env: { PATH: process.env.PATH ?? '', ALCHEMAX_DATA: dir, ALCHEMAX_TASK_FILE: join(folder, 'code') }, stderr: 'ignore' })); return { c, call: async (name: string, a: object = {}) => ((await c.callTool({ name, arguments: a as Record<string, unknown> })) as { content: { text: string }[] }).content[0]!.text }; }
+
+test('a task is described, handed over, watched, answered and decided', async ({ page, lab }) => {
+  test.slow(); await page.goto(`${lab.url}/intelligence`); await page.getByRole('button', { name: 'Hand over a task' }).click(); const form = page.getByRole('dialog'); await form.getByLabel('What should it do?').fill('Is the supply strong enough for the display?'); await form.getByRole('radio', { name: /^Codex/ }).check();
+  await form.getByRole('button', { name: 'Show what it will read' }).click(); await expect(form.getByRole('region', { name: 'What it reads first' })).toContainText('Supply rails'); await expect(form).toContainText('Codex sends this to its maker'); await expect(form).toContainText('other projects');
+  // Another permission is another task, so what it reads has to be shown again.
+  await form.getByRole('checkbox', { name: /See your parts/ }).check(); await expect(form.getByRole('button', { name: 'Prepare the task' })).toHaveCount(0); await form.getByRole('button', { name: 'Show what it will read' }).click(); await form.getByRole('button', { name: 'Prepare the task' }).click();
+  const task = page.getByRole('region', { name: 'Task for Codex' }); await expect(task).toContainText('Waiting to be started'); await expect(task).toContainText('not connected'); await expect(task.getByRole('button', { name: 'Start it here' })).toHaveCount(0); const line = (await task.locator('.copy code').innerText()).trim(); const folder = /'(.+)\/start\.sh'/.exec(line)?.[1] ?? line.replace(/^sh /, '').replace(/\/start\.sh$/, '');
+  const { c, call } = await client(lab.dir, folder); const ctx = JSON.parse(await call('task_context')) as { project: string }; await expect(task).toContainText('connected now', { timeout: 8000 }); await expect(task).toContainText('Working');
+  const wait = call('task_ask', { question: 'Which supply do you have?', options: ['27 W', '15 W'] }); await expect(task).toContainText('Which supply do you have?', { timeout: 8000 }); await task.getByRole('button', { name: '27 W' }).click(); expect(JSON.parse(await wait)).toMatchObject({ answered: true, answer: '27 W' });
+  await call('proposal_create', { project: ctx.project, proposal: { title: 'Ask about the cable', reason: 'It matters', items: [{ id: 'a', why: 'Not known', op: { op: 'question.add', text: 'How long is the cable?' } }] } }); await call('task_finish', { summary: 'It is strong enough on paper', open: ['The fan is unknown'] }); await c.close();
+  await expect(task).toContainText('Finished', { timeout: 8000 }); await expect(task).toContainText('It is strong enough on paper'); await expect(task).toContainText('Nobody has checked it'); await task.getByRole('link', { name: 'One proposal waits for your decision' }).click(); await expect(page.getByText('Ask about the cable').first()).toBeVisible();
+});
+test('a task can be stopped before anybody has started it', async ({ page, lab }) => {
+  await page.goto(`${lab.url}/intelligence`); await page.getByRole('button', { name: 'Hand over a task' }).click(); const form = page.getByRole('dialog'); await form.getByLabel('What should it do?').fill('Look at the wiring'); await form.getByRole('button', { name: 'Show what it will read' }).click(); await form.getByRole('button', { name: 'Prepare the task' }).click(); const task = page.getByRole('region', { name: 'Task for Claude Code' }); await task.getByText('What this starts, word for word').click(); await expect(task.locator('pre')).toContainText('--strict-mcp-config'); await task.getByRole('button', { name: 'Stop the task' }).click(); await expect(task).toContainText('Stopped by you'); await task.getByRole('button', { name: 'Delete this record' }).click(); await expect(task).toHaveCount(0);
+});

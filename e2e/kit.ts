@@ -1,12 +1,12 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 
-export interface Lab { url: string; key: string; stop: () => Promise<void>; start: () => Promise<void>; post: (path: string, body?: unknown) => Promise<any>; get: (path: string) => Promise<any> }
+export interface Lab { url: string; /** Where this ALCHEMAX keeps its data. */ dir: string; key: string; stop: () => Promise<void>; start: () => Promise<void>; post: (path: string, body?: unknown) => Promise<any>; get: (path: string) => Promise<any> }
 const root = join(import.meta.dirname, '..');
 /** A fresh ALCHEMAX per test, plus two standing rules: no script errors, and no request to anywhere but this computer. */
 export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp | null }; web: boolean; model: { reply: (text: string) => object | null; /** Time before each answer, in ms. */ wait?: number } | null; detail: 'guided' | 'advanced' }>({
@@ -17,12 +17,12 @@ export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp |
   detail: ['advanced', { option: true }],
   lab: async ({ web, model }, use) => {
     let fake: Server | null = null; if (model) { fake = createServer((q, r) => { let t = ''; q.on('data', (c) => (t += c)); q.on('end', () => { const send = (x: unknown) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)); }; if (q.url === '/api/tags') return send({ models: [{ name: 'test-model', size: 1 }] }); if (q.url === '/api/show') return send({ capabilities: ['completion'] }); const a = model.reply((JSON.parse(t) as { messages: { content: string }[] }).messages.map((m) => m.content).join('\n')); if (a) setTimeout(() => send({ message: { content: JSON.stringify(a) } }), model.wait ?? 0); }); }); await new Promise<void>((ok) => fake!.listen(0, '127.0.0.1', ok)); }
-    const dir = mkdtempSync(join(tmpdir(), 'alchemax-e2e-')); let port = 0; let kid: ChildProcess | null = null; let key = '';
-    const start = () => new Promise<void>((ok, no) => { let out = ''; kid = spawn(process.execPath, [join(root, web ? 'e2e/web.ts' : 'scripts/start.ts'), '--no-open'], { env: { ...process.env, ALCHEMAX_DATA: dir, ALCHEMAX_PORT: String(port), ALCHEMAX_OLLAMA_PORT: String(fake ? (fake.address() as AddressInfo).port : 1) } }); kid.stdout!.on('data', (c) => { out += c; const m = /:(\d+)\/open\?key=(\w+)/.exec(out); if (m) { port = Number(m[1]); key = m[2]!; ok(); } }); kid.stderr!.on('data', (c) => (out += c)); kid.on('exit', () => no(new Error(out))); });
+    const dir = mkdtempSync(join(tmpdir(), 'alchemax-e2e-')); const bin = `${dir}-bin`; mkdirSync(bin); /* Stand-ins for the AI programs, so that a test never starts a real one. They only know their version. */ for (const n of ['claude', 'codex', 'opencode']) { writeFileSync(join(bin, n), '#!/bin/sh\necho 9.9.9\n'); chmodSync(join(bin, n), 0o755); } let port = 0; let kid: ChildProcess | null = null; let key = '';
+    const start = () => new Promise<void>((ok, no) => { let out = ''; kid = spawn(process.execPath, [join(root, web ? 'e2e/web.ts' : 'scripts/start.ts'), '--no-open'], { env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`, ALCHEMAX_DATA: dir, ALCHEMAX_PORT: String(port), ALCHEMAX_OLLAMA_PORT: String(fake ? (fake.address() as AddressInfo).port : 1) } }); kid.stdout!.on('data', (c) => { out += c; const m = /:(\d+)\/open\?key=(\w+)/.exec(out); if (m) { port = Number(m[1]); key = m[2]!; ok(); } }); kid.stderr!.on('data', (c) => (out += c)); kid.on('exit', () => no(new Error(out))); });
     const stop = () => new Promise<void>((ok) => { if (!kid || kid.exitCode !== null) return ok(); kid.once('exit', () => ok()); kid.kill('SIGTERM'); });
     await start(); const url = `http://127.0.0.1:${port}`;
     const call = async (method: string, path: string, body?: unknown) => { const r = await fetch(`${url}/api${path}`, { method, headers: { authorization: `Bearer ${key}`, 'x-alchemax': '1', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return r.json(); };
-    await use({ url, get key() { return key; }, start, stop, post: (p, b = {}) => call('POST', p, b), get: (p) => call('GET', p) }); await stop(); fake?.closeAllConnections(); fake?.close(); rmSync(dir, { recursive: true, force: true });
+    await use({ url, dir, get key() { return key; }, start, stop, post: (p, b = {}) => call('POST', p, b), get: (p) => call('GET', p) }); await stop(); fake?.closeAllConnections(); fake?.close(); rmSync(dir, { recursive: true, force: true }); rmSync(bin, { recursive: true, force: true });
   },
   quiet: async ({}, use) => { await use({ allow: null }); },
   page: async ({ page, lab, quiet, detail }, use) => {

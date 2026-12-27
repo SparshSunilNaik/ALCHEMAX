@@ -1,6 +1,6 @@
 // What a client in another program can do with the task that the owner gave it: read it, report, ask, and hand in a result.
 import { BUDGETS, COUNTED, type SessionRow } from '../core/session.ts';
-import { packContext, redact } from './context.ts';
+import { contextText, packContext, redact } from './context.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { allowed } from './permit.ts';
@@ -12,10 +12,11 @@ export const left = (x: SessionRow) => ({ ...Object.fromEntries(COUNTED.map((k) 
 export const TASK_RULES = ['Work only on this request and only with the tools listed here.', 'A change is a proposal. The owner decides about each item, and you cannot accept anything.', 'Never fill in a rating, a pin or a reading from memory. Say that it is unknown.', 'Keep calculations, statements from documents and your own opinion apart.', 'If something important is unclear, use task_ask. Report with task_finish when you are done, also when you could not do it.'];
 
 /** The task and the part of the project that matters for it. */
-export function readTask(e: Engine, id: string, o: { focus?: string | undefined; room?: number | undefined } = {}) {
+export function readTask(e: Engine, id: string, o: { focus?: string | undefined; room?: number | undefined; /** Plain text and only what is needed, for a model that can read little at once. */ short?: boolean } = {}) {
   const x = e.sessions.spend(id, { calls: 1 }); const free = x.budget.context - x.used.context; if (free < 1500) throw new UserError('The limit is reached: this session has read as much as it may. Finish with what you have.', 429);
-  const c = packContext(e, { projectId: x.projectId, request: `${x.request} ${o.focus ?? ''}`, scope: x.scope, threadId: x.threadId, room: Math.min(o.room ?? 12_000, free - 400) }); e.sessions.spend(id, { context: Math.min(free, c.chars) }); e.sessions.saw(id, c.version); const y = e.sessions.get(id);
+  const c = packContext(e, { projectId: x.projectId, request: `${x.request} ${o.focus ?? ''}`, scope: x.scope, threadId: x.threadId, room: Math.min(o.room ?? 12_000, free - 400) }); e.sessions.spend(id, { context: Math.min(free, c.chars) }); e.sessions.saw(id, c.version); e.sessions.log(id, 'call', 'Read the task and what matters for it', { tool: 'task_context' }); const y = e.sessions.get(id);
   const said = e.sessions.lines(id).filter((l) => l.kind === 'ask' || l.kind === 'answer').slice(-8).map((l) => ({ [l.kind === 'ask' ? 'you asked' : 'the owner answered']: redact(l.text) }));
+  if (o.short) return { request: redact(x.request), project: c.projectId, rules: 'Use only these facts and the tools. "unknown" stays unknown. A change is a proposal.', facts: contextText(c), ...(said.length ? { questions: said } : {}) };
   return { request: redact(x.request), project: c.projectId, version: c.version, ...(said.length ? { questions: said } : {}), yourProposals: y.proposals, rules: TASK_RULES, tools: [...TASK_TOOLS, ...allowed(x.scope)], left: left(y), note: c.note, context: c.sections.map((s) => ({ about: s.title, lines: s.lines.map((l) => ({ ...l })), ...(s.more ? { leftOut: s.more } : {}) })), notIncluded: c.leftOut };
 }
 export function progress(e: Engine, id: string, text: string) { const x = e.sessions.spend(id, { calls: 1 }); e.sessions.log(id, 'note', redact(text)); return { noted: true, left: left(x) }; }

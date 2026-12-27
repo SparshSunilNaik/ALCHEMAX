@@ -22,6 +22,7 @@ import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
 import { Clients } from './clients.ts';
 import { providerViews } from './providers.ts';
+import { Handoff } from './handoff.ts';
 import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
@@ -190,7 +191,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
-  const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); const clients = o.clients ?? new Clients(); on('GET', '/api/providers', () => providerViews(e, minds, clients)); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
+  const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); const clients = o.clients ?? new Clients(); on('GET', '/api/providers', () => providerViews(e, minds, clients, (id) => e.sessions.lastDone(id))); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
   // Conversations. An answer is worked out in the background, and open windows are told about every step.
   const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); e.sessions.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
   on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));
@@ -207,7 +208,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/threads/:id/let-go', (c) => talk.letGo(c.p[0]!));
   on('DELETE', '/api/threads/:id', async (c) => { await talk.remove(c.p[0]!); return {}; });
   // Sessions. Only the owner can pause, stop, answer or delete one. A client has no way to these addresses.
-  const ses = e.sessions; on('GET', '/api/sessions', (c) => { const p = c.url.searchParams.get('project'); return ses.list(p ? s.project(p).id : null, c.url.searchParams.get('open') === '1'); }); on('GET', '/api/sessions/:id', (c) => ({ session: ses.get(c.p[0]!), lines: ses.lines(c.p[0]!) }));
+  const ses = e.sessions; on('GET', '/api/sessions', (c) => { const p = c.url.searchParams.get('project'); return ses.list(p ? s.project(p).id : null, c.url.searchParams.get('open') === '1'); }); on('GET', '/api/sessions/:id', (c) => { const x = ses.get(c.p[0]!); return { session: x, lines: ses.lines(x.id), start: hand.start(x) }; });
+  const hand = new Handoff(e, gateway, clients); hand.tidy(); on('POST', '/api/handoff/preview', async (c) => hand.preview(await c.body())); on('POST', '/api/handoff', async (c) => { const b = await c.body(); return job(() => hand.prepare(b)); }); on('POST', '/api/sessions/:id/run', (c) => job(() => hand.run(c.p[0]!)));
   on('POST', '/api/sessions/:id/pause', (c) => ses.pause(c.p[0]!)); on('POST', '/api/sessions/:id/resume', (c) => ses.resume(c.p[0]!)); on('POST', '/api/sessions/:id/cancel', (c) => ses.cancel(c.p[0]!)); on('POST', '/api/sessions/:id/answer', async (c) => ses.answer(c.p[0]!, z.object({ text: z.string().max(1000) }).strict().parse(await c.body()).text));
   on('DELETE', '/api/sessions/:id', (c) => { ses.remove(c.p[0]!); return {}; }); on('POST', '/api/sessions/clear', async (c) => { const b = z.object({ project: z.string().max(120).nullable() }).strict().parse(await c.body()); return { removed: ses.clear(b.project ? s.project(b.project).id : null) }; });
   on('GET', '/api/minds', () => minds.status()); on('POST', '/api/minds/test', async (c) => { const b = z.object({ model: z.string().min(1).max(120) }).strict().parse(await c.body()); return job(() => minds.test(b.model)); });
@@ -242,7 +244,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   let version = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version;
   const flush = () => { for (const st of streams) { for (const ev of s.events({ after: st.seq, limit: 500 })) { st.res.write(`id: ${ev.seq}\ndata: ${JSON.stringify(ev)}\n\n`); st.seq = ev.seq; } } };
   let told = s.lastSeq();
-  const onStored = () => { flush(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(ev); } };
+  let sweep: NodeJS.Timeout | undefined; const onStored = () => { flush(); clearTimeout(sweep); sweep = setTimeout(() => { try { hand.tidy(); } catch { /* closing */ } }, 1500); sweep.unref(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(ev); } };
   s.bus.on('event', onStored);
   // What is said goes to open windows only. It has no number, so it never moves the place in the event log.
   talk.on((n) => { const t = `event: talk\ndata: ${JSON.stringify(n)}\n\n`; for (const st of streams) st.res.write(t); });
@@ -305,7 +307,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   }
   // Loopback only. There is no option to bind elsewhere.
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen(o.port, '127.0.0.1', () => { const a = server.address(); if (a && typeof a === 'object') port = a.port; ok(); }); });
-  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { talk.close(); clearInterval(poll); clearInterval(beat); serial.close('ALCHEMAX stopped.'); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
+  return { server, token, url: () => `http://127.0.0.1:${port}`, close: () => new Promise((r) => { talk.close(); hand.close(); clearTimeout(sweep); clearInterval(poll); clearInterval(beat); serial.close('ALCHEMAX stopped.'); s.bus.off('event', onStored); for (const st of streams) st.res.end(); server.closeAllConnections(); server.close(() => r()); }) };
 }
 /** First run only: puts the Cyberdeck starter in place so the table is not empty. */
 export function seed(e: Engine) {
