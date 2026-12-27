@@ -37,6 +37,9 @@ export const TASK_KINDS = {
   // Work for a conversation. The kind says what is really worked on, and that decides who does it.
   'look.power': { engineer: 'volt', room: 'electronics', label: 'Add up the power' },
   'look.rules': { engineer: 'probe', room: 'electronics', label: 'Go through the rules' },
+  'look.pins': { engineer: 'chip', room: 'electronics', label: 'Read the pins' },
+  'look.wiring': { engineer: 'flux', room: 'electronics', label: 'Follow the wires' },
+  'look.sizes': { engineer: 'bolt', room: 'fabrication', label: 'Compare the sizes' },
   'look.fit': { engineer: 'probe', room: 'electronics', label: 'Compare two parts' },
   'look.parts': { engineer: 'scout', room: 'archive', label: 'Compare parts' },
   'change.review': { engineer: 'probe', room: 'electronics', label: 'Compare before and after' },

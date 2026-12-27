@@ -74,3 +74,11 @@ test('a proposal shows the circuit before and after, and half of it cannot be ac
   await page.getByRole('button', { name: 'Tick what belongs to it' }).click(); await expect(page.locator('[data-item="d1"] input')).toBeChecked(); await expect(page.getByRole('alert').filter({ hasText: 'half finished' })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Accept all' })).toBeVisible(); await expect(accept).toBeEnabled(); await accept.click();
   await expect.poll(async () => (await lab.get(DECK)).project.doc.connections.length).toBe(doc.connections.length + 3);
 });
+
+test('an example leads from the idea to a real simulation, and its lessons use its own values', async ({ page, lab }) => {
+  await page.goto(`${lab.url}/projects`); const deck = (await lab.get(DECK)).project; await page.getByRole('button', { name: 'Add it: Charging a capacitor' }).click(); await expect(page).toHaveURL(/\/electronics$/);
+  const path = page.getByRole('region', { name: 'From idea to simulation' }); await expect(path).toContainText('This is a made-up example. Nobody built or measured it.'); await expect(path.getByRole('listitem')).toHaveCount(5); await expect(path).toContainText('Ready to run');
+  const learn = page.getByRole('region', { name: 'Understand this circuit' }); await learn.getByRole('button', { name: /^All \d+ subjects/ }).click(); await learn.getByRole('button', { name: 'What a capacitor does' }).click(); await expect(learn).toContainText('10 kΩ times 100 µF is 1 s'); await learn.getByRole('button', { name: 'Explain more' }).click(); await expect(learn).toContainText('Check it:');
+  await path.getByRole('button', { name: /^Ask:/ }).click(); const box = page.getByRole('textbox', { name: /^Ask about/ }); const log = page.getByRole('log', { name: 'Messages' }); await expect(log.getByRole('heading', { name: 'Show me the voltage over time' })).toBeVisible(); await expect(log.getByRole('region', { name: 'Over time' }).locator('svg[role=img]')).toBeVisible({ timeout: 30_000 });
+  await expect(box).toBeEnabled(); await box.fill('What does a resistor do?'); await box.press('Enter'); await expect(log).toContainText('R1 has 10 kΩ'); const after = (await lab.get(DECK)).project; expect(after.version).toBe(deck.version); expect(after.doc).toEqual(deck.doc);
+});

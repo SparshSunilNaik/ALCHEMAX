@@ -15,7 +15,9 @@ import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
 import { cyberdeck, CYBERDECK_NAME } from '../../starters/cyberdeck.ts';
+import { example } from '../../starters/examples.ts';
 import { climateDial, plantWatch } from '../../starters/samples.ts';
+import { EXAMPLE_IDS } from '../core/examples.ts';
 import { checkBackup, listBackups, makeBackup } from './backup.ts';
 import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
@@ -87,7 +89,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/copy', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120) }).strict().parse(await c.body()); const o = s.project(c.p[0]!); const p = s.createProject({ ...structuredClone(o.doc), name: b.name, replacements: [], envelope: o.doc.envelope.map(({ measured: _m, ...x }) => x), steps: o.doc.steps.map((x) => ({ ...x, done: false })), checks: o.doc.checks.map(({ evidenceId: _e, ...x }) => ({ ...x, status: 'pending' as const })) }, { origin: 'copy', stage: 'architecture' }); s.createRevision(p.id, `Copied from ${o.name}`.slice(0, 200), 'Results, measurements and finished steps stay with the first project.'); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/projects/from-draft', async (c) => { const b = z.object({ doc: ProjectDoc }).strict().parse(await c.body()); const p = s.createProject(b.doc, { origin: 'invention studio', stage: 'requirements' }); s.createRevision(p.id, 'First draft', 'As it left the Invention Studio.'); return { id: p.id, slug: p.slug }; });
   // Fictional sample projects. Each one is marked as a sample in its name, its summary and its record.
-  on('POST', '/api/starters/sample', async (c) => { const b = z.object({ which: z.enum(['climate', 'plant']) }).strict().parse(await c.body()); const p = s.createProject((b.which === 'climate' ? climateDial : plantWatch)(s.parts()), { origin: 'sample', demo: true, stage: 'architecture' }); return { id: p.id, slug: p.slug }; });
+  on('POST', '/api/starters/sample', async (c) => { const b = z.object({ which: z.enum(['climate', 'plant', ...EXAMPLE_IDS]) }).strict().parse(await c.body()); const p = s.createProject((b.which === 'climate' ? climateDial(s.parts()) : b.which === 'plant' ? plantWatch(s.parts()) : example(b.which, s.parts())), { origin: 'sample', demo: true, stage: 'architecture' }); return { id: p.id, slug: p.slug }; });
   on('POST', '/api/starters/cyberdeck', () => { const p = s.createProject(cyberdeck(s.parts()), { origin: 'starter', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); s.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.'); return { id: p.id, slug: p.slug }; });
   // Only names of folders below data/backups go out. Restoring is left to the command line, because it needs ALCHEMAX to be stopped.
   on('GET', '/api/backups', () => listBackups(o.dataDir));

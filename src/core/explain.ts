@@ -3,6 +3,7 @@ import { openLoads, partCurrent, peakText, railBudgets, railFit, typText } from 
 import { FAMILIES, isController, ratingText, type Basis, type CatalogPart, type Proof, type RatingKey } from './catalog.ts';
 import type { Finding } from './checks.ts';
 import { topic } from './learn.ts';
+import { hereIn } from './lesson.ts';
 import type { ProjectDoc, ProjectPart } from './project.ts';
 import { and, count, cut, type Block, type Button, type Cell } from './talk.ts';
 import { asMa, showMa, showV, type MicroA } from './units.ts';
@@ -91,6 +92,8 @@ function factsFor(id: string, refs: string[], doc: ProjectDoc, lookup: Lookup): 
     return { ...(says ? { says } : {}), blocks: id === 'units' || id === 'bench-supply' ? [] : [railBlock(doc, lookup, id === 'separate-supply' && on ? new Set([on.rail.id]) : undefined)], button: { label: 'Open the power budget', do: { act: 'open', place: 'power' } } };
   }
   if (id === 'ground') { const nets = buildNets(doc, lookup).filter((n) => n.kind === 'ground'); const on = new Set(nets.flatMap((n) => n.pins.map((p) => p.ref))); return { ...(nets.length ? { says: `In this design ${count(on.size, 'part')} ${on.size === 1 ? 'is' : 'are'} wired to ground${nets.length > 1 ? `, but in ${nets.length} separate groups` : ''}.` } : {}), blocks: [] }; }
+  // The rest of the lessons look at the circuit itself.
+  const h = hereIn(id, doc, lookup); if (h) return { says: h.says.join(' '), blocks: [], button: { label: 'See it in the wiring', do: { act: 'open', place: 'electronics', tab: h.tab } } };
   return { blocks: [] };
 }
 export function explainTopic(id: string, o: { doc: ProjectDoc | null; refs: string[]; lookup: Lookup; long?: boolean }): Block[] {

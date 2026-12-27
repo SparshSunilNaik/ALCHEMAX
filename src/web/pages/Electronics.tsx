@@ -16,7 +16,9 @@ import { Budget } from '../ui/Budget.tsx';
 import { EvidenceDialog } from '../ui/Evidence.tsx';
 import { Findings } from '../ui/Findings.tsx';
 import { Interfaces } from '../ui/Interfaces.tsx';
-import { A, BasisTag, Empty, Explain, Ext, Field, PageHead, Tabs, useBusy, when } from '../ui/kit.tsx';
+import { Learn } from '../ui/Learn.tsx';
+import { Path } from '../ui/Path.tsx';
+import { A, BasisTag, Empty, Ext, Field, PageHead, Tabs, useBusy, when } from '../ui/kit.tsx';
 import { Power } from '../ui/Power.tsx';
 import { Simulate } from '../ui/Simulate.tsx';
 import { PartActions } from '../ui/PartActions.tsx';
@@ -50,6 +52,7 @@ export default function Electronics({ id }: { id: string }) {
   const back = () => run(async () => { try { await post(`/projects/${id}/proposals/${asked}/decide`, { version: v.project.version, accept: [], reject: said!.items.filter((i) => !said!.decisions[i.id]).map((i) => i.id) }); } catch (e) { fail(e); } setAsked(null); await loadProject(id); });
   const step = (redo: boolean) => { void stepBack(id, redo).then((ok) => { if (ok) toast(redo ? 'Done again.' : 'Taken back.', 'good'); }); };
   return <div className="page wide"><PageHead who="volt" title="Electronics" actions={<><button className="btn" disabled={busy || !v.undo.undo} title={v.undo.undo ?? undefined} onClick={() => step(false)}>Undo</button><button className="btn" disabled={busy || !v.undo.redo} title={v.undo.redo ?? undefined} onClick={() => step(true)}>Redo</button><button className="btn go" disabled={busy} onClick={() => run(async () => { const t = await job(`/projects/${id}/validate`); if (t?.evidenceId) setEv(t.evidenceId); })}>Check the design</button></>}>Plan the wiring of {d.name}. These are planned connections, not a record of what is on your bench.</PageHead>
+    {v.project.demo && d.parts.length > 0 && <Path v={v} doc={d} lookup={lookup} report={look.report} />}
     <div className="cols main"><div className="stack"><Tabs label="Wiring views" value={tab} onChange={setTab} tabs={[['diagram', 'Diagram'], ['table', 'Connection table'], ['talk', 'Interfaces'], ['power', 'Power'], ['sim', 'Simulate'], ['compare', 'Compare revisions'], ['steps', 'Assembly instructions']]} />
       {d.parts.length > 1 && (tab === 'diagram' || tab === 'table') && <div className="note guide" role="status">{start ? <><p className="grow">Starting at <strong>{start.ref} {start.pin}</strong>. Choose the part it goes to. Its pins are then listed with what the records say.</p><label className="row">Goes to<select aria-label="Part it goes to" value={part ?? ''} onChange={(e) => { bare(e.target.value || null); }}><option value="">Choose a part</option>{others.map((p) => <option key={p.ref} value={p.ref}>{p.ref}, {p.name}</option>)}</select></label><button className="btn sm" onClick={() => setStart(null)}>Stop</button></> : <p className="grow soft">Pick a part, a pin or a wire to look at it. To draw a wire, pick a pin and press Start.</p>}</div>}
       {!d.parts.length ? <Empty action={<A to="/components" className="btn go">Open the library</A>}>Add parts first. Then you can wire them here.</Empty> : tab === 'diagram' ? <><div className="chips" role="group" aria-label="Show one kind of connection"><button className="btn sm" aria-pressed={!only} onClick={() => setOnly(null)}>All</button>{used.map((s) => <button key={s} className="btn sm" aria-pressed={only === s} onClick={() => setOnly(only === s ? null : s)}>{SIGNAL_NAME[s]} <span className="dim">{d.connections.filter((c) => c.signal === s).length}</span></button>)}</div>
@@ -67,7 +70,7 @@ export default function Electronics({ id }: { id: string }) {
         {sel && <PartPins key={`${sel.ref}${start ? key(start) : ''}`} project={v.project} doc={d} refName={sel.ref} spec={lookup(sel.componentId)} pins={pinsOf(sel, lookup).pins} basis={pinsOf(sel, lookup).basis} src={pinsOf(sel, lookup).src} start={start} lookup={lookup} shown={open.has(sel.ref)} show={() => setOpen((o) => { const n = new Set(o); if (!n.delete(sel.ref)) n.add(sel.ref); return n; })} locked={locked} onPin={begin} onLook={(p) => { setPin(p); setPart(null); setWire(null); }} onClose={() => setPart(null)} edit={edit} />}
         {!w && !sel && !pin && !said && !draft.length && <section className="panel hall"><p className="soft">Pick a part to see all its pins. Pick a wire to see what the records say about it.</p></section>}
         <section className="panel"><h2>Findings{draft.length > 0 && ' with your drawing'}</h2><Findings r={look.report} picked={find?.id ?? null} onPick={(f) => setFind(find?.id === f.id ? null : f)} at={{ m: look.model, onPin: (p) => { setPin(p); setPart(null); setWire(null); setTab('diagram'); }, onWire: (x) => { setWire(x); setPart(null); setPin(null); setTab('diagram'); } }} /></section>
-        {tab !== 'power' && <section className="panel"><h2>Power</h2>{a && <Budget rails={a.rails} />}</section>}<Rails v={v} edit={edit} /><Explain id="ground" /><Explain id="logic-levels" /></aside></div>
+        {tab !== 'power' && <section className="panel"><h2>Power</h2>{a && <Budget rails={a.rails} />}</section>}<Rails v={v} edit={edit} /><Learn doc={d} lookup={lookup} m={look.model} about={w ? w.signal : pin ? (pinInfo(pin)?.role === 'ground' ? 'ground' : pinInfo(pin)?.role.startsWith('power') ? 'power' : 'gpio') : tab} /></aside></div>
     {ev && <EvidenceDialog id={ev} onClose={() => setEv(null)} />}</div>;
 }
 /** The drawing as a list. It is no part of the design yet. */

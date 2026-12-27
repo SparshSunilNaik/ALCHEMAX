@@ -11,7 +11,7 @@ import type { Pace } from '../table/layout.ts';
 import { sprite, SPRITE_H, SPRITE_W } from './sprites.ts';
 
 /** Jobs whose result is something to read. Their engineer carries a sheet of paper instead of a tool. */
-const PAPER = new Set<string>(['component.research', 'proposal.make', 'model.propose', 'invention.draft', 'project.create', 'revision.create', 'look.power', 'look.rules', 'look.fit', 'look.parts', 'change.review', 'change.wiring', 'change.electrical', 'change.mechanical', 'change.firmware', 'change.tests']);
+const PAPER = new Set<string>(['component.research', 'proposal.make', 'model.propose', 'invention.draft', 'project.create', 'revision.create', 'look.power', 'look.rules', 'look.pins', 'look.wiring', 'look.sizes', 'look.fit', 'look.parts', 'change.review', 'change.wiring', 'change.electrical', 'change.mechanical', 'change.firmware', 'change.tests']);
 const LABELS = 166; const FRAME = 1000 / 24; const STEP = 170;
 /** What is written above an engineer, after the name. Empty when there is no job. */
 export const caption = (a: Actor): string => (!a.job ? a.news : a.from ? 'on the way' : a.mood === 'wait' ? 'waiting to start' : a.mood === 'success' ? 'finished' : a.mood === 'fail' ? 'this failed' : a.mood === 'cancelled' ? 'stopped' : a.job.by ? `${a.job.title}, for ${whoAsked(a.job.by)}` : a.job.title);

@@ -15,7 +15,7 @@ export interface Entry {
   needs: ('project' | 'model' | 'network')[];
   class: StepClass; grant: Grant; /** What is different afterwards. */ effects: string; /** What it leaves as proof. */ evidence: string | null; /** What happens when it fails. */ onError: string;
   timeoutMs: number; /** Extra attempts. Only for work that is safe to repeat. */ retries: number;
-  /** The kind of job it runs as, so that the right engineer does it. Plain reading is no job, and tools that start jobs themselves leave it out. */ job: TaskKind | null;
+  /** The kind of job it runs as, so that the right engineer does it. Plain reading is no job, and tools that start jobs themselves leave it out. A tool that answers several kinds of question says for each one whose work it is. */ job: TaskKind | ((a: Record<string, unknown>) => TaskKind) | null;
   /** May a plan call it, or is it only there for AI clients? */ inPlans: boolean; /** Offered to AI clients as well. */ mcp: boolean;
   run: (c: CallCtx, input: never) => unknown | Promise<unknown>;
   /** Turns the result into something to look at. */ present?: (result: never, c: CallCtx, input: unknown) => Block[];

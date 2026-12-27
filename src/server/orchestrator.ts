@@ -26,9 +26,9 @@ export class Orchestrator {
   close() { for (const a of this.live.values()) a.abort(); }
 
   /** Real work becomes a job, so that it is in the log and the engineer whose work it is does it. The log gets the kind of work and never a word of the conversation. */
-  private async work(e: Entry, projectId: string | null, call: () => Promise<unknown>): Promise<unknown> {
-    if (!e.job || !this.engine.free) return call(); let out: { v: unknown } | { err: unknown } | null = null;
-    const t = await this.engine.task(e.job, { projectId, title: TASK_KINDS[e.job].label }, async () => { try { out = { v: await call() }; return { ok: true, summary: 'Done. Nothing was changed.' }; } catch (err) { out = { err }; return { ok: false, summary: 'It could not be worked out. The conversation says why.' }; } });
+  private async work(e: Entry, projectId: string | null, input: Record<string, unknown>, call: () => Promise<unknown>): Promise<unknown> {
+    if (!e.job || !this.engine.free) return call(); const kind = typeof e.job === 'function' ? e.job(input) : e.job; let out: { v: unknown } | { err: unknown } | null = null;
+    const t = await this.engine.task(kind, { projectId, title: TASK_KINDS[kind].label }, async () => { try { out = { v: await call() }; return { ok: true, summary: 'Done. Nothing was changed.' }; } catch (err) { out = { err }; return { ok: false, summary: 'It could not be worked out. The conversation says why.' }; } });
     const r = out as { v: unknown } | { err: unknown } | null; if (!r) throw new UserError(t.summary ?? 'Cancelled.'); if ('err' in r) throw r.err; return r.v;
   }
   async run(raw: PlanInput, o: RunOptions): Promise<RunResult> {
@@ -49,7 +49,7 @@ export class Orchestrator {
         try {
           const input = fill(s.input, results); const c: CallCtx = { engine: this.engine, extra: o.extra, projectId: row.projectId, signal, threadId: row.threadId }; let end: (() => void) | undefined;
           // The race makes sure that a tool that ignores the signal cannot hold up the answer.
-          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); }, by: { provider: null, session: null, tool: s.tool } }, () => this.work(e, row.projectId, () => this.registry.call(s.tool, c, input, o.pressed ?? null))); work.catch(() => undefined);
+          const work = this.engine.within({ signal, job: (t) => { r.tasks.push(t); }, by: { provider: null, session: null, tool: s.tool } }, () => this.work(e, row.projectId, input as Record<string, unknown>, () => this.registry.call(s.tool, c, input, o.pressed ?? null))); work.catch(() => undefined);
           const v = await Promise.race([work, new Promise<never>((_, no) => { end = () => no(new UserError(stop.signal.aborted ? 'Cancelled.' : `It took longer than ${Math.round(e.timeoutMs / 1000)} seconds and was stopped.`)); if (signal.aborted) end(); else signal.addEventListener('abort', end, { once: true }); })]).finally(() => { if (end) signal.removeEventListener('abort', end); });
           const j = v as { status?: string; summary?: string | null; evidenceId?: string | null }; if (typeof j?.evidenceId === 'string') r.evidence.push(j.evidenceId); if (j?.status === 'cancelled') throw new UserError(j.summary ?? 'Cancelled.');
           // A finished check that found errors is a result. A job without any result is not.

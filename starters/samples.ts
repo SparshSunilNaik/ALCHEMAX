@@ -5,7 +5,7 @@ import { arrangeParts } from '../src/core/invention.ts';
 import { emptyDoc, ProjectDoc, type Connection } from '../src/core/project.ts';
 
 type Block = ProjectDoc['blocks'][number]; type Part = ProjectDoc['parts'][number];
-function kit(name: string, summary: string, catalog: CatalogPart[]) {
+export function kit(name: string, summary: string, catalog: CatalogPart[]) {
   const d = emptyDoc(name, summary); let n = 0;
   return {
     d,
