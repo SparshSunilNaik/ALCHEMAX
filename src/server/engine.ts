@@ -144,10 +144,9 @@ export class Engine {
   /** Evidence with its standing today: made for a part that is gone, or a calculation that would now give something else. */
   evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: newest && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
   /** What is settled, what is open and what to do next. */
-  readiness(id: string) {
-    const p = this.store.project(id); const items = this.store.owned();
-    return readiness({ doc: p.doc, findings: runChecks(p.doc, this.store.lookup).findings, rails: railBudgets(p.doc, this.store.lookup), evidence: this.evidenceRows(p), waiting: this.store.proposals(p.id).filter((x) => x.status === 'open').length, needs: needs(p.doc, p.id, items, this.store.lookup), owns: items.length > 0, lookup: this.store.lookup });
-  }
+  readiness(id: string) { return readiness(this.standing(this.store.project(id))); }
+  /** What readiness is worked out from. Without "own", nothing about the parts of the owner is in it. */
+  standing(p: ProjectRow, own = true) { const items = own ? this.store.owned() : []; return { doc: p.doc, findings: runChecks(p.doc, this.store.lookup).findings, rails: railBudgets(p.doc, this.store.lookup), evidence: this.evidenceRows(p), waiting: this.store.proposals(p.id).filter((x) => x.status === 'open').length, needs: needs(p.doc, p.id, items, this.store.lookup), owns: items.length > 0, lookup: this.store.lookup }; }
   /** Reads every stored file again and compares it with the checksum from the day it was made. */
   integrity(id: string) {
     const p = this.store.project(id); const newest = new Map<string, { path: string; sha256: string }>(); for (const a of this.store.artifacts(p.id)) if (!newest.has(a.path)) newest.set(a.path, a);

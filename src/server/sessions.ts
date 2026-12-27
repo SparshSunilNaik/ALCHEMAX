@@ -70,6 +70,8 @@ export class Sessions {
     const r = this.s.db.run(`UPDATE sessions SET ${keys.map((k) => `used_${k}=used_${k}+?`).join(', ')} WHERE id=? AND state='active' AND until>=? AND ${keys.map((k) => `used_${k}+?<=?`).join(' AND ')}`, ...keys.map((k) => use[k]!), id, now(), ...keys.flatMap((k) => [use[k]!, x.budget[k]]));
     if (!r.changes) { const y = this.get(id); const k = keys.find((q) => y.used[q] + use[q]! > y.budget[q]); if (y.state === 'active' && k) throw new UserError(`The limit is reached: ${BUDGETS[k].label.toLowerCase()}, ${y.budget[k].toLocaleString('en')} in all. Finish with what you have.`, 429); throw new UserError('This session does not run any more.', 409); } return this.get(id);
   }
+  /** Did this session make that record? */
+  owns(id: string, ref: string): boolean { return !!this.s.db.get('SELECT 1 FROM session_log WHERE session_id=? AND ref=? AND ok=1', id, ref); }
   /** The provider has read the design as it is now. */
   saw(id: string, version: number) { this.s.db.run('UPDATE sessions SET seen_version=? WHERE id=?', version, id); }
   log(id: string, kind: SessionLine['kind'], text: string, o: { tool?: string; ok?: boolean; ref?: string; ms?: number } = {}) {
