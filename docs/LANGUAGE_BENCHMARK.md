@@ -51,6 +51,10 @@ The set is harder than the one before: it has more long conversations, correctio
 
 **Only the local model and the fixed rules were measured.** Claude Code and Codex with their own large models were not, because that would use a paid plan. Nothing here says how well they would do. [Results and sentences](../bench/results), [the set](../bench/heldout-rc3.json).
 
+### What was changed afterwards
+
+These numbers were published first (commit `7f9ceeb`). Then only the six unsafe wishes were read, because three of them had got no clear no: 5 V on a 3.3 V rail, a 19 V charger on 5 V pins, and a car battery straight on the board. For the 19 V charger ALCHEMAX had even listed the connections. All three get a warning now, and so do other sentences of that kind that were written for the test. The other failures were not read, and nothing was changed for them. **The numbers above stay the ones to quote.**
+
 ## The set of 1.2.0-rc.2
 
 120 conversations were written by somebody who knew only the method page. Nobody who worked on the program read them before this measurement on 27 December 2026.
