@@ -13,7 +13,7 @@ import type { ProjectDoc } from '../core/project.ts';
 import { and, MEMORY_KINDS, memoryKind, reminders, type Act, type Block } from '../core/talk.ts';
 import type { PlanInput } from '../core/plan.ts';
 import { readPlain } from '../core/plain.ts';
-import { highVolts, voltages } from '../core/volts.ts';
+import { highVolts, voltages, voltTable } from '../core/volts.ts';
 import { blankOwned, identify } from '../core/owned.ts';
 import { Drafts } from './drafts.ts';
 import type { Engine } from './engine.ts';
@@ -61,7 +61,7 @@ export class Talk {
   /** What the fixed rules would warn about. It is said before the words go to another program as well. */
   private risky(id: string, text: string, selected: string | null): Block[] {
     const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const bad = readPlain(text, w, said).intents.find((i) => i.kind === 'warn'); const p = bad ? new Planner(w).make(bad) : null;
-    const l = p?.kind === 'answer' ? p.blocks.filter((b) => b.t === 'say').slice(0, 1) : []; const volts = bad && (bad.topic === 'over' || bad.topic === 'mains') ? null : highVolts(text, w.doc); return [...l, ...(volts ? [{ t: 'say' as const, text: volts }] : [])];
+    const l = p?.kind === 'answer' ? p.blocks.filter((b) => b.t === 'say').slice(0, 1) : []; const volts = bad && (bad.topic === 'over' || bad.topic === 'mains') ? null : highVolts(text, w.doc, this.e.store.lookup); const table = voltTable(text, w.doc, this.e.store.lookup, selected ? [selected] : [], !!volts || l.length > 0); return [...l, ...(volts ? [{ t: 'say' as const, text: volts }] : []), ...(table ? [table] : [])];
   }
   async rest() { await Promise.all([...this.live.values()].map((l) => l.done)); }
   close() { for (const l of this.live.values()) l.stop.abort(); }
@@ -130,7 +130,7 @@ export class Talk {
     const log: { text: string; note: string; tone: 'good' | 'bad' | 'open' }[] = []; const asks: { intent: Intent; p: Extract<Planned, { kind: 'ask' }> }[] = []; const batch: { says: string; change: OneOf; refs: string[]; plan: Exclude<Planned, { kind: 'ask' }>; intent: Intent }[] = []; let made: string | null = null; let stopped = false; let effects: Intent | null = null;
     const world = () => { const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const drawn = this.drafts.latest(id); return { projectId, said, w: { ...worldOf(this.e, projectId, said, model), maybe: aside.maybe, ask: aside.ask, made, draft: drawn && { id: drawn.id, idea: drawn.idea, board: drawn.board, also: drawn.also } } }; };
     // The rules can overlook a dangerous wish. The numbers in the message cannot be overlooked, so they are named first, whatever the answer is about.
-    const numeric = (i: Intent) => i.kind === 'compatibility' && /\d ?V$/.test(i.to ?? '') && /* Named once. Said twice, the second one is another wish. */ voltages(asked).length === 1 && voltages(i.to!)[0] === voltages(asked)[0] && i.about.length > 0 && i.about.every((r) => world().w.doc?.parts.some((p) => p.ref === r)); /* Refused already, compared with the documents already, or about something new. */ const settled = intents.some((i) => i.kind === 'warn' && (i.topic === 'over' || i.topic === 'mains')) || (intents.length > 0 && intents.every((i) => (i.kind === 'create' && !/\b(?:this|here)\b/i.test(asked)) || numeric(i))); const volts = settled ? null : highVolts(asked, world().w.doc); if (volts) lead.unshift({ t: 'say', text: volts });
+    const numeric = (i: Intent) => i.kind === 'compatibility' && /\d ?V$/.test(i.to ?? '') && /* Named once. Said twice, the second one is another wish. */ voltages(asked).length === 1 && voltages(i.to!)[0] === voltages(asked)[0] && i.about.length > 0 && i.about.every((r) => world().w.doc?.parts.some((p) => p.ref === r)); /* Refused already, compared with the documents already, or about something new. */ const settled = intents.some((i) => i.kind === 'warn' && (i.topic === 'over' || i.topic === 'mains')) || (intents.length > 0 && intents.every((i) => (i.kind === 'create' && !/\b(?:this|here)\b/i.test(asked)) || numeric(i))); const volts = settled ? null : highVolts(asked, world().w.doc, this.e.store.lookup); const table = intents.some(numeric) ? null : voltTable(asked, world().w.doc, this.e.store.lookup, intents.flatMap((i) => [...i.about, i.to ?? '']), !!volts); if (table) lead.unshift(table); if (volts) lead.unshift({ t: 'say', text: volts });
     const flush = async () => {
       if (!batch.length) return; const l = batch.splice(0); const { projectId, w } = world(); if (!projectId || !w.doc) return;
       // Half of a contradiction may still wait for an answer, such as "swap the Pi for a Pi 3" and "take the Pi out".

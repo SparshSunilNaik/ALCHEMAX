@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Lookup } from './wiring.ts';
 import { pinsOf } from './wiring.ts';
 import { runChecks } from './checks.ts';
+import { judge, stops, type Stop, type VerdictKind } from './verdict.ts';
 import { diffDocs, diffFindings, type Change, type FindingDiff } from './diff.ts';
 import { Annotation, CheckItem, Connection, Milestone, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
 
@@ -103,7 +104,7 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
     case 'step.reopen': { const x = d.steps.find((y) => y.id === o.id) ?? no('That step no longer exists'); x.done = false; if (o.without.length && x.parts) x.parts = x.parts.filter((r) => !o.without.includes(r)); if (o.note) x.note = `${x.note ? `${x.note}\n` : ''}${o.note}`.slice(0, 2000); break; }
     case 'firmware.set': (d.firmware ?? no('This project has no firmware yet')).board = o.board; break;
     case 'connection.add': {
-      for (const e of [o.from, o.to]) { const p = part(e.ref); const { pins, documented } = pinsOf(p, lookup); if (documented && !pins.some((x) => x.name === e.pin)) no(`${e.ref} has no pin "${e.pin}"`); }
+      for (const e of [o.from, o.to]) { const p = part(e.ref); if (p.status === 'rejected') no(`${e.ref} is left out of the design, so nothing can be wired to it`); const { pins, documented } = pinsOf(p, lookup); if (documented && !pins.some((x) => x.name === e.pin)) no(`${e.ref} has no pin "${e.pin}"`); }
       const k = (a: PinPoint, b: PinPoint) => [`${a.ref}.${a.pin}`, `${b.ref}.${b.pin}`].sort().join('~'); if (d.connections.some((c) => k(c.from, c.to) === k(o.from, o.to))) no('These two pins are already connected');
       d.connections.push(Connection.parse({ id: free(d.connections), from: o.from, to: o.to, signal: o.signal, status: 'provisional', basis, ...(o.net ? { net: o.net } : {}), ...(o.note ? { note: o.note } : {}) })); break;
     }
@@ -150,6 +151,12 @@ export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Looku
   }
   return { doc: cur, results };
 }
-export interface Preview { results: ItemResult[]; changes: Change[]; findings: FindingDiff }
+/** What is known about a wire that would be added. */
+export interface WireVerdict { id: string; title: string; kind: VerdictKind; open: string[]; findings: string[] }
+export interface Preview { results: ItemResult[]; changes: Change[]; findings: FindingDiff; /** Confirmed incompatibilities that would come in. They have to be read before anything is accepted. */ stops: Stop[]; wires: WireVerdict[] }
 /** What would happen. Nothing is stored. */
-export function previewItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): Preview { const r = applyItems(doc, items, lookup, basis, at); return { results: r.results, changes: diffDocs(doc, r.doc), findings: diffFindings(runChecks(doc, lookup).findings, runChecks(r.doc, lookup).findings) }; }
+export function previewItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): Preview {
+  const r = applyItems(doc, items, lookup, basis, at); const after = runChecks(r.doc, lookup); const v = judge(r.doc, lookup, after); const had = new Set(doc.connections.map((c) => c.id)); const same = (a: PinPoint, b: PinPoint) => a.ref === b.ref && a.pin === b.pin;
+  const wires = items.flatMap((i): WireVerdict[] => { const o = i.op; if (o.op !== 'connection.add') return []; const c = r.doc.connections.find((x) => !had.has(x.id) && same(x.from, o.from) && same(x.to, o.to)); const x = c && v.get(c.id); return x ? [{ id: i.id, title: `${o.from.ref} ${o.from.pin} to ${o.to.ref} ${o.to.pin}`, kind: x.kind, open: x.open, findings: x.findings.map((f) => f.title) }] : []; });
+  return { results: r.results, changes: diffDocs(doc, r.doc), findings: diffFindings(runChecks(doc, lookup).findings, after.findings), stops: stops(doc, r.doc, lookup), wires };
+}

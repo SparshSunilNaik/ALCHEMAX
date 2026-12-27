@@ -21,7 +21,7 @@ test('no signal is drawn before one is recorded, and then it says it is simulate
   const at = r.locator('dl dd').first(); const was = await at.textContent(); await r.getByLabel('Cursor').focus(); await page.keyboard.press('ArrowRight'); await expect(at).not.toHaveText(was!); r = await open(page, 'waves', 'Simulations'); await expect(r).toContainText('What it leaves out');
 });
 test('rules, compiler, serial and notebook keep their promises', async ({ page }) => {
-  let r = await open(page, 'rules', 'Rules'); await expect(r).toContainText('31 rules'); await expect(r).toContainText('Never recorded as evidence'); await r.getByRole('button', { name: 'Run and record' }).click(); await expect(r).toContainText('Last recorded just now', { timeout: 15_000 });
+  let r = await open(page, 'rules', 'Rules'); await expect(r).toContainText('33 rules'); await expect(r).toContainText('Never recorded as evidence'); await r.getByRole('button', { name: 'Run and record' }).click(); await expect(r).toContainText('Last recorded just now', { timeout: 15_000 });
   r = await open(page, 'compiler', 'Compiler'); await expect(r).toContainText('no firmware yet'); r = await open(page, 'serial', 'Serial'); await expect(r).toContainText('No port has been opened');
   r = await open(page, 'notes', 'Notes'); await r.getByLabel('Title').fill('Knob feels loose'); await r.getByRole('button', { name: 'Write it down' }).click(); await expect(r.locator('ul.list')).toContainText('Knob feels loose');
 });

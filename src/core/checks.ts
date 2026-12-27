@@ -1,4 +1,5 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
+import { Flow } from './reach.ts';
 import { isController, type Basis, type Rating, type RatingKey } from './catalog.ts';
 import { names, plugsIn } from './identity.ts';
 import { partCurrent, railBudgets, DERATE_PCT, efficiency, peakText } from './budget.ts';
@@ -6,12 +7,13 @@ import type { ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export const ENGINE_VERSION = '2.1.0';
+export const ENGINE_VERSION = '2.2.0';
 export type Severity = 'error' | 'warning' | 'unknown' | 'info';
 export interface Input { label: string; value: string; basis: Basis }
 export interface Finding {
   id: string; rule: string; severity: Severity; title: string; explain: string;
   inputs: Input[]; calc?: string; assumptions: string[]; action: string; refs: string[]; connections: string[];
+  /** Something is gone or not there. No two values exclude each other. */ absent?: boolean;
 }
 /** What became of a rule. "passed" means that everything it applies to was compared and nothing was wrong. It never means that a circuit is safe. */
 export type RuleState = 'error' | 'warning' | 'unknown' | 'passed' | 'not checked' | 'not applicable';
@@ -22,6 +24,8 @@ export interface CheckReport { engine: string; findings: Finding[]; counts: Reco
 export const RULES: Record<string, { name: string; why: string; how: string; blind: string }> = {
   'part.identity': { name: 'Exact part chosen', why: 'Two boards with the same name can have different pins and different limits.', how: 'Every part should name an exact catalogue variant, because ratings belong to variants.', blind: 'It cannot tell whether the board in your hand is that variant.' },
   'supply.range': { name: 'Supply voltage range', why: 'Too much voltage destroys a part at once. Too little makes it fail now and then, which is harder to find.', how: 'Rail voltage must lie within the documented supply range of each part on it.', blind: 'It uses nominal voltages. Real supplies drift, and long wires drop some of it.' },
+  'voltage.path': { name: 'Voltage along the whole path', why: 'A fuse, a button or a resistor does not end a circuit. What stands behind it can still get the full voltage.', how: 'Every supply and every output is followed through the parts that conduct, to each pin that has a limit on record.', blind: 'It follows direct voltage only. Two or more resistors are not calculated, except a simple divider with known values.' },
+  'output.path': { name: 'Outputs joined through a switch', why: 'Two outputs that meet when a button is pressed push against each other.', how: 'Outputs on both sides of a button or another part that lets everything through are reported.', blind: 'It cannot see whether the firmware ever drives them against each other.' },
   'net.short': { name: 'Shorted nets', why: 'A short lets the supply push as much current as it can. Wires and parts get hot within seconds.', how: 'No net may join a supply to ground, or two different supply voltages.', blind: 'It sees stored connections only, not solder bridges or crossed wires.' },
   'pin.exists': { name: 'Pin exists', why: 'A wire to a pin that does not exist ends up on the wrong pin of the real board.', how: 'Each connected pin must be in the documented pin list of that exact part.', blind: 'It trusts the pin list in the catalogue.' },
   'pin.conflict': { name: 'Pin used twice', why: 'Two jobs on one pin disturb each other, and one of them can damage the other.', how: 'A signal pin should carry one kind of signal and one net name.', blind: 'It cannot see a pin that the firmware uses for something else.' },
@@ -90,7 +94,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   const active = doc.parts.filter((p) => p.status !== 'rejected');
   const inUse = new Set(active.map((p) => p.ref));
   const wires = doc.connections.filter((c) => inUse.has(c.from.ref) && inUse.has(c.to.ref));
-  const nets = buildNets({ ...doc, parts: active, connections: wires }, lookup);
+  const nets = buildNets({ ...doc, parts: active, connections: wires }, lookup); const flow = new Flow({ ...doc, parts: active, connections: wires }, lookup, nets);
   const partOf = (ref: string) => active.find((p) => p.ref === ref);
   const cids = (n: Net) => n.connections.map((c) => c.id);
   const refsOf = (n: Net) => [...new Set(n.pins.map((p) => p.ref))];
@@ -246,14 +250,14 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
       const eaters = roles('power-in'); const driven = net.pins.some((p) => p.info?.role === 'signal' && isController(p.spec));
       if (!outs.length && eaters.length && !driven) {
         const rails = [...new Map(eaters.map((p) => railOf(p.ref)).filter((x) => !!x).map((x) => [x!.id, x!])).values()];
-        if (!rails.length) push({ rule: 'power.sources', severity: 'unknown', refs: refsOf(net), connections: cids(net), title: `Nothing is known to feed ${net.name}`, explain: `${eaters.map((p) => `${p.ref} ${p.pin}`).join(' and ')} are joined, but no source is on this net and no rail is set for them.`, action: 'Wire the source, or assign the parts to a rail.' });
+        if (!rails.length && !flow.fedBy(net).length) push({ rule: 'power.sources', severity: 'unknown', refs: refsOf(net), connections: cids(net), title: `Nothing is known to feed ${net.name}`, explain: `${eaters.map((p) => `${p.ref} ${p.pin}`).join(' and ')} are joined, but no source is on this net and no rail is set for them.`, action: 'Wire the source, or assign the parts to a rail.' });
         else if (new Set(rails.map((x) => volts(x.volts))).size > 1) push({ rule: 'power.sources', severity: 'error', refs: refsOf(net), connections: cids(net), title: `${net.name} joins parts from different rails`, explain: `${rails.map((x) => `${x.name} is ${v2(x.volts)}`).join(', ')}, but this net ties them together.`, action: 'Separate the nets, or correct the rails.' });
       }
       const seenV = supplies[0]?.volts;
       if (seenV !== undefined) for (const p of eaters) { const rail = railOf(p.ref); if (rail && p.info?.volts === undefined && p.spec?.family !== 'level-shifter' && p.ref !== rail.partRef && !near(rail.volts, seenV)) push({ rule: 'power.sources', severity: 'warning', refs: [p.ref], connections: cids(net), title: `${p.ref} is wired to ${v2(seenV)}, but assigned to ${rail.name}`, explain: `The wire and the rail disagree. The power budget counts ${p.ref} on ${rail.name} at ${v2(rail.volts)}.`, action: 'Assign the part to the rail it is wired to, or move the wire.' }); }
       // Adjustable sources: the worst case decides.
       for (const src of outs) { const v = sourceOf(src); if (!v || (src.info!.volts !== undefined && !src.spec?.ratings.outputV)) continue; const top = src.spec?.ratings.outputV?.basis !== 'unknown' ? src.spec?.ratings.outputV?.max ?? v.max : v.max;
-        for (const p of eaters) { const r = supplyRange(p); const lim = p.info?.volts ?? (r && r.basis !== 'unknown' ? r.max ?? r.typ : undefined); if (lim === undefined || volts(top) <= volts(lim) * 1.05) continue; const adjustable = src.info!.volts === undefined;
+        for (const p of eaters) { const r = supplyRange(p); const lim = p.info?.volts ?? (r && r.basis !== 'unknown' ? r.max ?? r.typ : undefined); if (lim === undefined || volts(top) <= volts(lim) * 1.05) continue; const adjustable = src.info!.volts === undefined; if (!adjustable && volts(top) > volts(lim) * 1.1) continue; // Not slightly any more. The path rule says it.
           push({ rule: 'supply.range', severity: adjustable ? 'warning' : 'info', refs: [p.ref, src.ref], connections: cids(net), title: adjustable ? `${src.ref} can put out more than ${p.ref} takes` : `${src.ref} may sit slightly above what ${p.ref} is rated for`, explain: `${src.ref} ${src.pin} can deliver up to ${v2(top)}, and ${p.ref} ${p.pin} takes up to ${v2(lim)}.`, calc: `${v2(top)} > ${v2(lim)}`, action: adjustable ? 'Set and measure the output before you connect the part. A fixed supply is safer.' : 'Check the tolerance of both parts.' }); } }
     }
     for (const p of roles('power-in')) { const r = supplyRange(p); if (net.pins.some((q) => sourceOf(q)) && (p.info?.volts !== undefined || (r && r.basis !== 'unknown'))) { ranged.add(p.ref); look('supply.range'); weigh('supply.range', p.ref, p.info?.volts === undefined ? r?.basis : undefined); } }
@@ -310,10 +314,11 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     if (sig.length) look('pin.direction');
     const bus = isI2c || (!net.connections.some((c) => c.signal === 'spi') && sig.some((p) => !isController(p.spec) && (dedicated(p, 'i2c-sda') || dedicated(p, 'i2c-scl'))));
     // direction
-    const outs = sig.filter((p) => p.info!.dir === 'out');
+    // The label I2C does not make a plain output let go of the line. Only pins that are made for the bus do.
+    const outs = sig.filter((p) => p.info!.dir === 'out' && !(isI2c && p.info!.fns.some((f) => f === 'i2c-sda' || f === 'i2c-scl')));
     // SPI devices share MISO on purpose: each lets go of it while its own select line is high.
     const shared = outs.every((p) => p.info!.fns.includes('spi-miso') && pinsOf(p.part, lookup).pins.some((x) => x.fns.includes('spi-cs')));
-    if (outs.length > 1 && !isI2c && !shared) {
+    if (outs.length > 1 && !shared) {
       const uart = net.connections.some((c) => c.signal === 'uart') || outs.every((p) => p.info!.fns.includes('uart-tx'));
       push({ rule: uart ? 'uart.cross' : 'pin.direction', severity: 'error', refs, connections: conns, title: uart ? `${net.name} joins two transmitters` : `${net.name} has two outputs`, explain: `${outs.map((p) => `${p.ref} ${p.pin}`).join(' and ')} both drive this net. When they disagree, a large current flows between them.`, action: uart ? 'Swap the wires so each TX goes to the other side\'s RX.' : 'Leave one output, or put a buffer or selector between them.' });
     }
@@ -629,13 +634,13 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   for (const p of wired) {
     const { pins } = pinsOf(p, lookup); if (pins.some((x) => x.role === 'ground')) look('ground.common');
     if (pins.some((x) => x.role === 'ground') && !groundOf(p.ref).length)
-      push({ rule: 'ground.common', severity: 'error', refs: [p.ref], title: `${p.ref} has no ground connection`, explain: 'Current needs a way back. Without ground the part has no reference, and signals may push current through its input protection.', action: `Connect a ground pin of ${p.ref} to the common ground.` });
+      push({ rule: 'ground.common', severity: 'error', absent: true, refs: [p.ref], title: `${p.ref} has no ground connection`, explain: 'Current needs a way back. Without ground the part has no reference, and signals may push current through its input protection.', action: `Connect a ground pin of ${p.ref} to the common ground.` });
     const pin = pins.filter((x) => x.role === 'power-in');
     if (pin.length) look('power.connected');
     const open = lookup(p.componentId)?.family === 'level-shifter' ? pin.filter((x) => !nets.some((n) => n.pins.some((q) => q.ref === p.ref && q.pin === x.name))) : [];
     if (open.length) push({ rule: 'power.connected', severity: 'warning', refs: [p.ref], title: `${p.ref} needs ${open.map((x) => x.name).join(' and ')} connected`, explain: 'A level converter needs the supply of both sides, or it cannot tell which voltage each side uses.', action: 'Connect each supply pin to the supply of the parts on that side.' });
     else if (pin.length && !nets.some((n) => n.kind === 'power' && n.pins.some((x) => x.ref === p.ref && (x.info?.role === 'power-in' || (isController(lookup(p.componentId)) && x.info?.role === 'power-out')))))
-      push({ rule: 'power.connected', severity: isController(lookup(p.componentId)) ? 'info' : 'warning', refs: [p.ref], title: `${p.ref} has no supply wired`, explain: isController(lookup(p.componentId)) ? 'That is fine if the board is powered over its USB connector.' : `None of its supply pins (${pin.map((x) => x.name).join(', ')}) is connected.`, action: 'Wire the supply pin, or note how the part gets power.' });
+      push({ rule: 'power.connected', severity: isController(lookup(p.componentId)) ? 'info' : 'warning', absent: true, refs: [p.ref], title: `${p.ref} has no supply wired`, explain: isController(lookup(p.componentId)) ? 'That is fine if the board is powered over its USB connector.' : `None of its supply pins (${pin.map((x) => x.name).join(', ')}) is connected.`, action: 'Wire the supply pin, or note how the part gets power.' });
   }
   const reportedPairs = new Set<string>();
   for (const net of nets) {
@@ -650,7 +655,7 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   }
 
   // A supply that was left out feeds nothing
-  for (const r of doc.rails) { if (!r.partRef) continue; const maker = doc.parts.find((p) => p.ref === r.partRef); if (maker && maker.status !== 'rejected') continue; const fed = active.filter((p) => p.railId === r.id).map((p) => p.ref); if (fed.length) push({ rule: 'power.sources', severity: 'error', refs: fed, title: `Nothing feeds ${r.name} any more`, explain: `${r.partRef} made this rail and is not in the design any more. ${fed.join(', ')} still ${fed.length === 1 ? 'counts' : 'count'} on it.`, action: 'Choose what feeds these parts now, or move them to another rail.' }); }
+  for (const r of doc.rails) { if (!r.partRef) continue; const maker = doc.parts.find((p) => p.ref === r.partRef); if (maker && maker.status !== 'rejected') continue; const fed = active.filter((p) => p.railId === r.id).map((p) => p.ref); if (fed.length) push({ rule: 'power.sources', severity: 'error', absent: true, refs: fed, title: `Nothing feeds ${r.name} any more`, explain: `${r.partRef} made this rail and is not in the design any more. ${fed.join(', ')} still ${fed.length === 1 ? 'counts' : 'count'} on it.`, action: 'Choose what feeds these parts now, or move them to another rail.' }); }
 
   // Mated connectors
   for (const c of wires) {
@@ -664,6 +669,15 @@ export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
     if (!needsSupply(p.ref)) continue;
     if (!ranged.has(p.ref) && lookup(p.componentId)?.family !== 'power') skip('supply.range', p.ref);
     if (!p.railId && !doc.rails.some((r) => r.partRef === p.ref) && !supplyNetOf(p.ref) && lookup(p.componentId)?.family !== 'power') skip('power.budget', p.ref);
+  }
+
+  // What only shows when a voltage is followed further than one wire
+  const told = new Map<string, Finding>(); const paths = flow.problems(); for (const n of nets) if (n.kind !== 'ground' && flow.spread(n).length) look('voltage.path');
+  for (const p of paths) {
+    const bad = p.kind === 'incompatible' ? 'error' as const : 'warning' as const; const covers = (f: Finding) => f.rule !== p.rule && (f.severity === 'error' || (f.severity === 'warning' && bad === 'warning')) && f.refs.includes(p.sink.ref) && (f.connections.length ? p.wires.every((w) => f.connections.includes(w)) : /^supply\./.test(f.rule) && p.sink.info?.role === 'power-in'); if (out.some(covers)) continue;
+    // Several pins of one part at one source are one problem.
+    const k = `${p.rule}|${bad}|${p.source?.ref ?? ''}|${p.source?.v ?? ''}|${p.sink.ref}`; const old = told.get(k); if (old) { old.connections = [...new Set([...old.connections, ...p.wires])]; old.refs = [...new Set([...old.refs, ...p.refs])]; continue; }
+    push({ rule: p.rule, severity: bad, refs: p.refs, connections: p.wires, title: p.title, explain: p.explain, ...(p.calc ? { calc: p.calc } : {}), inputs: p.source ? [{ label: p.source.what, value: `${p.source.v} V`, basis: p.source.sure ? 'calculated' : 'assumption' }] : [], action: p.action }); told.set(k, out.at(-1)!);
   }
 
   const order: Record<Severity, number> = { error: 0, warning: 1, unknown: 2, info: 3 };

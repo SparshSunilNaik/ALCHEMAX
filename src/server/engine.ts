@@ -205,10 +205,12 @@ export class Engine {
   private fileProblem(p: ProjectRow, o: Extract<ProposalItem['op'], { op: 'firmware.file' }>): string | null {
     try { const path = cleanRel(o.path); if (FW_SKIP.test(path) || !TEXT_EXT.test(path)) return 'Only source, configuration and text files can be proposed'; const f = inside(this.fwRoot(p), path); const cur = existsSync(f) ? sha256(readFileSync(f)) : null; return cur === o.replaces ? null : cur === null ? 'The file it replaces no longer exists' : o.replaces === null ? 'A file with this name already exists' : 'The file changed since this was proposed'; } catch (e) { return e instanceof UserError ? e.message : 'That path cannot be used'; }
   }
-  decide(id: string, pid: string, version: number, accept: string[], reject: string[]) {
-    const p = this.store.project(id); const undo: (() => void)[] = [];
+  /** `seen` names the confirmed incompatibilities that the owner has read. Without that, a change that brings one in is not made. */
+  decide(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = []) {
+    const p = this.store.project(id);
+    const undo: (() => void)[] = [];
     try {
-      return this.store.decideProposal(p.id, pid, version, accept, reject, (items) => {
+      return this.store.decideProposal(p.id, pid, version, accept, reject, seen, (items) => {
         const files = items.flatMap((i) => (i.op.op === 'firmware.file' ? [i.op] : [])); for (const f of files) { const bad = this.fileProblem(p, f); if (bad) throw new UserError(`${f.path}: ${bad}. Nothing was changed.`); }
         const root = this.fwRoot(p); for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
       });

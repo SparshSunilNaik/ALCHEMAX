@@ -11,6 +11,7 @@ import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/pr
 import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
+import { contradictions, settleReviews, unsettle, stops } from '../core/verdict.ts';
 import { basisOf, outdated, outdatedText, type ProposalBasis } from '../core/basis.ts';
 import { applyItems, holds, leadFor, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
@@ -105,8 +106,13 @@ export class Store {
       const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
       // An earlier version is kept, because projects may have been checked against it.
       if (old) this.db.run('INSERT INTO part_history(part_id,doc,reason,created) VALUES(?,?,?,?)', p.id, old, reason.slice(0, 300), now());
-      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old && link) this.linkOwned(p); return p;
+      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old && link) this.linkOwned(p); if (old) this.recheck(p, JSON.parse(old) as CatalogPart); return p;
     });
+  }
+  /** A corrected record of a part takes back what was compared with the old one. */
+  private recheck(p: CatalogPart, old: CatalogPart) {
+    if (JSON.stringify([p.name, p.pins, p.ratings, p.pinsBasis, p.family]) === JSON.stringify([old.name, old.pins, old.ratings, old.pinsBasis, old.family])) return;
+    for (const { id } of this.db.all<{ id: string }>("SELECT id FROM projects WHERE doc LIKE '%' || ? || '%'", JSON.stringify(p.id))) { const now = this.project(id).doc; if (unsettle(structuredClone(now), p.id, this.lookup)) this.updateDoc(id, null, (d) => { const n = structuredClone(d); unsettle(n, p.id, this.lookup); return n; }, 'owner', { label: `The record of ${p.name} changed`.slice(0, 120) }); }
   }
   partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
 
@@ -175,7 +181,7 @@ export class Store {
   private folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
   projectDir(p: { slug: string }) { const d = this.folder(p.slug); mkdirSync(d, { recursive: true }); return d; }
   createProject(doc: ProjectDoc, o: { origin: string; actor?: Actor; demo?: boolean; trusted?: boolean; stage?: Stage; importHash?: string; slug?: string }): ProjectRow {
-    const clean = ProjectDoc.parse(doc); const id = newId('prj'); const t = now();
+    const clean = ProjectDoc.parse(doc); settleReviews(null, clean, this.lookup); const id = newId('prj'); const t = now();
     return this.db.tx(() => {
       const base = slugify(o.slug ?? clean.name); let slug = base;
       for (let i = 2; this.db.get('SELECT 1 FROM projects WHERE slug=?', slug) || existsSync(join(this.dir, 'projects', slug)); i++) slug = `${base}-${i}`;
@@ -192,6 +198,8 @@ export class Store {
       let next = ProjectDoc.parse(change(structuredClone(p.doc)));
       if (actor === 'mcp' || actor === 'model') next = ProjectDoc.parse(restrainAgent(p.doc, next));
       this.checkEvidenceLinks(p.id, p.doc, next);
+      // Going back to an older design brings back the marks it had, as far as they still hold. Everywhere else a mark only stays while the wire is the same.
+      const no = settleReviews(o.keep === false ? null : p.doc, next, this.lookup); if (no) throw new UserError(no, 409);
       if (isDeepStrictEqual(next, p.doc)) return p;
       this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id);
       if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label, o.from);
@@ -258,6 +266,7 @@ export class Store {
       const p = this.project(id); const basis = JSON.stringify(basisOf(p.doc, v.data.items, this.lookup));
       // The same request sent twice is one proposal. A twin would go stale as soon as the other one is accepted.
       const twin = this.db.get<{ id: string }>("SELECT id FROM proposals WHERE project_id=? AND status='open' AND decisions='{}' AND title=? AND reason=? AND source=? AND author=? AND items=? AND basis=? ORDER BY rowid DESC", p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), JSON.stringify(v.data.items), basis); if (twin) return this.proposal(p.id, twin.id);
+      const odd = contradictions(p.doc, v.data.items)[0]; if (odd) throw new UserError(`This proposal contradicts itself. ${odd.says} Decide for one of them.`);
       // A proposal in which nothing fits is noise. Say why instead of storing it.
       const res = applyItems(p.doc, v.data.items, this.lookup, 'ai', now()).results; if (res.every((r) => !r.ok)) throw new UserError(`Nothing in this proposal fits the project. First problem: ${res[0]!.error}`);
       // Decided, undone, and asked for again: the same proposal waits once more, in full, worked out for the design of now. One that was only rejected in part stays as it is, and the new wish gets its own. What was decided before stays in the history.
@@ -273,7 +282,7 @@ export class Store {
   outdated(p: ProjectRow, pr: Proposal): Map<string, string> { return outdated(p.doc, pr.items.filter((i) => !pr.decisions[i.id]), this.basis(pr.id), this.lookup); }
   private basis(pid: string): ProposalBasis | null { const b = this.db.get<{ basis: string | null }>('SELECT basis FROM proposals WHERE id=?', pid)?.basis; if (b === null || b === undefined) return null; /* A damaged fingerprint counts as a change, so nothing is accepted on it. */ try { return z.record(z.string(), z.array(z.string())).parse(JSON.parse(b)); } catch { return {}; } }
   /** Applies the accepted items together, or none of them. A revision is stored first. `files` runs inside the same transaction. */
-  decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {
+  decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = [], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {
     return this.db.tx(() => {
       const p = this.project(id); const pr = this.proposal(p.id, pid); if (pr.status !== 'open') throw new UserError('This proposal is already decided', 409);
       if (version !== p.version) throw new UserError('The project changed since you opened this proposal. Look at the preview again.', 409);
@@ -284,6 +293,7 @@ export class Store {
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null; const old = this.outdated(p, pr); const late = items.find((i) => old.has(i.id)); if (late) throw new UserError(`${outdatedText(old.get(late.id)!)} Nothing was changed.`, 409);
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, originOf(pr.source), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
+        const stop = stops(p.doc, r.doc, this.lookup).filter((f) => !seen.includes(f.key)); if (stop.length) throw new UserError(`This would bring a confirmed incompatibility into the design: ${stop.slice(0, 3).map((f) => f.title).join('. ')}.${stop.length > 3 ? ` And ${stop.length - 3} more.` : ''} Nothing was changed. Read it first, and confirm that you have.`, 409);
         revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
         const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length, touches: [...(isDeepStrictEqual(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null, this.lookup(r.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null) ? [] : ['size' as const]), ...(p.doc.firmware && isController(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)) ? ['firmware' as const] : [])] }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }
@@ -353,7 +363,7 @@ export class Store {
       const p = this.project(id); const doc = this.revisionDoc(id, n);
       this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
       const next = ProjectDoc.parse({ ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })), checks: doc.checks.map((c) => { if (!c.evidenceId || this.db.get('SELECT 1 FROM evidence WHERE id=? AND project_id=?', c.evidenceId, p.id)) return c; const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) });
-      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), doc.name, now(), p.id); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`);
+      settleReviews(null, next, this.lookup); this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), doc.name, now(), p.id); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`);
       this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
       return this.project(p.id);
     });

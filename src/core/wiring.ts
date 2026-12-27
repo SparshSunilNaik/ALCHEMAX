@@ -9,7 +9,8 @@ export interface NetPin extends PinPoint { part: ProjectPart; spec: CatalogPart 
 export interface Net { id: string; name: string; pins: NetPin[]; connections: Connection[]; kind: 'power' | 'ground' | 'signal' }
 
 export function pinsOf(part: ProjectPart, lookup: Lookup): { pins: Pin[]; documented: boolean; basis: string; src?: string } {
-  if (part.pins?.length) return { pins: part.pins, documented: true, basis: 'user' };
+  // Pins of a part that a model suggested are no better than the suggestion.
+  if (part.pins?.length) return { pins: part.pins, documented: true, basis: part.basis === 'ai' || part.basis === 'assumption' ? part.basis : 'user' };
   const spec = lookup(part.componentId);
   if (spec?.pins.length) return { pins: spec.pins, documented: true, basis: spec.pinsBasis, ...(spec.pinsSrc ? { src: spec.pinsSrc } : {}) };
   return { pins: [], documented: false, basis: 'unknown' };

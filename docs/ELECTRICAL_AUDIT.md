@@ -43,7 +43,7 @@ The tests are in `test/audit.test.ts`.
 - Half a supply range counted as a full one. That is now an unknown.
 - A supply net without any source was not mentioned. That is now an unknown.
 - An empty project was stored as a passed check. It is now stored as information only.
-- The report now lists what became of every rule (29 in version 1.0, 31 since 1.1), and names what no rule looks at.
+- The report now lists what became of every rule (29 in version 1.0, 31 since 1.1, 33 since 1.3), and names what no rule looks at.
 
 ## Effect on the Cyberdeck
 

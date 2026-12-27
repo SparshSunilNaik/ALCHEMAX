@@ -45,3 +45,5 @@ export function reminders<T extends { kind: MemoryKind; text: string }>(lines: T
 export const cut = <T>(l: T[], n: number): { items: T[]; more?: number } => (l.length > n ? { items: l.slice(0, n), more: l.length - n } : { items: l });
 export const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** What stands behind an answer, read from what it holds and never from the words of the question. A danger that no rule recognised must not look as if somebody had checked it. */
+export function standing(blocks: Block[]): string { const has = (...t: Block['t'][]) => blocks.some((b) => t.includes(b.t)); return has('findings') ? 'The electrical rules ran for this answer. They only know what is on record, and finding nothing would not make the circuit safe.' : has('proposal') ? 'The electrical rules run on the proposal before you decide. Look at what they say about each wire.' : 'No electrical check stands behind this answer. It does not say that anything may be connected.'; }

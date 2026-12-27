@@ -118,7 +118,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/advise', async (c) => { const b = z.object({ topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]) }).strict().parse(await c.body()); return job(() => e.advise(c.p[0]!, b.topic)); });
   const Ids = z.array(z.string().max(48)).max(120).default([]); const Swap = z.object({ ref: z.string().max(8), componentId: z.string().max(64) }).strict();
   on('POST', '/api/projects/:id/proposals/:id/preview', async (c) => { const b = z.object({ items: z.array(z.string().max(48)).max(120).optional() }).strict().parse(await c.body()); return e.preview(c.p[0]!, c.p[1]!, b.items); });
-  on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject);
+  on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids, seen: z.array(z.string().max(400)).max(200).default([]) }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject, b.seen);
     // After a replacement the old results no longer describe the design, so rules and budget run at once.
     const swapped = r.proposal.items.some((i) => i.op.op === 'part.replace' && b.accept.includes(i.id)); const again = swapped ? (await Promise.all([e.validate(r.project.id), ...(r.project.doc.rails.length ? [e.budget(r.project.id)] : [])])).map((t) => ({ title: t.title, summary: t.summary })) : [];
     return { revision: r.revision, status: r.proposal.status, again }; });
