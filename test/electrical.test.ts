@@ -1,0 +1,32 @@
+// The one description of a circuit that pictures, rules, conversation and AI programs read.
+import { describe, expect, it } from 'vitest';
+import { electrical, sound } from '../src/core/electrical.ts';
+import { ProjectDoc } from '../src/core/project.ts';
+import { cyberdeck } from '../starters/cyberdeck.ts';
+import { climateDial, plantWatch } from '../starters/samples.ts';
+import { design, engine, lookup } from './kit.ts';
+
+const lib = engine().store; const parts = lib.parts(); const real = (id: string | undefined) => parts.find((p) => p.id === id);
+const GOOD = () => design({ parts: ['U1=mcu3@r3', 'U2=uartdev@r3', 'U3=i2cdev@r3'], wires: ['U1.GND-U2.GND:ground/GND', 'U2.GND-U3.GND:ground/GND', 'U1.IO1-U2.TXD:uart/RX', 'U1.3V3-U2.VCC:power', 'U1.IO2-U3.SDA:i2c/SDA', 'U1.IO3-U3.SCL:i2c/SCL'] });
+
+describe('the electrical model', () => {
+  it.each([['the Cyberdeck', () => cyberdeck(parts), real], ['the climate dial', () => climateDial(parts), real], ['the plant watch', () => plantWatch(parts), real], ['invented parts', GOOD, lookup]] as const)('of %s holds together', (_, make, l) => {
+    const doc = make(); const m = electrical(doc, l); expect(sound(m)).toEqual([]); expect(m.wires.length).toBe(doc.connections.filter((c) => [c.from, c.to].every((e) => doc.parts.find((p) => p.ref === e.ref)!.status !== 'rejected')).length); expect(m.placement).toBe('drawing only');
+  });
+  it('leaves the design as it was', () => { const d = GOOD(); const s = JSON.stringify(d); electrical(d, lookup); expect(JSON.stringify(d)).toBe(s); });
+  it('knows every pin of a part, not only the wired ones', () => { const m = electrical(GOOD(), lookup); const u1 = m.pins.filter((p) => p.ref === 'U1'); expect(u1).toHaveLength(8); expect(u1.find((p) => p.name === 'FLASH')!.state).toBe('reserved'); expect(u1.find((p) => p.name === 'TX')!.state).toBe('free'); expect(u1.find((p) => p.name === 'IO1')).toMatchObject({ state: 'connected', volts: 3.3, most: 3.6 }); });
+  it('a net keeps its id when it is renamed or gets another wire', () => { const a = GOOD(); const id = electrical(a, lookup).nets.find((n) => n.name === 'SDA')!.id; const b = structuredClone(a); b.connections[4]!.net = 'BUS_DATA'; b.connections.push({ ...b.connections[4]!, id: 'later', to: { ref: 'U2', pin: 'RXD' } }); const n = electrical(ProjectDoc.parse(b), lookup).nets.find((x) => x.name === 'BUS_DATA')!; expect(n.id).toBe(id); expect(n.wires).toHaveLength(2); });
+  it('groups the lines of an interface, and grounds', () => { const m = electrical(GOOD(), lookup); const i2c = m.groups.filter((g) => g.kind === 'i2c'); expect(i2c).toHaveLength(1); expect(i2c[0]!.nets).toHaveLength(2); expect(i2c[0]!.parts.sort()).toEqual(['U1', 'U3']); expect(m.grounds).toHaveLength(1); expect(m.grounds[0]!.parts.sort()).toEqual(['U1', 'U2', 'U3']); });
+  it('puts an unknown level in a group of its own', () => { const m = electrical(design({ parts: ['U1=mcu3@r3', 'U2=mystery@r3', 'U3=mcu5@r5'] }), lookup); expect(m.domains.map((d) => [d.volts, d.parts])).toEqual([[3.3, ['U1']], [5, ['U3']], [null, ['U2']]]); });
+  it('an unfinished design invents nothing', () => {
+    const m = electrical(design({ parts: ['U1=mcu3@r3', 'U2='], wires: ['U1.IO1-U2.7:gpio'] }), lookup); expect(sound(m)).toEqual([]); const p = m.pins.find((x) => x.ref === 'U2')!; expect(p).toMatchObject({ id: 'U2:7', state: 'not on record', role: 'unknown', dir: 'unknown', pos: null, volts: null, most: null, evidence: null, basis: 'unknown' });
+    expect(m.parts.find((x) => x.id === 'U2')).toMatchObject({ exact: false, limits: [], componentId: null }); expect(m.wires[0]!.verdict).toBe('missing'); expect(m.open.some((o) => o.about === 'U2' && /not an exact part/.test(o.what))).toBe(true);
+  });
+  it('names the values that are missing, and drops the current that the owner measured', () => { const d = design({ parts: ['U1=mystery@r3'] }); expect(electrical(d, lookup).parts[0]!.unknown).toEqual(['Supply voltage', 'Own current', 'Logic level', 'Highest voltage on a signal pin']); d.parts[0]!.typMa = 5; expect(electrical(d, lookup).parts[0]!.unknown).not.toContain('Own current'); });
+  it('keeps an absolute maximum apart from a value to design for', () => { const l = (id: string | undefined) => { const p = lookup(id); return p && id === 'mcu3' ? { ...p, ratings: { ...p.ratings, ioMaxV: { ...p.ratings.ioMaxV!, limit: 'absolute' as const } } } : p; }; const x = electrical(GOOD(), l).parts[0]!.limits; expect(x.find((i) => i.key === 'ioMaxV')!.kind).toBe('absolute'); expect(x.find((i) => i.key === 'supplyV')!.kind).toBe('not stated'); });
+  it('every documented value leads to its document', () => { const m = electrical(cyberdeck(parts), real); for (const p of m.parts) for (const l of p.limits) if (l.basis === 'verified') expect(m.evidence[l.evidence!]!.url, `${p.id} ${l.label}`).toMatch(/^https?:/); });
+  it('links findings to wires, pins and nets', () => { const m = electrical(design({ parts: ['U1=mcu5@r5', 'U2=uartdev@r3'], wires: ['U1.GND-U2.GND:ground', 'U1.D1-U2.RXD:gpio'] }), lookup); const f = m.findings.find((x) => x.rule === 'logic.level')!; expect(f).toMatchObject({ kind: 'incompatible' }); expect(f.pins.sort()).toEqual(['U1:D1', 'U2:RXD']); expect(f.nets).toEqual([m.wires[1]!.netId]); expect(m.nets.find((n) => n.id === f.nets[0])!.verdict).toBe('incompatible'); });
+  it('leaves out what was left out of the design', () => { const d = GOOD(); d.parts[1]!.status = 'rejected'; const m = electrical(d, lookup); expect(sound(m)).toEqual([]); expect(m.parts.map((p) => p.id)).toEqual(['U1', 'U3']); expect(m.wires).toHaveLength(2); });
+  it('belongs to one revision', () => { const e = engine(); const p = e.store.createProject(climateDial(e.store.parts()), { origin: 'test' }); const n = e.store.createRevision(p.id, 'First', ''); const wires = p.doc.connections.length; e.store.updateDoc(p.id, null, (d) => ({ ...d, connections: d.connections.slice(1) })); expect(electrical(e.store.revisionDoc(p.id, n), e.store.lookup).wires).toHaveLength(wires); expect(electrical(e.store.project(p.id).doc, e.store.lookup).wires).toHaveLength(wires - 1); });
+  it('a large design takes less than a second', () => { const l = Array.from({ length: 150 }, (_, i) => `U${i + 1}=uartdev@r3`); const d = design({ parts: l, wires: l.slice(1).flatMap((_, i) => [`U${i + 1}.GND-U${i + 2}.GND:ground`, `U${i + 1}.TXD-U${i + 2}.RXD:uart`]) }); const t = performance.now(); expect(sound(electrical(d, lookup))).toEqual([]); expect(performance.now() - t).toBeLessThan(1000); });
+});

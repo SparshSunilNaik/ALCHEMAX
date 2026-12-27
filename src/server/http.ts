@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { TOPICS, type Topic } from '../core/advise.ts';
 import { railBudgets } from '../core/budget.ts';
 import { runChecks } from '../core/checks.ts';
+import { electrical } from '../core/electrical.ts';
 import { effects, headline } from '../core/effects.ts';
 import type { Guide } from '../core/invention.ts';
 import { needs, readList, standIns, toCsv } from '../core/owned.ts';
@@ -103,6 +104,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/projects/:id/revisions/(\\d+)', (c) => s.revisionDoc(c.p[0]!, Number(c.p[1])));
   on('POST', '/api/projects/:id/revisions/(\\d+)/restore', (c) => { s.restoreRevision(c.p[0]!, Number(c.p[1])); return view(c.p[0]!); });
   on('GET', '/api/projects/:id/analysis', (c) => { const p = s.project(c.p[0]!); return { checks: runChecks(p.doc, s.lookup), rails: railBudgets(p.doc, s.lookup), nets: buildNets(p.doc, s.lookup).map((n) => ({ id: n.id, name: n.name, kind: n.kind, pins: n.pins.map((x) => ({ ref: x.ref, pin: x.pin })), connections: n.connections.map((x) => x.id) })) }; });
+  on('GET', '/api/projects/:id/electrical', (c) => electrical(s.project(c.p[0]!).doc, s.lookup));
   on('POST', '/api/projects/:id/validate', (c) => job(() => e.validate(c.p[0]!)));
   on('POST', '/api/projects/:id/budget', (c) => job(() => e.budget(c.p[0]!)));
   on('POST', '/api/projects/:id/export-design', (c) => job(() => e.exportDesign(c.p[0]!)));
