@@ -16,6 +16,7 @@ import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { publicTerms } from './research/providers.ts';
 import { Memory } from './memory.ts';
+import { agentOf } from '../core/providers.ts';
 import type { Minds } from './minds.ts';
 import type { Orchestrator, RunRow } from './orchestrator.ts';
 import type { Desk } from './research/desk.ts';
@@ -26,7 +27,7 @@ import { worldOf } from './world.ts';
 export type TalkNews = { thread: string } & ({ is: 'reading' } | { is: 'message'; message: Message } | { is: 'run'; run: RunRow } | { is: 'idle'; mind?: Mind } | { is: 'gone' });
 /** What a conversation has in mind. */
 export interface Mind { parts: { ref: string; name: string }[]; shown: { for: string | null; names: string[]; stale: boolean } | null; proposal: string | null; asked: string | null; last: string | null; /** The design has changed since. */ older: boolean }
-export interface ThreadView { thread: ThreadRow; messages: Message[]; runs: RunRow[]; busy: boolean; mind: Mind }
+export interface ThreadView { thread: ThreadRow; messages: Message[]; runs: RunRow[]; busy: boolean; mind: Mind; /** Who reads the next message: the choice that counts here, and the general one. */ reader: { choice: string; general: string } }
 /** What was read differently, what nobody understood, and what an unclear message could mean. */
 interface Aside { slips: { from: string; to: string }[]; left: string[]; maybe: IntentKind[]; /** What a model read but may not start. The owner is asked whether it was meant. */ ask: string[]; /** The message corrects the request before it. */ instead: boolean; /** Why the model did not help, although it was asked. */ note?: string }
 const NO_ASIDE: Aside = { slips: [], left: [], maybe: [], ask: [], instead: false };
@@ -42,7 +43,12 @@ export class Talk {
   constructor(e: Engine, minds: Minds, orch: Orchestrator, desk: Desk) { this.e = e; this.minds = minds; this.orch = orch; this.desk = desk; this.threads = new Threads(e.store.db); this.drafts = new Drafts(e); this.memory = new Memory(e); }
   on(f: (n: TalkNews) => void) { this.heard.add(f); return () => { this.heard.delete(f); }; }
   private tell(n: TalkNews) { for (const f of this.heard) try { f(n); } catch { /* somebody listening must not stop the work */ } }
-  view(id: string): ThreadView { return { thread: this.threads.get(id), messages: this.threads.messages(id), runs: this.orch.forThread(id, LIMITS.messages), busy: this.live.has(id), mind: this.mind(id) }; }
+  view(id: string): ThreadView { return { thread: this.threads.get(id), messages: this.threads.messages(id), runs: this.orch.forThread(id, LIMITS.messages), busy: this.live.has(id), mind: this.mind(id), reader: this.reader(id) }; }
+  private reader(id: string) { return { choice: this.threads.get(id).mind ?? this.minds.choice, general: this.minds.choice }; }
+  /** The owner chooses who reads this conversation, or all of them that have no choice of their own. */
+  async choose(id: string, choice: string, all: boolean) { this.threads.get(id); await this.minds.check(choice); if (all) this.e.store.setSetting('talk.model', choice); this.threads.setMind(id, all ? null : choice); return this.view(id); }
+  /** Shows a task in the conversation that it came from. */
+  handed(id: string, session: string) { this.reply(id, '', [{ t: 'task', id: session }]); }
   create(projectId: string | null) { const p = projectId ? this.e.store.project(projectId).id : null; const last = this.threads.list(p)[0]; return last && !last.messages ? last : this.threads.create(p); }
   async cancel(id: string) { const l = this.live.get(id); l?.stop.abort(); await l?.done; return this.view(id); }
   async clear(id: string) { await this.cancel(id); this.threads.clear(id); this.tell({ thread: id, is: 'gone' }); }
@@ -54,7 +60,9 @@ export class Talk {
   /** Takes a message in and answers in the background. */
   send(id: string, text: string, selected: string | null, /** The words came from a button. Names in them can stem from an imported project, so nothing is remembered from them without asking. */ pressed = false): Message {
     this.free(id); const said = text.trim(); if (!said) throw new UserError('Write something first.'); if (said.length > LIMITS.text) throw new UserError(`Keep it under ${LIMITS.text} characters.`);
-    const t = this.threads.get(id); const m = this.threads.add(id, { role: 'owner', text: said, docVersion: t.projectId ? this.e.store.project(t.projectId).version : null }); this.tell({ thread: id, is: 'message', message: m }); this.begin(id, (signal) => this.answer(id, said, selected, signal, pressed)); return m;
+    const t = this.threads.get(id); const m = this.threads.add(id, { role: 'owner', text: said, docVersion: t.projectId ? this.e.store.project(t.projectId).version : null }); this.tell({ thread: id, is: 'message', message: m }); 
+    // A program from outside gets whole tasks, and only after the owner has seen what it would read. A button of an answer keeps working here.
+    const agent = !pressed && t.projectId ? agentOf(this.reader(id).choice) : null; this.begin(id, agent ? async () => { this.reply(id, '', [{ t: 'handoff', client: agent.id, words: said }, { t: 'do', buttons: [{ label: 'Answer it here instead', do: { act: 'say', text: said } }] }]); } : (signal) => this.answer(id, said, selected, signal, pressed)); return m;
   }
   /** A button of an answer. Only what that answer offered can be pressed. */
   press(id: string, messageId: string, act: Act): Message {
@@ -91,7 +99,7 @@ export class Talk {
     let intents: Intent[]; let got: Got = {}; let byModel = false; let aside: Aside = NO_ASIDE; const chosen = pending ? Planner.answer(text, pending.options, pending.slot, pending.got) : null;
     if (pending && chosen) { intents = [pending.intent, ...pending.rest]; got = chosen; }
     else {
-      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const r = await this.minds.read(text, signal, { w, said, known: this.words(w.parts) }); aside = { slips: r.slips ?? [], left: r.left ?? [], maybe: (r.maybe ?? []).map((x) => x.kind), ask: r.ask ?? [], instead: !!r.instead, ...(r.note ? { note: r.note } : {}) }; if (signal.aborted) throw new UserError('Cancelled.'); intents = r.intents; byModel = r.by === 'model';
+      const { projectId } = this.threads.get(id); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null); const r = await this.minds.read(text, signal, { w, said, known: this.words(w.parts) }, this.threads.get(id).mind); aside = { slips: r.slips ?? [], left: r.left ?? [], maybe: (r.maybe ?? []).map((x) => x.kind), ask: r.ask ?? [], instead: !!r.instead, ...(r.note ? { note: r.note } : {}) }; if (signal.aborted) throw new UserError('Cancelled.'); intents = r.intents; byModel = r.by === 'model';
       // A short answer to an open question belongs to that question.
       if (pending && (pending.slot === 'purpose' ? !['create', 'help', 'navigate', 'undo', 'restore'].includes(intents[0]?.kind ?? '') : !r.sure && text.split(/\s+/).length <= 8)) { const f = fulfilled(pending.intent, pending.slot, text); if (f) { intents = [f, ...pending.rest]; got = pending.got; byModel = false; } }
     }
@@ -102,7 +110,7 @@ export class Talk {
   private words(parts: CatalogPart[]): Set<string> { const of = parts.map((p) => p.id).join(); if (this.vocabulary?.of !== of) this.vocabulary = { of, words: new Set(parts.flatMap((p) => words(`${p.name} ${p.manufacturer}`))) }; return this.vocabulary.words; }
   private async go(id: string, intents: Intent[], first: Got, selected: string | null, byModel: boolean, asked: string, signal: AbortSignal, pressed = false, aside: Aside = NO_ASIDE) {
     // What waits behind a question keeps the mark, so it is set on the request itself.
-    if (pressed) intents = intents.map((i) => (i.kind === 'remember' ? { ...i, yes: false } : i)); const late = intents.slice(WISHES); intents = intents.slice(0, WISHES); const model = await this.minds.model(); const many = intents.length > 1; let got = first; let lead: Block[] = aside.slips.length ? [{ t: 'say', text: `I read ${and(aside.slips.slice(0, 5).map((x) => `"${x.from}" as "${x.to}"`))}.` }] : []; if (aside.note) lead.push({ t: 'say', text: `The local model was asked and did not help. ${aside.note} Fixed rules read your message instead.` }); { const { projectId } = this.threads.get(id); const at = this.threads.state(id).proposal; const old = aside.instead && projectId && at ? this.e.store.proposals(projectId).find((x) => x.id === at && x.status === 'open') : null; if (old) lead.push({ t: 'say', text: `Taken as a correction. "${old.title}" still waits and changes nothing by itself. Reject it if it was a mistake.` }, { t: 'proposal', id: old.id, title: old.title }); }
+    if (pressed) intents = intents.map((i) => (i.kind === 'remember' ? { ...i, yes: false } : i)); const late = intents.slice(WISHES); intents = intents.slice(0, WISHES); const model = await this.minds.model(this.threads.get(id).mind); const many = intents.length > 1; let got = first; let lead: Block[] = aside.slips.length ? [{ t: 'say', text: `I read ${and(aside.slips.slice(0, 5).map((x) => `"${x.from}" as "${x.to}"`))}.` }] : []; if (aside.note) lead.push({ t: 'say', text: `${aside.note} Fixed rules read your message instead.` }); { const { projectId } = this.threads.get(id); const at = this.threads.state(id).proposal; const old = aside.instead && projectId && at ? this.e.store.proposals(projectId).find((x) => x.id === at && x.status === 'open') : null; if (old) lead.push({ t: 'say', text: `Taken as a correction. "${old.title}" still waits and changes nothing by itself. Reject it if it was a mistake.` }, { t: 'proposal', id: old.id, title: old.title }); }
     const take = () => { const l = lead; lead = []; return l; };
     /** What became of every wish. In a message with several of them this is shown at the end. */
     const log: { text: string; note: string; tone: 'good' | 'bad' | 'open' }[] = []; const asks: { intent: Intent; p: Extract<Planned, { kind: 'ask' }> }[] = []; const batch: { says: string; change: OneOf; refs: string[]; plan: Exclude<Planned, { kind: 'ask' }>; intent: Intent }[] = []; let made: string | null = null; let stopped = false; let effects: Intent | null = null;

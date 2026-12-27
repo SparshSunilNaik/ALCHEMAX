@@ -23,6 +23,10 @@ export type Block =
   | { t: 'proposal'; id: string; title: string; /** The request it came from, to work it out again when the design has moved on. */ again?: string }
   | { t: 'ideas'; items: { id: string; title: string; does: string; why: string; level: string; have: { what: string; by: string }[]; more: string[]; optional: string[]; skills: string[]; limits: string[]; unknown: string[]; first: string; /** The sentence that becomes a draft when it is chosen. */ text: string }[] }
   | { t: 'draft'; id: string }
+  /** A request that waits for the owner to hand it over. Nothing has been sent. */
+  | { t: 'handoff'; client: string; words: string }
+  /** A task that was prepared from this conversation. */
+  | { t: 'task'; id: string }
   | { t: 'memory' }
   | { t: 'go'; /** Opened by the window as soon as the answer arrives. */ to: Act }
   | { t: 'ask'; text: string; options: Choice[] }

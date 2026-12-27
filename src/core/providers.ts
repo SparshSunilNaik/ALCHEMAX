@@ -19,5 +19,7 @@ export const PROVIDERS: ProviderSpec[] = [
   { id: 'opencode', name: 'OpenCode', about: 'An open program that works with many models. ALCHEMAX prepares it for your local model.', ways: ['external', 'mediated'], data: 'depends', cost: 'depends' },
 ];
 export const providerOf = (id: string): ProviderSpec | undefined => PROVIDERS.find((p) => p.id === id);
+/** What the owner can choose for a conversation: "auto", "off" for rules only, the name of a local model, or "agent:" with a program that takes over whole tasks. */
+export const AGENT = 'agent:'; export const agentOf = (choice: string): ProviderSpec | null => { const p = choice.startsWith(AGENT) ? providerOf(choice.slice(AGENT.length)) : undefined; return p?.ways.includes('external') ? p : null; };
 /** Only these may ever be used without the owner choosing them for a request. */
 export const mayBeAutomatic = (p: ProviderSpec) => p.data === 'stays' && p.cost === 'free' && p.ways.some((w) => w === 'built-in' || w === 'direct');

@@ -3,12 +3,13 @@ import { EXAMPLES } from '../../core/planner.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { starters } from '../../core/starters.ts';
 import type { Act } from '../../core/talk.ts';
-import { useBox, type ProjectView } from '../api.ts';
+import { appState, useBox, type ProjectView } from '../api.ts';
 import { when } from '../ui/kit.tsx';
 import type { Mind } from '../../server/talk.ts';
 import type { Where } from '../visit.ts';
 import { Card, Work, type CardProps } from './Cards.tsx';
-import { cancel, draftOf, forget, fresh, inWindow, letGo, loadRoom, perform, press, say, useRoom } from './store.ts';
+import { Reader } from './Tasks.tsx';
+import { cancel, choose, draftOf, forget, fresh, inWindow, letGo, loadRoom, perform, press, say, useRoom } from './store.ts';
 
 interface Base { project: Where | null; /** The part that is picked on the table. */ part: string | null; about: string | null }
 /** Set when the panel opens because somebody has just sent something, so that the keyboard stays in the line. */
@@ -27,11 +28,11 @@ export function Composer({ project, part, about, onSent, onUnpick, busy = false,
 }
 
 export function Talk({ project, part, about, v, full, onFull, onHide, onPart, onEvidence, onUnpick }: Base & { v: ProjectView | null; full: boolean; onFull?: (on: boolean) => void; onHide?: () => void; onPart: (ref: string) => void; onEvidence: (id: string) => void; onUnpick?: () => void }) {
-  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = t?.messages ?? []; const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
+  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const general = useBox(appState)?.settings.reader ?? 'auto'; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = t?.messages ?? []; const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
   // The newest question moves to the top, so that its answer is read from the start.
   useEffect(() => { const box = log.current; const el = asked ? box?.querySelector<HTMLElement>(`[data-id="${asked}"]`) : null; if (box && el) box.scrollTop = el.offsetTop - box.offsetTop - 8; }, [asked, tail?.id, busy, full]);
   const speak = (text: string) => void say(project, text, part, true); const act = (m: string) => (a: Act) => { if (inWindow(a)) perform(a, project); else void press(project, m, a); };
-  const card = (m: string, last: boolean): CardProps => ({ v, last, busy, onSay: speak, onAct: act(m), onPart, onEvidence });
+  const card = (m: string, last: boolean): CardProps => ({ v, thread: t?.thread.id ?? null, last, busy, onSay: speak, onAct: act(m), onPart, onEvidence });
   return <section className="talk" aria-label="Conversation" data-full={full ? '' : undefined} data-empty={room.loaded && !msgs.length ? '' : undefined}>
     <header className="row"><h2 className="grow">Conversation</h2><button className="btn plain sm" disabled={busy || !msgs.length} onClick={() => void fresh(id)}>New</button>
       {room.list.some((x) => x.messages > 0) && <div className="menu" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}><button className="btn plain sm" aria-expanded={menu} onClick={() => setMenu(!menu)}>Earlier</button>{menu && <div className="pop picks older">{room.list.filter((x) => x.messages > 0).map((x) => <button key={x.id} aria-pressed={x.id === t?.thread.id} onClick={() => { setMenu(false); void loadRoom(id, x.id); }}>{x.title}<span className="small dim">{when(x.updated)}</span></button>)}{t && msgs.length > 0 && <button className="t-error" disabled={busy} onClick={() => { if (confirm('Delete this conversation? The project and its proposals stay.')) { setMenu(false); void forget(id, t.thread.id); } }}>Delete this conversation</button>}</div>}</div>}
@@ -39,7 +40,8 @@ export function Talk({ project, part, about, v, full, onFull, onHide, onPart, on
     <div className="talk-log" ref={log} role="log" aria-label="Messages" tabIndex={0}>{!room.loaded ? <p className="soft">Loading...</p> : !msgs.length ? <Start doc={v?.project.doc ?? null} open={!!project} waiting={v?.proposals.find((x) => !x.closed)?.id ?? null} onSay={speak} /> : msgs.map((m, i) => m.role === 'owner' ? <div key={m.id} className="asked row"><h3 data-id={m.id} className="mine grow">{m.text}</h3>{m.id === asked && !busy && <button className="link small" onClick={() => { draftOf(id ?? '').set(m.text); document.getElementById('ask')?.focus(); }}>Change it</button>}</div> : <article key={m.id} className="answer stack">{(() => { const run = m.runId ? t!.runs.find((r) => r.id === m.runId) : undefined; const last = i === msgs.length - 1; return <>{run ? <Work r={run} says={m.text} onEvidence={onEvidence} /> : m.text && <p className="soft small">{m.text}.</p>}{m.blocks.map((b, k) => <Card key={k} b={b} p={card(m.id, last)} />)}{last && !busy && run && (run.status === 'failed' || run.status === 'cancelled') && asked && <div className="row"><button className="btn sm" onClick={() => speak(msgs.find((x) => x.id === asked)!.text)}>Ask again</button><span className="small soft">{run.status === 'cancelled' ? 'You stopped this. Nothing was changed.' : 'This did not finish. Nothing was changed.'}</span></div>}</>; })()}</article>)}
       {busy && room.reading && <p className="small soft" role="status">Reading your message</p>}</div>
     {t && msgs.length > 0 && <InMind m={t.mind} busy={busy} onLetGo={() => void letGo(id)} onPart={onPart} />}
-    <Composer project={project} part={part} about={about} busy={busy} big {...(onUnpick ? { onUnpick } : {})} /></section>;
+    <Composer project={project} part={part} about={about} busy={busy} big {...(onUnpick ? { onUnpick } : {})} />
+    {room.loaded && <Reader project={!!project} reader={t?.reader ?? { choice: general, general }} busy={busy} onChoose={(c, all) => choose(id, c, all)} />}</section>;
 }
 /** What "it" and "the second one" would mean in the next message. One line, and the rest on demand. */
 function InMind({ m, busy, onLetGo, onPart }: { m: Mind; busy: boolean; onLetGo: () => void; onPart: (ref: string) => void }) {

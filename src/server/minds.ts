@@ -13,7 +13,7 @@ import { ROOT, type Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import { Gateway } from './gateway.ts';
 import { ANSWER_RULES, Answer, projectBrief, type Ollama } from './ollama.ts';
-import { LOCAL_ID } from '../core/providers.ts';
+import { AGENT, agentOf, LOCAL_ID } from '../core/providers.ts';
 
 export type MindState = 'ready' | 'untested' | 'failed' | 'configured' | 'seen' | 'absent' | 'off';
 export interface MindInfo { id: string; name: string; /** "built-in" and "callable" work for ALCHEMAX. A "client" works with it. */ kind: 'built-in' | 'callable' | 'client'; state: MindState; says: string; can: string[]; cannot: string[]; tested?: Tested }
@@ -28,19 +28,23 @@ export class Minds {
   constructor(e: Engine, o: Ollama | Gateway) { this.e = e; this.gateway = o instanceof Gateway ? o : new Gateway(e, o); this.o = this.gateway.ollama; }
   /** What the owner chose: "auto", "off" or the name of a model. */
   get choice() { return this.e.store.setting('talk.model', 'auto'); }
+  /** What reads a message here, for a choice of the owner. A program from outside is never asked from here, so the next setting counts, and "auto" at the end. */
+  local(own: string | null = null): string { return [own, this.choice].find((c) => c && !c.startsWith(AGENT)) ?? 'auto'; }
+  /** Refuses a choice that means nothing, before it is stored. */
+  async check(choice: string) { if (choice === 'auto' || choice === 'off' || agentOf(choice)) return; if (choice.startsWith(AGENT)) throw new UserError('No program with that name can take over a task.'); if (!(await this.o.models()).models.some((x) => x.name === choice && x.chat && !x.remote)) throw new UserError('That model is not on this computer, or it cannot answer in text.'); }
   /** The model that would be used now, or null. Asked at most every fifteen seconds. */
-  async model(): Promise<string | null> {
-    const want = this.choice; if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
+  async model(own: string | null = null): Promise<string | null> {
+    const want = this.local(own); if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
     /* A model that was tried and got it wrong is not chosen by itself. The owner can still name it. */ const t = this.tests(); return want === 'auto' ? this.seen.names.find((n) => !t[n] || t[n].right * 2 > t[n].of) ?? null : this.seen.names.includes(want) ? want : null;
   }
   tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
 
   /** Rules first. A model is asked only when the rules are not sure, and it can only sort the sentence. */
-  async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string> }): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[] }> {
-    const r = at ? readPlain(text, at.w, at.said, at.known) : readRules(text); if (r.sure && !(at && doubtful(r as PlainReading, at.w, at.said))) return r; const model = await this.model(); if (!model) return r;
+  async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string> }, /** What the owner chose for this conversation. */ own: string | null = null): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[] }> {
+    const r = at ? readPlain(text, at.w, at.said, at.known) : readRules(text); if (r.sure && !(at && doubtful(r as PlainReading, at.w, at.said))) return r; const model = await this.model(own); /* A model that was chosen by name is not replaced in silence. */ if (!model) { const want = this.local(own); return want === 'auto' || want === 'off' ? r : { ...r, note: `${want} is not there right now.` }; }
     let got: Reading & { maybe?: string[] } | null = null; const t = await this.e.task('model.propose', { title: `Let ${model} sort a request`, actor: 'model' }, async (ctx) => { got = await this.sort(model, text, AbortSignal.any([ctx.signal, signal]), at); return { ok: !!got, summary: got ? 'Sorted. The rest is worked out by rules.' : 'The answer of the model did not fit the request, so it was not used.' }; });
     // Between an open question and something the rules did find, the rules are kept.
-    const g = got as (Reading & { maybe?: string[] }) | null; if (g && !(r.sure && g.intents.every((i) => i.kind === 'question'))) return { intents: g.intents, by: g.by, sure: g.sure, ask: g.maybe ?? [], ...(at ? { slips: (r as PlainReading).slips } : {}) }; if (r.sure) return r; return { ...r, note: t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? '' };
+    const g = got as (Reading & { maybe?: string[] }) | null; if (g && !(r.sure && g.intents.every((i) => i.kind === 'question'))) return { intents: g.intents, by: g.by, sure: g.sure, ask: g.maybe ?? [], ...(at ? { slips: (r as PlainReading).slips } : {}) }; if (r.sure) return r; return { ...r, note: `The local model was asked and did not help. ${t.status === 'cancelled' ? 'Cancelled.' : t.summary ?? ''}` };
   }
   private async sort(model: string, text: string, signal: AbortSignal, at?: { w: World; said: Said }): Promise<Reading & { maybe?: string[] } | null> {
     const w = at?.w ?? { doc: null, parts: [] }; const said = at?.said ?? nothingSaid(); const refs = (w.doc?.parts ?? []).filter((p) => p.status !== 'rejected').map((p) => p.ref); const last = said.last?.at(-1); const near = said.spoken.filter((r) => refs.includes(r)).slice(0, 3);

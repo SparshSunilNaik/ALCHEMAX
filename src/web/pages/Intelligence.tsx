@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CAPS, HOWS, STATES, STEPS, type Cap, type Has } from '../../core/capabilities.ts';
-import { COST, DATA, WAYS } from '../../core/providers.ts';
+import { agentOf, COST, DATA, WAYS } from '../../core/providers.ts';
 import type { Providers, ProviderView } from '../../server/providers.ts';
 import type { LabEvent } from '../../core/events.ts';
 import { api, appState, fail, job, loadState, onEvent, post, useBox, type ProjectCard, type TaskRow } from '../api.ts';
@@ -22,7 +22,7 @@ const Row = ({ p, children }: { p: ProviderView; children?: ReactNode }) => <li 
 function Local({ m, p, busy, test, pick }: { m: Providers; p: ProviderView; busy: boolean; test: (name: string) => void; pick: (v: string) => void }) {
   const chat = p.models.filter((x) => x.chat); if (!chat.length) return <p className="small soft">Everything that rules can do works without it.</p>;
   return <div className="stack tight"><ul className="list small">{chat.map((x) => <li key={x.name} className="row"><span className="grow">{x.name}<span className="dim">{x.tested ? `, ${x.tested.right} of ${x.tested.of} test sentences, ${(x.tested.ms / 1000).toFixed(1)} s each` : ', not tried here'}{m.using === x.name ? ', in use' : ''}</span></span><button className="btn small" disabled={busy} onClick={() => test(x.name)}>{busy ? 'Trying...' : 'Try it'}</button></li>)}</ul>
-    <label className="f">When the rules are not sure<select value={m.choice} disabled={busy} onChange={(e) => pick(e.target.value)}><option value="auto">Ask the first model that is there</option>{chat.map((x) => <option key={x.name} value={x.name}>Ask {x.name}</option>)}<option value="off">Ask no model</option></select></label></div>;
+    <label className="f">When the rules are not sure<select value={m.choice} disabled={busy} onChange={(e) => pick(e.target.value)}><option value="auto">Ask the first model that is there</option>{chat.map((x) => <option key={x.name} value={x.name}>Ask {x.name}</option>)}<option value="off">Ask no model</option>{agentOf(m.choice) && <option value={m.choice}>Hand messages to {agentOf(m.choice)!.name}</option>}</select></label></div>;
 }
 export default function Intelligence({ project }: { project: ProjectCard | null }) {
   const s = useBox(appState)!; const [calls, setCalls] = useState<Call[]>([]); const [m, setM] = useState<{ running: boolean; models: LocalModel[] } | null>(null); const [model, setModel] = useState(''); const [q, setQ] = useState(''); const [use, setUse] = useState(true); const [ans, setAns] = useState<{ answer: string; verify: string[]; model: string } | null>(null); const [focus, setFocus] = useState(''); const [busy, run] = useBusy(); const [minds, setMinds] = useState<Providers | null>(null); const loadMinds = () => { api<Providers>('/providers').then(setMinds).catch(fail); }; useEffect(loadMinds, []);

@@ -37,6 +37,8 @@ export async function say(project: Where | null, text: string, selected: string 
 }
 export async function press(project: Where | null, message: string, act: Act) { const v = roomOf(project?.id ?? '').v.view; if (!v) return; asked = { thread: v.thread.id, project }; try { await post(`/threads/${v.thread.id}/press`, { message, do: act }); } catch (e) { fail(e); } }
 export const cancel = async (project: string | null) => { const v = roomOf(project ?? '').v.view; if (v) try { await post(`/threads/${v.thread.id}/cancel`); } catch (e) { fail(e); } };
+/** The owner chooses who reads the messages of this conversation. A conversation is started when there is none yet. */
+export async function choose(project: string | null, choice: string, all = false) { const b = roomOf(project ?? ''); try { if (!b.v.view) b.set({ ...b.v, view: await post<ThreadView>('/threads', { project }), loaded: true }); const n = await post<ThreadView>(`/threads/${b.v.view!.thread.id}/reader`, { choice, all }); if (b.v.view?.thread.id === n.thread.id) b.set({ ...b.v, view: n }); } catch (e) { fail(e); } }
 export async function letGo(project: string | null) { const b = roomOf(project ?? ''); const v = b.v.view; if (!v) return; try { const n = await post<ThreadView>(`/threads/${v.thread.id}/let-go`); if (b.v.view?.thread.id === n.thread.id) b.set({ ...b.v, view: n }); } catch (e) { fail(e); } }
 export async function fresh(project: string | null) { try { const v = await post<ThreadView>('/threads', { project }); await loadRoom(project, v.thread.id); } catch (e) { fail(e); } }
 export async function forget(project: string | null, thread: string) { try { await api(`/threads/${thread}`, 'DELETE'); await loadRoom(project); } catch (e) { fail(e); } }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { COST, DATA, providerOf } from '../../core/providers.ts';
+import { STATES, type State } from '../../core/capabilities.ts';
+import { agentOf, COST, DATA, LOCAL_ID, providerOf } from '../../core/providers.ts';
 import { BUDGETS, COUNTED, isOpen, SCOPES, SESSION_STATES, type Limit, type Scope, type SessionLine, type SessionRow } from '../../core/session.ts';
 import type { Context } from '../../server/context.ts';
 import type { Start } from '../../server/handoff.ts';
-import type { ProviderView } from '../../server/providers.ts';
+import type { Providers, ProviderView } from '../../server/providers.ts';
 import { api, fail, onEvent, post, toast } from '../api.ts';
 import { A, Dialog, Status, useBusy, when } from '../ui/kit.tsx';
 
@@ -20,6 +21,24 @@ export function HandOver({ project, thread, words, providers, first, onClose, on
     <details className="small"><summary>Limits</summary><div className="limits">{(['minutes', ...COUNTED.filter((k) => k !== 'steps' && k !== 'retries')] as Limit[]).map((k) => <label key={k} className="f">{BUDGETS[k].label}<input type="number" min={k === 'calls' || k === 'minutes' ? 1 : 0} max={BUDGETS[k].max} value={limits[k] ?? BUDGETS[k].def} onChange={(e) => change(() => setLimits({ ...limits, [k]: Number(e.target.value) }))} /></label>)}</div></details>
     {seen && <section className="stack tight reads"><h3>What it reads first</h3><p className="small soft">{leaves ? `${p!.name} sends this to its maker, together with everything it looks up in ${project.name} later.` : 'This stays on this computer.'} Left out: {seen.leftOut.join(', ').toLowerCase()}.</p><div className="small seen" tabIndex={0} role="region" aria-label="What it reads first"><p>{seen.request}</p>{seen.sections.map((s) => <div key={s.id}><h4>{s.title}</h4><ul>{s.lines.map((l, i) => <li key={i}>{l.text} <span className="dim">({WORTH[l.worth]})</span></li>)}{s.more > 0 && <li className="dim">{s.more} more left out</li>}</ul></div>)}</div></section>}
     <div className="row"><button className="btn go" disabled={busy || text.trim().length < 3 || !p || p.state === 'absent'}>{busy ? 'One moment...' : seen ? 'Prepare the task' : 'Show what it will read'}</button><button type="button" className="btn plain" onClick={onClose}>Close</button></div></form></Dialog>;
+}
+
+/** Offers to hand a message over. Nothing has left this computer, and the card says so. */
+export function OfferCard({ client, words, project, thread, last }: { client: string; words: string; project: { id: string; name: string } | null; thread: string | null; last: boolean }) {
+  const [form, setForm] = useState<ProviderView[] | null>(null); const p = providerOf(client); const name = p?.name ?? client; const open = () => { api<Providers>('/providers').then((r) => setForm(r.providers)).catch(fail); };
+  return <section className="card stack tight"><p><strong>This is for {name}.</strong> Nothing has been sent. Next you choose what it may do and see what it would read.</p><div className="row"><button className="btn sm go" disabled={!last || !project} onClick={open}>Hand it over</button></div>{form && project && <HandOver project={project} thread={thread} words={words} providers={form} first={client} onClose={() => setForm(null)} onReady={() => setForm(null)} />}</section>;
+}
+/** Who reads the next message. Everything that differs between them is said before the choice: what leaves this computer, what it costs, and whether it was tried. */
+export function Reader({ project, reader, busy, onChoose }: { project: boolean; reader: { choice: string; general: string }; busy: boolean; onChoose: (choice: string, all: boolean) => Promise<void> }) {
+  const [l, set] = useState<Providers | null>(null); const [open, setOpen] = useState(false); const [want, setWant] = useState<string | null>(null); const pick = (v: string, all: boolean) => { setWant(v); void onChoose(v, all).finally(() => setWant(null)); }; useEffect(() => { if (open) api<Providers>('/providers').then(set).catch(fail); }, [open, reader.choice]);
+  const agent = agentOf(reader.choice); const away = agent && !project; const now = away ? `Fixed rules and the local model read this. ${agent.name} needs a project` : agent ? `${agent.name} gets your messages as tasks, after you say so` : reader.choice === 'auto' ? 'Read here, automatically' : reader.choice === 'off' ? 'Read by fixed rules only' : `Read by fixed rules, with ${reader.choice} when they are not sure`;
+  const local = l?.providers.find((p) => p.id === LOCAL_ID); const chat = local?.models.filter((m) => m.chat && !m.remote) ?? []; const row = (v: string, name: string, text: string, state?: State, off = false) => <label key={v} className="check"><input type="radio" name="reader" checked={(want ?? reader.choice) === v} disabled={busy || off} onChange={() => pick(v, false)} /><span className="grow"><span className="row"><span className="grow">{name}</span>{state && <Status s={STATES[state][0]} label={STATES[state][1]} />}</span><span className="dim" style={{ display: 'block' }}>{text}</span></span></label>;
+  return <details className="reader small" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}><summary>{now}</summary><div className="stack tight">{!l ? <p>Looking...</p> : <><fieldset className="stack tight"><legend>Who reads your messages?</legend>
+    {row('auto', 'Automatic', `Fixed rules first${chat.length ? ', and a model on this computer when they are not sure' : ''}. Free, and nothing leaves this computer. It never picks a program that uses your plan.`)}
+    {row('off', 'Fixed rules only', 'The same words give the same answer. Works without internet and without a model.', 'ready')}
+    {chat.map((m) => row(m.name, `Rules and ${m.name}`, `This model when the rules are not sure. Free, and nothing leaves this computer.${m.tested ? ` It sorted ${m.tested.right} of ${m.tested.of} test sentences correctly.` : ''}`, !m.tested ? 'untested' : m.tested.right * 2 > m.tested.of ? 'tested' : 'failed'))}
+    {l.providers.filter((p) => p.ways.includes('external')).map((p) => row(`agent:${p.id}`, p.name, !project ? 'It works on a project. Open one first.' : p.id === 'opencode' ? 'Takes over whole tasks with a model on this computer. Free, and nothing leaves this computer.' : `Takes over whole tasks. You start it with your own login. ${DATA[p.data]}. ${COST[p.cost]}.`, p.state, p.state === 'absent' || !project))}</fieldset>
+    {reader.choice !== reader.general && <div className="row"><button className="btn sm" disabled={busy} onClick={() => pick(reader.choice, true)}>Use this in every conversation</button><span>It counts only here so far.</span></div>}<p>When a model does not answer, fixed rules read the message and tell you. Nothing goes to another program by itself.</p></>}</div></details>;
 }
 
 const KIND: Record<SessionLine['kind'], string> = { state: '', call: 'Tool', note: 'It says', ask: 'It asks', answer: 'You', proposal: 'Proposal', evidence: 'Evidence', refused: 'Refused' };

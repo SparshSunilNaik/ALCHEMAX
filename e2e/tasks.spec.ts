@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { expect, test } from './kit.ts';
@@ -20,4 +21,11 @@ test('a task is described, handed over, watched, answered and decided', async ({
 });
 test('a task can be stopped before anybody has started it', async ({ page, lab }) => {
   await page.goto(`${lab.url}/intelligence`); await page.getByRole('button', { name: 'Hand over a task' }).click(); const form = page.getByRole('dialog'); await form.getByLabel('What should it do?').fill('Look at the wiring'); await form.getByRole('button', { name: 'Show what it will read' }).click(); await form.getByRole('button', { name: 'Prepare the task' }).click(); const task = page.getByRole('region', { name: 'Task for Claude Code' }); await task.getByText('What this starts, word for word').click(); await expect(task.locator('pre')).toContainText('--strict-mcp-config'); await task.getByRole('button', { name: 'Stop the task' }).click(); await expect(task).toContainText('Stopped by you'); await task.getByRole('button', { name: 'Delete this record' }).click(); await expect(task).toHaveCount(0);
+});
+test('the owner chooses who reads a conversation, and nothing is sent by choosing', async ({ page }) => {
+  const talk = page.getByRole('region', { name: 'Conversation', exact: true }); const open = page.getByRole('button', { name: 'Conversation', exact: true }); await expect(talk.or(open).first()).toBeVisible(); if (!(await talk.count())) await open.click(); await talk.getByText('Read here, automatically').click(); const pick = talk.getByRole('group', { name: 'Who reads your messages?' }); await expect(pick.getByRole('radio', { name: /^Codex/ })).toBeVisible(); await expect(pick).toContainText('It never picks a program that uses your plan'); await expect(pick).toContainText('What it reads goes to its maker');
+  expect((await new AxeBuilder({ page }).include('.reader').analyze()).violations).toEqual([]); await pick.getByRole('radio', { name: /^Codex/ }).check(); await expect(talk).toContainText('Codex gets your messages as tasks, after you say so'); await expect(talk.getByRole('button', { name: 'Use this in every conversation' })).toBeVisible(); await talk.getByText('Codex gets your messages as tasks').click();
+  await talk.getByRole('textbox').fill('Find a quieter fan'); await talk.getByRole('button', { name: 'Send' }).click(); await expect(talk).toContainText('Nothing has been sent'); await talk.getByRole('button', { name: 'Hand it over' }).click(); const form = page.getByRole('dialog'); await expect(form.getByLabel('What should it do?')).toHaveValue('Find a quieter fan'); await expect(form.getByRole('radio', { name: /^Codex/ })).toBeChecked(); await form.getByRole('button', { name: 'Show what it will read' }).click(); await form.getByRole('button', { name: 'Prepare the task' }).click();
+  const task = talk.getByRole('region', { name: 'Task for Codex' }); await expect(task).toContainText('Waiting to be started'); await task.getByRole('button', { name: 'Stop the task' }).click(); await expect(task).toContainText('Stopped by you'); await talk.getByRole('button', { name: 'Answer it here instead' }).click(); await expect(talk.getByRole('heading', { name: 'Find a quieter fan' })).toHaveCount(2);
+  await page.reload(); await expect(talk).toContainText('Codex gets your messages as tasks');
 });

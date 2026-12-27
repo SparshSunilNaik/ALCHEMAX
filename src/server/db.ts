@@ -100,6 +100,11 @@ CREATE INDEX session_log_session ON session_log(session_id, seq);
 ALTER TABLE proposals ADD COLUMN session TEXT;
 `,
   },
+  {
+    name: 'who reads a conversation',
+    // Who reads the messages of one conversation. Empty means the general setting.
+    sql: 'ALTER TABLE threads ADD COLUMN mind TEXT;',
+  },
 ];
 
 export class Db {

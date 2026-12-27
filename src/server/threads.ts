@@ -7,7 +7,7 @@ import type { Db } from './db.ts';
 import { UserError } from './files.ts';
 import { newId } from './store.ts';
 
-export interface ThreadRow { id: string; projectId: string | null; title: string; messages: number; created: string; updated: string }
+export interface ThreadRow { id: string; projectId: string | null; title: string; messages: number; created: string; updated: string; /** Who reads the messages here. Null means the general setting. */ mind: string | null }
 export interface Message { id: string; role: 'owner' | 'lab'; text: string; blocks: Block[]; runId: string | null; docVersion: number | null; created: string }
 const Name = z.object({ id: z.string().max(200), name: z.string().max(400) }); const Refs = z.array(z.string().max(80)).max(40).default([]);
 /** What the next message may refer to. It holds exact names of parts, never a copy of the design. */
@@ -21,7 +21,7 @@ const now = () => new Date().toISOString();
 
 export class Threads {
   private db: Db; constructor(db: Db) { this.db = db; }
-  private row(r: Record<string, unknown>): ThreadRow { return { id: r.id, projectId: r.project_id, title: r.title, messages: r.n ?? 0, created: r.created, updated: r.updated } as ThreadRow; }
+  private row(r: Record<string, unknown>): ThreadRow { return { id: r.id, projectId: r.project_id, title: r.title, messages: r.n ?? 0, created: r.created, updated: r.updated, mind: r.mind ?? null } as ThreadRow; }
   list(projectId: string | null): ThreadRow[] { return this.db.all<Record<string, unknown>>('SELECT t.*, (SELECT count(*) FROM messages m WHERE m.thread_id=t.id) AS n FROM threads t WHERE t.project_id IS ? ORDER BY t.updated DESC, t.rowid DESC LIMIT ?', projectId, LIMITS.threads).map((r) => this.row(r)); }
   get(id: string): ThreadRow { const r = this.db.get<Record<string, unknown>>('SELECT t.*, (SELECT count(*) FROM messages m WHERE m.thread_id=t.id) AS n FROM threads t WHERE t.id=?', id); if (!r) throw new UserError('That conversation does not exist any more.', 404); return this.row(r); }
   has(id: string) { return !!this.db.get('SELECT 1 AS x FROM threads WHERE id=?', id); }
@@ -31,6 +31,7 @@ export class Threads {
   }
   remove(id: string) { this.get(id); this.db.run('DELETE FROM threads WHERE id=?', id); }
   clear(id: string) { this.get(id); this.db.tx(() => { this.db.run('DELETE FROM messages WHERE thread_id=?', id); this.db.run('DELETE FROM runs WHERE thread_id=?', id); this.db.run('DELETE FROM drafts WHERE thread_id=? AND project_id IS NULL', id); this.db.run("UPDATE threads SET state='{}', title='New conversation', updated=? WHERE id=?", now(), id); }); }
+  setMind(id: string, mind: string | null) { this.get(id); this.db.run('UPDATE threads SET mind=? WHERE id=?', mind, id); }
   /** An idea has become a project, and its conversation goes along. */
   move(id: string, projectId: string) { this.db.run('UPDATE threads SET project_id=?, updated=? WHERE id=?', projectId, now(), id); }
   state(id: string): ThreadState { const r = this.db.get<{ state: string }>('SELECT state FROM threads WHERE id=?', id); try { return ThreadState.parse(JSON.parse(r?.state ?? '{}')); } catch { return ThreadState.parse({}); } }

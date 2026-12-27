@@ -7,9 +7,10 @@ import { lookFor } from '../errand.ts';
 import { BasisTag, Ext, Status } from '../ui/kit.tsx';
 import { DraftCard } from './Draft.tsx';
 import { MemoryCard } from './Memory.tsx';
+import { OfferCard, TaskView } from './Tasks.tsx';
 import { Review } from '../ui/Proposals.tsx';
 
-export interface CardProps { v: ProjectView | null; /** Only the newest answer takes answers and presses. */ last: boolean; busy: boolean; onSay: (text: string) => void; onAct: (a: Act) => void; onPart: (ref: string) => void; onEvidence: (id: string) => void }
+export interface CardProps { v: ProjectView | null; thread: string | null; /** Only the newest answer takes answers and presses. */ last: boolean; busy: boolean; onSay: (text: string) => void; onAct: (a: Act) => void; onPart: (ref: string) => void; onEvidence: (id: string) => void }
 const Src = ({ c }: { c: Cell }) => <>{c.v}{c.basis && <> <BasisTag b={c.basis} short /></>}{c.src && /^https?:/.test(c.src) && <> <span className="small"><Ext href={c.src}>Source</Ext></span></>}</>;
 const More = ({ n, note }: { n?: number | undefined; note?: string | undefined }) => <>{!!n && <p className="small dim">{n} more are not shown here.</p>}{note && <p className="small dim">{note}</p>}</>;
 const Ref = ({ r, p }: { r: string; p: CardProps }) => (p.v?.project.doc.parts.some((x) => x.ref === r) ? <button className="link small" onClick={() => p.onPart(r)}>Show {r}</button> : null);
@@ -38,6 +39,8 @@ export function Card({ b, p }: { b: Block; p: CardProps }): ReactNode {
     case 'hits': return <section className="card"><h3>{b.title}</h3><ul className="list small">{b.items.map((h) => <li key={h.url}><Ext href={h.url}>{h.title}</Ext><div className="dim">{h.site}, {h.by}{h.exact ? '. The name fits exactly' : ''}</div></li>)}</ul><More note={b.note} />{b.words && <div className="row"><button className="btn sm" onClick={() => lookFor(b.words)}>Read one and check it</button></div>}</section>;
     case 'proposal': { const x = p.v?.proposals.find((q) => q.id === b.id); if (!p.v || !x) return <p className="small soft">{b.title}</p>; const done = x.items.every((i) => x.decisions[i.id]); return done ? <section className="card"><h3>{x.title}</h3><p className="row small"><Status s={Object.values(x.decisions).includes('accepted') ? 'pass' : 'skipped'} label={`${Object.values(x.decisions).filter((d) => d === 'accepted').length} of ${x.items.length} accepted`} /></p></section> : <section className="card" aria-label="Change for your decision">{Object.keys(x.outdated).length > 0 && <div className="note small old"><p><strong>The design has changed since this was worked out.</strong> {Object.keys(x.outdated).length} of its {x.items.length} items rest on something that is different now, so they cannot be accepted.</p>{b.again && <div className="row"><button className="btn sm" disabled={p.busy} onClick={() => p.onSay(b.again!)}>Work it out again</button></div>}</div>}<Review v={p.v} p={x} onPart={p.onPart} told /></section>; }
     case 'draft': return <DraftCard id={b.id} busy={p.busy} />;
+    case 'handoff': return <OfferCard client={b.client} words={b.words} project={p.v?.project ?? null} thread={p.thread} last={p.last && !p.busy} />;
+    case 'task': return <TaskView id={b.id} slug={p.v?.project.slug ?? null} />;
     case 'memory': return <MemoryCard project={p.v?.project.id ?? null} />;
     case 'ask': return <section className="card"><p><strong>{b.text}</strong></p>{b.options.length > 0 && <ul className="choices">{b.options.map((o) => <li key={o.id}><button disabled={!p.last || p.busy} onClick={() => p.onSay(o.name)}>{o.name}{o.note && <span className="small soft">{o.note}</span>}</button></li>)}</ul>}</section>;
     case 'terms': return <TermsCard words={b.words} to={b.to} p={p} />;

@@ -142,7 +142,7 @@ const PRESENT: Record<string, (r: never, c: CallCtx, input: unknown) => Block[]>
 };
 
 const asking = (minds: Minds): Entry => lab('question_answer', 'Ask the model on this computer', 'Answers an open question in words. Nobody has checked the answer.', { project: project.optional(), question: z.string().min(3).max(1500) }, async (c, a) => {
-  const model = await minds.model(); if (!model) throw new UserError('No local model is available right now. Start Ollama, or ask for something that can be worked out by rules.'); const p = a.project ? c.engine.store.project(a.project) : null; const t = await minds.answer(p?.doc ?? null, p?.id ?? null, a.question, model); return { status: t.status, summary: t.summary, ...(t.result as object | null) };
+  const own = c.threadId ? c.engine.store.db.get<{ mind: string | null }>('SELECT mind FROM threads WHERE id=?', c.threadId)?.mind ?? null : null; const model = await minds.model(own); if (!model) throw new UserError('No local model is available right now. Start Ollama, or ask for something that can be worked out by rules.'); const p = a.project ? c.engine.store.project(a.project) : null; const t = await minds.answer(p?.doc ?? null, p?.id ?? null, a.question, model); return { status: t.status, summary: t.summary, ...(t.result as object | null) };
 }, { class: 'suggestion', needs: ['model'], timeoutMs: 150_000, onError: 'Nothing is made up. Requests that rules can handle still work.', present: (r: { answer: string; verify: string[]; model: string }) => [{ t: 'say', text: r.answer, model: r.model, verify: r.verify }] });
 
 /** All tools of ALCHEMAX in one place, with the look of their results. */
