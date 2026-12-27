@@ -53,6 +53,8 @@ export const ProjectPart = z
     costBasis: Basis.default('unknown'),
     i2cAddress: z.number().int().min(3).max(0x77).optional(),
     ohms: z.number().finite().positive().max(1e9).optional(),
+    /** Value of a capacitor. Added in 1.3. */
+    farads: z.number().finite().positive().max(1).optional(),
     /** Prices the owner was quoted. ALCHEMAX never looks up a price. */
     quotes: z.array(z.object({ id: Id, supplier: Short, unitCost: z.number().finite().min(0).max(1e7), currency: z.string().regex(/^[A-Z]{3}$/), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), url: HttpUrl.optional(), note: z.string().max(500).optional() }).strict()).max(10).optional(),
     /** Pins entered by the user for a part the catalogue has no documented pins for. */

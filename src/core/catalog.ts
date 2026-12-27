@@ -49,6 +49,7 @@ export const RATING_UNITS = {
   forwardV: 'V', // LED forward voltage (typ/max)
   forwardMa: 'mA', // LED max continuous forward current (max)
   resistanceOhm: 'Ω',
+  capacitanceNf: 'nF', // value of a capacitor (typ)
   powerW: 'W', // power rating
   stallMa: 'mA', // motor stall current
   busPullupOhm: 'Ω', // on-board I2C pull-up value

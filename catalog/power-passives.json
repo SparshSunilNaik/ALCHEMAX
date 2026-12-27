@@ -215,7 +215,7 @@
           "VOUT"
         ],
         "to": "ground",
-        "min": 0.000001,
+        "min": 1e-06,
         "required": true,
         "says": "Without a capacitor at its output the regulator can start to swing.",
         "basis": "verified",
@@ -1181,6 +1181,12 @@
     "summary": "Radial through-hole ceramic capacitor for decoupling: 100 nF, 50 V, X7R.",
     "datasheetUrl": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
     "ratings": {
+      "capacitanceNf": {
+        "typ": 100,
+        "basis": "verified",
+        "src": "https://content.kemet.com/datasheets/KEM_C1050_GOLDMAX_X7R.pdf",
+        "note": "Value and ±10 % (K) tolerance decoded from the ordering code. It falls with temperature and with the voltage across it."
+      },
       "tempC": {
         "min": -55,
         "max": 125,
@@ -1232,6 +1238,12 @@
     "summary": "Radial aluminium electrolytic capacitor for bulk decoupling: 100 µF, 50 V, 85 °C.",
     "datasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
     "ratings": {
+      "capacitanceNf": {
+        "typ": 100000,
+        "basis": "verified",
+        "src": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+        "note": "Value and ±20 % (M) tolerance, from the ordering code."
+      },
       "tempC": {
         "min": -40,
         "max": 85,

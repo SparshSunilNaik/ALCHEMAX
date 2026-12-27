@@ -35,6 +35,8 @@ export class Flow {
     // The ground pins of one part are joined inside it, so two ground nets that meet in a part are one.
     const g = nets.filter((n) => n.kind === 'ground'); g.forEach((n, i) => this.grounds.set(n, i)); for (let more = true; more;) { more = false; for (const l of this.at.values()) { const mine = l.filter((n) => n.kind === 'ground'); const low = Math.min(...mine.map((n) => this.grounds.get(n)!)); for (const n of mine) if (this.grounds.get(n)! !== low) { this.grounds.set(n, low); more = true; } } }
   }
+  /** Ground nets with the same number are one, because a part joins them. */
+  groundOf(n: Net): number | undefined { return this.grounds.get(n); }
   netsOf(ref: string): Net[] { return this.at.get(ref) ?? []; }
   shareGround(a: string, b: string): boolean { const g = (r: string) => this.netsOf(r).filter((n) => n.kind === 'ground').map((n) => this.grounds.get(n)); return a === b || g(a).some((x) => g(b).includes(x)); }
   private rail(p: NetPin) { return this.doc.rails.find((r) => r.id === p.part.railId); }

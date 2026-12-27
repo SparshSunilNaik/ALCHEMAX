@@ -9,6 +9,7 @@ import { budgetRows, budgetSays, railBudgets, bomTotal } from '../core/budget.ts
 import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
+import { lift, stillSame } from '../core/lift.ts';
 import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, secondLook, whyFailed } from '../core/circuit.ts';
 import { runChecks, type CheckReport } from '../core/checks.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
@@ -512,6 +513,8 @@ export class Engine {
   /** Solves a circuit the owner drew. Only structured data gets here; the netlist is written by ALCHEMAX. */
   circuit(projectId: string | null, raw: unknown, actor: Actor = 'owner') {
     const v = Circuit.safeParse(raw); if (!v.success) throw new UserError(`${v.error.issues[0]!.message}${v.error.issues[0]!.path.length ? ` (${v.error.issues[0]!.path.join(' ')})` : ''}`); const c = v.data; const bad = circuitIssues(c); if (bad.length) throw new UserError(bad[0]!); const p = projectId ? this.store.project(projectId) : null;
+    // A result may only say that it belongs to the wiring when it really does.
+    const look = p ? (id: string | undefined) => this.store.lookup(id) : null; if (c.from && (!p || !look || !stillSame(c, p.doc, look))) throw new UserError(p ? 'The wiring has changed since this circuit was taken from it. Take it from the design again.' : 'This circuit was taken from a project, so it needs that project.'); const taken = c.from && p && look ? lift(p.doc, look, c.from.choices) : null;
     return this.task('circuit.run', { projectId: p?.id ?? null, title: `Circuit: ${c.name}`, actor }, async (ctx) => {
       const lists = netlists(c); const o = await this.worker<{ version: string; runs: { ok: boolean; points: number; data: Record<string, (number | null)[]>; errors: string[] }[] }>('spice', JSON.stringify(lists.map((x) => x.text)), ctx.signal, 60_000);
       const lost = o.runs.find((r) => !r.ok); if (lost || o.runs.length !== lists.length) { const reason = whyFailed(lost?.errors ?? []); this.store.emit('calculation.failed', { what: c.name, reason }, { projectId: p?.id ?? null, actor }); throw new UserError(`ngspice did not solve this circuit. ${reason}`); }
@@ -521,9 +524,9 @@ export class Engine {
       const own = secondLook(c, runs); if (own && c.analysis.kind !== 'time' && !(own.largestDifferenceV <= Math.max(1, own.span) * 1e-3)) throw new UserError('ngspice and the built-in solver disagree about this circuit, so there is no result.');
       const second = own && { solver: own.solver, largestDifferenceV: own.largestDifferenceV, far: !(own.largestDifferenceV <= Math.max(1e-9, own.span) * 0.02) }; const warned = [...new Set(o.runs.flatMap((x) => x.errors))].slice(0, 5);
       const thin = { ...r, series: r.series.map((x) => ({ ...x, points: x.points.length > 1500 ? x.points.filter((_, i) => i % Math.ceil(x.points.length / 1500) === 0 || i === x.points.length - 1) : x.points })) };
-      const ev = this.proof(p, ctx, { kind: 'simulation', level: 'simulator', title: c.name, outcome: 'info', tool: 'ngspice', toolVersion: o.version, inputs: { model: 'circuit', engine: 'ngspice', circuit: c, netlist: lists[0]!.text, runs: lists.length }, outputs: { ...thin, second, warned } });
+      const ev = this.proof(p, ctx, { kind: 'simulation', level: 'simulator', title: c.name, outcome: 'info', tool: 'ngspice', toolVersion: o.version, inputs: { model: 'circuit', engine: 'ngspice', circuit: c, netlist: lists[0]!.text, runs: lists.length, ...(taken ? { design: { version: p!.version, standsFor: taken.used, leftOut: taken.left.map((x) => ({ ref: x.ref, why: x.why })) } } : {}) }, outputs: { ...thin, second, warned } });
       this.store.emit('simulation.completed', { model: c.name, engine: 'ngspice', evidenceId: ev }, { projectId: p?.id ?? null, actor });
-      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...thin, second, warned, netlist: lists[0]!.text, level: 'simulator', tool: 'ngspice', version: o.version } };
+      return { ok: true, evidenceId: ev, summary: `${r.table[0]!.label}: ${r.table[0]!.value}`, result: { ...thin, second, warned, ...(taken ? { design: { version: p!.version, leftOut: taken.left.map((x) => x.ref) } } : {}), netlist: lists[0]!.text, level: 'simulator', tool: 'ngspice', version: o.version } };
     });
   }
 

@@ -10,7 +10,8 @@ export const FINDING_STATES = {
   missing: ['fail', 'The words are not there', 'ALCHEMAX has opened the source and did not find these words.'], unreachable: ['warning', 'The source did not open', 'Nothing is known about it.'],
 } as const satisfies Record<string, readonly [string, string, string]>;
 export type FindingState = keyof typeof FINDING_STATES;
-const KEYS = Object.keys(FACT_NAMES) as [FactKey, ...FactKey[]];
+/** AI clients know this list since 1.2, so a property that came later is not offered here. Its quote can be handed in without naming a property. */
+const LATER = new Set<FactKey>(['capacitanceNf']); const KEYS = Object.keys(FACT_NAMES).filter((k) => !LATER.has(k as FactKey)) as [FactKey, ...FactKey[]];
 export const NewFinding = z.object({
   name: z.string().trim().min(2).max(120).describe('The exact model that the document is about, as its maker writes it'), url: z.string().max(600).describe('The address where the words stand'), title: z.string().trim().min(2).max(200).describe('The title of the page or document'),
   quote: z.string().trim().min(12).max(600).describe('The words, copied exactly. No summary and no translation'), property: z.enum(KEYS).optional().describe('What the words are about, if they state a value'), retrieved: z.iso.date().describe('The day on which you read it, such as 2026-05-31'),

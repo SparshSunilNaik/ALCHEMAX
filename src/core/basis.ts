@@ -7,7 +7,7 @@ type Find = (id: string | undefined) => CatalogPart | undefined;
 /** The records that an operation relies on, by name. A name without a record means "it was not there". Every operation is listed, so a new one cannot be forgotten: it would not compile. */
 export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, unknown> {
   const find = <T extends { id: string }>(l: T[] | undefined, id: string) => l?.find((x) => x.id === id) ?? null; const at = (r: string) => doc.parts.find((x) => x.ref === r);
-  const part = (r: string) => { const p = at(r); return p ? { c: p.componentId ?? p.name, rail: p.railId, qty: p.qty, out: p.status === 'rejected', ma: [p.typMa, p.peakMa], pins: p.pins, addr: p.i2cAddress, ohms: p.ohms } : null; };
+  const part = (r: string) => { const p = at(r); return p ? { c: p.componentId ?? p.name, rail: p.railId, qty: p.qty, out: p.status === 'rejected', ma: [p.typMa, p.peakMa], pins: p.pins, addr: p.i2cAddress, ohms: p.ohms, ...(p.farads !== undefined ? { farads: p.farads } : {}) } : null; };
   const live = (c: Connection) => `${c.id} ${c.from.ref}.${c.from.pin} ${c.to.ref}.${c.to.pin} ${c.signal}`; const wires = (r: string) => doc.connections.filter((c) => c.from.ref === r || c.to.ref === r).map(live).sort();
   const rail = (id: string) => { const r = doc.rails.find((x) => x.id === id); return r ? { v: r.volts, max: r.maxMa ?? null, by: r.partRef, from: [r.source, r.inputRailId, r.conversion] } : null; }; const railOf = (r: string): Record<string, unknown> => { const id = at(r)?.railId; return id ? { [`rail ${id}`]: rail(id) } : {}; };
   // What the library says about a part: a rating or a pin that was corrected since changes the answer.
