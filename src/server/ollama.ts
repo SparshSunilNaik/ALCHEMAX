@@ -7,46 +7,63 @@ import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 import type { ProjectRow } from './store.ts';
 
-export interface LocalModel { name: string; bytes: number; family: string; size: string; tools: boolean; chat: boolean; context: number | null }
-const TIMEOUT = 180_000; const CONTEXT = 8192;
+export interface LocalModel { name: string; bytes: number; family: string; size: string; tools: boolean; chat: boolean; context: number | null; /** Ollama can pass requests on to a computer of its own. Such a model is not local, so it is never used. */ remote: boolean }
+const TIMEOUT = 180_000; export const CONTEXT = 8192;
+/** Why a provider did not help. The same words for every provider, so that nobody has to read messages to find out. */
+export type Trouble = 'absent' | 'refused' | 'timeout' | 'broken' | 'misfit' | 'cancelled' | 'busy';
+export class ProviderError extends UserError { kind: Trouble; constructor(kind: Trouble, m: string) { super(m); this.kind = kind; } }
+/** What one request cost: tokens and time. A model on this computer costs no money. */
+export interface Used { model: string; purpose: string; ok: boolean; in: number; out: number; ms: number }
+const Tags = z.object({ models: z.array(z.object({ name: z.string(), size: z.number().default(0), remote_host: z.string().nullish(), remote_model: z.string().nullish(), details: z.object({ family: z.string().optional(), parameter_size: z.string().optional() }).optional() })) });
+const away = (m: { name: string; remote_host?: string | null | undefined; remote_model?: string | null | undefined }) => !!m.remote_host || !!m.remote_model || /[:-]cloud$/i.test(m.name);
 
 export class Ollama {
-  base: string;
+  base: string; /** Hears about every request, whoever made it. */ meter: ((u: Used) => void) | null = null; private here: { at: number; names: Map<string, boolean> } | null = null;
   constructor(port = Number(process.env.ALCHEMAX_OLLAMA_PORT ?? 11434)) { this.base = `http://127.0.0.1:${port}`; }
   private async call(path: string, body: unknown, signal?: AbortSignal, ms = 5000): Promise<unknown> {
     const s = signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
     let r: Response;
     try { r = await fetch(this.base + path, { method: body ? 'POST' : 'GET', signal: s, redirect: 'error', ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) }); }
-    catch (e) { if (signal?.aborted) throw new UserError('Cancelled'); if ((e as Error).name === 'TimeoutError') throw new UserError('The local model took too long to answer.'); throw new UserError('Ollama is not running. Start it, then try again.'); }
-    if (!r.ok) throw new UserError(r.status === 404 ? 'Ollama does not have that model.' : `Ollama refused the request (${r.status}).`);
+    catch (e) { if (signal?.aborted) throw new ProviderError('cancelled', 'Cancelled'); if ((e as Error).name === 'TimeoutError') throw new ProviderError('timeout', 'The local model took too long to answer.'); throw new ProviderError('absent', 'Ollama is not running. Start it, then try again.'); }
+    if (!r.ok) { await r.body?.cancel().catch(() => undefined); throw r.status === 404 ? new ProviderError('absent', 'Ollama does not have that model.') : new ProviderError('refused', `Ollama refused the request (${r.status}).`); }
     // An answer can break off in the middle, and it must not be able to fill the memory.
     let t = ''; let size = 0; const text = new TextDecoder();
-    try { for await (const part of r.body ?? []) { size += part.byteLength; if (size > 4_000_000) throw new UserError('The local model answered with far too much text.'); t += text.decode(part, { stream: true }); } }
-    catch (e) { if (e instanceof UserError) throw e; if (signal?.aborted) throw new UserError('Cancelled'); if ((e as Error).name === 'TimeoutError') throw new UserError('The local model took too long to answer.'); throw new UserError('The connection to the local model broke off in the middle of its answer.'); }
-    try { return JSON.parse(t); } catch { throw new UserError('Ollama sent an answer that could not be read.'); }
+    try { for await (const part of r.body ?? []) { size += part.byteLength; if (size > 4_000_000) throw new ProviderError('broken', 'The local model answered with far too much text.'); t += text.decode(part, { stream: true }); } }
+    catch (e) { if (e instanceof UserError) throw e; if (signal?.aborted) throw new ProviderError('cancelled', 'Cancelled'); if ((e as Error).name === 'TimeoutError') throw new ProviderError('timeout', 'The local model took too long to answer.'); throw new ProviderError('broken', 'The connection to the local model broke off in the middle of its answer.'); }
+    try { return JSON.parse(t); } catch { throw new ProviderError('broken', 'Ollama sent an answer that could not be read.'); }
   }
   async models(): Promise<{ running: boolean; models: LocalModel[] }> {
     try {
-      const t = z.object({ models: z.array(z.object({ name: z.string(), size: z.number().default(0), details: z.object({ family: z.string().optional(), parameter_size: z.string().optional() }).optional() })) }).parse(await this.call('/api/tags', null, undefined, 2500));
+const t = Tags.parse(await this.call('/api/tags', null, undefined, 2500)); this.keep(t.models);
       const models = await Promise.all(t.models.slice(0, 40).map(async (m) => {
         let caps: string[] = []; let context: number | null = null;
         try { const s = z.object({ capabilities: z.array(z.string()).optional(), model_info: z.record(z.string(), z.unknown()).optional() }).parse(await this.call('/api/show', { model: m.name })); caps = s.capabilities ?? []; const k = Object.entries(s.model_info ?? {}).find(([x]) => x.endsWith('.context_length')); context = typeof k?.[1] === 'number' ? k[1] : null; } catch { /* capability unknown */ }
-        return { name: m.name, bytes: m.size, family: m.details?.family ?? 'unknown', size: m.details?.parameter_size ?? 'unknown', tools: caps.includes('tools'), chat: caps.includes('completion'), context };
+        return { name: m.name, bytes: m.size, family: m.details?.family ?? 'unknown', size: m.details?.parameter_size ?? 'unknown', tools: caps.includes('tools'), chat: caps.includes('completion') && !away(m), context, remote: away(m) };
       }));
       return { running: true, models };
     } catch { return { running: false, models: [] }; }
   }
-  async chat<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number } = {}): Promise<{ value: T; tokens: number }> {
-    const raw = z.object({ message: z.object({ content: z.string() }), eval_count: z.number().optional(), done_reason: z.string().optional() }).parse(await this.call('/api/chat', { model, messages, stream: false, think: false, format: z.toJSONSchema(schema), keep_alive: '2m', options: { num_ctx: CONTEXT, num_predict: o.room ?? 1400, temperature: o.temperature ?? 0.3 } }, signal, TIMEOUT));
-    if (raw.done_reason === 'length') throw new UserError('The model ran out of room before finishing. Ask something narrower.');
-    let j: unknown; try { j = JSON.parse(raw.message.content); } catch { throw new UserError('The model did not answer in the required structure, so its answer was thrown away.'); }
-    const v = schema.safeParse(j); if (!v.success) throw new UserError('The model answer failed validation, so it was thrown away.');
-    return { value: v.data, tokens: raw.eval_count ?? 0 };
+  private keep(l: z.infer<typeof Tags>['models']) { this.here = { at: Date.now(), names: new Map(l.map((m) => [m.name, away(m)])) }; }
+  /** Words only go to a model that Ollama itself lists as being on this computer. Asked again when the answer is older than a minute. */
+  private async mustBeHere(model: string, signal: AbortSignal) {
+    if (!this.here?.names.has(model) || Date.now() - this.here.at > 60_000) { let l: z.infer<typeof Tags>; try { l = Tags.parse(await this.call('/api/tags', null, signal)); } catch (e) { if (e instanceof ProviderError) throw e; throw new ProviderError('broken', 'Ollama sent a list of models that could not be read.'); } this.keep(l.models); }
+    const far = this.here!.names.get(model); if (far === undefined) throw new ProviderError('absent', 'Ollama does not have that model.'); if (far) throw new ProviderError('refused', `${model} runs on a computer of Ollama and not on this one. Your words would leave this computer, so it is not used.`);
+  }
+  async chat<T>(model: string, messages: { role: 'system' | 'user' | 'assistant'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number; purpose?: string; ms?: number } = {}): Promise<{ value: T; tokens: number; in: number; ms: number }> {
+    const t0 = performance.now(); let got = { in: 0, out: 0 }; let ok = false;
+    try {
+      await this.mustBeHere(model, signal); const answer = await this.call('/api/chat', { model, messages, stream: false, think: false, format: z.toJSONSchema(schema), keep_alive: '2m', options: { num_ctx: CONTEXT, num_predict: o.room ?? 1400, temperature: o.temperature ?? 0.3 } }, signal, o.ms ?? TIMEOUT);
+      const p = z.object({ message: z.object({ content: z.string() }), eval_count: z.number().optional(), prompt_eval_count: z.number().optional(), done_reason: z.string().optional() }).safeParse(answer); if (!p.success) throw new ProviderError('broken', 'Ollama sent an answer that could not be read.'); const raw = p.data; got = { in: raw.prompt_eval_count ?? 0, out: raw.eval_count ?? 0 };
+      if (raw.done_reason === 'length') throw new ProviderError('misfit', 'The model ran out of room before finishing. Ask something narrower.');
+      let j: unknown; try { j = JSON.parse(raw.message.content); } catch { throw new ProviderError('misfit', 'The model did not answer in the required structure, so its answer was thrown away.'); }
+      const v = schema.safeParse(j); if (!v.success) throw new ProviderError('misfit', 'The model answer failed validation, so it was thrown away.'); ok = true;
+      return { value: v.data, tokens: got.out, in: got.in, ms: Math.round(performance.now() - t0) };
+    } finally { try { this.meter?.({ model, purpose: o.purpose ?? 'other', ok, ...got, ms: Math.round(performance.now() - t0) }); } catch { /* counting must not break the work */ } }
   }
   /** The same with one more attempt. Small models now and then answer beside the form, and are usually right the second time. A model that is missing or too slow is not asked again. */
-  async guided<T>(model: string, messages: { role: 'system' | 'user'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number } = {}): Promise<{ value: T; tokens: number }> {
+  async guided<T>(model: string, messages: { role: 'system' | 'user' | 'assistant'; content: string }[], schema: z.ZodType<T>, signal: AbortSignal, o: { temperature?: number; room?: number; purpose?: string; ms?: number } = {}): Promise<{ value: T; tokens: number; in: number; ms: number }> {
     try { return await this.chat(model, messages, schema, signal, o); }
-    catch (e) { if (signal.aborted || !(e instanceof UserError) || !/thrown away/.test(e.message)) throw e; return this.chat(model, [...messages, { role: 'user', content: 'Your last answer did not fit the form. Answer again, with exactly the asked fields.' }], schema, signal, { ...o, temperature: 0.4 }); }
+    catch (e) { if (signal.aborted || !(e instanceof ProviderError) || !/thrown away/.test(e.message)) throw e; return this.chat(model, [...messages, { role: 'user', content: 'Your last answer did not fit the form. Answer again, with exactly the asked fields.' }], schema, signal, { ...o, temperature: 0.4 }); }
   }
 }
 
@@ -63,7 +80,7 @@ export function projectBrief(d: ProjectDoc, checks?: CheckReport): string {
 export function propose(e: Engine, o: Ollama, p: ProjectRow, model: string, focus: string) {
   return e.task('model.propose', { projectId: p.id, title: `Ask ${model} for ideas`, actor: 'model' }, async (ctx) => {
     const { runChecks } = await import('../core/checks.ts');
-    const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Suggest up to 6 specific additions that are missing from the project. Do not repeat what is already there.` }, { role: 'user', content: `Focus: ${focus.slice(0, 300) || 'anything important that is missing'}\n\n<<<PROJECT DATA\n${projectBrief(p.doc, runChecks(p.doc, e.store.lookup))}\nEND>>>` }], Suggestions, ctx.signal);
+    const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Suggest up to 6 specific additions that are missing from the project. Do not repeat what is already there.` }, { role: 'user', content: `Focus: ${focus.slice(0, 300) || 'anything important that is missing'}\n\n<<<PROJECT DATA\n${projectBrief(p.doc, runChecks(p.doc, e.store.lookup))}\nEND>>>` }], Suggestions, ctx.signal, { purpose: 'suggest' });
     if (ctx.signal.aborted) return { ok: false, summary: 'Cancelled' };
     const d = p.doc; const has = (t: string) => [...d.requirements, ...d.unknowns, ...d.checks].some((x) => x.text.toLowerCase() === t.toLowerCase()) || d.risks.some((x) => x.title.toLowerCase() === t.toLowerCase());
     const items: ProposalItem[] = r.value.suggestions.filter((s) => !has(s.text)).map((s, i) => ({ id: `s${i + 1}`, why: s.why, op: s.area === 'requirement' ? { op: 'requirement.add', text: s.text, kind: 'functional', priority: 'could' } : s.area === 'risk' ? { op: 'risk.add', title: s.text.slice(0, 200), area: 'electrical', likelihood: 3, impact: 3, mitigation: s.why } : s.area === 'check' ? { op: 'check.add', text: s.text, method: 'inspection' } : { op: 'question.add', text: s.text } }));
@@ -75,7 +92,7 @@ export function propose(e: Engine, o: Ollama, p: ProjectRow, model: string, focu
 export function ask(e: Engine, o: Ollama, p: ProjectRow | null, model: string, question: string) {
   if (question.trim().length < 3) throw new UserError('Type a question first');
   return e.task('model.propose', { projectId: p?.id ?? null, title: `Ask ${model} a question`, actor: 'model' }, async (ctx) => {
-    const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 180 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${p ? `\n\n<<<PROJECT DATA\n${projectBrief(p.doc)}\nEND>>>` : ''}` }], Answer, ctx.signal);
+    const r = await o.chat(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 180 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${p ? `\n\n<<<PROJECT DATA\n${projectBrief(p.doc)}\nEND>>>` : ''}` }], Answer, ctx.signal, { purpose: 'answer' });
     return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { ...r.value, model } };
   });
 }

@@ -83,6 +83,11 @@ CREATE INDEX memory_project ON memory(project_id, kind, created);
 ALTER TABLE proposals ADD COLUMN basis TEXT;
 `,
   },
+  {
+    // How often a model was asked, for what and how long it took. Numbers only.
+    name: 'use of providers',
+    sql: 'CREATE TABLE provider_use(day TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, purpose TEXT NOT NULL, calls INTEGER NOT NULL, failed INTEGER NOT NULL, tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY(day,provider,model,purpose));',
+  },
 ];
 
 export class Db {

@@ -91,3 +91,14 @@ Rules that every answer has to keep: no words change the design, only buttons do
 | `heldout.json` | 120 | Somebody else who knew only this page | The only honest number, 54 % with the model, was measured on 27 December 2026 before anybody read the set. It was read afterwards, so it is used up. The next version needs a new one |
 
 The sentences were written by language models that were asked to write like different people. No beginner has typed them, so they are a substitute for real users and no proof of how real users fare.
+
+## The new set for 1.2.0-rc.3
+
+The set above has been read, so it proves nothing any more. A new one was made before any work on understanding began:
+
+- Two separate agents, one of them a different model, wrote 170 conversations. They saw only the first part of this page. They saw no code, no other set and no result.
+- A third agent judged every item first by itself and then compared it with the label. It changed something in 67 of the 170 conversations, mostly to make a label stricter.
+- The author of the program has seen counts and nothing else. The file stays outside of the repository until it has been used.
+- Its SHA-256 is `a65f567e99f48e26ccc499fe274d205322211e535de904f6d5900d41fa06571d`. This line was published before the first run, so the file cannot be changed without anybody noticing.
+
+`dev.json`, `validation.json` and the old `heldout.json` are used for building from now on.

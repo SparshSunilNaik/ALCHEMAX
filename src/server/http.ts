@@ -20,6 +20,7 @@ import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
+import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
 import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
@@ -187,7 +188,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
-  const minds = new Minds(e, ollama); 
+  const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
   // Conversations. An answer is worked out in the background, and open windows are told about every step.
   const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
   on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));

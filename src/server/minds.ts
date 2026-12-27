@@ -11,7 +11,9 @@ import { nothingSaid, type Said } from '../core/refer.ts';
 import type { World } from '../core/wish.ts';
 import { ROOT, type Engine } from './engine.ts';
 import { UserError } from './files.ts';
-import { ANSWER_RULES, Answer, Ollama, projectBrief } from './ollama.ts';
+import { Gateway } from './gateway.ts';
+import { ANSWER_RULES, Answer, projectBrief, type Ollama } from './ollama.ts';
+import { LOCAL_ID } from '../core/providers.ts';
 
 export type MindState = 'ready' | 'untested' | 'failed' | 'configured' | 'seen' | 'absent' | 'off';
 export interface MindInfo { id: string; name: string; /** "built-in" and "callable" work for ALCHEMAX. A "client" works with it. */ kind: 'built-in' | 'callable' | 'client'; state: MindState; says: string; can: string[]; cannot: string[]; tested?: Tested }
@@ -22,8 +24,8 @@ const Test = z.record(z.string(), z.object({ model: z.string(), at: z.string(), 
 const CLIENTS = [{ id: 'claude-code', name: 'Claude Code', match: /claude/i, file: '.mcp.json' }, { id: 'codex', name: 'Codex', match: /codex/i, file: '.codex/config.toml' }, { id: 'opencode', name: 'OpenCode', match: /opencode/i, file: 'opencode.json' }];
 
 export class Minds {
-  private e: Engine; private o: Ollama; private seen: { at: number; names: string[]; running: boolean } | null = null;
-  constructor(e: Engine, o: Ollama) { this.e = e; this.o = o; }
+  private e: Engine; private o: Ollama; readonly gateway: Gateway; private seen: { at: number; names: string[]; running: boolean } | null = null;
+  constructor(e: Engine, o: Ollama | Gateway) { this.e = e; this.gateway = o instanceof Gateway ? o : new Gateway(e, o); this.o = this.gateway.ollama; }
   /** What the owner chose: "auto", "off" or the name of a model. */
   get choice() { return this.e.store.setting('talk.model', 'auto'); }
   /** The model that would be used now, or null. Asked at most every fifteen seconds. */
@@ -43,14 +45,14 @@ export class Minds {
   private async sort(model: string, text: string, signal: AbortSignal, at?: { w: World; said: Said }): Promise<Reading & { maybe?: string[] } | null> {
     const w = at?.w ?? { doc: null, parts: [] }; const said = at?.said ?? nothingSaid(); const refs = (w.doc?.parts ?? []).filter((p) => p.status !== 'rejected').map((p) => p.ref); const last = said.last?.at(-1); const near = said.spoken.filter((r) => refs.includes(r)).slice(0, 3);
     const before = [last ? `${INTENTS[last.kind as IntentKind].name}${last.about.length ? ` (${last.about.join(', ')})` : ''}` : '', near.length ? `"it" would be ${near[0]}` : '', said.options.length ? `shown to choose from: ${said.options.slice(0, 5).map((o, k) => `${k + 1}. ${o.name}`).join(', ')}` : ''].filter(Boolean).join('. ');
-    const v = await this.o.guided(model, [{ role: 'system', content: prompt(w, { before, waiting: said.proposal }) }, { role: 'user', content: wrap(text) }], form(refs), signal, { temperature: 0, room: 500 }); return fromSorted(v.value, text, w, said);
+    const v = await this.gateway.ask(LOCAL_ID, model, { purpose: 'sort', messages: [{ role: 'system', content: prompt(w, { before, waiting: said.proposal }) }, { role: 'user', content: wrap(text) }], schema: form(refs), temperature: 0 }, signal); return fromSorted(v.value, text, w, said);
   }
 
   /** An open question. The answer is a suggestion and is always shown as one. */
   async answer(doc: ProjectDoc | null, projectId: string | null, question: string, model: string) {
     // The words stay in the conversation. The record of the task outlives it, so it only says that there was an answer.
     type Said = z.infer<typeof Answer> & { model: string }; const box: { said: Said | null } = { said: null }; const t = await this.e.task('model.propose', { projectId, title: `Ask ${model} an open question`, actor: 'model' }, async (ctx) => {
-      const r = await this.o.guided(model, [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 140 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${doc ? `\n\n<<<PROJECT DATA\n${projectBrief(doc)}\nEND>>>` : ''}` }], Answer, ctx.signal); box.said = { ...r.value, model };
+      const r = await this.gateway.ask(LOCAL_ID, model, { purpose: 'answer', messages: [{ role: 'system', content: `${ANSWER_RULES} Answer in plain language in under 140 words. In "verify", list what the person should check in a datasheet or measure to confirm your answer.` }, { role: 'user', content: `${question.slice(0, 1500)}${doc ? `\n\n<<<PROJECT DATA\n${projectBrief(doc)}\nEND>>>` : ''}` }], schema: Answer }, ctx.signal); box.said = { ...r.value, model };
       return { ok: true, summary: 'Answered. This is a suggestion and has not been checked.', result: { model } };
     }); return { ...t, result: box.said };
   }
