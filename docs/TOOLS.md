@@ -1,6 +1,6 @@
 # The tools and what they promise
 
-Written by `npm run contracts` from the program itself. Contract version 1, 54 tools for AI clients.
+Written by `npm run contracts` from the program itself. Contract version 1, 59 tools for AI clients.
 
 Every call goes through the same checks: the tool has to be in this list, its input has to fit exactly, unknown fields are refused, every text and list has a longest size, no input is ever run as a command, and a file name only counts inside the folder of its project. An answer that is too long is cut and says so. When a call is stopped, the programs that it has started are stopped too. Only a build that a client has started goes on when the client stops waiting, up to its own limit.
 
@@ -57,6 +57,10 @@ Worked out from stored data. It may keep the result as evidence.
 | `revision_compare`<br>Compare revisions | `project` string, `from` integer, `to`? integer | One project | Yes | Nothing. | None | 10 s |
 | `replacement_inspect`<br>Compare a replacement | `project` string, `ref` string, `componentId` string | One project | Yes | Nothing. | None | 10 s |
 | `project_next_steps`<br>Read what is settled and what comes next | `project` string | One project | Yes | Nothing. | None | 10 s |
+| `circuit_inspect`<br>Read the circuit | `project` string, `about`? one of a list, `part`? string, `from`? integer, `limit`? integer | One project | Yes | Nothing. | None | 10 s |
+| `power_rails_inspect`<br>Read the supplies | `project` string, `part`? string | One project | Yes | Nothing. | None | 10 s |
+| `interface_check`<br>Compare the interface of two parts | `project` string, `a` string, `b` string, `interface`? one of a list | One project | Yes | Nothing. | None | 10 s |
+| `wiring_simulation_prepare`<br>Prepare a simulation of the wiring | `project` string, `parts`? array, `drive`? array, `pressed`? array, `loads`? array, `analysis`? several forms | One project | Yes | Nothing. | None | 10 s |
 
 ## Simulated
 
@@ -66,6 +70,7 @@ Worked out with a simplified model. It is no measurement.
 | --- | --- | --- | --- | --- | --- | --- |
 | `simulation_run`<br>Run a simulation | `model` string, `engine` one of a list, `params`? object, `project`? string, `text`? string | One project | If "Calculate and check" is on, counts as a stored result | Stores the result as evidence. | Simulation of an idealised circuit | 1 min |
 | `circuit_simulate`<br>Simulate a small circuit | `circuit` object, `project`? string | One project | If "Calculate and check" is on, counts as a stored result | Stores the result as evidence. | Circuit simulation | 1 min |
+| `wiring_simulation_run`<br>Simulate the wiring | `project` string, `version` integer, `parts`? array, `drive`? array, `pressed`? array, `loads`? array, `analysis`? several forms | One project | If "Calculate and check" is on, counts as a stored result | Stores the result as evidence. | Circuit simulation | 1 min |
 
 ## Proposed
 

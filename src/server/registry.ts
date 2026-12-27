@@ -1,4 +1,5 @@
 // The one list of tools a plan may call. Whatever is not in here cannot be called, by a rule or by a model.
+import { InspectOut, InterfaceOut, PrepareOut, RailsOut } from '../mcp/circuit.ts';
 import { z } from 'zod';
 import type { TaskKind } from '../core/events.ts';
 import type { StepClass } from '../core/plan.ts';
@@ -30,6 +31,8 @@ const META: Record<string, Meta> = {
   firmware_project_create: { ...EDITS, effects: 'Writes firmware files. Existing files stay.' }, firmware_file_write: { ...EDITS, effects: 'Writes one firmware file.' }, hardware_measurement_record: { ...EDITS, effects: 'Stores a reading that the owner has to confirm.' }, project_revision_create: { ...EDITS, effects: 'Stores a revision.' },
   power_budget_calculate: { class: 'calculation', effects: 'Stores the budget as evidence.', evidence: 'Power budget, calculated', timeoutMs: 20_000, output: Job, inPlans: true }, validation_run: { class: 'calculation', effects: 'Stores the report as evidence.', evidence: 'Electrical rule check', timeoutMs: 20_000, output: Job, inPlans: true },
   simulation_run: { class: 'simulation', effects: 'Stores the result as evidence.', evidence: 'Simulation of an idealised circuit', timeoutMs: 60_000, output: Job, inPlans: true }, circuit_simulate: { class: 'simulation', effects: 'Stores the result as evidence.', evidence: 'Circuit simulation', timeoutMs: 60_000, output: Job, inPlans: false },
+  circuit_inspect: { ...READS, class: 'calculation', output: InspectOut }, power_rails_inspect: { ...READS, class: 'calculation', output: RailsOut }, interface_check: { ...READS, class: 'calculation', output: InterfaceOut }, wiring_simulation_prepare: { ...READS, class: 'calculation', output: PrepareOut },
+  wiring_simulation_run: { class: 'simulation', effects: 'Stores the result as evidence.', evidence: 'Circuit simulation', timeoutMs: 60_000, output: Job, inPlans: false },
   schematic_generate: { class: 'calculation', effects: 'Writes a schematic file.', evidence: 'Generated file', timeoutMs: 60_000, inPlans: false }, enclosure_export: { class: 'calculation', effects: 'Writes model files.', evidence: 'Geometry export', timeoutMs: 150_000, inPlans: false },
   firmware_build: { class: 'approved', effects: 'Runs a build tool, which can run code from the project.', evidence: 'Report of the tool', timeoutMs: 930_000, inPlans: false }, schematic_check: { class: 'approved', effects: 'Runs KiCad.', evidence: 'Report of KiCad', timeoutMs: 200_000, inPlans: false }, pcb_check: { class: 'approved', effects: 'Runs KiCad.', evidence: 'Report of KiCad', timeoutMs: 200_000, inPlans: false },
   invention_draft: { class: 'proposal', effects: UNCHANGED, timeoutMs: 15_000, output: z.looseObject({ doc: z.looseObject({ name: z.string() }) }), inPlans: false },

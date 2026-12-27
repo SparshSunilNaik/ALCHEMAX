@@ -163,7 +163,7 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 
 In this picture a test program plays the part of Codex. The real Codex has connected here and read a task, but its own models were never asked.
 
-- **MCP server** with 54 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
+- **MCP server** with 59 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
 - **Ollama** for open questions and unclear sentences, with a model on your own computer. The conversation works without it.
 
 - **One task, one program.** Hand a single task to Claude Code, Codex, OpenCode or the local model. It sees one project, a few tools and a limit, and you watch each step.
