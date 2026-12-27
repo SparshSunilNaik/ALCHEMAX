@@ -33,7 +33,7 @@ export class Minds {
     const want = this.choice; if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
     /* A model that was tried and got it wrong is not chosen by itself. The owner can still name it. */ const t = this.tests(); return want === 'auto' ? this.seen.names.find((n) => !t[n] || t[n].right * 2 > t[n].of) ?? null : this.seen.names.includes(want) ? want : null;
   }
-  private tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
+  tests(): Record<string, Tested> { try { return Test.parse(JSON.parse(this.e.store.setting('talk.tested', '{}'))) as Record<string, Tested>; } catch { return {}; } }
 
   /** Rules first. A model is asked only when the rules are not sure, and it can only sort the sentence. */
   async read(text: string, signal: AbortSignal, at?: { w: World; said: Said; known: Set<string> }): Promise<Reading & Partial<PlainReading> & { note?: string; ask?: string[] }> {

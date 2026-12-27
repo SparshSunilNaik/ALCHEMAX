@@ -20,6 +20,8 @@ import { BUNDLE_MAX, exportBundle, importBundle } from './bundle.ts';
 import { scanDevices } from './devices.ts';
 import { Engine, ROOT, VERSION } from './engine.ts';
 import { readInside, sha256, UserError } from './files.ts';
+import { Clients } from './clients.ts';
+import { providerViews } from './providers.ts';
 import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
@@ -54,7 +56,7 @@ const HEAD = { 'content-security-policy': CSP, 'x-content-type-options': 'nosnif
 const LOCKED_HEAD = { ...HEAD, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
 const LOCKED = `<!doctype html><html lang="en"><meta charset="utf-8"><title>ALCHEMAX is locked</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12121a;color:#ecebf5;font:16px/1.6 system-ui"><main style="max-width:30rem;padding:2rem"><h1 style="font-size:1.5rem">This browser has no key yet</h1><p>ALCHEMAX only opens for the person who started it. Go to the terminal where it is running and open the link printed there, or run <code>npm start</code> again.</p><p>You need to do this once per browser.</p></main></html>`;
 
-export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses; serial?: SerialMonitor; desk?: Desk }
+export interface AppOptions { port: number; engine: Engine; dataDir: string; dist?: string; ollama?: Ollama; harnesses?: Harnesses; serial?: SerialMonitor; desk?: Desk; clients?: Clients }
 export interface App { server: Server; token: string; url: () => string; close: () => Promise<void> }
 
 export async function startApp(o: AppOptions): Promise<App> {
@@ -188,7 +190,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
-  const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
+  const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); const clients = o.clients ?? new Clients(); on('GET', '/api/providers', () => providerViews(e, minds, clients)); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
   // Conversations. An answer is worked out in the background, and open windows are told about every step.
   const orch = new Orchestrator(e, labRegistry(minds)); orch.recover(); const talk = new Talk(e, minds, orch, desk); const Pick = z.string().regex(/^[A-Za-z]{1,4}\d{1,4}$/).nullable().default(null);
   on('GET', '/api/drafts/:id', (c) => talk.drafts.view(c.p[0]!));

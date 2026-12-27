@@ -1,0 +1,36 @@
+// The state of every provider, put together from what is written in the registry and what really happened on this computer.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { CLAIMS, CONTEXT_SAYS, PROOFS, stateOf, type Claim, type Cap, type Proof, type State } from '../core/capabilities.ts';
+import { LOCAL_ID, PROVIDERS, RULES_ID, type ProviderSpec } from '../core/providers.ts';
+import { CLIENTS, clientOf, Clients, isClient, type ClientId } from './clients.ts';
+import { ROOT, type Engine } from './engine.ts';
+import type { Minds, Tested } from './minds.ts';
+import type { LocalModel, Trouble } from './ollama.ts';
+
+export interface ProviderView extends ProviderSpec { state: State; /** One sentence about where it stands right now. */ says: string; version: string | null; claims: Record<Cap, Claim>; context: string; proofs: Proof[]; models: (LocalModel & { tested: Tested | null })[]; trouble: { kind: Trouble; says: string; at: string } | null; file: string | null; site: string | null }
+export interface Providers { choice: string; using: string | null; running: boolean; providers: ProviderView[] }
+interface Call { at: string; ok: boolean; client: string; tool: string }
+
+const day = (iso: string) => iso.slice(0, 10);
+/** What clients did with the tools here. The name is what the client says about itself. */
+const calls = (e: Engine): Call[] => e.store.db.all<{ payload: string; at: string }>("SELECT payload, at FROM events WHERE type='mcp.call' ORDER BY seq DESC LIMIT 2000").map((r) => ({ at: r.at, ...(JSON.parse(r.payload) as Omit<Call, 'at'>) }));
+
+export async function providerViews(e: Engine, minds: Minds, clients: Clients, /** Clients that have finished a task here, with the day. */ finished: (id: ClientId) => string | null = () => null): Promise<Providers> {
+  const m = await minds.gateway.ollama.models(); const using = await minds.model(); const seen = calls(e); const tests = minds.tests();
+  const providers = await Promise.all(PROVIDERS.map(async (p): Promise<ProviderView> => {
+    const base = { ...p, claims: CLAIMS[p.id]!, context: CONTEXT_SAYS[p.id] ?? '', proofs: PROOFS[p.id] ?? [], models: [], trouble: minds.gateway.trouble(p.id), version: null, file: null, site: null };
+    if (p.id === RULES_ID) return { ...base, state: 'ready', says: 'It works without internet and without any model.' };
+    if (p.id === LOCAL_ID) {
+      const models = m.models.map((x) => ({ ...x, tested: tests[x.name] ?? null })); const chat = models.filter((x) => x.chat); const now = chat.find((x) => x.name === using) ?? null; const t = now?.tested ?? null; const far = models.filter((x) => x.remote);
+      const state = stateOf(p, { installed: chat.length > 0, prepared: true, usedTool: false, finished: false, tested: t ? t.right * 2 > t.of : chat.length && !using && minds.choice !== 'off' && chat.every((x) => x.tested) ? false : null, off: minds.choice === 'off' });
+      return { ...base, models, state, says: !m.running ? 'Ollama is not running.' : !chat.length ? 'Ollama runs, but it has no model on this computer that answers in text.' : minds.choice === 'off' ? 'You switched it off.' : now ? `${now.name} is used${t ? `. It sorted ${t.right} of ${t.of} test sentences correctly` : ', and has not been tested here'}.` : 'No model is used, because the test went badly. You can still choose one.', ...(far.length ? { trouble: base.trouble ?? { kind: 'refused' as const, says: `${far.map((x) => x.name).join(', ')} would run on a computer of Ollama, so ${far.length === 1 ? 'it is' : 'they are'} not used.`, at: new Date().toISOString() } } : {}) };
+    }
+    if (!isClient(p.id)) return { ...base, state: 'absent', says: 'Nothing on this computer can be used for it.' };
+    const c = CLIENTS[p.id]; const f = await clients.find(p.id); const mine = seen.filter((x) => clientOf(x.client) === p.id); const ok = mine.find((x) => x.ok); const done = finished(p.id); const set = existsSync(join(ROOT, c.file));
+    const here: Proof[] = [...(ok ? [{ step: 'tool' as const, ok: true, by: 'here' as const, version: f?.version ?? '', on: day(ok.at), says: `It used the tool ${ok.tool}.` }] : []), ...(done ? [{ step: 'task' as const, ok: true, by: 'here' as const, version: f?.version ?? '', on: done, says: 'It finished a task that you gave it.' }] : [])];
+    const state = stateOf(p, { installed: !!f, prepared: set, usedTool: !!ok, finished: !!done, tested: null, off: false });
+    return { ...base, version: f?.version ?? null, file: c.file, site: c.site, proofs: [...here, ...base.proofs], state, says: !f ? 'It was not found on this computer.' : done ? `It finished a task here on ${done}.` : ok ? `It used a tool here on ${day(ok.at)}.` : 'It is installed. It has not used ALCHEMAX here yet.' };
+  }));
+  return { choice: minds.choice, using, running: m.running, providers };
+}
