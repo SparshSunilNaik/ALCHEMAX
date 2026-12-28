@@ -7,13 +7,16 @@ import { along, key, pinsOf, type Lookup, type Net, type NetPin } from './wiring
 /** Values that somebody stated or that follow from stated ones. A guess of ours or of a model is no fact. */
 export const stated = (b: Basis | undefined) => b === 'verified' || b === 'user' || b === 'reported' || b === 'calculated';
 const JOINS = /\b(?:fuse|ferrite|inductor|coil|jumper|switch|relay|choke|bead|reed)\b/i;
+/** What a name says. A part with a thousand wires is asked a million times, and its name is read once. */
+const names = new WeakMap<object, { name: string; joins: boolean; blocks: boolean; resists: boolean }>();
+const said = (s: { name: string }) => { let r = names.get(s); if (!r || r.name !== s.name) names.set(s, (r = { name: s.name, joins: JOINS.test(s.name), blocks: /capacitor/i.test(s.name), resists: /resist|potentiometer|trimmer|thermistor/i.test(s.name) })); return r; };
 /** Something that can be open or closed. Both positions count. */
 export const opens = (p: Pick<NetPin, 'spec' | 'info'> & { part?: NetPin['part'] }): boolean => p.spec?.family === 'button' || p.spec?.family === 'encoder' || (p.spec?.family === 'passive' && /\b(?:switch|relay|reed|jumper)\b/i.test(p.spec.name) && passes(p) === 'full');
 export type Passes = 'full' | 'part' | 'unknown' | 'no' | 'outside';
 /** What a part does to a direct voltage between its plain pins. Only what surely blocks it or surely lets it through is said to do so. For everything else the answer is that nobody knows, and never that it does no harm. */
 export function passes(p: Pick<NetPin, 'spec' | 'info'> & { part?: NetPin['part'] }): Passes {
   const s = p.spec; if (!s) return 'no'; if (s.family === 'connector') return 'outside'; if (p.info && p.info.role !== 'passive') return 'no'; if (s.family === 'button' || s.family === 'encoder') return 'full'; if (s.family === 'led') return 'part';
-  if (s.family === 'passive') { const joins = JOINS.test(s.name); /* The resistance of a capacitor is a loss inside it and no way through. */ if (/capacitor/i.test(s.name)) return joins ? 'unknown' : 'no'; const ohm = p.part?.ohms ?? s.ratings.resistanceOhm?.typ ?? s.ratings.resistanceOhm?.max; /* What is on record comes before the name. So little resistance limits no current worth the name. */ if (ohm !== undefined) return ohm <= 1 ? 'full' : 'part'; if (/resist|potentiometer|trimmer|thermistor/i.test(s.name)) return 'part'; return joins ? 'full' : 'unknown'; }
+  if (s.family === 'passive') { const { joins, blocks, resists } = said(s); /* The resistance of a capacitor is a loss inside it and no way through. */ if (blocks) return joins ? 'unknown' : 'no'; const ohm = p.part?.ohms ?? s.ratings.resistanceOhm?.typ ?? s.ratings.resistanceOhm?.max; /* What is on record comes before the name. So little resistance limits no current worth the name. */ if (ohm !== undefined) return ohm <= 1 ? 'full' : 'part'; if (resists) return 'part'; return joins ? 'full' : 'unknown'; }
   return p.info || s.pins.length === 0 ? (p.info ? 'unknown' : 'no') : 'no';
 }
 /** An encoder with a push switch holds two separate sets of contacts. Only the usual names tell them apart. */

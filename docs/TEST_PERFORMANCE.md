@@ -81,4 +81,23 @@ One thing changed in what is looked at: a page on a tablet and on a large screen
 
 ## After
 
-Nothing yet.
+**The baseline was measured with the charger connected, and the runs below on battery.** macOS then uses the slow cores more and lowers the speed: the same unchanged baseline took 60 to 73 s and not 47 s. So old and new were run in turns, under the same conditions, and only such pairs are compared.
+
+| | Before | Now | |
+| --- | --- | --- | --- |
+| All unit tests, one pair after the other | 71.3 s and 72.5 s (3,802 tests) | 80.6 s and 62.3 s (3,911 tests) | **No difference that can be shown.** The mean is the same, with 109 tests more |
+| The longest file | 52 s | 34 s | Shorter by a third, with more files at once |
+| A part with 1,000 wires, checked and calculated | 1.18 s and 1.54 s | 0.47 s and 0.72 s | **More than twice as fast, and that is the program itself** |
+| The look of all pages, Chromium | 20.7 s | 12.1 s | 42 % less, with more pages looked at |
+| All of Chromium, 4 and 6 workers | 109 s | 98 s | 10 % less |
+
+What was learned:
+
+- **All unit tests together are limited by the work in them.** This computer has four fast cores. Four processes did 124 units of work in five seconds, and six did 144. More workers do not help on battery, so there are still four.
+- **Making an empty lab with its database takes 4 ms.** Sharing it between tests would save nothing and give up the separation.
+- **The path search built a text for each pair of nets** and read the name of a part again for each pair of pins. Now it is a number, and the name is read once. 6,000 random designs with 11,429 findings gave the same result before and after, sign by sign.
+- **Running three firmware builds at once in one file does not work.** `test/kit.ts` closes every open lab after each test, also those of the neighbours. They have a file of their own and still run one after the other.
+
+So the time is saved by choosing what to run, and not by a faster whole.
+
+One test had been wrong since checkpoint 4 and was found here: it gave a sensor for 5 V the supply with 5.1 V and expected no question. Since that checkpoint the program asks, and it is right to. The test now expects the question and then takes the right supply. **All of Chromium had not been run between checkpoints 4 and 13**, which is why it was found so late.

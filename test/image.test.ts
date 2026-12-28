@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,10 +34,6 @@ describe('measuring a mesh', () => {
 const e0 = engine(); const sdk = !!(await e0.tools.status('pico-sdk')).bin; const scad = !!(await e0.tools.status('openscad')).bin;
 const panel = (part: string) => { const e = engine(); const p = e.store.createProject(ProjectDoc.parse({ ...emptyDoc('Fictional panel'), parts: [{ ref: 'U1', name: 'Board', componentId: part, basis: 'user' }] }), { origin: 'test' }); return { e, p }; };
 describe.runIf(sdk)('complete firmware images with the real Pico SDK', () => {
-  it.each(Object.keys(PICO_BOARDS))('links, inspects and reproduces an image for %s', async (part) => {
-    const { e, p } = panel(part); await e.fwCreate(p.id, 'pico-sdk'); const t = await e.build(p.id, 'pico-sdk'); expect(t.summary).toMatch(/A second build gave the same file\. It has not been flashed/); const ev = e.store.evidence(t.evidenceId!); const o = ev.outputs as { image: { ok: boolean; reproducible: boolean; chip: string; flashBytes: number }; artifacts: { name: string; sha256: string }[] };
-    expect(ev).toMatchObject({ kind: 'firmware-build', level: 'toolrun', outcome: 'pass' }); expect(o.image).toMatchObject({ ok: true, reproducible: true, chip: PICO_BOARDS[part]!.chip }); expect(o.artifacts.map((a) => a.name.split('.').at(-1))).toEqual(['uf2', 'bin', 'elf']); expect(JSON.stringify(ev)).not.toContain(homedir()); const f = e.store.artifacts(p.id).find((a) => a.path.endsWith('.uf2'))!; expect(readUf2(readFileSync(join(e.store.projectDir(p), f.path))).problems).toEqual([]);
-  }, 60_000);
   it('fails on a mistake, and never runs the project\'s own build file', async () => {
     const { e, p } = panel('raspberry-pi-pico'); await e.fwCreate(p.id, 'pico-sdk'); const mark = join(e.store.projectDir(p), 'ran'); const c = e.fwRead(p.id, 'CMakeLists.txt'); e.fwWrite(p.id, 'CMakeLists.txt', `file(WRITE "${mark}" x)\nexecute_process(COMMAND touch "${mark}")\n`, c.sha256); const m = e.fwRead(p.id, 'src/main.cpp'); e.fwWrite(p.id, 'src/main.cpp', m.text.replace('stdio_init_all();', 'stdio_init_al();'), m.sha256);
     const t = await e.build(p.id, 'pico-sdk'); expect(t.status).toBe('failed'); expect(t.summary).toContain('stdio_init_al'); expect(existsSync(mark)).toBe(false); expect(e.store.artifacts(p.id).some((a) => a.kind === 'firmware')).toBe(false);
