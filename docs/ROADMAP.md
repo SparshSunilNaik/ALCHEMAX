@@ -35,6 +35,10 @@ None of these exist yet. The table says where each one would connect, so that it
 | Stronger providers for conversation and engineering | The gateway in [PROVIDER_INTERFACES.md](PROVIDER_INTERFACES.md). They get the same tools and the same limits as every other client |
 | Workflows across electronics, firmware and mechanics | The plan runner in [WORKFLOWS.md](WORKFLOWS.md) and the proposals, which already hold several kinds of changes at once |
 
+## First, before anything else is built
+
+**One answer to "how high can this point of the circuit get?"** Six reviews found the supply rule open six times, because the highest voltage of a supply is worked out in several places and compared in several others. It needs one function that walks from every source through everything that conducts (switches, resistors, diodes, connectors, pins of boards that only pass a voltage through), keeps what is documented apart from what is nominal, and is used by every rule that compares a voltage. Then a review of its own. [What is open](SECURITY_REVIEW_1_3_DEV2.md#sixth-look-and-where-it-was-left)
+
 ## Before 1.3 can become a candidate
 
 In this order. The first two cost the least and give the most.

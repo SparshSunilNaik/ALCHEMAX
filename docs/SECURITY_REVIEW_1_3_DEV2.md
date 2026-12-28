@@ -335,3 +335,22 @@ Also corrected: the reading of comments and strings in C, C++ and Python, and th
 
 **This correction was tested and not reviewed again.** Five looks found this rule open five times, so nobody should take it as closed because a sixth has not happened. No person has audited anything.
 
+## Sixth look, and where it was left
+
+One more separate AI reviewer looked at this one rule in commit `84979dd`. **Nothing critical, three high findings, and the rule is not closed.** What the fifth look found is closed: no supply passes any more because of a word in its name, apart from the short list of whole names. The new findings are in the code around it:
+
+| Rated | What still passes without a question | Since |
+| --- | --- | --- |
+| High | **A battery behind a switch or a resistor.** The rule looks at sources on the same wire as the part, and not through parts that conduct. Four fresh NiMH cells behind a switch at a sensor for 5 V: nothing is said | Older than this work |
+| High | **A part whose supply pin is labelled with its voltage,** or whose record gives only a usual voltage. Both leave the rule early, also where a source with a documented higher voltage stands behind. An ESP32 board on a source that can give 20 V: nothing is said | Older than this work |
+| High, at the border to medium | **A voltage printed on a board pin that only passes a battery through.** No part of the library has such a pin today | New with the fifth correction |
+| Medium | A record of a single cell behind a supply with a higher voltage, a regulator in family only, a supply called "USB" that is fed by one called battery, and names on the list that are not fixed by nature ("Bench supply") | Mixed |
+
+**These are not corrected.** Six looks found this area open six times, each correction was made in a hurry of minutes, and the last three each opened something else. Another correction in the same night would be the seventh of that kind. What was done instead: the rule now says on screen, under "what it cannot see", exactly these three things.
+
+What this means for you: **do not take a passed supply check as proof that a part stands its supply when a battery is anywhere in the design.** Look up the full voltage of the battery (a lithium cell: 4.2 V, four fresh NiMH cells: about 5.8 V) and compare it yourself with the highest rating of everything it can reach. With a USB or bench supply of a fixed voltage the rule is as good as it was.
+
+The right correction is one piece of work with its own review, not a seventh patch: one function that says how high any point of the circuit can get, walking from every source through everything that conducts, used by every rule that compares a voltage. It is the first item of the [roadmap](ROADMAP.md).
+
+**The security review of this version is therefore not complete, and no person has audited anything.**
+
