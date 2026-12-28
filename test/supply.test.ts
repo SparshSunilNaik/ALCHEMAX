@@ -21,6 +21,8 @@ const LIB = [load('lx', 2.5, 4.44), load('ly', 2.5, 4.4), load('ld', 2.5, 4.0), 
   mk('pico', 'rp2-board', 'Board with a 3.3 V output', { pins: [{ name: 'VSYS', role: 'power-in' }, { name: '3V3', role: 'power-out', volts: 3.3 }, { name: 'GP1', role: 'signal', dir: 'io' }, { name: 'GND', role: 'ground' }], ratings: { supplyV: V({ min: 1.8, max: 5.5 }) } }),
   mk('c3', 'esp32-board', 'Board with two 5 V pins', { pins: [{ name: '5V.1', role: 'power-in', volts: 5 }, { name: '5V.2', role: 'power-in', volts: 5 }, { name: 'GND', role: 'ground' }], ratings: { supplyV: V({ min: 4.5, max: 5.25 }) } }),
   mk('fet', 'other', 'MOSFET', { pins: [{ name: 'D', role: 'signal' }, { name: 'S', role: 'signal' }, { name: 'G', role: 'signal', dir: 'in' }] }),
+  mk('hat', 'other', 'Board with four 5 V pins', { pins: [{ name: '5V', role: 'power-in', volts: 5 }, { name: '5V (2)', role: 'power-in', volts: 5 }, { name: '5V (header)', role: 'power-out', volts: 5 }, { name: '5V (header 2)', role: 'power-out', volts: 5 }, { name: 'GND', role: 'ground' }], ratings: { supplyV: V({ min: 4.75, max: 5.25 }) } }),
+  mk('esp', 'esp32-board', 'Board with a 3.3 V output and a 5 V input', { pins: [{ name: '5V', role: 'power-in', volts: 5 }, { name: '3V3', role: 'power-out', volts: 3.3 }, { name: 'IO21', role: 'signal', dir: 'io' }, { name: 'IO22', role: 'signal', dir: 'io' }, { name: 'GND', role: 'ground' }], ratings: { supplyV: V({ typ: 5 }) } }),
   mk('regpin', 'esp32-board', 'Board with a regulated pin', { pins: [{ name: 'VIN', role: 'power-in' }, { name: 'BAT', role: 'power-out', volts: 3.7, regulated: true }, { name: 'GND', role: 'ground' }], ratings: {} }),
 ];
 const lookup = (id: string | undefined) => LIB.find((p) => p.id === id);
@@ -143,3 +145,19 @@ describe('the last look of the final ascent', () => {
     const key = (d: ProjectDoc) => runChecks(d, lookup).findings.filter((f) => f.rule === 'supply.range' || f.rule === 'voltage.path').map((f) => `${f.severity} ${f.title}`).sort().join('|'); const first = key(design(parts, wires)); for (let i = 0; i < 25; i++) expect(key(design(shuffle(parts), shuffle(wires)))).toBe(first); });
 });
 
+describe('the closing look', () => {
+  const USB = [{ id: 'usb', name: 'USB 5 V', volts: 5 }];
+  it.each([
+    ['a board fed by a wall supply, a 3.6 V part on its 3.3 V pin and a pull-up to a signal pin', design([P('W1', 'wall'), P('M1', 'pico'), P('U1', 'ld36'), P('R1', 'res')], ['W1.V+-M1.VSYS', 'M1.3V3-U1.VCC', 'M1.3V3-R1.1', 'R1.2-M1.GP1', G('W1', 'M1'), G('M1', 'U1')])],
+    ['the same with the board only assigned to USB 5 V', design([P('M1', 'esp', { railId: 'usb' }), P('U1', 'ld36'), P('R1', 'res')], ['M1.3V3-U1.VCC', 'M1.3V3-R1.1', 'R1.2-M1.IO21', G('M1', 'U1')], USB)],
+    ['a sensor with two pull-ups, as every I2C bus has', design([P('M1', 'esp', { railId: 'usb' }), P('U1', 'ld36'), P('R1', 'res'), P('R2', 'res')], ['M1.3V3-U1.VCC', 'M1.3V3-R1.1', 'R1.2-M1.IO21', 'M1.3V3-R2.1', 'R2.2-M1.IO22', G('M1', 'U1')], USB)],
+  ])('%s: a signal pin is no supply, and nothing is said about the voltage', (_n, d) => { expect(said(d)).toEqual([]); for (const r of ['R1', 'R2', 'M1']) expect(said(d, r).filter((x) => x === 'error')).toEqual([]); });
+  it('a battery without a voltage beside such a pull-up is still asked', () => { const d = design([P('B1', null, { name: '4xAA battery holder' }), P('M1', 'pico'), P('U1', 'ld55'), P('R1', 'res')], ['B1.+-U1.VCC', 'B1.+-M1.VSYS', 'U1.VCC-R1.1', 'R1.2-M1.GP1']); expect(said(d).length).toBeGreaterThan(0); });
+  it.each([['5V (2)', 'ld36'], ['5V (header)', 'ld36'], ['5V (header 2)', 'ld36']])('supply pins of one board that are called 5V and %s are one piece of metal', (pin, part) => { const d = design([P('W1', 'wall'), P('H1', 'hat'), P('U1', part)], ['W1.V+-H1.5V', `H1.${pin}-U1.VCC`, G('W1', 'H1'), G('H1', 'U1')]); expect(said(d)).toContain('error'); const b = design([P('B1', 'nimh4'), P('H1', 'hat'), P('U1', 'ld55')], ['B1.V+-H1.5V', `H1.${pin}-U1.VCC`, G('B1', 'H1'), G('H1', 'U1')]); expect(said(b)).toContain('error'); });
+  it.each([
+    ['a solar panel on a supply of its own with 6 V and a part for 5.5 V', [P('X1', null, { name: 'Solar panel', railId: 's' }), P('U1', 'ld55')], [{ id: 's', name: 'Solar', volts: 6 }], 'error'],
+    ['a boost module that is assigned to USB 5 V and feeds a part for 5.5 V', [P('X1', null, { name: 'MT3608 boost module', railId: 'usb' }), P('U1', 'ld55')], USB, 'unknown'],
+    ['the same with the part assigned to USB 5 V as well', [P('X1', null, { name: 'MT3608 boost module', railId: 'usb' }), P('U1', 'ld55', { railId: 'usb' })], USB, 'unknown'],
+    ['a power module on a supply called Main beside nothing else', [P('X1', null, { name: 'Power module', railId: 'm' }), P('U1', 'ldpin5')], [{ id: 'm', name: 'Main', volts: 5 }], 'unknown'],
+  ])('%s: a part without a record that feeds a wire is named, also when it is assigned to a supply', (_n, parts, rails, sev) => { expect(said(design(parts, ['X1.OUT-U1.VCC'], rails))).toContain(sev); });
+});

@@ -79,3 +79,11 @@ It is connectivity and records, and no electrical simulation. Nothing here was b
 
 Still not seen: a part that is a regulator only by its family is believed. A supply pin of a board that was assigned to a supply does not bring that supply onto its wire, so a part wired to the wrong pin of such a board can pass. Regulator input ranges and logic levels do their own sums. Where boards feed each other in circles, the answer could depend on the order of the wires in 4 of 6,000 random tangles, and the work stops with "nobody can say" after a fixed number of steps.
 
+## After the closing look
+
+- **A signal pin is no supply.** A pull-up resistor from a supply wire to a pin that a board drives ends there. Before, such a pull-up made an ordinary 3.3 V part look as if it could get the 5 V that feeds the board, and that was reported as an error. It was wrong, and it is gone.
+- **Supply pins with one name are one piece of metal in every spelling:** "5V.1" and "5V.2", but also "5V", "5V (2)" and "5V (header)".
+- **A part without a record that feeds a wire is named also when it is assigned to a supply.** It counts as a load only when the part that is judged hangs on the same supply and something else feeds the wire. Otherwise it is asked about, with the voltage of its supply as what it is called by, never as a ceiling.
+
+Still not seen: a part that taps a supply input pin of a board (VSYS of a Pico while VBUS is fed), because no record says how the two are joined inside the board. A part that is a regulator only by its family is believed. A board that was only assigned to a supply does not bring that supply onto its pins. The voltage that a regulator takes in and the levels of signals are judged by other rules with their own sums. The answer no longer depends on the order of the wires.
+

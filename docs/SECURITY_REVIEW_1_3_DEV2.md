@@ -475,3 +475,21 @@ Open after this:
 **These corrections were tested with the inputs of the reviewer and were not reviewed again.** Eight looks found the supply area open eight times. It is far tighter than it was, every way through that was found is closed or named above, and nobody should take it as closed.
 
 Added right after: the walk now goes through wires and parts in one fixed order, whatever order they were entered in. The reviewer's own test with 6,000 random tangles, each in two orders, shows no difference any more (it showed 17, then 4 with 3 errors that appeared in one order only). The same design now always gets the same answer. That does not make the answer for a tangle with circles more right, only the same every time.
+
+## The closing look
+
+One more separate AI reviewer looked at the supply model in commits `dd7d16f` and `8be8b9c`, for about twelve minutes. **Nothing critical. Two high findings, one false error on ordinary designs, one medium.** Of the six corrections of the look before, three were closed, three partly.
+
+| Rated | What it found | What was done |
+| --- | --- | --- |
+| High | A part without a record that feeds a wire ("Solar panel", "boost module", "charger module") was dropped as a source as soon as it was assigned to a supply. The part behind it passed | It is named now, with the voltage of its supply as what it is called by. It counts as a load only when the judged part hangs on the same supply and something else feeds the wire |
+| High | Supply pins with one name were joined only in the spelling "5V.1" and "5V.2". On a real board of the library with "5V", "5V (2)" and "5V (header)" a 3.6 V part on one of them passed | Every spelling of the library is one node |
+| Low, but shown as an error | **A false error on ordinary designs:** a 3.3 V part on the 3.3 V pin of a board, with a pull-up resistor to a signal pin, was told that it can get the 5 V that feeds the board | A signal pin is no supply. A way ends there and brings no voltage back |
+| Medium | A part that taps a supply input pin of a board (VSYS of a Pico while VBUS is fed) passes | **Open.** No record says how the two pins are joined inside the board |
+
+After these corrections the reviewer's own wirings show: all of the two high findings and the false error behave as they should, the earlier probes are unchanged (two passes, both named as open: the wrong pin of a board that is only assigned to a supply, and a plug beside a board's supply), 6,000 random tangles give the same answer in both orders, and no example or starter gets a supply finding. The Cyberdeck keeps its five questions.
+
+**Still open:** the tap on a supply input pin, a part that is a regulator only by its family, the voltage that a regulator takes in and the levels of signals (judged by other rules with their own sums), and a board that was only assigned to a supply and does not bring it onto its pins.
+
+**These last corrections were tested and not reviewed again. Every look at this rule so far has found something, this one included. So the review of the supply rule is not complete, and nobody should read the absence of a further look as a clean result. No person has audited anything.**
+
