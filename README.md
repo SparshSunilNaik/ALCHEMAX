@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.7.0-dev.1, a development build on the branch `development/v2-olympus` and no release. It adds pages for mechanics, firmware from the wiring, fabrication and a laboratory, which were tested as single parts and **not yet reviewed, and not yet joined into one whole**. [Where it stands](docs/OLYMPUS_STATUS.md) Compare every value from a data sheet with its page. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.8.0-dev.1, a development build on the branch `development/v2-olympus` and no release. It adds pages for mechanics, firmware from the wiring, fabrication and a laboratory, and joins them into one model. **It is not 2.0:** the conversation understands a short list of sentences for each of them, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
@@ -227,7 +227,7 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 ## Documentation
 
-- **A whole invention:** [Building your first invention](docs/FIRST_INVENTION.md), [Mechanical design](docs/MECHANICAL.md), [Firmware](docs/FIRMWARE.md), [Fabrication](docs/FABRICATION.md), [Assembly](docs/ASSEMBLY.md), [Measurements and the laboratory](docs/MEASUREMENTS.md), [One model across the workbenches](docs/UNIFIED_MODEL.md), [The invention package](docs/INVENTION_PACKAGE.md), [Where the work towards 2.0 stands](docs/OLYMPUS_STATUS.md)
+- **A whole invention:** [Trying it yourself](docs/OWNER_ACCEPTANCE.md), [Building your first invention](docs/FIRST_INVENTION.md), [Mechanical design](docs/MECHANICAL.md), [Firmware](docs/FIRMWARE.md), [Fabrication](docs/FABRICATION.md), [Assembly](docs/ASSEMBLY.md), [Measurements and the laboratory](docs/MEASUREMENTS.md), [One model across the workbenches](docs/UNIFIED_MODEL.md), [The invention package](docs/INVENTION_PACKAGE.md), [Where the work towards 2.0 stands](docs/OLYMPUS_STATUS.md)
 - **Circuits:** [Your first circuit](docs/FIRST_CIRCUIT.md), [The Electronics page](docs/ELECTRONICS.md), [Drawing wires](docs/WIRING.md), [Pins](docs/PINS.md), [Data sheets](docs/DATASHEETS.md), [Rules](docs/ELECTRICAL_RULES.md), [Power](docs/POWER.md), [Simulation](docs/SIMULATION.md), [Sentences](docs/CIRCUIT_SENTENCES.md), [Safety](docs/SAFETY.md), [Evaluation](docs/EVALUATION.md)
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
 - **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md)

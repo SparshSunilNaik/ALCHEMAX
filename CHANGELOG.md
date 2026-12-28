@@ -1,22 +1,34 @@
 # Changelog
 
-## 1.7.0-dev.1, 28 December 2026
+## 1.8.0-dev.1, 29 December 2026
 
-A development build on the branch `development/v2-olympus`, made in one night on the way to 2.0. It is **not on `main`, not a release candidate, and far from 2.0**: the workbenches exist, and what joins them into one model does not. [Where it stands](docs/OLYMPUS_STATUS.md)
+A development build on the branch `development/v2-olympus`, made in one night on the way to 2.0. It is **not a release candidate**: in two tests with sentences that nobody had seen, 48 and 76 of 120 were handled right, and the goal is 85 of 100. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
 
 New:
 
 - **Mechanical page.** Parts with a size and a place in one coordinate system, 13 checks, six dimensioned drawings, solids with a screwed lid, rounded edges and vents on several sides. [Mechanical design](docs/MECHANICAL.md)
-- **Firmware from the wiring.** What each wired pin is for, small programs as a proposal, rules that compare a program with the wiring, and a table that says for each kind of board what is proven. [Firmware](docs/FIRMWARE.md)
+- **Firmware from the wiring.** What each wired pin is for, small programs as a proposal, rules that compare a program with the wiring, and a table that says for each kind of board how far it has been taken. [Firmware](docs/FIRMWARE.md)
 - **Fabrication.** A plan of made pieces, an assembly order with a reason for every dependency, and a bill of materials that says "at least X, with N prices unknown". [Fabrication](docs/FABRICATION.md)
 - **Laboratory.** Test plans with expected values, telemetry sessions with a plot, and a made-up device that is labelled as made up everywhere. A made-up value can never become a reading. [Measurements](docs/MEASUREMENTS.md)
-- **In the conversation:** "Move the button from IO19 to IO18", "Disconnect the display but keep the power connection", "Make the lid removable", "Keep the enclosure below 250 millimetres wide", "Prepare a bill of materials and assembly guide", "What do I still need to buy?", "Plan a test of the 3.3 V rail", "What should I measure first?", "Generate firmware for the design". [Sentences about circuits](docs/CIRCUIT_SENTENCES.md)
+- **One model across the workbenches.** Where a part appears, what a changed part makes stale, thirteen stages of readiness without a percentage, and what is not verified. [The model](docs/UNIFIED_MODEL.md)
+- **A whole plan for a drafted invention,** as one proposal: where parts could sit, an enclosure around them, firmware needs, materials against the budget, assembly and tests. [Your first invention](docs/FIRST_INVENTION.md)
+- **The invention in one file,** with a checksum for every file in it and a list of what was left out. [The package](docs/INVENTION_PACKAGE.md)
+- **In the conversation:** moving a wire, keeping the supply of a part, the lid, limits, vents, the bill of materials, test plans, firmware, readiness, the export, several of these in one message, and "actually make that 20". A workbench only takes one plain order. [Sentences about circuits](docs/CIRCUIT_SENTENCES.md)
+- **"Did you mean …?"** from a small model on this computer, as buttons with known sentences
+- **Six made-up inventions** that run from a sentence to the export with one command: `npm run demonstrate-invention`. [What was real in them](docs/DEMONSTRATIONS.md)
 
 Fixed:
 
-- **A part that was only assigned to the supply of a battery passed its check with a guessed full voltage,** and the empty battery was not looked at. Both were found by a review of this night and are in 1.3.0-dev.2
+- **A part on a supply whose highest voltage nobody had established passed its check.** Now the check stays open when the part has less than 20 % of room, whatever the supply is called. This was in 1.3.0-dev.2
+- Crossed SPI lines are found also when a data wire carries another label
+- An imported project no longer keeps "entered by you" or "documented" in the new areas
 
-Not done: one model across the workbenches, creating a whole invention from one sentence with all workbenches, the export of a complete invention, a review of the new code by anybody else, unseen cases, and the browser tests of the new pages. [What a separate reviewer found](docs/SECURITY_REVIEW_1_3_DEV2.md)
+Changed:
+
+- A supply that is only called "Supply" or "VBAT" now shows "highest voltage is not on record" for parts with little room. Call it a USB, wall or bench supply, or choose its source part
+- A project created from a draft starts with one waiting proposal, the plan across the workbenches
+
+Not done: a conversation that follows up and takes several wishes of any kind, anything new about Claude Code, Codex, OpenCode and research on the web, the table as a mechanical view, compilers for ESP32 and Arduino, and a review by a person. The 59 tools for AI clients are unchanged, and other programs cannot propose in the new areas.
 
 ## 1.3.0-dev.2, 28 December 2026
 
