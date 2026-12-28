@@ -7,6 +7,7 @@
 - Have someone with electronics experience review the rules, the current calculation and the catalogue
 - Have a person review the security
 - Decide about 1.2.0 and 1.3.0. Neither is approved. [What is open](RELEASE_READINESS.md)
+- Decide whether 1.3.0-dev.2 comes to `main`. It is on `development/v1.3-integrity`
 - Watch somebody who is new to hardware follow [Your first circuit with ALCHEMAX](FIRST_CIRCUIT.md), and write down where they stop
 - Complete a task through Claude Code. [Five minutes, step by step](AI_INTEGRATIONS.md#try-claude-code-yourself)
 - Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck
@@ -35,6 +36,17 @@ None of these exist yet. The table says where each one would connect, so that it
 | Stronger providers for conversation and engineering | The gateway in [PROVIDER_INTERFACES.md](PROVIDER_INTERFACES.md). They get the same tools and the same limits as every other client |
 | Workflows across electronics, firmware and mechanics | The plan runner in [WORKFLOWS.md](WORKFLOWS.md) and the proposals, which already hold several kinds of changes at once |
 
+## Before 1.3 can become a candidate
+
+In this order. The first two cost the least and give the most.
+
+1. **Moving a wire in words:** "Move the button from IO19 to IO18." 25 of 150 unseen cases failed because of this one sentence. It touches how wishes are read, so it needs a review of its own
+2. **A new set of unseen cases for conditions and old proposals.** The last one could not measure them, because of the sentence above
+3. A last security review that finds nothing high. The last round still found two, and their corrections were not reviewed again
+4. The two WebKit faults whose causes nobody knows
+5. More correct values from data sheets without a wrong one: units in the head of a column, columns in another order, a table about a related product on the same page
+6. One circuit built and measured by a person
+
 ## Next for the electronics
 
 - Parts whose behaviour nobody can calculate from the record today: diodes, transistors, regulators at their limits. The simulation leaves them out and says so
@@ -45,7 +57,7 @@ None of these exist yet. The table says where each one would connect, so that it
 
 ## Next for the understanding
 
-The [unread conversations](LANGUAGE_BENCHMARK.md) show where it is weakest. More fixed rules did not help there, and nothing in 1.3 changes these numbers.
+The [unread conversations](LANGUAGE_BENCHMARK.md) show where it is weakest. More fixed rules did not help there, and nothing in 1.3 was made to change these numbers.
 
 - Sentences that only make sense after the ones before: 6 of 30 right
 - Wishes that contradict each other: 0 of 5 noticed

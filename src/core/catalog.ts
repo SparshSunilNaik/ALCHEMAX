@@ -48,7 +48,7 @@ export const RATING_UNITS = {
   tjMaxC: '°C', // max junction temperature
   forwardV: 'V', // LED forward voltage (typ/max)
   forwardMa: 'mA', // LED max continuous forward current (max)
-  resistanceOhm: 'Ω',
+  resistanceOhm: 'Ω', // value of a resistor (typ). At an LED: the resistor that is built into it
   capacitanceNf: 'nF', // value of a capacitor (typ)
   powerW: 'W', // power rating
   stallMa: 'mA', // motor stall current
@@ -121,6 +121,8 @@ export const Pin = z
     volts: z.number().finite().optional(),
     /** Limits of this one pin, where they differ from the rest of the part: supply range of a supply pin, or highest input of a signal pin. */
     minV: z.number().finite().optional(), maxV: z.number().finite().optional(),
+    /** This output sets the current by itself and never lets more through than this, in mA. Only what a document says about a constant-current output belongs here, and not what a pin survives. */
+    limitMa: z.number().finite().positive().max(100_000).optional(),
     /** This input must not go above the supply of its own part. */
     toSupply: z.boolean().optional(),
   })

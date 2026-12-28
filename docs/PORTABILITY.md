@@ -19,6 +19,8 @@ npm run backup -- --check <folder>  # reads every file again
 
 ALCHEMAX may keep running. The database is copied as one consistent moment, the copy is checked, and every file gets a SHA-256 checksum in `manifest.json`. The session key and earlier backups are left out. An existing folder is never overwritten.
 
+If something in your data can no longer be read, for example after a disk error, the backup is made all the same, holds everything as it is, and names each damaged record: projects, revisions, proposals, your own parts, what you own, and research.
+
 A backup on the same disk does not survive the disk. Copy it somewhere else as well. Backups are not encrypted.
 
 ## Restore
@@ -29,6 +31,8 @@ ALCHEMAX_DATA=<new folder> npm start
 ```
 
 Every checksum is compared before anything is written. The target has to be empty.
+
+When a backup holds a record that cannot be read, the restore stops and names it. Add `--with-damaged` to restore all the rest. The damaged record comes along as it is, ALCHEMAX names it, and the other projects work.
 
 To put a backup in the place of existing data, stop ALCHEMAX and add `--replace`. It asks you to type a word in a terminal, so a script or an AI client cannot do it. The data from before is moved aside to `<folder>.before-restore-<date>` and is never deleted.
 
@@ -51,7 +55,8 @@ On import, a project does not bring trust with it:
 - Its firmware does not run until you allow it.
 - Parts that come with it count as reported by somebody else, never as verified.
 - Checks, assembly steps and stages go back to open. Nobody at this computer saw them happen.
-- Evidence, readings, the assembly log and proposals are kept in `artifacts/imported-history.json` for reading. They do not count as evidence here.
+- Evidence, readings, the assembly log and proposals are kept in `artifacts/imported-history.json` for reading, or under the next free name when the project had travelled before. They do not count as evidence here.
+- Links, results of build tools, paths with more than eight parts and names with unusual signs do not go into the file. The export names what it left out, and the file has a note about it: also files that lie beside the folders `firmware`, `pcb` and `artifacts`, and revisions or proposals that cannot be read. Your sources go in first, so thousands of generated files cannot push them out. A backup holds everything.
 - A file with a wrong checksum, an unexpected path or a part that differs from your catalogue is refused, and nothing is imported.
 
 ## When something goes wrong

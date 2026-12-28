@@ -37,7 +37,7 @@ const REMARK = /\bsee (?:the )?(?:table|figure|fig|section|note|notes|page|drawi
 const limited = (t: string): boolean => LIMIT.test(t.replace(REMARK, ' '));
 /** Outlines such as "40 x 40 x 10 mm" say nothing about the value. */
 const SIZE = /(?<!\d)\d{1,6}(?:\.\d{1,4})?(?:\s?[x×]\s?\d{1,6}(?:\.\d{1,4})?){1,2}\s?(?:mm|cm|in|inch|px|pixels?)\b/gi;
-const plain = (n: number) => String(Number(n.toFixed(4)));
+const plain = (n: number) => String(Number(n && Math.abs(n) < 0.001 ? n.toPrecision(4) : n.toFixed(4)));
 /** Looks for the words in a document that was opened just now. They may run over the end of a line, but nothing may be left out between them. */
 export function lookFor(d: { title: string; blocks: DocBlock[] }, f: { quote: string; name: string; property: FactKey | null }): { state: 'found' | 'missing'; says: string; value: string | null } {
   const parts = d.blocks.map((b) => flat(b.text)).filter(Boolean); const all = parts.join(' '); const q = flat(f.quote); const at = all.indexOf(q);

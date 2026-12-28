@@ -45,6 +45,12 @@ Several requests can be in one message: **lose the fan, a second knob would be n
 
 **Referring to things.** "This component" is what is picked on the table. "It" and "that warning" are what was talked about last. "The part I just added" is what came in with the last accepted change. "The second one" and "the smaller one" are places in the list that was shown last. "My Raspberry Pi" is looked up in the list of parts you own. When two things fit, ALCHEMAX asks one short question.
 
+## Conditions
+
+You can add conditions to a change: "Add another button, but do not increase the enclosure size", "Replace the sensor as long as it stays under 5 mA", "Remove the encoder without touching the wiring of the display".
+
+The answer ends with the list "Your conditions". Each one is **kept**, **broken** or **not proven**. Kept means that the records show it, and that the sentence can only mean what was compared, such as "keep the wiring as it is". "The wires must not touch each other" stays not proven. When one is broken, nothing is prepared. "Not proven" is no yes: check it yourself before you accept.
+
 ## What it does not do
 
 It says so, and shows the nearest thing that exists.

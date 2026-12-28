@@ -36,7 +36,8 @@ const SWAPS: [RegExp, 0 | 1][] = [ // The number says whether the old part comes
 ];
 /** Which part goes and which one comes, as the sentence names them. */
 export function readSwap(s: string): { older: string; newer: string } | null {
-  const t = s.replace(/^\s*(?:what (?:if|happens (?:if|when))|how about|what about|suppose)\s+(?:(?:i|we)\s+)?(?:(?:put|take|try|had|took|tried)\s+)?/i, '').replace(/[.?!]+$/, '');
+  const t = s.replace(/^\s*(?:what (?:if|happens (?:if|when))|how about|what about|suppose)\s+(?:(?:i|we)\s+)?(?:(?:put|take|try|had|took|tried)\s+)?/i, '').replace(/[.?!]+$/, '')
+    /* The word that asks for it is no part of the name: "Can I put a wire" is about a wire. */ .replace(/^(?:please\s+)?(?:(?:can|could|may|should|shall)\s+(?:i|we|you)\s+|i(?:'d| would)? (?:want|like) to\s+|let(?:'s| us)\s+)?(?:please\s+|just\s+|simply\s+)?(?:put|place|fit|mount|install|insert)\s+(?=.+?\s(?:instead of|in place of)\s)/i, '');
   for (const [re, first] of SWAPS) { const m = re.exec(t); if (m) return first ? { older: m[1]!, newer: m[2]! } : { older: m[2]!, newer: m[1]! }; } return null;
 }
 const SHELF = /^(?:something|anything|parts?|one|what|things?|components?)\b.*\b(?:have|own|got|shelf|home)\b|^what i (?:have|own)/i;

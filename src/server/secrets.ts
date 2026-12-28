@@ -1,5 +1,6 @@
 // Takes out of a text what looks like a password, a key or a personal address, before another program gets to read it.
 // It goes through the text once and looks at a short piece behind each name, so a hostile file cannot make it slow. It cannot know every secret.
+import { unmark } from '../core/marks.ts';
 import { homedir } from 'node:os';
 
 /** The words that a name is made of: "wifiPass" and "WIFI_PASS" are "wifi" and "pass". */
@@ -113,7 +114,7 @@ function tables(s: string): string {
   for (let i = 0; i < l.length; i++) { const x = l[i]!; if (!/^\s*\|/.test(x)) { cols = []; continue; } if (/^[\s:|-]+$/.test(x)) { cols = (l[i - 1] ?? '').split('|').flatMap((c, n) => (n && /^\s*\|/.test(l[i - 1]!) && !/^\W*pass\W*$/i.test(c) && c.length < 80 && secretName(c.replace(/[*`_\s]+$/, '')) ? [n] : [])); continue; } if (cols.length) l[i] = x.split('|').map((c, n) => (cols.includes(n) && c.trim().length > 2 && !NONE.test(c.trim()) ? ` ${GONE} ` : c)).join('|'); }
   return l.join('\n');
 }
-export const redact = (t: string): string => { const r = swap(named(calls(tables(swap(t.replaceAll(homedir(), '~'), FIRST)))), REST).replaceAll('<<<', '').replaceAll('>>>', ''); seen = { s: '', a: 0, b: -1 }; return r; };
+export const redact = (t: string): string => { const r = swap(named(calls(tables(swap(unmark(t).replaceAll(homedir(), '~'), FIRST)))), REST); seen = { s: '', a: 0, b: -1 }; return r; };
 
 /** The same for everything inside of an answer. Each text is looked at by itself, because quotes and line ends look different once they are packed. */
 export const redactAll = (v: unknown, key = '', hide = false): unknown => {

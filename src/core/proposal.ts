@@ -5,6 +5,7 @@ import { pinsOf } from './wiring.ts';
 import { everyFinding, runChecks } from './checks.ts';
 import { judge, stops, type Stop, type VerdictKind } from './verdict.ts';
 import { diffDocs, diffFindings, shortDiff, type Change, type FindingDiff } from './diff.ts';
+import { stands, undone } from './trace.ts';
 import { Annotation, CheckItem, Connection, Milestone, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
 
 const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const T = (n: number) => z.string().min(1).max(n);
@@ -58,7 +59,7 @@ export type ProposalInput = z.infer<typeof ProposalInput>;
 export type ProposalSource = 'rules' | 'model' | 'client' | 'owner';
 /** What an accepted item is marked with. The owner's own words stay the owner's. */
 export type Origin = 'ai' | 'calculated' | 'user';
-export const originOf = (source: ProposalSource): Origin => (source === 'rules' ? 'calculated' : source === 'owner' ? 'user' : 'ai');
+export const originOf = (source: ProposalSource, /** Who asked for it. What an AI program chose stays its choice, also when the rules worked out the rest. */ actor?: string): Origin => (actor === 'mcp' ? 'ai' : source === 'rules' ? 'calculated' : source === 'owner' ? 'user' : 'ai');
 export type ItemState = 'open' | 'accepted' | 'rejected';
 
 /** A size belongs to one part of the library. An entry with another name says whose size it is. */
@@ -125,7 +126,7 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
     case 'connection.remove': if (!d.connections.some((c) => c.id === o.id)) no('That connection no longer exists'); d.connections = d.connections.filter((c) => c.id !== o.id); for (const s of d.steps) if (s.connections) s.connections = s.connections.filter((x) => x !== o.id); break;
     case 'connection.set': { const c = d.connections.find((x) => x.id === o.id) ?? no('That connection no longer exists'); if (o.signal) c.signal = o.signal; if (o.net === null || o.net === '') delete c.net; else if (o.net && netName(o.net)) c.net = netName(o.net); if (o.note === null || o.note === '') delete c.note; else if (o.note) c.note = o.note; c.status = 'provisional'; c.basis = basis; break; }
     case 'rail.add': { if (d.rails.some((r) => r.id === o.id)) no(`A rail "${o.id}" already exists`); const { op: _op, ...r } = o; d.rails.push(Rail.parse({ ...r, basis })); break; }
-    case 'check.add': d.checks.push({ id: free(d.checks), text: o.text, method: o.method, status: 'pending', ...(o.expected ? { expected: o.expected } : {}) }); break;
+    case 'check.add': d.checks.push({ id: free(d.checks), text: o.text, method: o.method, status: 'pending', ...(basis === 'ai' ? { by: 'ai' as const } : {}), ...(o.expected ? { expected: o.expected } : {}) }); break;
     case 'step.add': { if (d.steps.some((s) => s.id === o.step.id)) no('A step with this id already exists'); for (const c of o.step.connections ?? []) if (!d.connections.some((x) => x.id === c)) no(`The step names connection ${c}, which does not exist`); for (const r of o.step.parts ?? []) part(r); d.steps.push({ ...o.step, done: false, basis }); break; }
     case 'stage.add': if (d.milestones.some((m) => m.id === o.stage.id)) no('A stage with this id already exists'); d.milestones.push({ ...o.stage, status: 'open', basis }); break;
     case 'risk.add': d.risks.push({ id: free(d.risks), title: o.title, area: o.area, likelihood: o.likelihood, impact: o.impact, mitigation: o.mitigation, status: 'open', basis }); break;
@@ -143,10 +144,12 @@ export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
 /** Everything that has to be accepted together with this item. */
 export function needsOf(p: { source: string; items: ProposalItem[] }, id: string): string[] { const out = new Set<string>(); const go = (x: string) => { for (const n of [leadFor(p, x), ...(p.items.find((i) => i.id === x)?.needs ?? [])]) if (n && n !== id && !out.has(n)) { out.add(n); go(n); } }; go(id); return [...out]; }
-/** Whether what an accepted item did is still in the design. Going back to an older revision takes it out again. */
-export function holds(doc: ProjectDoc, op: Op): boolean {
-  switch (op.op) { case 'connection.remove': return !doc.connections.some((c) => c.id === op.id); case 'connection.set': { const c = doc.connections.find((x) => x.id === op.id); return !!c && (!op.signal || c.signal === op.signal) && (op.net === undefined || (c.net ?? '') === (op.net ?? '')) && (op.note === undefined || (c.note ?? '') === (op.note ?? '')); } case 'part.reject': return doc.parts.find((p) => p.ref === op.ref)?.status === 'rejected' || !doc.parts.some((p) => p.ref === op.ref); case 'part.replace': return doc.parts.find((p) => p.ref === op.ref)?.componentId === op.componentId; case 'rail.set': { const r = doc.rails.find((x) => x.id === op.id); return !!r && (op.maxMa === undefined || (op.maxMa ?? undefined) === r.maxMa); } case 'part.add': return doc.parts.some((p) => p.ref === op.ref && p.status !== 'rejected'); default: return true; }
-}
+/** What an item did is still there, is not, or nobody can say. Only a yes carries anything that builds on it. */
+export type Held = 'yes' | 'no' | 'unknown';
+/** What is known besides the design. `file` says whether a file still has this text, and null when nobody looked. `made` is what the item left in the design when it was accepted. */
+export interface Beside { file?: (path: string, text: string) => boolean | null; made?: string[] | undefined }
+/** Whether what an accepted item did is still in the design as it left it. Going back to an older revision takes it out again, and so does another value. */
+export function holds(doc: ProjectDoc, op: Op, beside: Beside = {}): Held { const r = op.op === 'firmware.file' ? beside.file?.(op.path, op.text) ?? null : beside.made ? stands(doc, beside.made) : null; return r === null ? 'unknown' : r ? 'yes' : 'no'; }
 /** The ticked items after one is ticked or taken away. What it needs comes along, and what needs it goes. */
 export function tick(p: { source: string; items: ProposalItem[]; decisions: Record<string, unknown> }, on: Set<string>, ids: string[], yes: boolean): Set<string> { const n = new Set(on); if (yes) for (const id of ids) for (const x of [id, ...needsOf(p, id)]) { if (!p.decisions[x]) n.add(x); } else { for (const id of ids) n.delete(id); for (const x of p.items) if (needsOf(p, x.id).some((q) => ids.includes(q))) n.delete(x.id); } return n; }
 /** One click, with a memory: what only went because of another item comes back with it, and what the owner took away stays away. */
@@ -157,13 +160,14 @@ export function click(p: Parameters<typeof tick>[0], on: Set<string>, fell: Set<
 }
 export interface ItemResult { id: string; ok: boolean; error: string | null }
 /** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
-export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): { doc: ProjectDoc; results: ItemResult[] } {
-  let cur = structuredClone(doc); const results: ItemResult[] = [];
+export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string, /** Hears of every item that was applied, with the design before and after it. */ each?: (item: ProposalItem, before: ProjectDoc, after: ProjectDoc) => void): { doc: ProjectDoc; results: ItemResult[] } {
+  let cur = structuredClone(doc); const results: ItemResult[] = []; const after = new Map<string, [ProjectDoc, ProjectDoc]>();
   for (const it of items) {
     const next = structuredClone(cur);
-    try { applyOne(next, Op.parse(it.op), it.id, lookup, basis, at); const v = ProjectDoc.safeParse(next); if (!v.success) no(v.error.issues[0]!.message); cur = v.data!; results.push({ id: it.id, ok: true, error: null }); }
+    try { applyOne(next, Op.parse(it.op), it.id, lookup, basis, at); const v = ProjectDoc.safeParse(next); if (!v.success) no(v.error.issues[0]!.message); each?.(it, cur, v.data!); after.set(it.id, [cur, v.data!]); cur = v.data!; results.push({ id: it.id, ok: true, error: null }); }
     catch (e) { results.push({ id: it.id, ok: false, error: e instanceof ProposalError ? e.message : e instanceof z.ZodError ? e.issues[0]!.message : 'This item cannot be applied' }); }
   }
+  /* Two items may fit one after the other, and still the second takes back what the first was accepted for. */ for (const [id, [met, own]] of after) { const it = items.find((i) => i.id === id)!; if (own !== cur && undone(met, own, cur, it.op)) Object.assign(results.find((r) => r.id === id)!, { ok: false, error: 'Another change of this proposal takes back what this one does. Decide for one of them.' }); }
   return { doc: cur, results };
 }
 /** What is known about a wire that would be added. */

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test, type Lab } from './kit.ts';
+import { expect, insist, test, type Lab } from './kit.ts';
 
 const part = (p: Page, id: string) => p.locator(`.tpart[data-part=${id}]`); const label = (p: Page, id: string) => p.locator(`[data-call=${id}]`); const side = (p: Page) => p.getByRole('complementary', { name: 'Inspector' }); const button = (p: Page | Locator, name: string) => p.getByRole('button', { name, exact: true });
 const deck = async (lab: Lab) => { const s = (await lab.get('/state')).projects[0]; return lab.get(`/projects/${s.id}`); };
@@ -33,7 +33,7 @@ test('a note stays pinned to its part and into the revisions', async ({ page, la
 });
 test('comparing revisions names parts, findings and what it cannot compare', async ({ page, lab }) => {
   const v = await deck(lab); const doc = structuredClone(v.project.doc); doc.connections.push({ id: 'oops', from: { ref: 'U1', pin: '5V.2' }, to: { ref: 'U2', pin: 'IO25' }, signal: 'gpio', status: 'provisional', basis: 'assumption' }); doc.parts.find((p: { ref: string }) => p.ref === 'R1').qty = 2;
-  await page.evaluate(async ([id, version, d]) => { await fetch(`/api/projects/${id}/doc`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-alchemax': '1' }, body: JSON.stringify({ version, doc: d }) }); }, [v.project.id, v.project.version, doc] as const);
+  await insist(lab, v.project.id, v.project.version, doc);
   await page.locator('[data-tool=compare]').click(); const gear = page.getByRole('region', { name: 'Compare' }); await expect(gear).toContainText('U2 IO25 is wired to 5 V'); await expect(gear).toContainText('quantity: 1 to 2'); await expect(gear).toContainText('does not compare CAD geometry'); await gear.getByRole('button', { name: /^R1,/ }).click(); await expect(side(page)).toContainText('R1');
 });
 test('a slow, older answer never replaces a newer change', async ({ page, lab }) => {

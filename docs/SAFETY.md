@@ -1,6 +1,6 @@
 # What ALCHEMAX can and cannot say about safety
 
-**ALCHEMAX cannot tell you that a circuit is safe.** It compares a design with documented values and with 37 rules. It has never seen your parts, your wires or your soldering.
+**ALCHEMAX cannot tell you that a circuit is safe.** It compares a design with documented values and with 38 rules. It has never seen your parts, your wires or your soldering.
 
 ## What the words mean
 
@@ -25,15 +25,11 @@ Rules and catalogue were written by a program with AI help, and **no electrical 
 
 The reviews found these, and they are not repaired:
 
-- A light with far too much current can hide a short circuit from the power sum. The findings report it all the same.
-- When a data sheet writes "Min [V]" or "Minimum value" above a column, the lowest value can be missing.
-- An output that names "up to ±3.2 A current measurement" can be read as the current that the part itself takes.
-- A board with only a light that is on at low level can be reported as having no ground.
-- Two outputs of one supply that are joined through fuses can be called overloaded when they are not.
-- A supply without a part of its own can be said to "stay within its limit" next to a finding that reports an error. Believe the finding.
-- "Can I skip the resistor?" and "Can I replace R1 with a wire?" get a button or a question back, and no warning. **A resistor before an LED must stay.**
-- "Remove the display and the button. Put the button back." prepares the removal of both.
-- A recommended voltage above the damage limit of the same pin is not reported as a contradiction, and neither is 0.15 A beside 250 mA for the same current. Compare such lines yourself.
+- A light with far too much current can leave the power sum of its rail open, although the sum is already too high. The findings report the error all the same.
+- A controller without a ground wire is reported as having no ground, also where a USB cable or a planned rail would give it one. This one is meant to be careful.
+- What a driver is set to by a resistor or by its program is not worked out. Only the highest current that its record names is compared with the light.
+
+Repaired in 1.3.0-dev.2, and kept as tests: a light on a documented current driver no longer counts as an error, "Can I replace R1 with a wire?" is worked out in the circuit and answered, and a power sum that fits is no longer told, or stored as passed, beside an error of the same supply. Datasheet columns such as "Min [V]" and figures for a measuring range now give no number instead of a wrong one.
 
 ## What it does not help with
 

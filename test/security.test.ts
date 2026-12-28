@@ -9,7 +9,7 @@ import { makeBackup, restoreBackup } from '../src/server/backup.ts';
 import { exportBundle, importBundle } from '../src/server/bundle.ts';
 import { Engine, parseDiagnostics, steersBuild } from '../src/server/engine.ts';
 import { run, sandboxAvailable } from '../src/server/runner.ts';
-import { engine, tmp } from './kit.ts';
+import { engine, tmp, within } from './kit.ts';
 
 const project = (e: Engine, x: object = {}, o: { trusted?: boolean } = {}) => e.store.createProject(ProjectDoc.parse({ ...emptyDoc('Fictional'), ...x }), { origin: 'test', ...o });
 describe('findings of the security review', () => {
@@ -24,7 +24,7 @@ describe('findings of the security review', () => {
     const e = engine(); const p = project(e); for (const f of ['platformio.ini', 'CMakeLists.txt', 'main/CMakeLists.txt', 'x.cmake', 'sdkconfig.json', 'main/idf_component.yml']) expect(() => e.fwWrite(p.id, f, 'x', null, 'mcp'), f).toThrow(/proposal_create/); e.fwWrite(p.id, 'src/a.cpp', 'int a;', null, 'mcp'); e.fwWrite(p.id, 'main.py', 'x = 1', null, 'mcp');
     e.fwWrite(p.id, 'platformio.ini', '[env]', null); expect(() => e.fwWrite(p.id, 'extra.py', 'x = 1', null, 'mcp')).toThrow(/proposal_create/); expect(steersBuild('src/notes.txt', [])).toBe(false);
   });
-  it('a crafted build log is read quickly', () => { const t = performance.now(); parseDiagnostics([`ld:${' '.repeat(100_000)}`, `/ld:${' error'.repeat(20_000)}`, ...Array.from({ length: 20_000 }, () => `xError: ${'line '.repeat(4)}`)].join('\n')); expect(performance.now() - t).toBeLessThan(1000); expect(parseDiagnostics('/usr/bin/ld: error: undefined symbol: main')[0]).toMatchObject({ file: 'linker', message: 'undefined symbol: main' }); });
+  it('a crafted build log is read quickly', () => { within(1000, () => { parseDiagnostics([`ld:${' '.repeat(100_000)}`, `/ld:${' error'.repeat(20_000)}`, ...Array.from({ length: 20_000 }, () => `xError: ${'line '.repeat(4)}`)].join('\n')); }); expect(parseDiagnostics('/usr/bin/ld: error: undefined symbol: main')[0]).toMatchObject({ file: 'linker', message: 'undefined symbol: main' }); });
   it('an old revision from a file brings no foreign results back', () => {
     const e = engine(); const p = project(e, { checks: [{ id: 'c1', text: 'Measured', method: 'inspection', status: 'pass' }], steps: [{ id: 's1', title: 'Built', detail: '', done: true }], milestones: [{ id: 'm1', title: 'Stage', goal: '', criteria: [], status: 'done' }] }); e.store.createRevision(p.id, 'Done'); const o = engine(); const q = importBundle(o.store, JSON.parse(JSON.stringify(exportBundle(e.store, p.id, 'x')))); o.store.updateDoc(q.id, null, (d) => ({ ...d, steps: [], checks: [], milestones: [] }));
     const d = o.store.restoreRevision(q.id, 1).doc; expect([d.checks[0]!.status, d.steps[0]!.done, d.milestones[0]!.status]).toEqual(['pending', false, 'open']);

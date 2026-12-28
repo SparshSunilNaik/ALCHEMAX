@@ -1,5 +1,6 @@
 // Takes a circuit out of the wiring of a design, so that a simulator can work on it.
 // Nothing is replaced in silence. A part comes in with the value on record, or it is asked for. What the simulator cannot do is listed by name, and every ideal stand-in says that it is one.
+import { builtIn } from './load.ts';
 import { ratingText } from './catalog.ts';
 import { Choices, circuitIssues, type Circuit, type Element } from './circuit.ts';
 import type { ProjectDoc, ProjectPart } from './project.ts';
@@ -18,7 +19,7 @@ export interface Lifted {
 const alive = (p: ProjectPart) => p.status !== 'rejected'; const round = (v: number) => Math.round(v * 1000) / 1000;
 type Simple = 'resistor' | 'capacitor' | 'led' | 'button';
 function simple(p: ProjectPart, lookup: Lookup): Simple | null {
-  const s = lookup(p.componentId); if (s?.family === 'led') return pinsOf(p, lookup).pins.length === 2 ? 'led' : null; if (s?.family === 'button') return 'button';
+  const s = lookup(p.componentId); /* A light with a resistor inside is two parts in one, and the simulation has no such model. */ if (s?.family === 'led') return pinsOf(p, lookup).pins.length === 2 && !builtIn(s) ? 'led' : null; if (s?.family === 'button') return 'button';
   if (s && s.family !== 'passive') return null; const name = `${s?.name ?? ''} ${p.name}`; /* What a part is comes before a loss inside it: a capacitor or a coil with a resistance on record is no resistor. "Discharge resistor for the capacitor" is one. */ const is = name.replace(/\s+(?:for|of|at|on|near|beside|to|between)\s.*$/i, ''); if (p.farads !== undefined || s?.ratings.capacitanceNf || (/capacit|\belko\b/i.test(is) && !/\bresistor\b/i.test(is.replace(/^.*capacit\w*/i, '')))) return 'capacitor'; if (!/\bresistor\b/i.test(name) && /\b(?:inductor|coil|choke|ferrite|bead|transformer|diode|transistor|mosfet|relay|crystal|varistor)\b/i.test(name)) return null; if (p.ohms !== undefined || s?.ratings.resistanceOhm) return 'resistor';
   // A part without an exact model is only taken for one when its name says so. Its value still has to be on record.
   return /\bresist/i.test(name) ? 'resistor' : /\bcapacit/i.test(name) ? 'capacitor' : null;

@@ -1,4 +1,5 @@
 // Drafts of inventions that wait for a decision. A draft is no project: it is on no list, and it goes when its conversation goes.
+import { readable, sound } from './sound.ts';
 import { z } from 'zod';
 import type { CheckReport } from '../core/checks.ts';
 import { runChecks } from '../core/checks.ts';
@@ -18,9 +19,9 @@ export class Drafts {
   add(threadId: string | null, d: { doc: ProjectDoc; idea: string; board: string | null; also: string[] | null }): DraftRow {
     const id = newId('dr'); const k = Kept.parse(d); const db = this.e.store.db; db.tx(() => { db.run('INSERT INTO drafts(id,thread_id,name,doc,project_id,created) VALUES(?,?,?,?,NULL,?)', id, threadId, k.doc.name, JSON.stringify(k), new Date().toISOString()); db.run('DELETE FROM drafts WHERE thread_id IS ? AND project_id IS NULL AND rowid NOT IN (SELECT rowid FROM drafts WHERE thread_id IS ? ORDER BY rowid DESC LIMIT ?)', threadId, threadId, MOST); }); return this.get(id);
   }
-  get(id: string): DraftRow { const r = this.e.store.db.get<Record<string, unknown>>('SELECT * FROM drafts WHERE id=?', id); if (!r) throw new UserError('That draft does not exist any more. Describe the idea again.', 404); return this.row(r); }
+  get(id: string): DraftRow { const r = this.e.store.db.get<Record<string, unknown>>('SELECT * FROM drafts WHERE id=?', id); if (!r) throw new UserError('That draft does not exist any more. Describe the idea again.', 404); return readable(() => this.row(r), 'This draft'); }
   /** The newest draft of a conversation that nobody has made a project of. */
-  latest(threadId: string | null): DraftRow | null { const r = this.e.store.db.get<Record<string, unknown>>('SELECT * FROM drafts WHERE thread_id IS ? AND project_id IS NULL ORDER BY rowid DESC LIMIT 1', threadId); return r ? this.row(r) : null; }
+  latest(threadId: string | null): DraftRow | null { const r = this.e.store.db.get<Record<string, unknown>>('SELECT * FROM drafts WHERE thread_id IS ? AND project_id IS NULL ORDER BY rowid DESC LIMIT 1', threadId); return r ? sound(this.e.store.db, [r], (x) => this.row(x), (x) => ['drafts', String(x.id), `The draft ${String(x.name)}`])[0] ?? null : null; }
   view(id: string): DraftView { const d = this.get(id); const s = this.e.store; const p = d.projectId ? s.project(d.projectId) : null; const mine = new Set(s.owned().map((o) => o.doc.componentId)); return { id: d.id, name: d.name, idea: d.idea, project: p && { id: p.id, slug: p.slug, name: p.name }, doc: d.doc, counts: runChecks(d.doc, s.lookup).counts, owned: d.doc.parts.filter((x) => x.componentId && mine.has(x.componentId)).map((x) => x.ref) }; }
   /** The owner has looked at it and wants it as a project. Once only. */
   create(id: string, name: string): ProjectRow {

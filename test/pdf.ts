@@ -1,9 +1,9 @@
 /** A small PDF made from words at places, so that a test can draw the tables it needs. Units are points, and y counts from the top. */
-export type Word = [x: number, y: number, text: string];
+export type Word = [x: number, y: number, text: string, size?: number, /** Operators in front of the text, such as a colour, and in front of the whole block, such as a frame. */ paint?: string, frame?: string];
 export function pdf(pages: Word[][], title = 'Test sheet'): Buffer {
   const esc = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`); const objs: string[] = []; const kids = pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ');
   objs.push('<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  pages.forEach((words, i) => { const s = words.map(([x, y, t]) => `BT /F1 9 Tf 1 0 0 1 ${x} ${800 - y} Tm (${esc(t)}) Tj ET`).join('\n'); objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 820] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`, `<< /Length ${Buffer.byteLength(s, 'latin1')} >>\nstream\n${s}\nendstream`); });
+  pages.forEach((words, i) => { const s = words.map(([x, y, t, size = 9, paint, frame]) => { const it = `BT ${paint ? `${paint} ` : ''}/F1 ${size} Tf 1 0 0 1 ${x} ${800 - y} Tm (${esc(t)}) Tj ET`; return paint || frame ? `q ${frame ?? ''} ${it} Q` : it; }).join('\n'); objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 820] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`, `<< /Length ${Buffer.byteLength(s, 'latin1')} >>\nstream\n${s}\nendstream`); });
   objs.push(`<< /Title (${esc(title)}) >>`); let out = '%PDF-1.4\n'; const at: number[] = []; objs.forEach((o, i) => { at.push(Buffer.byteLength(out, 'latin1')); out += `${i + 1} 0 obj\n${o}\nendobj\n`; }); const start = Buffer.byteLength(out, 'latin1');
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${objs.length} 0 R >>\nstartxref\n${start}\n%%EOF`; return Buffer.from(out, 'latin1');
 }

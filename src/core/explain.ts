@@ -1,5 +1,5 @@
 // Explanations that use the open project. General sentences come from the lessons, every number comes from a stored record with its source.
-import { openLoads, partCurrent, peakText, railBudgets, railFit, typText } from './budget.ts';
+import { guessSays, openLoads, partCurrent, peakText, railBudgets, railFit, typText } from './budget.ts';
 import { FAMILIES, isController, ratingText, type Basis, type CatalogPart, type Proof, type RatingKey } from './catalog.ts';
 import type { Finding } from './checks.ts';
 import { topic } from './learn.ts';
@@ -22,7 +22,7 @@ const pinLimit = (s: CatalogPart | undefined) => known(s, 'ioMaxV')?.max ?? know
 
 export function railBlock(doc: ProjectDoc, lookup: Lookup, only?: Set<string>): Block {
   const all = railBudgets(doc, lookup).filter((b) => !only || only.has(b.rail.id)); const open = [...new Set(all.flatMap(openLoads))];
-  return { t: 'rails', title: only && all.length === 1 ? all[0]!.rail.name : 'Power on each rail', rails: all.map((b) => ({ name: b.rail.name, volts: showV(b.volts), typ: typText(b), peak: peakText(b), limit: b.capacity === null ? 'unknown' : showMa(b.capacity), share: b.capacity ? Math.round((b.peak / b.capacity) * 100) : null, open: openLoads(b), fit: railFit(b), ...(b.error ? { error: b.error } : {}) })), note: open.length ? `The peak is a lower bound, because no complete current figure is known for ${and(open.slice(0, 6))}${open.length > 6 ? ` and ${open.length - 6} more` : ''}.` : 'Added up from documented or entered currents. Nothing here was measured.' };
+  return { t: 'rails', title: only && all.length === 1 ? all[0]!.rail.name : 'Power on each rail', rails: all.map((b) => ({ name: b.rail.name, volts: showV(b.volts), typ: typText(b), peak: peakText(b), limit: b.capacity === null ? 'unknown' : showMa(b.capacity), share: b.capacity ? Math.round((b.peak / b.capacity) * 100) : null, open: openLoads(b), fit: railFit(b), ...(b.error ? { error: b.error } : {}) })), note: open.length ? `The peak is a lower bound, because no complete current figure is known for ${and(open.slice(0, 6))}${open.length > 6 ? ` and ${open.length - 6} more` : ''}.` : all.some((b) => b.guesses.length) ? `Part of this is not on record. ${guessSays(all.flatMap((b) => b.guesses).filter((d, i, l) => l.findIndex((x) => x.what === d.what && x.who === d.who) === i))}.` : 'Added up from documented or entered currents. Nothing here was measured.' };
 }
 
 /** What is known about one part of the design, where it hangs and what the rules say about it. */

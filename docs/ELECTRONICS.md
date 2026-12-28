@@ -39,7 +39,7 @@ A line says that two pins are meant to be joined. It does not say that they fit.
 4. **Informational.** Nothing against it, and something worth knowing.
 5. **No detected issue within the implemented checks.** All needed facts were there, and no rule objected. This is no statement about safety.
 
-[All 37 rules](ELECTRICAL_RULES.md), with what each of them cannot see.
+[All 38 rules](ELECTRICAL_RULES.md), with what each of them cannot see.
 
 ## One model behind every view
 

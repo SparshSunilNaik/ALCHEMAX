@@ -10,10 +10,10 @@ import { convert, judge, parseReadings } from '../src/core/measure.ts';
 import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
 import { applyItems, type Op, type ProposalItem } from '../src/core/proposal.ts';
 import { openDb } from '../src/server/db.ts';
-import { restrainAgent } from '../src/server/store.ts';
+import { restrainAgent } from '../src/core/gate.ts';
 import { cleanLine, SerialMonitor } from '../src/server/serial.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { design, engine, lookup, tmp } from './kit.ts';
+import { design, engine, insist, lookup, tmp } from './kit.ts';
 
 const lab = (doc: (e: ReturnType<typeof engine>) => ProjectDoc = () => emptyDoc('Lamp')) => { const e = engine(); const p = e.store.createProject(doc(e), { origin: 'test' }); return { e, s: e.store, id: p.id, doc: () => e.store.project(p.id).doc, v: () => e.store.project(p.id).version }; };
 const step = (id: string, x: object = {}) => ({ id, title: `Step ${id}`, detail: '', done: false, ...x }) as ProjectDoc['steps'][number];
@@ -95,7 +95,7 @@ describe('notebook', () => {
     expect(m({ unit: 'text', text: 'boot ok' }).verdict).toBe('recorded'); expect(m({ unit: 'pass/fail', passed: false }).verdict).toBe('fail'); expect(m({ unit: 'V', value: 3.31, expected: 3.3, tolerance: 0.1, expectedFrom: 'specification', component: 'U1', uncertainty: 0.02 })).toMatchObject({ verdict: 'pass', component: 'U1', expectedFrom: 'specification', docVersion: 1 });
     for (const x of [{ unit: 'V' }, { unit: 'text' }, { unit: 'pass/fail' }, { unit: 'V', value: 3, component: 'U7' }, { unit: 'V', value: NaN }, { unit: 'V', value: 1, passed: true }, { unit: 'V', value: 1, taken: '2999-01-01T00:00:00Z' }, { unit: 'furlong', value: 1 }]) expect(() => m(x)).toThrow();
   });
-  it('strikes a wrong reading out and reopens the check that relied on it', () => { const { s, id, doc } = lab(); s.updateDoc(id, null, (d) => ({ ...d, checks: [{ id: 'k', text: 'Rail', method: 'measurement', status: 'pending' }] })); const m = s.recordMeasurement(id, { name: 'Rail', value: 5, unit: 'V', instrument: 'M', expected: 5, tolerance: 0.2 }, 'owner'); const pass = () => s.updateDoc(id, null, (d) => ({ ...d, checks: [{ ...d.checks[0]!, status: 'pass', evidenceId: m.evidenceId! }] })); pass(); expect(() => s.withdrawMeasurement(id, m.id, ' ')).toThrow(); s.withdrawMeasurement(id, m.id, 'Probe on the wrong pin'); expect(doc().checks[0]).toEqual({ id: 'k', text: 'Rail', method: 'measurement', status: 'pending' }); expect(s.measurements(id)).toHaveLength(1); expect(s.evidence(m.evidenceId!).outcome).toBe('pass'); expect(pass).toThrow(/withdrawn/); });
+  it('strikes a wrong reading out and reopens the check that relied on it', () => { const { s, id, doc } = lab(); s.updateDoc(id, null, (d) => ({ ...d, checks: [{ id: 'k', text: 'Rail', method: 'measurement', status: 'pending' }] })); const m = s.recordMeasurement(id, { name: 'Rail', value: 5, unit: 'V', instrument: 'M', expected: 5, tolerance: 0.2 }, 'owner'); const pass = () => s.tickCheck(id, 'k', s.shown(s.project(id)).k!, m.evidenceId!); pass(); expect(() => s.withdrawMeasurement(id, m.id, ' ')).toThrow(); s.withdrawMeasurement(id, m.id, 'Probe on the wrong pin'); expect(doc().checks[0]).toEqual({ id: 'k', text: 'Rail', method: 'measurement', status: 'pending', lapsed: 'That reading was withdrawn, so it cannot pass this check.' }); expect(s.measurements(id)).toHaveLength(1); expect(s.evidence(m.evidenceId!).outcome).toBe('pass'); expect(pass).toThrow(/withdrawn/); });
   it('reads exported readings and refuses what is unclear', () => { expect(parseReadings('name,value,unit\nRail,3.31,V,0.01\nLoad,120,mA')).toEqual({ rows: [{ name: 'Rail', value: 3.31, unit: 'V', uncertainty: 0.01 }, { name: 'Load', value: 120, unit: 'mA' }], errors: [] }); expect(parseReadings('R;4.7;kOhm').rows[0]).toMatchObject({ value: 4.7, unit: 'kΩ' }); for (const t of ['a,b,V', 'a,1,parsec', ',1,V', 'a,1', 'a,,V', 'a,1,V,x']) expect(parseReadings(t).errors, t).toHaveLength(1); });
 });
 
@@ -115,7 +115,7 @@ describe('circuits', () => {
 });
 
 describe('comparison', () => {
-  it('names what changed and which findings are new or gone', () => { const { e, s, id } = lab(() => design({ parts: ['U1=ds18b20-to92@r3'], rails: [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 100 }, { id: 'r5', name: '9 V', volts: 9, maxMa: 100 }] })); s.createRevision(id, 'A'); s.updateDoc(id, null, (d) => ({ ...d, parts: [{ ...d.parts[0]!, railId: 'r5' }] })); const c = e.compare(id, 1, 'now'); expect(c.changes).toEqual([{ area: 'parts', kind: 'changed', id: 'U1', title: 'U1, U1', fields: [{ name: 'rail', from: 'r3', to: 'r5' }] }]); expect(c.findings.added.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 'now', 1).findings.gone.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 1, 1).changes).toEqual([]); });
+  it('names what changed and which findings are new or gone', () => { const { e, s, id } = lab(() => design({ parts: ['U1=ds18b20-to92@r3'], rails: [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 100 }, { id: 'r5', name: '9 V', volts: 9, maxMa: 100 }] })); s.createRevision(id, 'A'); insist(s, id, (d) => ({ ...d, parts: [{ ...d.parts[0]!, railId: 'r5' }] })); const c = e.compare(id, 1, 'now'); expect(c.changes).toEqual([{ area: 'parts', kind: 'changed', id: 'U1', title: 'U1, U1', fields: [{ name: 'rail', from: 'r3', to: 'r5' }] }]); expect(c.findings.added.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 'now', 1).findings.gone.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 1, 1).changes).toEqual([]); });
   it('notices a damaged artifact', async () => { const { writeFileSync } = await import('node:fs'); const { e, s, id } = lab(() => design({ parts: ['U1=mcu3@r3'] })); const f = e.exportDesign(id).files[0]!; expect(e.integrity(id).damaged).toBe(0); writeFileSync(join(s.projectDir(s.project(id)), f.path), 'x'); expect(e.integrity(id)).toMatchObject({ damaged: 1 }); });
 });
 

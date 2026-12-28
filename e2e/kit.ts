@@ -40,6 +40,8 @@ export const test = base.extend<{ lab: Lab; page: Page; quiet: { allow: RegExp |
   },
 });
 export { expect };
+/** Stores a design with a mistake that the test needs, as an owner would who has read what does not go together. */
+export async function insist(lab: Lab, id: string, version: number, doc: unknown): Promise<Response> { const put = (seen: string[]) => fetch(`${lab.url}/api/projects/${id}/doc`, { method: 'PUT', headers: { authorization: `Bearer ${lab.key}`, 'x-alchemax': '1', 'content-type': 'application/json' }, body: JSON.stringify({ version, doc, seen }) }); const r = await put([]); if (r.status !== 409) return r; const { stops } = await r.json() as { stops?: { key: string }[] }; return put((stops ?? []).map((s) => s.key)); }
 export const DECK = '/projects/cyberdeck-prototype-zero';
 export const PAGES: [string, string][] = [['Workbench', '/'], ['Projects', '/projects'], ['Studio', '/studio'], ['Electronics', '/electronics'], ['Firmware', '/firmware'], ['Fabrication', '/fabrication'], ['Components', '/components'], ['Experiments', '/experiments'], ['Intelligence', '/intelligence'], ['Settings', '/settings'], ...['', 'requirements', 'architecture', 'parts', 'sourcing', 'size', 'risks', 'checks', 'assembly', 'proposals', 'notebook', 'history'].map((t): [string, string] => [`Project ${t || 'overview'}`, `${DECK}/${t}`])];
 /** Share of canvas pixels that differ from the first one. Zero means nothing was drawn. */

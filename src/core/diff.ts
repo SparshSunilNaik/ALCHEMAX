@@ -8,9 +8,9 @@ export interface Change { area: Area; kind: 'added' | 'removed' | 'changed'; id:
 
 const short = (t: string) => (t.length > 6000 ? `${t.slice(0, 6000)} ... (${t.length - 6000} more characters)` : t);
 const show = (v: unknown): string => { if (v === undefined || v === null || v === '') return 'not set'; if (typeof v !== 'object') return String(v); if (Array.isArray(v)) return v.length ? short(v.map(show).join(', ')) : 'none'; const o = v as Record<string, unknown>; if ('ref' in o && 'pin' in o) return `${String(o.ref)} ${String(o.pin)}`; const keys = Object.keys(o).filter((k) => o[k] !== undefined); if (!keys.length) return 'not set'; if (keys.every((k) => ['l', 'w', 'h', 'd'].includes(k))) return `${keys.map((k) => String(o[k])).join(' × ')} mm`; return short(Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => `${k} ${show(x)}`).join(', ')); };
-const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', fitGap: 'fit gap', qty: 'quantity', dims: 'size' };
+const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', lapsed: 'why it is open again', fitGap: 'fit gap', qty: 'quantity', dims: 'size' };
 // Where something is drawn is no engineering change.
-const QUIET = new Set(['id', 'x', 'y']);
+const QUIET = new Set(['id', 'x', 'y', /* marks that the gate keeps for itself */ 'holdsFor', 'askAgain']);
 export function fieldsOf(a: object, b: object): Change['fields'] {
   const [p, q] = [a as Record<string, unknown>, b as Record<string, unknown>];
   return [...new Set([...Object.keys(p), ...Object.keys(q)])].filter((k) => !QUIET.has(k) && JSON.stringify(p[k]) !== JSON.stringify(q[k]) && show(p[k]) !== show(q[k])).map((k) => ({ name: NAMES[k] ?? k, from: show(p[k]), to: show(q[k]) }));
@@ -46,8 +46,9 @@ export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
 /** Same rule, same parts, same headline: the same finding, whatever its running number. */
 const same = (f: Finding) => `${f.rule}|${f.severity}|${[...f.refs].sort().join()}|${f.title}`;
 export interface FindingDiff { added: Finding[]; /** Not reported any more. That can also mean that nothing is left to check. */ gone: Finding[]; /** The same rule still speaks about the same thing, with other parts or another severity. */ still: { was: Finding; now: Finding }[]; kept: number }
-/** The findings of the second list that the first one does not have, whatever else changed about them. */
-export const notIn = (all: Finding[], l: Finding[]): Finding[] => { const [had, about] = [new Set(all.map(same)), new Set(all.flatMap((f) => [`${f.rule}|t|${f.title}`, ...(f.refs.length ? [`${f.rule}|r|${[...f.refs].sort().join()}`] : [])]))]; return l.filter((f) => !had.has(same(f)) && !about.has(`${f.rule}|t|${f.title}`) && !(f.refs.length && about.has(`${f.rule}|r|${[...f.refs].sort().join()}`))); };
+/** The headline without its figures. "12 mA" and "14 mA" on one pin are the same problem, and the same rule at another pin is another one. */ const kind = (f: Finding) => `${f.rule}|${[...f.refs].sort().join()}|${f.title.replace(/[-−]?\d+(?:[.,]\d+)?(?= ?(?:[mµuk]?[VAWΩF]|°C|%|ohm|pieces?)(?![A-Za-z0-9]))/g, '#')}`; const RANK = { error: 3, warning: 2, unknown: 1, info: 0 } as const;
+/** The findings of the second list that the first one does not have. The same rule about the same parts is not enough: another pin of them can have a mistake of its own. One that became worse is new as well. */
+export const notIn = (all: Finding[], l: Finding[]): Finding[] => { const had = new Map<string, number>(); for (const f of all) had.set(kind(f), Math.max(had.get(kind(f)) ?? -1, RANK[f.severity])); return l.filter((f) => (had.get(kind(f)) ?? -1) < RANK[f.severity]); };
 /** A comparison made of all findings, shortened for showing. */
 export const shortDiff = (d: FindingDiff): FindingDiff => ({ ...d, added: gather(d.added).list, gone: gather(d.gone).list, still: d.still.slice(0, 600) });
 export function diffFindings(a: Finding[], b: Finding[]): FindingDiff {

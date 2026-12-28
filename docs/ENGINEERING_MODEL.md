@@ -56,7 +56,7 @@ A project can also have stages of its own, such as "Bench prototype", each with 
 
 For each rail, ALCHEMAX adds typical and peak current of every part on it.
 
-- Load that arrives through a regulator is passed on to the rail that feeds it. A linear regulator draws the same current. A switching regulator is calculated from its efficiency, or 85 % when none is known, marked as an assumption.
+- Load that arrives through a regulator is passed on to the rail that feeds it. A linear regulator draws the same current. A switching regulator is calculated from its efficiency, or 85 % when none is known. That is an assumption: it can show an overload, and never that the supply is strong enough.
 - Typical load should stay under 80 % of the source rating.
 - If one part has no known current, the total is labelled incomplete. A missing number is never counted as zero.
 

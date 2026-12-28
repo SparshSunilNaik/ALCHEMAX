@@ -1,5 +1,36 @@
 # Demonstrations
 
+## Twenty demonstrations of 1.3.0-dev.2
+
+`npm run demonstrate-integrity` starts a real ALCHEMAX with an empty data folder of its own and shows what this version is about: that nothing counts without proof. It takes about 30 seconds. Your own data is not opened, nothing leaves this computer, and **no language model takes part in any of them.**
+
+Run on 28 December 2026. All 20 worked. **Invented** means parts or data sheets made up for this. **Stand-in** means a small program that connects through the real MCP server process as Claude Code or Codex would, with no intelligence behind it.
+
+| | Demonstration | What came out | What did the work |
+| --- | --- | --- | --- |
+| A | A value that the document proves | 2.7 to 3.6 V is filled in, and waits for you | Fixed rules, invented data sheet |
+| B | "3.3 V / 5 V" | No number. The line is shown | Fixed rules, invented data sheet |
+| C | A working range up to 5.5 V, and damage from 4 V | Named as a contradiction | Fixed rules, invented data sheet |
+| D | Two sources that disagree | Both are kept, and none is chosen | Fixed rules, invented data sheet |
+| E | A wire to a pin whose function nobody knows | "Possible", with what is missing, and not "checked" | Fixed rules, invented parts |
+| F | A part whose current nobody knows | The sum is called incomplete | Calculation, invented parts |
+| G | 5 V on a part for 3.6 V | Confirmed incompatibility | Fixed rules, invented parts |
+| H | A wire in place of the resistor of a light | "No", with what the rules would find then | Fixed rules, conversation |
+| I | A driver that limits the current by itself | No resistor is asked for | Calculation, invented parts |
+| J | A program tries to change a design by itself | Refused, with the reason. It can hand in a proposal | Stand-in, **real MCP process** |
+| K | A proposal that is no longer true | Refused. The wire it stood on had changed | Fixed rules |
+| L | The program is killed between two files | At the next start both files are as before | **Real processes** |
+| M | A task for one project asks about another | Refused | Stand-in, **real MCP process** |
+| N | "Add a sensor" | It asks which one, and prepares nothing | Fixed rules |
+| O | Two wishes and two conditions in one message | One condition "not proven", one "kept" | Fixed rules |
+| P | The simulator | The 24 demonstrations of the circuits work | **Real ngspice 45.2** |
+| Q | Quick, standard and full tests | What each one runs | A list, not a run |
+| R | Tests that were put together | They still pass, and [faults that were put back were found](TEST_PERFORMANCE.md#what-was-put-together) | Tests |
+| S | A fault of the past | A light without a resistor is found | Fixed rules, invented parts |
+| T | The Cyberdeck | Letter for letter the same. This is the design that comes with ALCHEMAX. The owner's copy was compared by checksum | Comparison |
+
+**Nothing here was built or measured.**
+
 ## Twenty-four demonstrations of 1.3.0-dev.1
 
 `npm run demonstrate-circuit` starts a real ALCHEMAX with an empty data folder of its own, makes invented projects and goes through all of this in about five seconds. Your own data is not opened, nothing leaves this computer, and no language model takes part.

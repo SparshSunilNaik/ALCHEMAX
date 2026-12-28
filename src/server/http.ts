@@ -1,3 +1,4 @@
+import { outside } from '../core/subject.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -10,7 +11,7 @@ import { electrical } from '../core/electrical.ts';
 import { effects, headline } from '../core/effects.ts';
 import type { Guide } from '../core/invention.ts';
 import { needs, readList, standIns, toCsv } from '../core/owned.ts';
-import { alternatives, olderThan } from '../core/replace.ts';
+import { alternatives } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';
@@ -34,7 +35,8 @@ import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
 import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
-import { Pin } from '../core/catalog.ts';
+import { CatalogPart, Pin } from '../core/catalog.ts';
+import { byHand } from '../core/evidence.ts';
 import type { Act } from '../core/talk.ts';
 import { labRegistry } from './labtools.ts';
 import { Minds } from './minds.ts';
@@ -76,13 +78,13 @@ export async function startApp(o: AppOptions): Promise<App> {
   const desk = o.desk ?? new Desk(e, o.dataDir);
   const view = (id: string) => {
     const p = s.project(id); const used = new Set(p.doc.parts.map((x) => x.componentId));
-    return { project: p, revisions: s.revisions(p.id), evidence: e.evidenceRows(p).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id).map((x) => ({ ...x, outdated: x.status === 'open' ? Object.fromEntries(s.outdated(p, x)) : {} })), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
+    return { project: outside(p), seals: s.shown(p), revisions: s.revisions(p.id), evidence: e.evidenceRows(p).map(({ outputs, inputs, ...x }) => ({ ...x, summary: brief(outputs), model: (inputs as { model?: string })?.model })), artifacts: s.artifacts(p.id), measurements: s.measurements(p.id), notes: s.notes(p.id), proposals: s.proposals(p.id).map((x) => ({ ...x, outdated: x.status === 'open' ? Object.fromEntries(s.outdated(p, x)) : {} })), assembly: s.assemblyLog(p.id), undo: s.undoState(p.id), tasks: s.tasks({ projectId: p.id, limit: 20 }).map(({ result: _r, ...t }) => t), parts: s.parts().filter((x) => used.has(x.id)) };
   };
   const brief = (x: unknown) => { const v = x as { counts?: Record<string, number>; table?: { label: string; value: string }[]; value?: number; unit?: string }; return v?.counts ? `${v.counts.error} errors, ${v.counts.warning} warnings, ${v.counts.unknown} unknown` : v?.table?.[0] ? `${v.table[0].label}: ${v.table[0].value}` : v?.value !== undefined ? `${v.value} ${v.unit}` : ''; };
 
-  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), askable: desk.askable, engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), mcpFree: s.setting('mcp.free', 'on'), reader: s.setting('talk.model', 'auto'), welcomed: s.setting('welcomed', 'no'), research: s.setting('research.outside', 'on'), sound: 'off' } }));
+  on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), askable: desk.askable, damaged: s.damaged(), engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), mcpFree: s.setting('mcp.free', 'on'), reader: s.setting('talk.model', 'auto'), welcomed: s.setting('welcomed', 'no'), research: s.setting('research.outside', 'on'), sound: 'off' } }));
   on('GET', '/api/catalog', () => ({ parts: s.parts(), own: s.userParts().map((p) => p.id) }));
-  on('POST', '/api/catalog', async (c) => { const p = s.saveUserPart(await c.body()); return p; });
+  on('POST', '/api/catalog', async (c) => { const p = CatalogPart.parse(await c.body()); return s.saveUserPart(byHand(p, s.isUserPart(p.id) ? s.lookup(p.id) : undefined)); });
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
   on('POST', '/api/draft', async (c) => { const S = z.string().trim(); const b = z.object({ idea: S.max(2000), name: S.max(120).optional(), board: S.max(80).optional(), place: S.max(200).optional(), power: S.max(200).optional(), limits: z.array(S.max(400)).max(10).default([]), budget: z.object({ amount: z.number().finite().min(0).max(1e9).optional(), currency: z.string().regex(/^[A-Z]{3}$/) }).strict().optional(), own: z.array(S.max(40)).max(40).default([]) }).strict().parse(await c.body()); const own = b.own.map((id) => s.ownedItem(id).doc).map((d) => ({ name: d.name, ...(d.componentId ? { componentId: d.componentId } : {}) })); if (b.idea.length < 8 && !own.length) throw new UserError('Say in a few words what it should do, or choose a part you own.'); const { idea, own: _o, ...rest } = b; return job(() => e.draft(idea, { ...rest, own } as Guide)); });
   // A copy keeps the design and forgets what was proven, built or decided about the first one.
@@ -93,17 +95,20 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/starters/cyberdeck', () => { const p = s.createProject(cyberdeck(s.parts()), { origin: 'starter', slug: 'cyberdeck-prototype-zero', stage: 'architecture' }); s.createRevision(p.id, 'Starter', 'As delivered with ALCHEMAX.'); return { id: p.id, slug: p.slug }; });
   // Only names of folders below data/backups go out. Restoring is left to the command line, because it needs ALCHEMAX to be stopped.
   on('GET', '/api/backups', () => listBackups(o.dataDir));
-  on('POST', '/api/backups', () => job(() => { const r = makeBackup(o.dataDir, VERSION); checkBackup(r.dir); s.emit('data.backed-up', { projects: r.manifest.projects, files: r.manifest.files.length }, { actor: 'owner' }); return { name: basename(r.dir), projects: r.manifest.projects, files: r.manifest.files.length }; }));
+  on('POST', '/api/backups', () => job(() => { const r = makeBackup(o.dataDir, VERSION); checkBackup(r.dir); s.emit('data.backed-up', { projects: r.manifest.projects, files: r.manifest.files.length }, { actor: 'owner' }); return { name: basename(r.dir), projects: r.manifest.projects, files: r.manifest.files.length, damaged: r.damaged }; }));
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));
-  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); const old = s.project(c.p[0]!).doc; const project = s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })); return { project, undo: s.undoState(c.p[0]!), says: headline(effects(old, project.doc, s.lookup)) }; });
+  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc, seen: z.array(z.string().max(400)).max(200).default([]) }).strict().parse(await c.body()); const old = s.project(c.p[0]!).doc; const project = s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) }), 'owner', { seen: b.seen }); /* A saved design passes nothing. Where the page still shows a pass, it says why there is none. */ const not = b.doc.checks.flatMap((x) => { const is = x.status === 'pass' ? project.doc.checks.find((y) => y.id === x.id && y.status !== 'pass') : undefined; return is ? [`"${is.text.slice(0, 80)}" is open. ${is.lapsed ?? 'A check passes only when you tick it.'}`] : []; });
+    return { project: outside(project), seals: s.shown(project), undo: s.undoState(c.p[0]!), says: not[0] ?? headline(effects(old, project.doc, s.lookup)) }; });
+  // The only way to pass a check. The page says what it showed, so a tick never speaks of something that nobody saw.
+  on('POST', '/api/projects/:id/checks/:id/tick', async (c) => { const b = z.object({ shown: z.string().max(64), evidenceId: z.string().max(60).optional() }).strict().parse(await c.body()); s.tickCheck(c.p[0]!, c.p[1]!, b.shown, b.evidenceId); return view(c.p[0]!); });
   on('POST', '/api/projects/:id/stage', async (c) => { const b = z.object({ stage: Stage }).strict().parse(await c.body()); s.setStage(c.p[0]!, b.stage); return view(c.p[0]!); });
   on('POST', '/api/projects/:id/archive', async (c) => { const b = z.object({ archived: z.boolean() }).strict().parse(await c.body()); s.setArchived(c.p[0]!, b.archived); return {}; });
   on('POST', '/api/projects/:id/trust', async (c) => { const b = z.object({ trusted: z.boolean() }).strict().parse(await c.body()); s.setTrusted(c.p[0]!, b.trusted); return view(c.p[0]!); });
   on('DELETE', '/api/projects/:id', (c) => { s.deleteProject(c.p[0]!); return {}; });
   on('GET', '/api/projects/:id/export', (c) => { const p = s.project(c.p[0]!); const b = exportBundle(s, p.id, VERSION); c.res.setHeader('content-disposition', `attachment; filename="${p.slug}.alchemax.json"`); return b; });
   on('POST', '/api/projects/:id/revisions', async (c) => { const b = z.object({ label: z.string().trim().min(1).max(200), note: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.revision(c.p[0]!, b.label, b.note); });
-  on('GET', '/api/projects/:id/revisions/(\\d+)', (c) => s.revisionDoc(c.p[0]!, Number(c.p[1])));
+  on('GET', '/api/projects/:id/revisions/(\\d+)', (c) => outside(s.revisionDoc(c.p[0]!, Number(c.p[1]))));
   on('POST', '/api/projects/:id/revisions/(\\d+)/restore', (c) => { s.restoreRevision(c.p[0]!, Number(c.p[1])); return view(c.p[0]!); });
   on('GET', '/api/projects/:id/analysis', (c) => { const p = s.project(c.p[0]!); return { checks: runChecks(p.doc, s.lookup), rails: railBudgets(p.doc, s.lookup), nets: buildNets(p.doc, s.lookup).map((n) => ({ id: n.id, name: n.name, kind: n.kind, pins: n.pins.map((x) => ({ ref: x.ref, pin: x.pin })), connections: n.connections.map((x) => x.id) })) }; });
   on('GET', '/api/projects/:id/electrical', (c) => electrical(s.project(c.p[0]!).doc, s.lookup));
@@ -127,12 +132,12 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/proposals/:id/decide', async (c) => { const b = z.object({ version: z.number().int(), accept: Ids, reject: Ids, seen: z.array(z.string().max(400)).max(200).default([]) }).strict().parse(await c.body()); const r = e.decide(c.p[0]!, c.p[1]!, b.version, b.accept, b.reject, b.seen);
     // After a replacement the old results no longer describe the design, so rules and budget run at once.
     const swapped = r.proposal.items.some((i) => i.op.op === 'part.replace' && b.accept.includes(i.id)); const again = swapped ? (await Promise.all([e.validate(r.project.id), ...(r.project.doc.rails.length ? [e.budget(r.project.id)] : [])])).map((t) => ({ title: t.title, summary: t.summary })) : [];
-    return { revision: r.revision, status: r.proposal.status, again }; });
+    return { revision: r.revision, status: r.proposal.status, again, kept: r.kept }; });
   on('GET', '/api/projects/:id/replace/:id', (c) => { const p = s.project(c.p[0]!); return { alternatives: alternatives(p.doc, c.p[1]!, s.parts(), s.lookup) }; });
   on('POST', '/api/projects/:id/replace/preview', async (c) => { const b = Swap.parse(await c.body()); return e.replacement(c.p[0]!, b.ref, b.componentId); });
   on('POST', '/api/projects/:id/replace', async (c) => { const b = Swap.parse(await c.body()); return job(() => e.proposeReplacement(c.p[0]!, b.ref, b.componentId)); });
   on('POST', '/api/projects/:id/assembly', async (c) => { const b = z.object({ stepId: z.string().max(60).nullable(), action: z.enum(['started', 'done', 'reopened', 'failed', 'observation', 'paused', 'resumed']), note: z.string().max(2000).default(''), confirmed: z.array(z.string().max(2000)).max(10).default([]) }).strict().parse(await c.body()); s.assembly(c.p[0]!, b.stepId, b.action, b); return view(c.p[0]!); });
-  on('GET', '/api/evidence/:id', (c) => s.evidence(c.p[0]!));
+  on('GET', '/api/evidence/:id', (c) => outside(s.evidence(c.p[0]!)));
   on('GET', '/api/artifacts/:id', (c) => {
     const r = s.db.get<{ project_id: string; path: string; sha256: string }>('SELECT project_id,path,sha256 FROM artifacts WHERE id=?', c.p[0]!); if (!r) throw new UserError('That artifact does not exist', 404);
     const buf = readInside(s.projectDir(s.project(r.project_id)), r.path); if (sha256(buf) !== r.sha256) throw new UserError('This file changed since it was recorded, or a newer one replaced it. Open the latest version instead.', 409);
@@ -202,7 +207,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('GET', '/api/tasks/:id', (c) => s.task(c.p[0]!));
   on('POST', '/api/tasks/:id/cancel', (c) => e.cancel(c.p[0]!));
   on('POST', '/api/demo', async (c) => { const b = z.object({ pass: z.boolean() }).strict().parse(await c.body()); return job(() => e.demo(b.pass)); });
-  on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 }) }; });
+  on('GET', '/api/events', (c) => { const q = c.url.searchParams; const n = (k: string) => { const v = Number(q.get(k)); return q.get(k) && Number.isInteger(v) && v >= 0 ? { [k]: v } : {}; }; return { events: outside(s.events({ ...n('before'), ...(q.get('projectId') ? { projectId: q.get('projectId')! } : {}), ...(q.get('type') ? { type: q.get('type')! } : {}), limit: 100 })) }; });
   // Intelligence, tools, settings
   on('GET', '/api/models', () => ollama.models());
   const gateway = new Gateway(e, ollama); const minds = new Minds(e, gateway); const clients = o.clients ?? new Clients(); on('GET', '/api/providers', () => providerViews(e, minds, clients, (id) => e.sessions.lastDone(id))); on('GET', '/api/providers/use', () => ({ days: 7, rows: gateway.use(7) }));
@@ -261,9 +266,9 @@ export async function startApp(o: AppOptions): Promise<App> {
   // Live events
   const streams = new Set<{ res: ServerResponse; seq: number }>();
   let version = s.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version;
-  const flush = () => { for (const st of streams) { for (const ev of s.events({ after: st.seq, limit: 500 })) { st.res.write(`id: ${ev.seq}\ndata: ${JSON.stringify(ev)}\n\n`); st.seq = ev.seq; } } };
+  const flush = () => { for (const st of streams) { for (const ev of s.events({ after: st.seq, limit: 500 })) { st.res.write(`id: ${ev.seq}\ndata: ${JSON.stringify(outside(ev))}\n\n`); st.seq = ev.seq; } } };
   let told = s.lastSeq();
-  let sweep: NodeJS.Timeout | undefined; const onStored = () => { flush(); clearTimeout(sweep); sweep = setTimeout(() => { try { hand.tidy(); } catch { /* closing */ } }, 1500); sweep.unref(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(ev); } };
+  let sweep: NodeJS.Timeout | undefined; const onStored = () => { flush(); clearTimeout(sweep); sweep = setTimeout(() => { try { hand.tidy(); } catch { /* closing */ } }, 1500); sweep.unref(); if (harnesses.size) for (const ev of s.events({ after: told, limit: 500 })) { told = ev.seq; harnesses.publish(outside(ev)); } };
   s.bus.on('event', onStored);
   // What is said goes to open windows only. It has no number, so it never moves the place in the event log.
   talk.on((n) => { const t = `event: talk\ndata: ${JSON.stringify(n)}\n\n`; for (const st of streams) st.res.write(t); });
@@ -308,7 +313,7 @@ export async function startApp(o: AppOptions): Promise<App> {
     } catch (err) {
       if (res.headersSent) return void res.end();
       if (err instanceof URIError || (err as NodeJS.ErrnoException).code === 'ERR_INVALID_URL') return send(res, 400, { error: 'That address is not valid.' });
-      if (err instanceof UserError) return send(res, err.status, { error: err.message });
+      if (err instanceof UserError) return send(res, err.status, { error: err.message, ...err.data });
       if (err instanceof z.ZodError) { const i = err.issues[0]!; return send(res, 400, { error: `${i.message}${i.path.length ? ` (${i.path.join(' ')})` : ''}` }); }
       if (err instanceof Error && err.name === 'UnitError') return send(res, 400, { error: err.message });
       if (err instanceof Error && /Unit/.test(err.constructor.name)) return send(res, 400, { error: err.message });

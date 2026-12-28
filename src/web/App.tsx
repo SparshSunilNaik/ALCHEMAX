@@ -4,6 +4,7 @@ import { appState, connect, current, fail, go, loadCatalog, loadState, online, p
 import { keepFocus } from './focus.ts';
 import { Palette } from './Palette.tsx';
 import Workbench from './pages/Workbench.tsx';
+import { ClashDialog } from './ui/Clash.tsx';
 import { A, Empty } from './ui/kit.tsx';
 
 const Projects = lazy(() => import('./pages/Projects.tsx')); const Workspace = lazy(() => import('./pages/Workspace.tsx')); const Studio = lazy(() => import('./pages/Studio.tsx')); const Electronics = lazy(() => import('./pages/Electronics.tsx')); const Firmware = lazy(() => import('./pages/Firmware.tsx')); const Fabrication = lazy(() => import('./pages/Fabrication.tsx')); const Components = lazy(() => import('./pages/Components.tsx')); const Experiments = lazy(() => import('./pages/Experiments.tsx')); const Intelligence = lazy(() => import('./pages/Intelligence.tsx')); const Settings = lazy(() => import('./pages/Settings.tsx'));
@@ -36,7 +37,7 @@ export function App() {
       <button className="btn sm" onClick={() => setGuide('')}>Guide</button></header>
     {!live && <div className="note bad" role="status"><p>Connection lost. Trying again. If this stays, check the terminal where ALCHEMAX runs.</p></div>}
     <main id="main" tabIndex={-1} style={{ outline: 'none' }}><Boundary key={path}><Suspense fallback={<div className="page soft">Loading...</div>}>{page()}</Suspense></Boundary></main>
-    {guide !== null && <Guide start={guide} onClose={() => setGuide(null)} />}{palette && <Palette onClose={() => setPalette(false)} projectId={project?.id ?? null} nav={NAV} onGuide={openGuide} />}<Toasts />
+    {guide !== null && <Guide start={guide} onClose={() => setGuide(null)} />}{palette && <Palette onClose={() => setPalette(false)} projectId={project?.id ?? null} nav={NAV} onGuide={openGuide} />}<ClashDialog /><Toasts />
   </>;
 }
 /** Marks the active link. The attribute has to sit on the anchor, so this sets it on the parent. */

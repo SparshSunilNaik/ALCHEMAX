@@ -52,3 +52,9 @@ export const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** What stands behind an answer, read from what it holds and never from the words of the question. A danger that no rule recognised must not look as if somebody had checked it. */
 export function standing(blocks: Block[]): string { const has = (...t: Block['t'][]) => blocks.some((b) => t.includes(b.t)); return has('findings') ? 'The electrical rules ran for this answer. They only know what is on record, and finding nothing would not make the circuit safe.' : has('proposal') ? 'The electrical rules run on the proposal before you decide. Look at what they say about each wire.' : 'No electrical check stands behind this answer. It does not say that anything may be connected.'; }
+/** The title of the list that answers what somebody asked beside a change, such as "but do not make it larger". */
+export const TERMS = 'Your conditions';
+/** That list is only known when all changes are worked out, so it is written last. It answers half of the sentence, so it is read first. */
+export function termsFirst<M extends { role: string; blocks: Block[] }>(l: M[]): M[] {
+  const out: M[] = []; let from = 0; for (const m of l) { if (m.role === 'owner') { out.push(m); from = out.length; } else if (m.blocks.length === 1 && m.blocks[0]!.t === 'list' && m.blocks[0]!.title === TERMS) out.splice(from++, 0, m); else out.push(m); } return out;
+}

@@ -1,16 +1,60 @@
-# Release readiness, 1.3.0-dev.1
+# Release readiness, 1.3.0-dev.2
+
+This is a **development build** and no release candidate. It is on the branch `development/v1.3-integrity`, and it is not on `main`. The owner decides whether it goes there. Nothing in it says that a circuit made with it has been built.
+
+> [!WARNING]
+> **Why it is no candidate.** The security review went through eight rounds and a last look. No critical finding is known to be open, and everything that was rated high is corrected. But the last look still found two high problems, and their corrections were tested and **not reviewed again**. The reviewers were AI agents. No person has audited it.
+>
+> What this means for you: compare every value from a data sheet with the page that ALCHEMAX names before you approve it, and read every proposal before you accept it.
+
+> [!IMPORTANT]
+> **Version 1.2.0 is still open, and 1.3 does not change that.** Its goal was 85 % of whole unseen conversations right. The last measurement gave **47 % with the small local model and 31 % with fixed rules alone.** It was not repeated.
+
+## What this phase had to reach
+
+| Requirement | State | Basis |
+| --- | --- | --- |
+| The causes behind the old findings are named and closed at one place each | Met | [Architectural integrity](INTEGRITY.md) |
+| Nothing from a document counts by itself | Met | It is offered with its line and waits for the owner. No round found a way around that |
+| No wrong number is offered | Met as far as measured | 0 wrong of 4,423 on made-up sheets, and 0 on 40 sheets that nobody had seen. Unusual layouts were found in every round, so this is no proof |
+| A result opens again when what it stands on changes | Met | Tests change every single field |
+| Contradictions are named and never decided | Met, with a gap that was closed late | 6 of 8 unseen ones were found. The missing comparison was added after that |
+| A proposal is there completely or not at all | Met | Real processes killed between two files |
+| No file of the owner is replaced without a decision | Met | 7,200 random steps in the review |
+| A condition is kept, broken, or named as not proven | Met in tests, **not measured with unseen cases** | All unseen cases began with a sentence that the program does not know |
+| An old proposal is refused when it no longer holds | Met in tests, **not measured with unseen cases** | The same reason |
+| All 59 tools keep their names and inputs | Met | Frozen in a test |
+| Faster tests without less protection | Partly met | Choosing what to run saves 53 to 93 %. The whole is not faster. [Times](TEST_PERFORMANCE.md) |
+| Everything runs in three browsers, from a fresh copy, for 30 minutes, after an upgrade and a restore | Met | [Testing](TESTING.md) |
+| Every step committed and pushed by itself | Met | [Checkpoints](CHECKPOINTS.md) |
+| The final security corrections were reviewed again | **Not met for the last two** | [Review](SECURITY_REVIEW_1_3_DEV2.md) |
+| No paid service, no GitHub Actions run, no hardware | Met | None was used |
+
+## Not proven
+
+| Subject | State |
+| --- | --- |
+| Any circuit on real hardware | Never built, never measured |
+| The rules | Compared with separate solvers by programs, not reviewed by an electrical engineer |
+| Real data sheets | Of 70 lines in 35 real documents, 4 are read as numbers. The others are shown for you to read |
+| Sentences about circuits | 12 of 18 unseen requests were right. Moving a wire in words does not work |
+| Claude Code, Codex, OpenCode | Not started in this phase. [What was tried before](PROVIDER_MATRIX.md) |
+| The two WebKit faults from before | Did not come back. Causes unknown |
+| Usability | No person who is new to hardware has tried it |
+
+## What was said about 1.3.0-dev.1
+
+This part is unchanged since that version.
 
 This is a **development build** of the electronics part, and no release candidate. It was made on the branch `development/v1.3-electronics` and came to `main` at the owner's request. Nobody has approved it as a final version. It does not mean that a circuit made with it has been built.
 
-> [!WARNING]
 > **Why it is no candidate.** A candidate needs a last security review without a critical or high finding, and none was reached. The last round, number 23, found nothing critical and eight high problems: five in reading data sheets and three in understanding sentences. All eight are corrected and tested, but **nobody has reviewed these last corrections**. Every round so far found new ones of this kind, so the next one probably would as well. [What they were](SECURITY.md#review-of-130)
 >
 > What this means for you: compare every value from a data sheet with the page that ALCHEMAX names before you approve it, and read every proposal before you accept it. Suggestions of other programs can stand in a design with a mark, and nothing counts as approved without you.
 
-> [!IMPORTANT]
 > **Version 1.2.0 is still open, and 1.3 does not change that.** Its goal was 85 % of whole unseen conversations right. The last measurement gave **47 % with the small local model and 31 % with fixed rules alone.** The electronics tools were not made to improve this, and nothing here says that they do.
 
-## Requirements for a candidate
+### Requirements for a candidate then
 
 | Requirement | State | Basis |
 | --- | --- | --- |
@@ -20,7 +64,7 @@ This is a **development build** of the electronics part, and no release candidat
 | One electrical model behind every view | Met | [How it is built](ELECTRONICS.md#one-model-behind-every-view) |
 | Drawing wires, also with the keyboard alone | Met | Browser tests in three engines |
 | Pins with a source, and unknown stays unknown | Met | [Pins](PINS.md), tests |
-| Checks by fixed rules, with five answers | Met | [37 rules](ELECTRICAL_RULES.md), random circuits compared with separate solvers |
+| Checks by fixed rules, with five answers | Met | [38 rules](ELECTRICAL_RULES.md), random circuits compared with separate solvers |
 | Supplies as a tree, with gaps named | Met | [Power](POWER.md) |
 | At least one steady and one timed simulation with a real simulator | Met | [Demonstrations N and O](DEMONSTRATIONS.md) |
 | Changes to a circuit by words, as proposals | Met | [Sentences](CIRCUIT_SENTENCES.md), demonstrations C and R |
@@ -33,7 +77,7 @@ This is a **development build** of the electronics part, and no release candidat
 | Every step committed and pushed by itself | Met | [Checkpoints](CHECKPOINTS.md) |
 | No paid service, no GitHub Actions run, no hardware | Met | None was used |
 
-## Not proven
+### Not proven then
 
 | Subject | State |
 | --- | --- |

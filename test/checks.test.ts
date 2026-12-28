@@ -50,7 +50,7 @@ describe('electrical rules', () => {
 
 describe('regulators', () => {
   const reg = (vin: number, load: number, x: object = {}) => ({ parts: ['PS1=ldo', 'U1=mcu3@out'], rails: [{ id: 'in', name: 'Input', volts: vin, maxMa: 2000 }, { id: 'out', name: 'Output', volts: 3.3, source: 'regulator', inputRailId: 'in', partRef: 'PS1', conversion: 'linear', ...x }], load });
-  const run = (vin: number, load: number) => check(reg(vin, load), (d) => { d.parts[1]!.typMa = load; d.parts[1]!.peakMa = load; });
+  const run = (vin: number, load: number) => check(reg(vin, load), (d) => { d.parts[1]!.typMa = load; d.parts[1]!.peakMa = load; d.parts[1]!.currentBasis = 'user'; });
   it('works out junction temperature', () => { const f = found(run(5, 400), 'regulator.heat'); /* 1.7 V x 0.4 A = 0.68 W, 40 + 68 = 108 C */ expect(f[0]!.severity).toBe('warning'); expect(f[0]!.explain).toContain('108'); });
   it('calls it an error past the junction limit', () => expect(found(run(9, 400), 'regulator.heat')[0]!.severity).toBe('error'));
   it('is quiet for a small load', () => expect(found(run(5, 20), 'regulator.heat')).toEqual([]));

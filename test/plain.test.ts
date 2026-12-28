@@ -7,7 +7,7 @@ import { nounRefs } from '../src/core/nouns.ts';
 import { doubtful, readPlain } from '../src/core/plain.ts';
 import { nothingSaid, type Said } from '../src/core/refer.ts';
 import { similar } from '../src/core/similar.ts';
-import { engine } from './kit.ts';
+import { engine, within } from './kit.ts';
 
 const parts = engine().store.parts(); const open = { doc: cyberdeck(parts), parts }; const none = { doc: null, parts };
 const read = (t: string, said: Partial<Said> = {}, w: typeof open | typeof none = open) => readPlain(t, w, { ...nothingSaid(), ...said }); const kinds = (t: string, said: Partial<Said> = {}) => read(t, said).intents.map((i) => i.kind);
@@ -16,7 +16,7 @@ describe('slips of the keyboard', () => {
   it('are corrected and named', () => { const m = mend('Remoev the dispaly', new Set()); expect(m.text).toBe('Remove the display'); expect(m.slips).toEqual([{ from: 'Remoev', to: 'Remove' }, { from: 'dispaly', to: 'display' }]); });
   it('never touches names, references, quoted words or words of the library', () => { for (const t of ['SHT45 and BME280', 'U1 GPIO4 to SW1', 'Write down "teh fan"', 'Adafruit Kingbright']) expect(mend(t, new Set(['adafruit', 'kingbright'])).text).toBe(t); });
   it('leaves right words alone', () => { for (const t of ['Show me the options', 'It is fine where it is', 'Can I power it with a power bank?', 'The board gets warm']) expect(mend(t, new Set()).slips).toEqual([]); });
-  it('stays quick on hostile text', () => { const t = performance.now(); mend('dispaly '.repeat(240), new Set()); mend('x'.repeat(2000), new Set()); read('and the knob '.repeat(150)); read('#p #p0 '.repeat(200)); read('no, not the fan, '.repeat(100)); read('5 V 3.3 V 1 1/4 inch '.repeat(90)); expect(performance.now() - t).toBeLessThan(2500); });
+  it('stays quick on hostile text', () => { within(2500, () => { mend('dispaly '.repeat(240), new Set()); mend('x'.repeat(2000), new Set()); read('and the knob '.repeat(150)); read('#p #p0 '.repeat(200)); read('no, not the fan, '.repeat(100)); read('5 V 3.3 V 1 1/4 inch '.repeat(90)); }); });
   it('sees danger at the end of a very long message', () => { expect(kinds(`${'I have been thinking about this for a long time and my neighbour agrees '.repeat(14)}so I will wire the pi straight to mains`)).toEqual(['warn']); });
 });
 describe('everyday names of parts', () => {

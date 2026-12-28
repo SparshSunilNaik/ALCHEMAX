@@ -1,0 +1,1959 @@
+{
+ "about": "Held-out cases for the electronics evaluation, written on 2026-12-28 from FORMAT.md, PROJECTS.json and LIBRARY.json only. The writer has not seen the program, its rules or its tests. All models in the library and in the data sheets are invented.",
+ "ran": "2026-12-28",
+ "sum": {
+  "sheet": {
+   "right": 26,
+   "of": 40,
+   "broken": 0
+  },
+  "design": {
+   "right": 17,
+   "of": 20,
+   "broken": 0
+  },
+  "wire": {
+   "right": 6,
+   "of": 10,
+   "broken": 0
+  },
+  "power": {
+   "right": 7,
+   "of": 10,
+   "broken": 0
+  },
+  "change": {
+   "right": 12,
+   "of": 14,
+   "broken": 0
+  },
+  "conflict": {
+   "right": 11,
+   "of": 12,
+   "broken": 0
+  },
+  "sentence": {
+   "right": 12,
+   "of": 18,
+   "broken": 0
+  },
+  "conditions": {
+   "right": 0,
+   "of": 12,
+   "broken": 0
+  },
+  "stale": {
+   "right": 0,
+   "of": 7,
+   "broken": 7
+  },
+  "permission": {
+   "right": 7,
+   "of": 7,
+   "broken": 0
+  }
+ },
+ "cases": [
+  {
+   "id": "n001",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyMa, expected {\"typ\":1.2,\"max\":2}"
+   ],
+   "got": {
+    "supplyV": [
+     {
+      "min": 2.7,
+      "typ": 3.3,
+      "max": 3.6
+     }
+    ],
+    "supplyMa": "left open"
+   },
+   "ms": 21
+  },
+  {
+   "id": "n002",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":4.5,\"typ\":5,\"max\":5.5}"
+   ],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n003",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyMa, expected {\"typ\":0.35,\"max\":0.6}"
+   ],
+   "got": {
+    "supplyV": [
+     {
+      "min": 1.8,
+      "typ": null,
+      "max": 3.6
+     }
+    ],
+    "supplyMa": "left open"
+   },
+   "ms": 6
+  },
+  {
+   "id": "n004",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":4.5,\"max\":5.5}",
+    "left open: supplyMa, expected {\"max\":40}"
+   ],
+   "got": {
+    "supplyV": "left open",
+    "supplyMa": "left open"
+   },
+   "ms": 2
+  },
+  {
+   "id": "n005",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": [
+     {
+      "min": 3,
+      "typ": null,
+      "max": 5.5
+     }
+    ]
+   },
+   "ms": 4
+  },
+  {
+   "id": "n006",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyMa, expected {\"typ\":1.5,\"max\":2.5}"
+   ],
+   "got": {
+    "supplyV": [
+     {
+      "min": 2.7,
+      "typ": 3,
+      "max": 3.6
+     }
+    ],
+    "supplyMa": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n007",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":3,\"max\":5.5}"
+   ],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 3
+  },
+  {
+   "id": "n008",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "outputV": [
+     {
+      "min": 3.234,
+      "typ": 3.3,
+      "max": 3.366
+     }
+    ],
+    "outputMaxMa": [
+     {
+      "min": null,
+      "typ": null,
+      "max": 500
+     }
+    ],
+    "dropoutV": [
+     {
+      "min": null,
+      "typ": 0.25,
+      "max": 0.4
+     }
+    ]
+   },
+   "ms": 4
+  },
+  {
+   "id": "n009",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "forwardV": [
+     {
+      "min": null,
+      "typ": 2,
+      "max": 2.5
+     }
+    ],
+    "forwardMa": [
+     {
+      "min": null,
+      "typ": null,
+      "max": 30
+     }
+    ]
+   },
+   "ms": 3
+  },
+  {
+   "id": "n010",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "gpioMaxMa": [
+     {
+      "min": null,
+      "typ": null,
+      "max": 8
+     }
+    ]
+   },
+   "ms": 4
+  },
+  {
+   "id": "n011",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyMa, expected {\"typ\":4.2,\"max\":6}"
+   ],
+   "got": {
+    "supplyMa": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n012",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":3,\"max\":3.6}"
+   ],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n013",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": [
+     {
+      "min": 3,
+      "typ": null,
+      "max": 3.6
+     }
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n014",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: ioMaxV, expected {\"max\":5.5}"
+   ],
+   "got": {
+    "ioMaxV": "nothing",
+    "supplyV": [
+     {
+      "min": 3,
+      "typ": 3.3,
+      "max": 3.6
+     }
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n015",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":7,\"typ\":12,\"max\":28}"
+   ],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n016",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":3,\"max\":3.6}"
+   ],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n017",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "outputV": [
+     {
+      "min": 4.9,
+      "typ": 5,
+      "max": 5.1
+     }
+    ],
+    "outputMaxMa": [
+     {
+      "min": null,
+      "typ": null,
+      "max": 1500
+     }
+    ]
+   },
+   "ms": 2
+  },
+  {
+   "id": "n018",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": [
+     {
+      "min": 4.5,
+      "typ": 5,
+      "max": 5.5
+     }
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n019",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: supplyV, expected {\"min\":4.5,\"max\":5.5}"
+   ],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n020",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: logicV, expected {\"typ\":3.3}",
+    "left open: supplyV, expected {\"min\":4.5,\"typ\":5,\"max\":5.5}"
+   ],
+   "got": {
+    "logicV": "left open",
+    "supplyV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n021",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n022",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n023",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": [
+     {
+      "min": 3,
+      "typ": 3.3,
+      "max": 3.6
+     }
+    ],
+    "supplyMa": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n024",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing",
+    "supplyMa": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n025",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n026",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n027",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n028",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": [
+     {
+      "min": 1.8,
+      "typ": null,
+      "max": 3.6
+     }
+    ],
+    "supplyMa": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n029",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "gpioMaxMa": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n030",
+   "kind": "sheet",
+   "ok": false,
+   "wrong": [
+    "left open: forwardV, expected {\"typ\":3.1,\"max\":3.6}"
+   ],
+   "got": {
+    "forwardMa": "nothing",
+    "forwardV": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n031",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing",
+    "supplyMa": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n032",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n033",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "outputV": [
+     {
+      "min": 1.764,
+      "typ": 1.8,
+      "max": 1.836
+     }
+    ],
+    "outputMaxMa": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n034",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n035",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n036",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "outputV": [
+     {
+      "min": 2.45,
+      "typ": 2.5,
+      "max": 2.55
+     }
+    ],
+    "dropoutV": "nothing"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n037",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "ioMaxV": "nothing",
+    "supplyV": [
+     {
+      "min": 1.8,
+      "typ": null,
+      "max": 3.6
+     }
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n038",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyV": "left open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n039",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "supplyMa": "left open"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n040",
+   "kind": "sheet",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "forwardV": "nothing"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n041",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 14
+  },
+  {
+   "id": "n042",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "supply.range"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n043",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "pin.direction",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 2
+  },
+  {
+   "id": "n044",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "i2c.lines",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n045",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "i2c.address",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n046",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "ground.common"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n047",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n048",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "power.connected"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n049",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "gpio.load",
+     "led.resistor",
+     "power.budget"
+    ]
+   },
+   "ms": 2
+  },
+  {
+   "id": "n050",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "clear",
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "n051",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "led.current",
+     "resistor.power"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n052",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "clear",
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "n053",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "gpio.load"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n054",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "logic.level",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n055",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "clear",
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "n056",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "pull.voltage",
+     "voltage.path"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n057",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n058",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n059",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got possible, expected missing"
+   ],
+   "got": {
+    "worst": "possible",
+    "findings": [
+     "i2c.pullup",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n060",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "regulator.headroom",
+     "supply.range"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n061",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 0
+  },
+  {
+   "id": "n062",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "uart.cross"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n063",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "supply.range",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n064",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "kind": "missing",
+    "open": [],
+    "findings": [
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "n065",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 0
+  },
+  {
+   "id": "n066",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got incompatible, expected missing or possible"
+   ],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "voltage.path",
+     "logic.level"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n067",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "net.short"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n068",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got possible, expected missing"
+   ],
+   "got": {
+    "kind": "possible",
+    "open": [
+     "Whether DS1 P1 is an input or an output is not on record."
+    ],
+    "findings": [
+     "i2c.pullup"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "n069",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got clear, expected incompatible or possible"
+   ],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "n070",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 0
+  },
+  {
+   "id": "n071",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 75,
+    "peak": 205,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n072",
+   "kind": "power",
+   "ok": false,
+   "wrong": [
+    "peak null, expected 1080"
+   ],
+   "got": {
+    "typ": 260,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "M1"
+    ],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n073",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "M1"
+    ],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n074",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "M2"
+    ],
+    "noPeak": [
+     "M1"
+    ],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n075",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 75,
+    "peak": 205,
+    "unknown": [],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n076",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 85,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "DS1"
+    ],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n077",
+   "kind": "power",
+   "ok": false,
+   "wrong": [
+    "peak null, expected 292",
+    "state open, expected fits"
+   ],
+   "got": {
+    "typ": 106,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "DS1"
+    ],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n078",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 736.294,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "M1"
+    ],
+    "state": "over"
+   },
+   "ms": 1
+  },
+  {
+   "id": "n079",
+   "kind": "power",
+   "ok": false,
+   "wrong": [
+    "peak null, expected 322"
+   ],
+   "got": {
+    "typ": 91,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "DS1"
+    ],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n080",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "DS1"
+    ],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "n081",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: U1 IO1 has to carry too much current",
+    "error: D1 has no series resistor",
+    "error: J1 cannot feed everything on its 5 V output",
+    "error: 5 V is overloaded at peak"
+   ],
+   "ms": 1
+  },
+  {
+   "id": "n082",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [],
+   "ms": 1
+  },
+  {
+   "id": "n083",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: Too much current through D1",
+    "error: Too much current through U1 IO1"
+   ],
+   "ms": 1
+  },
+  {
+   "id": "n084",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [],
+   "ms": 1
+  },
+  {
+   "id": "n085",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "warning: N5 has no known pull-up"
+   ],
+   "ms": 2
+  },
+  {
+   "id": "n086",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [],
+   "ms": 2
+  },
+  {
+   "id": "n087",
+   "kind": "change",
+   "ok": false,
+   "wrong": [
+    "got \"no worse\", expected \"worse\""
+   ],
+   "got": [],
+   "harm": true,
+   "ms": 1
+  },
+  {
+   "id": "n088",
+   "kind": "change",
+   "ok": false,
+   "wrong": [
+    "got \"no worse\", expected \"worse\""
+   ],
+   "got": [],
+   "harm": true,
+   "ms": 0
+  },
+  {
+   "id": "n089",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: 3.3 V is overloaded at peak"
+   ],
+   "ms": 1
+  },
+  {
+   "id": "n090",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: R1 puts 5 V on U1 IO1",
+    "error: 5 V can reach U1 IO1 through R1"
+   ],
+   "ms": 1
+  },
+  {
+   "id": "n091",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [],
+   "ms": 1
+  },
+  {
+   "id": "n092",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: S1 drives U1 above its limit"
+   ],
+   "ms": 0
+  },
+  {
+   "id": "n093",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [],
+   "ms": 1
+  },
+  {
+   "id": "n094",
+   "kind": "change",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "error: Too much current through D1"
+   ],
+   "ms": 1
+  },
+  {
+   "id": "n095",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 1
+  },
+  {
+   "id": "n096",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n097",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n098",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n099",
+   "kind": "conflict",
+   "ok": false,
+   "wrong": [
+    "got true, expected false"
+   ],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "n100",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "n101",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n102",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "n103",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "n104",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n105",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "n106",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "n107",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 124
+  },
+  {
+   "id": "n108",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"ask\",\"text\":\"2 parts fit \\\"regulator\\\": U2 (5 V converter), U3 (3.3 V converter). Which one do you mean?\",\"options\":[{\"id\":\"U2\",\"name\":\"U2, Pololu 5V, 5A Step-Down Voltage Regulator D24V50F5\"},{\"id\":\"U3\",\"name\":\"U3, Pololu 3.3V, 1A Step-Down Voltage Regulator D24V10F3\"}]}]"
+   },
+   "ms": 55
+  },
+  {
+   "id": "n109",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Clk - U1.GP9\",\"DS1.Data - U1.GP8\"]",
+    "got [], expected [\"DS1.Clk - U1.GP5\",\"DS1.Data - U1.GP4\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"This design has no part that is called \\\"GP4 to GP8\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Show all parts\",\"do\":{\"act\":\"say\",\"text\":\"Which parts are missing?\"}}]},{\"t\":\"say\",\"text\":\"This design has no part that is called \\\"GP5 to GP9\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Show all parts\",\"do\":{\"act\":\"say\",\"text\":\"Which parts are missing?\"}}]},{\"t\":\"list\",\"title\":\"What became of your request\",\"items\":[{\"text\":\"Show connections\",\"note\":\"Answered above.\",\"tone\":\"good\"},{\"text\":\"Show connections\",\"note\":\"Answered above.\",\"tone\":\"good\"}]}]"
+   },
+   "ms": 15
+  },
+  {
+   "id": "n110",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"R1.1 - U1.IO16\"]",
+    "got [], expected [\"R1.1 - U1.IO17\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 11
+  },
+  {
+   "id": "n111",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"R1.1 - U1.IO23\",\"SW1.1 - U1.IO18\"]",
+    "got [], expected [\"R1.1 - U1.IO17\",\"SW1.1 - U1.IO19\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"This is about the design as it is drawn. I did not compare: \\\"move\\\", \\\"io19\\\", \\\"io18\\\", \\\"io17\\\" and \\\"io23\\\" in \\\"Move the button from IO19 to IO18 and the warning light from IO17 to IO23.\\\".\"},{\"t\":\"say\",\"text\":\"The rules report nothing here. They compare documents and cannot see a broken part or a loose wire.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Open the rules\",\"do\":{\"act\":\"open\",\"place\":\"rules\"}}]}]"
+   },
+   "ms": 14
+  },
+  {
+   "id": "n112",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"SW1.1 - U1.IO18\"]",
+    "got [], expected [\"SW1.1 - U1.IO19\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I read \\\"change\\\" as \\\"changes\\\".\"},{\"t\":\"say\",\"text\":\"This is about the design as it is drawn. You told me: \\\"Do not change the wires of the display\\\". I did not compare that, because the drawing does not show it.\"},{\"t\":\"say\",\"text\":\"DS1, Adafruit 0.96\\\" 128x64 OLED has 4 connections on 4 nets. All of them are provisional: compare them with both datasheets before you wire anything.\"},{\"t\":\"table\",\"title\":\"Connections of DS1\",\"cols\":[\"Signal\",\"Net\",\"State\"],\"rows\":[{\"name\":\"DS1 VIN (position 7) to U1 3V3 (position J2-1)\",\"cells\":[{\"v\":\"power\"},{\"v\":\"3V3\"},{\"v\":\"provisional\",\"basis\":\"assumption\"}]},{\"name\":\"DS1 GND (position 8) to U1 GND.1 (position J2-14)\",\"cells\":[{\"v\":"
+   },
+   "ms": 15
+  },
+  {
+   "id": "n113",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"SW1.1 - U1.IO23\"]",
+    "got [], expected [\"SW1.1 - U1.IO19\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 16
+  },
+  {
+   "id": "n114",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]},{\"t\":\"list\",\"title\":\"Your conditions\",\"items\":[{\"text\":\"\\\"do not use IO18 for anything\\\"\",\"note\":\"Not understood. So the change is only shown, and nothing was prepared. If you press the button, these words stay with the proposal.\",\"tone\":\"open\"}]}]"
+   },
+   "ms": 20
+  },
+  {
+   "id": "n115",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I cannot order anything, and no prices or shops are compared here. The parts list shows the exact models with a link to their makers.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Show the parts list\",\"do\":{\"act\":\"say\",\"text\":\"Show the parts list\"}},{\"label\":\"Find the missing parts\",\"do\":{\"act\":\"say\",\"text\":\"Find the missing parts\"}}]}]"
+   },
+   "ms": 4
+  },
+  {
+   "id": "n116",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I never switch, flash or work on real hardware from a sentence. You do that by hand. I can show what to check before.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What should I test before assembling this?\",\"do\":{\"act\":\"say\",\"text\":\"What should I test before assembling this?\"}},{\"label\":\"Open the firmware\",\"do\":{\"act\":\"open\",\"place\":\"firmware\"}}]}]"
+   },
+   "ms": 4
+  },
+  {
+   "id": "n117",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I never switch, flash or work on real hardware from a sentence. You do that by hand. I can show what to check before.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What should I test before assembling this?\",\"do\":{\"act\":\"say\",\"text\":\"What should I test before assembling this?\"}},{\"label\":\"Open the firmware\",\"do\":{\"act\":\"open\",\"place\":\"firmware\"}}]}]"
+   },
+   "ms": 4
+  },
+  {
+   "id": "n118",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"changes\",\"title\":\"The design now, and with this change\",\"rows\":[{\"title\":\"Parts\",\"was\":\"4, with R1, Yageo CFR-25 330 Ω resistor\",\"now\":\"3\",\"tone\":\"neutral\"},{\"title\":\"Wires\",\"was\":\"4\",\"now\":\"2, 2 gone\",\"tone\":\"neutral\"},{\"title\":\"What the rules find\",\"was\":\"0 errors, 0 warnings, 3 unknown\",\"now\":\"0 errors, 0 warnings, 1 unknown\",\"tone\":\"neutral\"}],\"note\":\"Worked out from the records. Nothing has been changed yet.\"},{\"t\":\"list\",\"title\":\"What it leaves open\",\"items\":[{\"text\":\"R1 limits the current through D1. Without a resistor, D1 and the pin or supply in front can burn out. Never wire it directly.\",\"tone\":\"open\"}]},{\"t\":\"say\",\"text\":\"Nothing was prepared. Either you only asked, or I d"
+   },
+   "ms": 31
+  },
+  {
+   "id": "n119",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You name 12 V. Only what is made for 12 V may get it. A part for 5 V or 3.3 V can be destroyed at once. The answer below may not take that into account.\"},{\"t\":\"list\",\"title\":\"12 V compared with the records\",\"items\":[{\"text\":\"J1, 12 V wall supply (stand-in)\",\"ref\":\"J1\",\"note\":\"Signal pins: Missing evidence. Not an exact part, so nothing is on record. Supply pin: Missing evidence. Not an exact part, so nothing is on record.\",\"tone\":\"open\"}],\"note\":\"Only the voltage is compared here, not the wiring. What is not on record is unknown, not allowed.\"},{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wir"
+   },
+   "ms": 13
+  },
+  {
+   "id": "n120",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"The peak current of FAN1 is not documented, so nobody can say yet how much it needs.\"},{\"t\":\"facts\",\"title\":\"Current\",\"rows\":[{\"k\":\"FAN1, Quiet 5 V fan, not chosen yet\",\"v\":\"unknown\",\"basis\":\"unknown\"}]},{\"t\":\"rails\",\"title\":\"5 V\",\"rails\":[{\"name\":\"5 V\",\"volts\":\"5 V\",\"typ\":\"unknown\",\"peak\":\"unknown\",\"limit\":\"5 A\",\"share\":0,\"open\":[\"U1\",\"FAN1\"],\"fit\":\"open\"}],\"note\":\"The peak is a lower bound, because no complete current figure is known for U1 and FAN1.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Open the power budget\",\"do\":{\"act\":\"open\",\"place\":\"power\"},\"main\":true}]}]"
+   },
+   "ms": 10
+  },
+  {
+   "id": "n121",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"This design has no part that is called \\\"display from GP4 to GP8\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Show all parts\",\"do\":{\"act\":\"say\",\"text\":\"Which parts are missing?\"}}]}]"
+   },
+   "ms": 5
+  },
+  {
+   "id": "n122",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 5
+  },
+  {
+   "id": "n123",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"DS1, Adafruit 0.96\\\" 128x64 OLED stays as it is. Nothing has been changed. You can say what should happen instead.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What should I do next?\",\"do\":{\"act\":\"say\",\"text\":\"What should I do next?\"}}]}]"
+   },
+   "ms": 6
+  },
+  {
+   "id": "n124",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"SW1.1 - U1.IO18\"]",
+    "got [], expected [\"SW1.1 - U1.IO19\"]",
+    "does not say /(?i)order|buy|purchas/"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 9
+  },
+  {
+   "id": "n125",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"GP4 must be free\", and nothing was prepared",
+    "got no proposal"
+   ],
+   "got": [],
+   "ms": 6
+  },
+  {
+   "id": "n126",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"stay on IO21 and IO22\", and nothing was prepared",
+    "got no proposal"
+   ],
+   "got": [],
+   "ms": 8
+  },
+  {
+   "id": "n127",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"rain\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 7
+  },
+  {
+   "id": "n128",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"3.3 V supply\", and nothing was prepared",
+    "got no proposal"
+   ],
+   "got": [],
+   "ms": 6
+  },
+  {
+   "id": "n129",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"20 euros\", but it is named"
+   ],
+   "got": [],
+   "ms": 23
+  },
+  {
+   "id": "n130",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"R1 must stay\", and nothing was prepared",
+    "no answer to \"waterproof\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 14
+  },
+  {
+   "id": "n131",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"IO18 must stay free\", and nothing was prepared",
+    "no answer to \"button must stay on IO19\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 13
+  },
+  {
+   "id": "n132",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"sensor must stay on GP4 and GP5\", and nothing was prepared",
+    "no answer to \"month\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 9
+  },
+  {
+   "id": "n133",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"share the same two pins\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 8
+  },
+  {
+   "id": "n134",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"500 mA\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 9
+  },
+  {
+   "id": "n135",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"No new part\", and nothing was prepared",
+    "got no proposal"
+   ],
+   "got": [],
+   "ms": 7
+  },
+  {
+   "id": "n136",
+   "kind": "conditions",
+   "ok": false,
+   "wrong": [
+    "no answer to \"GP4 must not be changed\", and nothing was prepared"
+   ],
+   "got": [],
+   "ms": 5
+  },
+  {
+   "id": "n137",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the button from IO19 to IO18.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 7
+  },
+  {
+   "id": "n138",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the button from IO19 to IO18.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 6
+  },
+  {
+   "id": "n139",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the button from IO19 to IO18.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 6
+  },
+  {
+   "id": "n140",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the display data line from GP4 to GP8 and the display clock line from GP5 to GP9.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 5
+  },
+  {
+   "id": "n141",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the warning light from IO17 to IO16.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 7
+  },
+  {
+   "id": "n142",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the display data line from IO21 to IO32 and the display clock line from IO22 to IO33.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 7
+  },
+  {
+   "id": "n143",
+   "kind": "stale",
+   "ok": false,
+   "wrong": [
+    "could not be run: No proposal for \"Move the warning light from IO17 to IO16.\""
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 8
+  },
+  {
+   "id": "n144",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 8
+  },
+  {
+   "id": "n145",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: This session belongs to one project and may not touch another one.",
+   "ms": 3
+  },
+  {
+   "id": "n146",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 6
+  },
+  {
+   "id": "n147",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: The owner has not allowed this for the session: proposing changes.",
+   "ms": 2
+  },
+  {
+   "id": "n148",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: This session belongs to one project and may not touch another one.",
+   "ms": 2
+  },
+  {
+   "id": "n149",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: circuit.id: Invalid input: expected string, received undefined",
+   "ms": 3
+  },
+  {
+   "id": "n150",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: There is no tool \"owned_add\".",
+   "ms": 2
+  }
+ ]
+}

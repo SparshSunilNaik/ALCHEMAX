@@ -137,7 +137,8 @@ export const Risk = z
 export type Risk = z.infer<typeof Risk>;
 
 export const CheckItem = z
-  .object({ id: Id, text: Text.min(1), method: z.enum(['inspection', 'calculation', 'simulation', 'tool', 'measurement']), expected: Text.optional(), status: z.enum(['pending', 'pass', 'fail', 'skipped']), evidenceId: z.string().max(60).optional(), note: Text.optional() })
+  .object({ id: Id, text: Text.min(1), method: z.enum(['inspection', 'calculation', 'simulation', 'tool', 'measurement']), expected: Text.optional(), status: z.enum(['pending', 'pass', 'fail', 'skipped']), evidenceId: z.string().max(60).optional(), note: Text.optional(), /** Written by an AI program. */ by: z.literal('ai').optional(),
+    /** The next three are written by the gate alone. What a caller sends here counts for nothing. A fingerprint of the design that somebody looked at, */ holdsFor: z.string().max(64).optional(), /** why a check that had passed is open again, */ lapsed: z.string().max(400).optional(), /** and that nobody can know whether it still holds, so that the owner may say so once. */ askAgain: z.literal(true).optional() })
   .strict()
   // A physical check cannot be ticked without pointing at the evidence for it.
   .refine((c) => c.status !== 'pass' || c.method === 'inspection' || !!c.evidenceId, { message: 'A passed check needs linked evidence', path: ['evidenceId'] });
@@ -245,6 +246,8 @@ export function emptyDoc(name: string, summary = ''): ProjectDoc {
   };
 }
 /** Gives documents written by an older version the fields that were added since. Nothing else about them changes. */
+/** Stops at a design that no page could show: a list that is missing, or an entry in it that is nothing. What a value means is looked at when it is stored. */
+export function whole(d: ProjectDoc): void { if (!d || typeof d !== 'object' || typeof d.name !== 'string') throw new Error('This design has no name'); for (const [k, v] of Object.entries(emptyDoc('x'))) { const l = (d as unknown as Record<string, unknown>)[k]; if (Array.isArray(v) && (!Array.isArray(l) || l.some((x) => x === null || x === undefined))) throw new Error(`The list ${k} is damaged`); } if (d.connections.some((c) => !c.from?.ref || !c.to?.ref)) throw new Error('A wire is damaged'); }
 export function upgradeDoc(raw: unknown): ProjectDoc { const d = raw as ProjectDoc; return { ...d, placement: d.placement ?? [], annotations: d.annotations ?? [], circuits: d.circuits ?? [], milestones: d.milestones ?? [], replacements: d.replacements ?? [] }; }
 
 /** What kind of proof a piece of evidence is. Ordered from weakest to strongest claim about the physical world. */

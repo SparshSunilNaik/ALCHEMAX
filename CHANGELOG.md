@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.3.0-dev.2, 28 December 2026
+
+A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It is on the branch `development/v1.3-integrity` and not on `main`. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
+
+Changed:
+
+- **A number from a data sheet has to be proven.** Every word in the line, in the titles above it and in the name of its column has to be understood. Otherwise you see the line and type the value yourself. So fewer numbers are filled in than before, on purpose. [When a number is shown](docs/DATASHEETS.md#when-a-number-is-shown-as-a-number)
+- **Contradictions are compared by meaning:** a working range above the damage limit, two units for one current, two documents that name a pin differently. Nothing is chosen for you
+- **What limits the current of a light** is worked out from the circuit. A documented current driver no longer counts as a mistake
+- **Taking a part away is tried in the circuit** before you get an answer. "What happens if there is a wire instead of R1?" is answered with the new findings
+- **A condition stays with its wish.** "Add another button, but no new wires" prepares nothing and says why. What no rule can judge is called "not proven"
+- **One gate for every change of a design,** by hand, by proposal, by a program, by undo or from a file. A confirmed incompatibility has to be read first
+- **A result belongs to the parts it was made with.** When a part changes, a check that was passed opens again
+- **A proposal with files is there completely or not at all,** also when the program is ended in the middle
+- "Connected" was one word for six things. The Intelligence page now shows [six separate facts](docs/PROVIDER_CHECK.md)
+- **A battery is judged full and empty,** with wires and without. Too much voltage counts at its highest, a regulator at its lowest
+- **A check that failed stays open** until you look again or a new reading passes. Going back in the history does not turn it green
+- Crossed SPI lines are named, as those of I2C and serial ports were before
+- A backup says which records in it are damaged. `npm run restore` takes the rest with `--with-damaged`
+- An export names every file that it leaves out
+- A choice of tests for each kind of work: `npm run test:quick` and others. [For developers](docs/DEVELOPER_GUIDE.md)
+
+Fixed:
+
+- **Generating a schematic again could replace one that you had edited by hand.** Now nothing that was changed is replaced
+- **An AI program could write your own file back word for word and then counted as its author,** so its next version replaced yours. Whoever changes nothing is no author now
+- Limits such as "under 3 W" or "no battery" were "met" on a guess
+- A usual value in one line of a data sheet against the range in another line was not compared
+- What an AI program chose counts as its suggestion, also when the rules did the sums
+- Every program that ALCHEMAX starts has limits for memory and for what it writes
+- [What separate AI reviewers found in eight rounds](docs/SECURITY_REVIEW_1_3_DEV2.md), except for what is listed there as open
+
+Taken away:
+
+- A local model can no longer fill in a number from a data sheet. It can only point at a line
+- **A supply current is only read when its own line says that the part is at work,** for example "operating current". The others are shown for you to read, because a sleeping part has the same words and a thousandth of the current
+- Beside an order, only a few whole sentences count as a harmless reason. With others the change is shown and waits for one more press
+
+The 59 tools for AI clients keep their names and inputs. `wiring_connect` refuses a wire that is a confirmed incompatibility, and the program can hand it in as a proposal.
+
 ## 1.3.0-dev.1, 28 December 2026
 
 A development build of the next step: circuits you can draw, ask about, check and simulate. It was made on the branch `development/v1.3-electronics` and came to `main` at the owner's request. It is **not a release candidate**, because the last security review still found high problems, and their corrections were not reviewed again. **1.2.0 is not approved as a final version either:** the conversation reaches 47 % of whole unseen conversations, and nothing in this version changes that. [What is open](docs/RELEASE_READINESS.md)

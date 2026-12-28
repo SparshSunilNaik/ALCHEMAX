@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EXAMPLES, OF_A_PROJECT } from '../../core/planner.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { starters } from '../../core/starters.ts';
-import { standing, type Act } from '../../core/talk.ts';
+import { standing, termsFirst, type Act } from '../../core/talk.ts';
 import { appState, useBox, type ProjectView } from '../api.ts';
 import { when } from '../ui/kit.tsx';
 import type { Mind } from '../../server/talk.ts';
@@ -29,7 +29,7 @@ export function Composer({ project, part, about, onSent, onUnpick, busy = false,
 }
 
 export function Talk({ project, part, about, v, full, onFull, onHide, onPart, onEvidence, onUnpick }: Base & { v: ProjectView | null; full: boolean; onFull?: (on: boolean) => void; onHide?: () => void; onPart: (ref: string) => void; onEvidence: (id: string) => void; onUnpick?: () => void }) {
-  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const general = useBox(appState)?.settings.reader ?? 'auto'; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = t?.messages ?? []; const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
+  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const general = useBox(appState)?.settings.reader ?? 'auto'; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = termsFirst(t?.messages ?? []); const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
   // The newest question moves to the top, so that its answer is read from the start.
   useEffect(() => { const box = log.current; const el = asked ? box?.querySelector<HTMLElement>(`[data-id="${asked}"]`) : null; if (box && el) box.scrollTop = el.offsetTop - box.offsetTop - 8; }, [asked, tail?.id, busy, full]);
   const speak = (text: string) => void say(project, text, part, true); const act = (m: string) => (a: Act) => { if (inWindow(a)) perform(a, project); else void press(project, m, a); };
@@ -46,11 +46,11 @@ export function Talk({ project, part, about, v, full, onFull, onHide, onPart, on
 }
 /** What "it" and "the second one" would mean in the next message. One line, and the rest on demand. */
 function InMind({ m, busy, onLetGo, onPart }: { m: Mind; busy: boolean; onLetGo: () => void; onPart: (ref: string) => void }) {
-  const old = m.older || m.shown?.stale; const short = [m.parts[0] ? `"it" is ${m.parts[0].ref}` : '', m.shown && !m.shown.stale ? `a list of ${m.shown.names.length}` : '', m.asked ? 'an open question' : '', m.proposal ? 'a waiting change' : ''].filter(Boolean); if (!short.length) return null;
+  const old = m.older || m.shown?.stale; const short = [m.parts[0] ? `"it" is ${m.parts[0].ref}` : '', m.shown && !m.shown.stale ? `a list of ${m.shown.names.length}` : '', m.asked ? 'an open question' : '', m.proposal ? 'a waiting change' : '', m.told.length ? 'what you told about the real build' : ''].filter(Boolean); if (!short.length) return null;
   return <details className="mind small"><summary>In mind: {short.join(', ')}{old && <span className="t-warning"> The design has changed since</span>}</summary><div className="stack tight">
     {m.parts.length > 0 && <p>Parts, the latest first: {m.parts.map((x, i) => <span key={x.ref}>{i > 0 && ', '}<button className="link" onClick={() => onPart(x.ref)}>{x.ref}, {x.name}</button></span>)}</p>}
     {m.shown && <p>{m.shown.stale ? `The list for ${m.shown.for} is out of date, because ${m.shown.for} has been changed.` : <>Shown to choose from{m.shown.for ? ` instead of ${m.shown.for}` : ''}: {m.shown.names.map((n, i) => `${i + 1}. ${n}`).join(', ')}</>}</p>}
-    {m.last && <p>Asked last: {m.last}</p>}{m.asked && <p>Waiting for your answer: {m.asked}</p>}{m.proposal && <p>Waiting for your decision: {m.proposal}</p>}
+    {m.last && <p>Asked last: {m.last}</p>}{m.asked && <p>Waiting for your answer: {m.asked}</p>}{m.proposal && <p>Waiting for your decision: {m.proposal}</p>}{m.told.length > 0 && <p>You told me: {m.told.map((x) => `"${x}"`).join(', ')}. The drawing does not show it, so every check says that it was not compared.</p>}
     <div className="row"><button className="btn sm" disabled={busy} onClick={onLetGo}>Let go of this</button><span className="soft">The conversation, the project and its proposals stay.</span></div></div></details>;
 }
 function Start({ doc, open, waiting, onSay }: { doc: ProjectDoc | null; open: boolean; waiting: string | null; onSay: (t: string) => void }) {

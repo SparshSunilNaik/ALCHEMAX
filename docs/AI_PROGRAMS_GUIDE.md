@@ -53,4 +53,4 @@ If step 4 does not happen, type `/mcp` in Claude Code. The server `alchemax` mus
 - Ratings, sums and simulations come from ALCHEMAX and its sources, never from a model.
 - A program is shown as connected only while it is.
 
-More: [what each program can do](PROVIDER_MATRIX.md), [handing over a task](AGENT_TASKS.md), [setting up](AI_INTEGRATIONS.md), [all tools](TOOLS.md).
+More: [trying one yourself, with 24 questions](PROVIDER_CHECK.md), [what each program can do](PROVIDER_MATRIX.md), [handing over a task](AGENT_TASKS.md), [setting up](AI_INTEGRATIONS.md), [all tools](TOOLS.md).

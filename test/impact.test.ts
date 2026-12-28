@@ -7,7 +7,7 @@ import type { ProjectDoc } from '../src/core/project.ts';
 import { applyItems, type ProposalItem } from '../src/core/proposal.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { plantWatch } from '../starters/samples.ts';
-import { design, engine, lookup as made } from './kit.ts';
+import { design, engine, lookup as made, within } from './kit.ts';
 
 const AT = '2026-12-27T00:00:00Z'; const E = engine(); const parts = E.store.parts(); const real = (id: string | undefined) => parts.find((p) => p.id === id); const deck = () => cyberdeck(parts);
 const it0 = (id: string, op: object, needs?: string[]) => ({ id, why: 'For the test', op, ...(needs ? { needs } : {}) }) as ProposalItem; const pt = (s: string) => { const i = s.indexOf('.'); return { ref: s.slice(0, i), pin: s.slice(i + 1) }; }; const wire = (id: string, a: string, b: string, signal = 'i2c', net?: string) => it0(id, { op: 'connection.add', from: pt(a), to: pt(b), signal, ...(net ? { net } : {}) });
@@ -34,7 +34,7 @@ describe('a choice from a proposal', () => {
   it('cannot be finished any more when the rest was rejected', () => { const t = half(deck(), bus(), ['d2', 'd3'], { d1: 'rejected' })!; expect(t.lost).toBe(true); expect(t.says).toContain('ask for the change again'); });
   it('is not refused for a problem that the whole proposal has as well, or that was there before', () => { const items = [wire('a', 'U2.IO25', 'U1.GP17', 'gpio'), it0('b', { op: 'question.add', text: 'Is this right?' })]; expect(half(deck(), items, ['a'])).toBeNull(); const two = [...items.slice(0, 1), wire('c', 'U2.IO26', 'U1.GP27', 'gpio')]; expect(half(deck(), two, ['a'])).toBeNull(); });
   it('of removals may not leave a part without its ground', () => { const d = deck(); const items = [it0('a', { op: 'connection.remove', id: 'w2' }), it0('b', { op: 'part.reject', ref: 'DS1' })]; const t = half(d, items, ['a']); expect(t?.missing).toContain('b'); });
-  it('is decided quickly, also with many items', () => { const items = Array.from({ length: 40 }, (_, i) => it0(`q${i}`, { op: 'rail.add', id: `x${i}`, name: `Rail ${i}`, volts: 3.3, sourceRef: 'U1' })); const l = [...bus(), ...items]; const t0 = performance.now(); expect(half(deck(), l, ['d2', 'd3'])).not.toBeNull(); expect(performance.now() - t0).toBeLessThan(3000); });
+  it('is decided quickly, also with many items', () => { const items = Array.from({ length: 40 }, (_, i) => it0(`q${i}`, { op: 'rail.add', id: `x${i}`, name: `Rail ${i}`, volts: 3.3, sourceRef: 'U1' })); const l = [...bus(), ...items]; within(3000, () => { expect(half(deck(), l, ['d2', 'd3'])).not.toBeNull(); }); });
 });
 
 describe('proposals in the store', () => {

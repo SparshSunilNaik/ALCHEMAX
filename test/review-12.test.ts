@@ -17,11 +17,11 @@ import { Ollama } from '../src/server/ollama.ts';
 import { Orchestrator } from '../src/server/orchestrator.ts';
 import { Desk } from '../src/server/research/desk.ts';
 import { Talk } from '../src/server/talk.ts';
-import { engine, tmp } from './kit.ts';
+import { engine, insist, tmp } from './kit.ts';
 
 const lab = () => { const dir = tmp(); const e = engine({ dir }); e.store.setSetting('research.outside', 'off'); const minds = new Minds(e, new Ollama(1)); const talk = new Talk(e, minds, new Orchestrator(e, labRegistry(minds)), new Desk(e, dir)); const p = e.store.createProject({ ...cyberdeck(e.store.parts()), name: 'Deck' }, { origin: 'test' }); const id = talk.create(p.id).id; const s = e.store;
   const say = async (text: string, pressed = false): Promise<Block[]> => { const n = talk.threads.messages(id).length; talk.send(id, text, null, pressed); await talk.rest(); return talk.threads.messages(id).slice(n + 1).flatMap((m) => m.blocks); };
-  const propose = async (text: string) => { const b = (await say(text)).find((x) => x.t === 'proposal'); if (b?.t !== 'proposal') throw new Error(`no proposal for ${text}`); return b.id; }; const edit = (f: (d: ProjectDoc) => ProjectDoc) => s.updateDoc(p.id, null, f);
+  const propose = async (text: string) => { const b = (await say(text)).find((x) => x.t === 'proposal'); if (b?.t !== 'proposal') throw new Error(`no proposal for ${text}`); return b.id; }; const edit = (f: (d: ProjectDoc) => ProjectDoc) => insist(s, p.id, f);
   const all = (pr: string) => s.proposal(p.id, pr).items.map((i) => i.id); const accept = (pr: string, items = all(pr)) => e.decide(p.id, pr, s.project(p.id).version, items, []); const late = (pr: string) => s.outdated(s.project(p.id), s.proposal(p.id, pr)); return { e, s, p, talk, id, say, propose, edit, all, accept, late, minds }; };
 const move = (d: ProjectDoc): ProjectDoc => ({ ...d, connections: d.connections.map((c) => (c.id === 'w5' ? { ...c, from: { ...c.from, pin: 'IO25' } } : c)) }); const text = (b: Block[]) => JSON.stringify(b);
 afterEach(() => vi.restoreAllMocks());

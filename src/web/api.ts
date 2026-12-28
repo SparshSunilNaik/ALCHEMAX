@@ -6,6 +6,7 @@ import type { RailBudget } from '../core/budget.ts';
 import type { LabEvent } from '../core/events.ts';
 import type { LearnLevel } from '../core/learn.ts';
 import type { Effects } from '../core/effects.ts';
+import type { Stop } from '../core/verdict.ts';
 import type { Change, FindingDiff } from '../core/diff.ts';
 import type { Level, ProjectDoc, Stage } from '../core/project.ts';
 import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
@@ -13,22 +14,26 @@ import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
 export interface TaskRow { id: string; projectId: string | null; kind: string; engineer: string; room: string; title: string; status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; actor: string; summary: string | null; result?: unknown; evidenceId: string | null; provider: string | null; session: string | null; tool: string | null; created: string; started: string | null; finished: string | null }
 export interface ProjectCard { id: string; slug: string; name: string; stage: Stage; summary: string; parts: number; connections: number; checks: { total: number; passed: number }; measured: number; updated: string; trusted: boolean }
 export interface EngineerState { id: string; current: TaskRow | null; lastDone: TaskRow | null; lastFailed: TaskRow | null; waiting: { id: string; title: string; projectId: string }[]; counts: Record<string, number> }
-export interface AppState { version: string; seq: number; /** Names of the services that a search may ask. */ askable: string[]; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; mcpFree: string; reader: string; welcomed: string; research: string } }
-export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string; /** Set when a part was replaced after this result. */ older: string | null; /** For the newest check and budget: does the design still give this result? */ now: 'same' | 'changed' | null }
+export interface AppState { version: string; seq: number; /** Names of the services that a search may ask. */ askable: string[]; /** Records that cannot be read. They were left out. */ damaged: string[]; engineers: EngineerState[]; active: TaskRow[]; projects: ProjectCard[]; archived: { id: string; slug: string; name: string }[]; settings: { level: LearnLevel; mcpWrite: string; mcpRun: string; mcpFree: string; reader: string; welcomed: string; research: string } }
+export interface EvidenceRow { id: string; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; docVersion: number | null; created: string; summary: string; model?: string; /** Set when a part was replaced after this result. */ older: string | null; /** For the newest check and budget: does the design still give this result? */ now: 'same' | 'changed' | null; /** What it stands on that is another thing today. */ why?: string | null }
 export interface EvidenceFull extends EvidenceRow { projectId: string | null; inputs: Record<string, unknown>; outputs: Record<string, unknown> }
 export interface ArtifactRow { id: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
 export type MeasurementRow = Measurement;
-export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; demo?: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; proposals: (Proposal & { /** Items whose ground has changed since, with what it was. */ outdated: Record<string, string> })[]; assembly: AssemblyEntry[]; undo: { undo: string | null; redo: string | null }; tasks: TaskRow[]; parts: CatalogPart[] }
+export interface ProjectView { project: { id: string; slug: string; name: string; stage: Stage; version: number; demo?: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }; revisions: { number: number; label: string; note: string; stage: string; created: string }[]; evidence: EvidenceRow[]; artifacts: ArtifactRow[]; measurements: MeasurementRow[]; notes: { id: string; kind: string; title: string; body: string; actor: string; created: string }[]; proposals: (Proposal & { /** Items whose ground has changed since, with what it was. */ outdated: Record<string, string> })[]; assembly: AssemblyEntry[]; undo: { undo: string | null; redo: string | null; stays?: string[] }; tasks: TaskRow[]; parts: CatalogPart[]; /** For every open check a mark of what this page shows of it. A tick sends it along. */ seals: Record<string, string> }
 export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: FindingDiff; effects: Effects; limits: string }
 export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
 
-export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
+/** Saves a project as one file, and says what is not in it. */
+export async function exportProject(id: string, slug: string): Promise<void> {
+  try { const b = await api<{ history: { notes: { title: string; body: string }[] } }>(`/projects/${id}/export`); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' })); a.download = `${slug}.alchemax.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000); const left = b.history.notes.findLast((n) => n.title === 'Not in this file'); if (left) toast(left.body.slice(0, 400)); } catch (e) { fail(e); }
+}
+export class ApiError extends Error { status: number; /** Confirmed incompatibilities that have to be read before this is done. */ stops: Stop[]; constructor(m: string, status: number, stops: Stop[] = []) { super(m); this.status = status; this.stops = stops; } }
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response;
   try { r = await fetch(`/api${path}`, { method, headers: { ...(method !== 'GET' ? { 'x-alchemax': '1' } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }); }
   catch { throw new ApiError('ALCHEMAX is not answering. Check that it is still running in the terminal.', 0); }
-  const j = (await r.json().catch(() => null)) as { error?: string } | null;
-  if (!r.ok) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status);
+  const j = (await r.json().catch(() => null)) as { error?: string; stops?: Stop[] } | null;
+  if (!r.ok) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status, j?.stops);
   // A reply that was cut off is a failure. Passing on an empty object would make a project look as if it had no contents.
   if (j === null) throw new ApiError('The answer from ALCHEMAX was cut off. Reload the page.', 0);
   return j as T;
@@ -73,6 +78,7 @@ export function connect() {
   es.onmessage = (m) => {
     const e = JSON.parse(m.data as string) as LabEvent; if (e.seq <= last) return; last = e.seq;
     events.set([e, ...events.v].slice(0, 120)); for (const f of listeners) f(e);
+    if (e.type === 'design.clash' && (e.payload.way === 'undo' || e.payload.way === 'restore')) toast(`This design has a confirmed incompatibility again: ${e.payload.titles[0]}${e.payload.titles.length + e.payload.more > 1 ? `, and ${e.payload.titles.length + e.payload.more - 1} more` : ''}.`, 'bad');
     refresh ??= setTimeout(() => { refresh = null; loadState().catch(() => {}); }, 250);
   };
   es.addEventListener('talk', (m) => { const n: unknown = JSON.parse((m as MessageEvent<string>).data); for (const f of talkers) f(n); });
@@ -106,20 +112,32 @@ export function useProject(id: string) {
   return s;
 }
 const saving = new Map<string, Promise<unknown>>();
+/** What the owner has to read before a change by hand is stored. One question at a time: the changes of a project wait for each other, and those of another project wait here. */
+export const clash = new Box<{ id: number; stops: Stop[]; answer: (yes: boolean) => void } | null>(null);
+let asked = 0; let asking: Promise<unknown> = Promise.resolve();
+const askClash = (stops: Stop[]): Promise<boolean> => { const p = asking.then(() => new Promise<boolean>((ok) => clash.set({ id: ++asked, stops, answer: ok }))); asking = p; return p; };
 /** Applies a change at once on screen, then stores it. Saves for one project run strictly one after another. */
 export function editProject(id: string, change: (d: ProjectDoc) => void): Promise<boolean> {
   const b = boxFor(id); const v = b.v.view; if (!v) { fail(new Error('The project is not loaded yet. Nothing was changed.')); return Promise.resolve(false); }
   const doc = structuredClone(v.project.doc); change(doc); changed(id); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
   const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => {
     const now = b.v.view!;
-    try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo']; says: string | null }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); if (r.says) recalculated(r.says); return true; }
+    try { type Saved = { project: ProjectView['project']; seals: ProjectView['seals']; undo: ProjectView['undo']; says: string | null }; const put = (seen: string[]) => api<Saved>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc, ...(seen.length ? { seen } : {}) });
+      let r: Saved; try { r = await put([]); } catch (e) { const stops = e instanceof ApiError ? e.stops : []; if (!stops.length) throw e; if (!(await askClash(stops))) { await loadProject(id, true); toast('The design stays as it was.'); return false; } r = await put(stops.map((s) => s.key)); }
+       const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, seals: r.seals, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); if (r.says) recalculated(r.says); return true; }
     catch (e) { fail(e); await loadProject(id, true); return false; }
   });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
 }
+/** Passes one check, for what stands on the page in this moment. Saving a design never does that. When something has changed in the meantime, the server says so and the page shows it as it is now. */
+export function tickCheck(id: string, checkId: string, evidenceId?: string): Promise<boolean> {
+  const b = boxFor(id); const shown = b.v.view?.seals[checkId] ?? ''; changed(id);
+  const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => { try { b.set({ view: await post<ProjectView>(`/projects/${id}/checks/${checkId}/tick`, { shown, ...(evidenceId ? { evidenceId } : {}) }), error: null }); return true; } catch (e) { fail(e); await loadProject(id, true); return false; } });
+  const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
+}
 /** Takes back the last change to the design, or does it again. Waits until earlier saves have landed. */
 export function stepBack(id: string, redo = false): Promise<boolean> {
-  const b = boxFor(id); changed(id); const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => { try { b.set({ view: await post<ProjectView>(`/projects/${id}/${redo ? 'redo' : 'undo'}`, { version: b.v.view!.project.version }), error: null }); return true; } catch (e) { fail(e); await loadProject(id, true); return false; } });
+  const b = boxFor(id); changed(id); const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => { try { const stays = redo ? [] : b.v.view!.undo.stays ?? []; b.set({ view: await post<ProjectView>(`/projects/${id}/${redo ? 'redo' : 'undo'}`, { version: b.v.view!.project.version }), error: null }); if (stays.length) toast(`${stays.length === 1 ? `The file ${stays[0]} came with it and stays` : `${stays.length} files came with it and stay`}. Undo changes the design only.`); return true; } catch (e) { fail(e); await loadProject(id, true); return false; } });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;
 }
 /** Runs a server job and reports how it ended, in the words the server recorded. */

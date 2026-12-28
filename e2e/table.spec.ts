@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, type Lab } from './kit.ts';
+import { expect, insist, test, type Lab } from './kit.ts';
 
 const part = (p: Page, id: string) => p.locator(`.tpart[data-part=${id}]`); const label = (p: Page, id: string) => p.locator(`[data-call=${id}]`); const side = (p: Page) => p.getByRole('complementary', { name: 'Inspector' }); const view = (p: Page, n: string) => p.getByRole('tab', { name: n, exact: true });
 const sample = async (page: Page, lab: Lab, which: 'climate' | 'plant') => { const r = await lab.post('/starters/sample', { which }); await page.evaluate((id) => localStorage.setItem('alchemax.project', id), r.id); await page.reload(); return r as { id: string; slug: string }; };
@@ -31,7 +31,7 @@ test('a damaged stored layout does no harm', async ({ page }) => { for (const x 
 test('the full table leaves only the invention, and Escape comes back', async ({ page }) => { await page.getByRole('button', { name: 'Full table' }).click(); await expect(page.locator('.bar')).toBeHidden(); await page.getByRole('button', { name: 'Leave full table' }).click(); await expect(page.locator('.bar')).toBeVisible(); });
 test('a wiring mistake shows up in every perspective that should know', async ({ page, lab }) => {
   const s = (await lab.get('/state')).projects[0]; const { project: p } = await lab.get(`/projects/${s.id}`); p.doc.connections.push({ id: 'oops', from: { ref: 'U1', pin: '5V.2' }, to: { ref: 'U2', pin: 'IO25' }, signal: 'gpio', status: 'provisional', basis: 'assumption' });
-  await page.evaluate(async ([id, version, doc]) => { await fetch(`/api/projects/${id}/doc`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-alchemax': '1' }, body: JSON.stringify({ version, doc }) }); }, [p.id, p.version, p.doc] as const);
+  await insist(lab, p.id, p.version, p.doc);
   await expect(page.locator('.counts')).toContainText('1 error'); await view(page, 'Diagnostics').click(); await expect(label(page, 'U2')).toContainText('error'); await expect(side(page)).toContainText('U2 IO25 is wired to 5 V'); await view(page, 'Electrical').click(); await page.locator('#wiring').getByRole('button', { name: /^GPIO: U1 5V.2 to U2 IO25/ }).focus(); await page.keyboard.press('Enter'); await expect(side(page)).toContainText('U2 IO25 is wired to 5 V');
 });
 test('Fabrication tells a design from exported geometry', async ({ page, lab }) => { const s = (await lab.get('/state')).projects[0]; await view(page, 'Fabrication').click(); await expect(page.getByText('Parametric design.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Exported model' })).toHaveCount(0); expect((await lab.post(`/projects/${s.id}/enclosure`)).status).toBe('succeeded'); await page.getByRole('button', { name: 'Exported model' }).click(); await expect(page.getByText('Exported CAD geometry.')).toBeVisible(); await expect(page.getByRole('img', { name: /3D preview/ })).toBeVisible(); });
