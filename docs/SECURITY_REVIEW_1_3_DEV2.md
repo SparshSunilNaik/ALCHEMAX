@@ -305,3 +305,33 @@ Still open after this look:
 
 **These corrections were tested and not reviewed again.** Four looks found something each time, the last three in the same rule. So this review is not complete, and the rule about supplies in particular should be read by a person.
 
+## Fifth look
+
+A fifth separate AI reviewer looked at one thing above all: whether the rule about how high a supply can get was closed after four tries. **It was not. Nothing critical, four high findings, all in this rule.** No sentence changed a design, and nothing was trusted more than before.
+
+| Rated | What was found |
+| --- | --- |
+| High | A battery under a spelling that the list did not know passed when a regulated word stood beside it: "USB VBAT", "Bench BAT+", "USB Li Ion", "USB 1S", "USB UPS", and a part called "BT1" behind a supply called "USB" |
+| High | The regulated words were looked for inside a name, so "Unregulated wall adapter", "Wall transformer", "USB solar panel", "Wall sensor rail" and "not USB" passed |
+| High | A supply of kind "regulator" with a part behind it skipped the question whenever that part had no highest output on record, also when the part was a battery |
+| High | A part that was only wired to a battery, and not assigned to its supply, was never asked. The rule lived in one of the two places |
+| Medium | Two sources of one kind, or a highest output that was only a guess, switched the comparison off and nothing took its place. A usual voltage of a regulator counted as its highest on a supply called a battery |
+| Medium | Pins could still be hidden from the comparison of a program with the wiring: C++ raw strings, a digit separator, a line break of two signs, and in Python a # inside a string |
+| Medium | Sentences read as something else: "Delete vents from the removable lid", "Read the assembly guide", "Make a test with the enclosure 10 mm wider", "5 mm wider per side", "Print the lid in cardboard", "Make a plan". A supply with the record name "bob-thinks" made "Bob thinks" known words |
+
+**Why lists of words could not close it.** Every version decided "may pass" by finding a word in a name: first words for batteries, then words for regulated supplies, then one list winning over the other. A name can say anything, in any spelling, and a word inside it says nothing about the words beside it. Each list closed what the reviewer before had typed, and the next reviewer typed something else.
+
+**What the rule is now.** A part with less than a fifth of room above the nominal voltage of its supply is asked how high the supply can get, unless a record settles it: one source part with a highest output voltage that is documented or entered by the owner; or a regulator of one fixed documented voltage that makes the supply; or a documented voltage on the output pin of the source part. Only where there is no such part, the whole name of the supply may settle it, and only when all of it is one entry of a short list ("USB", "Wall adapter", "Bench supply" and their like, with or without a voltage). A word for a battery still leaves the check open, but that list can now only make the rule stricter. One function decides this for a part that is assigned to a supply and for a part that is wired to one. [The rule in full](ELECTRICAL_RULES.md)
+
+Also corrected: the reading of comments and strings in C, C++ and Python, and the seven sentences above.
+
+**Still open after this look:**
+
+- The fifth of room is a margin for a lithium cell. Four fresh NiMH cells or a solar panel go higher, and a supply with a fifth of room or more is not asked. The question says so, and the rule cannot know better without a record
+- An exact fifth passes
+- More supplies are asked than before: "5 V", "VCC", "12 V input", "USB-C holder", "Lab bench". That is the price of the rule, and naming the supply or choosing its source part answers it
+- Invented web addresses still count as a document, and the reader of sentences is still a list of known words
+- `redact` fails on one unbroken run of several megabytes, and then the export fails as a whole
+
+**This correction was tested and not reviewed again.** Five looks found this rule open five times, so nobody should take it as closed because a sixth has not happened. No person has audited anything.
+

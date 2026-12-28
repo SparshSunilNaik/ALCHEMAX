@@ -156,13 +156,19 @@ const blank = (t: string): string => {
   /* One pass, sign by sign, as a compiler reads it: a string or a character can hold the two signs that begin a comment, and a line comment can hold the beginning of a block comment. Neither begins one. Line breaks stay, so line numbers stay. */
   const out: string[] = []; let i = 0; let from = 0; const n = t.length; const spaces = (a: number, b: number) => { out.push(t.slice(from, a), t.slice(a, b).replace(/[^\n]/g, ' ')); from = b; };
   while (i < n) { const c = t.charCodeAt(i);
-    if (c === 34 || c === 39) { /* " or ': to its end on this line, with \ taking the next sign along. */ let k = i + 1; while (k < n) { const d = t.charCodeAt(k); if (d === 92) { k += 2; continue; } if (d === c || d === 10) break; k++; } i = Math.min(n, k + 1); continue; }
+    /* 1'000 is a number: the sign between two digits begins no character. */ if (c === 39 && i > 0 && /[0-9a-fA-F]/.test(t[i - 1]!) && /[0-9a-fA-F]/.test(t[i + 1] ?? '')) { i++; continue; }
+    /* R"x( … )x": a raw string ends only at its own closing mark, whatever stands in it. */ if (c === 34 && /(?:^|[^A-Za-z0-9_])(?:u8|u|U|L)?R$/.test(t.slice(Math.max(0, i - 4), i))) { const open = t.indexOf('(', i); if (open > 0 && open - i <= 17 && !/[\s\\)"]/.test(t.slice(i + 1, open))) { const close = t.indexOf(`)${t.slice(i + 1, open)}"`, open); i = close < 0 ? n : close + (open - i) + 1; continue; } }
+    if (c === 34 || c === 39) { /* " or ': to its end on this line, with \ taking the next sign along. A line that ends with \ goes on in the next one, also when the line break is two signs. */ let k = i + 1; while (k < n) { const d = t.charCodeAt(k); if (d === 92) { k += t.charCodeAt(k + 1) === 13 && t.charCodeAt(k + 2) === 10 ? 3 : 2; continue; } if (d === c || d === 10) break; k++; } i = Math.min(n, k + 1); continue; }
     if (c === 47 && t.charCodeAt(i + 1) === 47) { let k = t.indexOf('\n', i); if (k < 0) k = n; spaces(i, k); i = k; continue; }
     if (c === 47 && t.charCodeAt(i + 1) === 42) { const b = t.indexOf('*/', i + 2); const end = b < 0 ? n : b + 2; spaces(i, end); i = end; continue; }
     i++; }
   out.push(t.slice(from)); return out.join('');
 };
-const code = (path: string, t: string) => (/\.py$/i.test(path) ? t.replace(/#.*$/gm, '') : blank(t));
+/** The same for Python: a # inside a string begins no comment, and a string in three quotes can run over lines. */
+const blankPy = (t: string): string => { const out: string[] = []; let i = 0; let from = 0; const n = t.length;
+  while (i < n) { const c = t[i]!; if (c === '"' || c === "'") { const three = t.startsWith(c.repeat(3), i); const mark = three ? c.repeat(3) : c; let k = i + mark.length; while (k < n) { if (t[k] === '\\') { k += 2; continue; } if (t.startsWith(mark, k) || (!three && t[k] === '\n')) break; k++; } i = Math.min(n, k + mark.length); continue; } if (c === '#') { let k = t.indexOf('\n', i); if (k < 0) k = n; out.push(t.slice(from, i), ' '.repeat(k - i)); from = k; i = k; continue; } i++; }
+  out.push(t.slice(from)); return out.join(''); };
+const code = (path: string, t: string) => (/\.py$/i.test(path) ? blankPy(t) : blank(t));
 /** Line numbers from one pass over the text. Counting the lines again for every finding made a long file take minutes. */ const lines = (t: string) => { const at: number[] = [0]; for (let i = t.indexOf('\n'); i >= 0; i = t.indexOf('\n', i + 1)) at.push(i + 1); return (i: number) => { let a = 0; let b = at.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m]! <= i) a = m; else b = m - 1; } return a + 1; }; }; /** Findings that one file may add. The rest is counted. */ const PER_FILE = 40; const SRC = /\.(c|cc|cpp|cxx|h|hpp|ino|py)$/i; const PINFILE = /(^|\/)pins\.(h|py)$/;
 const CALLS = /\b(gpio_init|gpio_set_dir|gpio_put|gpio_get|gpio_pull_up|gpio_set_function|adc_gpio_init|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|Pin)\s*\(\s*(\d{1,3})\s*[,)]/g;
 const BUSES: { id: 'i2c' | 'spi' | 'uart'; name: string; re: RegExp; roles: FwRole[] }[] = [
