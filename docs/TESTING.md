@@ -41,7 +41,8 @@ Tests use temporary data folders. They never touch `data`, and they need no netw
 | Cases that nobody had seen | 98 of 150 right. [What that means](EVALUATION.md) |
 | Cases of the version before, as a check for losses | 127 of 152, and 122 when they were new |
 | Catalogue | 67 parts, 0 problems |
-| Fresh copy | Installed, types correct, all tests passed, started, in 88 s. It is a copy of the files, and the clone from GitHub follows after the last commit |
+| Fresh copy | Installed, types correct, all tests passed, started, in 88 s. It is a copy of the files |
+| Clone from GitHub, commit `a41fe24` | Installed, types correct, 4,726 tests passed and 7 skipped, because they need the Pico SDK or OpenSCAD in the folder. It started. No private data in any commit |
 | Upgrade | Copies from database versions 1, 2, 3, 4, 6 and 11 opened, among them a copy of real data. All projects, revisions, readings and events are the same |
 | Backup and restore | Every record in all 16 tables is the same. Restoring over existing data is refused |
 | `npm audit` | 0 known vulnerabilities |
