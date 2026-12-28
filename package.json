@@ -1,6 +1,6 @@
 {
   "name": "alchemax",
-  "version": "1.3.0-dev.2",
+  "version": "1.7.0-dev.1",
   "private": true,
   "description": "Local-first hardware engineering workspace: from a sentence to a documented, checked, buildable prototype.",
   "type": "module",

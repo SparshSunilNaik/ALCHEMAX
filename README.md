@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.3.0-dev.2, a development build and no release. Its security review went through eight rounds, by AI agents and not by a person. All high findings are corrected, and the very last two corrections were not reviewed again. Compare every value from a data sheet with its page. The conversation is as good as in 1.2.0-rc.3, which is not approved as a final version either, because the conversation does not reach its goal. [What is open](docs/RELEASE_READINESS.md) The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.7.0-dev.1, a development build on the branch `development/v2-olympus` and no release. It adds pages for mechanics, firmware from the wiring, fabrication and a laboratory, which were tested as single parts and **not yet reviewed, and not yet joined into one whole**. [Where it stands](docs/OLYMPUS_STATUS.md) Compare every value from a data sheet with its page. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 

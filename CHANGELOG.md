@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.0-dev.1, 28 December 2026
+
+A development build on the branch `development/v2-olympus`, made in one night on the way to 2.0. It is **not on `main`, not a release candidate, and far from 2.0**: the workbenches exist, and what joins them into one model does not. [Where it stands](docs/OLYMPUS_STATUS.md)
+
+New:
+
+- **Mechanical page.** Parts with a size and a place in one coordinate system, 13 checks, six dimensioned drawings, solids with a screwed lid, rounded edges and vents on several sides. [Mechanical design](docs/MECHANICAL.md)
+- **Firmware from the wiring.** What each wired pin is for, small programs as a proposal, rules that compare a program with the wiring, and a table that says for each kind of board what is proven. [Firmware](docs/FIRMWARE.md)
+- **Fabrication.** A plan of made pieces, an assembly order with a reason for every dependency, and a bill of materials that says "at least X, with N prices unknown". [Fabrication](docs/FABRICATION.md)
+- **Laboratory.** Test plans with expected values, telemetry sessions with a plot, and a made-up device that is labelled as made up everywhere. A made-up value can never become a reading. [Measurements](docs/MEASUREMENTS.md)
+- **In the conversation:** "Move the button from IO19 to IO18", "Disconnect the display but keep the power connection", "Make the lid removable", "Keep the enclosure below 250 millimetres wide", "Prepare a bill of materials and assembly guide", "What do I still need to buy?", "Plan a test of the 3.3 V rail", "What should I measure first?", "Generate firmware for the design". [Sentences about circuits](docs/CIRCUIT_SENTENCES.md)
+
+Fixed:
+
+- **A part that was only assigned to the supply of a battery passed its check with a guessed full voltage,** and the empty battery was not looked at. Both were found by a review of this night and are in 1.3.0-dev.2
+
+Not done: one model across the workbenches, creating a whole invention from one sentence with all workbenches, the export of a complete invention, a review of the new code by anybody else, unseen cases, and the browser tests of the new pages. [What a separate reviewer found](docs/SECURITY_REVIEW_1_3_DEV2.md)
+
 ## 1.3.0-dev.2, 28 December 2026
 
 A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It came to `main` on 28 December 2026 through pull request 1. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
