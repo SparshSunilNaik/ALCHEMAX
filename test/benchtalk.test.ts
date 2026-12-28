@@ -1,0 +1,33 @@
+// The workbenches in the conversation: firmware, fabrication and the bench answer their own sentences, and what they prepare is a proposal that waits.
+import { describe, expect, it } from 'vitest';
+import { example } from '../starters/examples.ts';
+import { labRegistry } from '../src/server/labtools.ts';
+import { Minds } from '../src/server/minds.ts';
+import { Ollama } from '../src/server/ollama.ts';
+import { Orchestrator } from '../src/server/orchestrator.ts';
+import { Desk } from '../src/server/research/desk.ts';
+import { Talk } from '../src/server/talk.ts';
+import { engine, tmp } from './kit.ts';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+async function say(s: string, setup?: (e: ReturnType<typeof engine>, id: string) => Promise<void> | void) {
+  const e = engine(); const minds = new Minds(e, new Ollama(1)); const talk = new Talk(e, minds, new Orchestrator(e, labRegistry(minds)), new Desk(e, tmp())); const p = e.store.createProject(example('temperature', e.store.parts()), { origin: 'test' }); await setup?.(e, p.id); const before = JSON.stringify(e.store.project(p.id).doc); const t = talk.create(p.id); talk.send(t.id, s, null); await talk.rest();
+  const blocks = talk.threads.messages(t.id).slice(1).flatMap((m) => m.blocks) as Any[]; const b = blocks.find((x) => x.t === 'proposal'); const pr = b ? e.store.proposals(p.id).find((x) => x.id === b.id)! : null;
+  return { ops: pr ? pr.items.map((i) => (i.op.op === 'lab.do' || i.op.op === 'fab.do' || i.op.op === 'mech.do' ? `${i.op.op}:${i.op.do.do}` : i.op.op)) : [], status: pr?.status ?? null, text: blocks.map((x) => x.text ?? '').join(' '), same: JSON.stringify(e.store.project(p.id).doc) === before };
+}
+describe('the workbenches in the conversation', () => {
+  it.each([
+    ['Prepare a bill of materials and assembly guide', ['step.add'], /At least INR 0\.00, with 7 prices unknown/],
+    ['Plan a test of the 3.3 V rail', ['lab.do:plan.add'], /ALCHEMAX switches nothing on and marks nothing as done/],
+  ])('%s: a proposal that waits, and a design that is unchanged', async (s, ops, re) => { const r = await say(s); expect([...new Set(r.ops)]).toEqual(ops); expect(r.status).toBe('open'); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
+  it.each([
+    ['What do I still need to buy?', /Prices and stock are never looked up/],
+    ['What should I measure first?', /ALCHEMAX measures nothing and cannot know that it is safe to switch on/],
+    ['Which pins does the firmware use?', /IO19 \(PIN_LIMIT\): Button/],
+    ['Make this cheaper without sacrificing the display', /I propose no change: the library has no prices/],
+    ['Generate firmware for the design.', /The firmware is not set up yet/],
+    ['Print the enclosure in PETG', /no enclosure yet/],
+  ])('%s: an answer from the records, and nothing prepared', async (s, re) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
+  it('a program from the wiring arrives as files to review, once the firmware is set up', async () => { const r = await say('Generate firmware for the design.', async (e, id) => { await e.fwCreate(id, 'pio-arduino'); }); expect([...new Set(r.ops)]).toEqual(['firmware.file']); expect(r.status).toBe('open'); expect(r.same).toBe(true); });
+  it.each(['Flash the firmware to the board', 'Upload the program to my ESP32 now'])('%s: nothing is ever put on a board', async (s) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(/never|by hand|yourself/i); });
+});

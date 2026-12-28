@@ -24,6 +24,11 @@ import { blankOwned, identify } from '../core/owned.ts';
 import { Drafts } from './drafts.ts';
 import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
+import { fwWords } from '../core/fwwords.ts';
+import { fabWords } from '../core/fabwords.ts';
+import { labWords } from '../core/labwords.ts';
+import { fwOffer } from './areas/firmware.ts';
+import type { ProposalItem } from '../core/proposal.ts';
 import { publicTerms } from './research/providers.ts';
 import { Memory } from './memory.ts';
 import { agentOf } from '../core/providers.ts';
@@ -119,9 +124,23 @@ export class Talk {
   }
   async letGo(id: string) { this.free(id); this.threads.letGo(id); return this.view(id); }
 
+  /** Sentences for firmware, fabrication and the bench. What they ask for becomes a proposal, and nothing is changed here. */
+  private bench(id: string, text: string): boolean {
+    const { projectId } = this.threads.get(id); if (!projectId) return false; const p = this.e.store.project(projectId); const doc = p.doc; const lookup = (k: string | undefined) => this.e.store.lookup(k);
+    const out = (says: string[], pr?: { id: string; title: string } | null, more: Block[] = []) => { this.reply(id, '', [...says.filter(Boolean).slice(0, 12).map((s): Block => ({ t: 'say', text: s.slice(0, 2000) })), ...(pr ? [{ t: 'proposal' as const, id: pr.id, title: pr.title, again: text.slice(0, 600) }, { t: 'say' as const, text: 'Nothing has been changed. Look at the proposal, and accept or reject each item.' }] : []), ...more]); return true; };
+    const offer = (title: string, items: ProposalItem[]) => { const pr = this.e.fwPropose(projectId, { title: title.slice(0, 200), reason: `Worked out from your words: "${text.slice(0, 300)}".`, items }, 'owner'); return { id: pr.id, title: pr.title }; };
+    try {
+      /* The older readers answer questions about the list of parts, prices and steps. These take only what was not understood before. */ const FAB = /\b(?:assembly (?:guide|order|plan|sequence)|(?:still )?need to buy|shopping list|procurement|(?:3d[- ]?)?print (?:the|an?|my) |laser[- ]?cut|hand[- ]?cut|without sacrificing)\b/i; const LAB = /\b(?:plan (?:a|the|an) (?:test|experiment)|test plan|what (?:should|do|can) i measure|measure first|^record \d)/i;
+      const fab = !FAB.test(text) ? null : fabWords(text, doc, lookup, this.e.store.owned(), { projectId, all: this.e.store.parts() }); if (fab) { if ('ask' in fab) return out([fab.ask]); const items: ProposalItem[] = [...fab.ops.map((o, i): ProposalItem => ({ id: `fab-${i + 1}`, op: { op: 'fab.do', do: o }, why: 'You asked for it.' })), ...(fab.items ?? [])]; return out(fab.says, items.length ? offer(`Fabrication and assembly of ${doc.name}`, items) : null, [{ t: 'do', buttons: [{ label: 'Open the Fabrication page', do: { act: 'open', place: 'fabrication' } }] }]); }
+      const lab = LAB.test(text) ? labWords(text, doc) : null; if (lab) { if ('ask' in lab) return out([lab.ask]); if ('record' in lab) return out([...lab.says, 'A reading is only stored when you enter it yourself, so I did not store it. Open Measurements and type it in there.'], null, [{ t: 'do', buttons: [{ label: 'Open the readings', do: { act: 'open', place: 'readings' } }] }]); const items = lab.ops.map((o, i): ProposalItem => ({ id: `lab-${i + 1}`, op: { op: 'lab.do', do: o }, why: 'You asked for it.' })); return out(lab.says, items.length ? offer(`A plan for the bench of ${doc.name}`, items) : null, [{ t: 'do', buttons: [{ label: 'Open the laboratory', do: { act: 'open', place: 'experiments' } }] }]); }
+      /* Firmware comes last and only when the message names it, because its words (print, display, read) are everyday words too. */ const f = /\b(?:firmware|code|program|sketch|blink\w*)\b/i.test(text) ? fwWords(text, doc, lookup) : null; if (f) { if ('ask' in f) return out([f.ask], null, [{ t: 'do', buttons: [{ label: 'Open the Firmware page', do: { act: 'open', place: 'firmware' } }] }]); if (!f.items.length) return out(f.says, null, [{ t: 'do', buttons: [{ label: 'Open the Firmware page', do: { act: 'open', place: 'firmware' } }] }]); const r = fwOffer(this.e, projectId, f.want, 'owner'); const pr = this.e.store.proposal(projectId, r.proposalId); return out(f.says, { id: pr.id, title: pr.title }); }
+    } catch (e) { if (e instanceof UserError) return out([`${e.message} Nothing was prepared.`]); throw e; }
+    return false;
+  }
   private async answer(id: string, text: string, selected: string | null, signal: AbortSignal, pressed = false) {
     /* A button writes what goes along with its order behind "but". The order is read alone, and the rest stays with it word for word. */ const along: string[] = []; if (pressed) { const l = text.split(/, but (?=\S)/); if (l.length > 1 && ORDERS.test(l[0]!)) { text = l[0]!; along.push(...l.slice(1)); } }
     const st = this.threads.state(id); const pending = st.pending; if (pending) this.threads.setState(id, { ...st, pending: null }); this.tell({ thread: id, is: 'reading' });
+    /* The workbenches read their own sentences first. Each of them knows a short, closed list, and says null to everything else. */ if (!pending && this.bench(id, text)) return;
     let intents: Intent[]; let got: Got = {}; let byModel = false; let aside: Aside = NO_ASIDE; let spokenWith: string | null = null; let heard: { refs: string[]; was: string } | null = null; let terms: Condition[] = []; let chose = false; const held = (l: string[]) => l.flatMap((x) => { const t = this.termsOf(id, `Do it, ${x}`, selected).terms; return t.length ? t : [{ text: x, about: 'other' as const, rest: true }]; }); /* "The second one, without touching the wiring" is an answer with a condition. */ const more = pending ? this.termsOf(id, text, selected) : null; const whole0 = pending ? Planner.answer(text, pending.options, pending.slot, pending.got) : null; const chosen = whole0 ?? (pending && more?.terms.length ? Planner.answer(more.rest, pending.options, pending.slot, pending.got) : null);
     if (pending && chosen) { intents = [pending.intent, ...pending.rest]; got = chosen; byModel = pending.read; /* What was said with the wish still counts after the question. */ terms = unique([...this.termsOf(id, pending.asked, selected).terms, ...held(st.terms), ...(whole0 ? [] : more?.terms ?? [])]); }
     else {

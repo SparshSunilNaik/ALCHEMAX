@@ -9,7 +9,7 @@ export const AREAS = {
   data: ['api', 'backup'],
   tools: ['image', 'image-build', 'tools'],
   views: ['crew', 'demonstrations', 'diagram', 'owned', 'readiness', 'scene', 'starters', 'tiers', 'walkthrough'],
-  /** The workbenches of 1.4 to 1.7: mechanics, the bench, firmware plans, fabrication. */ benches: ['mech', 'bench', 'fwplan', 'fabplan'],
+  /** The workbenches of 1.4 to 1.7: mechanics, the bench, firmware plans, fabrication. */ benches: ['mech', 'bench', 'benchtalk', 'fwplan', 'fabplan'],
   /** What the reviews of 1.3 and the held-out questions found, mostly about circuits, sheets and sentences. */ circuitReviews: ['final-look', 'held-out-causes', 'review-1-3', 'review-1-3-again'],
   /** What the reviews before found, mostly about rights, other programs and keys. */ rightsReviews: ['review-12', 'review-rc2-again', 'review-rc2-outside', 'review-rc2-words', 'review-rc3-again', 'review-rc3-agents', 'review-rc3-fixes', 'review-rc3-models'],
 } as const satisfies Record<string, readonly string[]>;
