@@ -105,3 +105,13 @@ The rule about LEDs asked for a resistor in every case. It now asks what limits 
 The warning about leaving a part out looked for a resistor beside a light. `core/consequence.ts` now builds the circuit with a wire in place of the part, runs all rules over it and tells what is new, whatever the part is called. It finds two resistors in a row that must not both go, and a pull-up that would become a short. "No new finding" is told together with the sentence that this proves nothing.
 
 All 38 rules were read again, and each is named by a test. The power sum could say "every rail stays within its limit" beside an error of the same supply, and the stored result was no failure. Both are repaired.
+
+### R6, a proposal is there completely or not at all
+
+What was already sound stays: the text of a proposal cannot be changed, not even in the database, accepting and applying are one step, each item rests on a fingerprint of what it names, and only the owner decides. No tool for programs can accept anything.
+
+- **Files.** Before a proposal writes a firmware file, `server/pending.ts` puts down what was there and what will be. The next start compares that with the database. If the proposal counts, the files are finished, otherwise they are taken back. A file that somebody changed since is left alone and named. The tests kill a real process between two files and right after the database has agreed.
+- **Two programs at once.** Three processes accept the same proposal at the same moment. One succeeds, and the design changes once.
+- **Old proposals.** One from before 1.2.0 has no fingerprint. It now holds only for the very version it was made for.
+- **A card.** `proposal_inspect` tells, under `about`, the project, the design version and revision it was made for, the operations, the parts, pins, nets and files it touches, new findings, evidence that is needed, what is unknown, stored results that no longer hold, and who decides. Input forms are unchanged.
+- **Wires that go along.** A proposal that took out a part did not show which wires, pins and nets go with it. Now it does.

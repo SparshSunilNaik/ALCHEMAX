@@ -265,7 +265,7 @@ export class Store {
     });
   }
   /** Open items whose ground has moved since they were worked out. Proposals from before 1.2.0 have no record of it. */
-  outdated(p: ProjectRow, pr: Proposal): Map<string, string> { return outdated(p.doc, pr.items.filter((i) => !pr.decisions[i.id]), this.basis(pr.id), this.lookup); }
+  outdated(p: ProjectRow, pr: Proposal): Map<string, string> { /* A proposal from before 1.2.0 has no fingerprint. It holds for the very design it was made for, and for no other. */ const b = this.basis(pr.id); if (!b && pr.baseVersion !== p.version) return new Map(pr.items.filter((i) => !pr.decisions[i.id]).map((i) => [i.id, 'the design'])); return outdated(p.doc, pr.items.filter((i) => !pr.decisions[i.id]), b, this.lookup); }
   private basis(pid: string): ProposalBasis | null { const b = this.db.get<{ basis: string | null }>('SELECT basis FROM proposals WHERE id=?', pid)?.basis; if (b === null || b === undefined) return null; /* A damaged fingerprint counts as a change, so nothing is accepted on it. */ try { return z.record(z.string(), z.array(z.string())).parse(JSON.parse(b)); } catch { return {}; } }
   /** Applies the accepted items together, or none of them. A revision is stored first. `files` runs inside the same transaction. */
   decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = [], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {

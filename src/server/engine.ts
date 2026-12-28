@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { note, settlePending } from './pending.ts';
 import { budgetRows, budgetSays, supplyErrors, railBudgets, bomTotal } from '../core/budget.ts';
 import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
@@ -80,6 +81,7 @@ export class Engine {
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
     this.dataDir = dataDir;
     this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog')); this.sessions = new Sessions(this.store);
+    /* What a program that is gone was about to write is finished or taken back before anybody reads it. */ for (const x of settlePending(dataDir, { root: (id) => { try { return this.fwRoot(this.store.project(id)); } catch { return null; } }, accepted: (id, pid, items) => { try { const pr = this.store.proposal(id, pid); return items.every((i) => pr.decisions[i] === 'accepted'); } catch { return false; } } })) { if (x.how === 'left alone') console.error(`A change was interrupted, and ${x.path} was changed since. It was left as it is.`); this.store.emit('firmware.files.changed', { path: x.path }, { projectId: x.project, actor: 'system' }); }
     this.tools = new Toolbox({ 'ngspice-wasm': `45.2 (eecircuit-engine ${depVersion('eecircuit-engine')})`, manifold: depVersion('manifold-3d') }, o.toolPath);
   }
   close() { for (const a of this.aborts.values()) a.abort(); if (this.poll) clearInterval(this.poll); this.store.close(); }
@@ -207,7 +209,10 @@ export class Engine {
     const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } }
     const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
     const at = new Date().toISOString(); const next = applyItems(p.doc, items.filter((i) => v.results.find((r) => r.id === i.id)?.ok), this.store.lookup, originOf(pr.source), at).doc; const wired = items.some(isElectrical); const at2 = (l: ProjectDoc) => ({ parts: l.parts.filter((x) => x.status !== 'rejected'), connections: l.connections });
-    return { version: p.version, ...v, files, impact: wired ? impact(p.doc, next, this.store.lookup) : null, torn: wired ? torn(p.doc, pr, items.map((i) => i.id), this.store.lookup, originOf(pr.source), at) : null, lapses: this.lapses(p, next), then: wired ? at2(next) : null };
+    const effect = wired ? impact(p.doc, next, this.store.lookup) : null; const lapses = this.lapses(p, next); const sealed = this.store.db.get<{ n: number }>('SELECT MAX(number) n FROM revisions WHERE project_id=? AND created<=?', p.id, pr.created)?.n ?? null;
+    /** Everything somebody has to know to decide, in one place: what it is for, what it touches, what is open, and who may say yes. */
+    const card = { project: { id: p.id, name: p.name }, madeFor: { designVersion: pr.baseVersion, revision: sealed }, designNow: p.version, valid: v.results.every((r) => r.ok), operations: [...new Set(items.map((i) => i.op.op))], touches: { parts: effect?.parts.map((x) => x.ref) ?? [...new Set(items.flatMap((i) => ('ref' in i.op && typeof i.op.ref === 'string' ? [i.op.ref] : [])))], pins: effect?.pins.map((x) => x.pin) ?? [], nets: effect?.nets.map((x) => x.name) ?? [], files: files.map((f) => f.path) }, findings: v.findings.added.map((f) => ({ severity: f.severity, title: f.title })), needsEvidence: effect?.asks.filter((x) => x.fresh).map((x) => x.title) ?? [], unknown: effect?.unknowns.filter((x) => x.fresh).map((x) => x.title) ?? [], noLongerHolds: lapses.map((x) => x.title), decision: { by: 'The owner, inside ALCHEMAX. No program can accept a proposal.', mustConfirm: v.stops.map((f) => f.title) } };
+    return { version: p.version, card, ...v, files, impact: effect, torn: wired ? torn(p.doc, pr, items.map((i) => i.id), this.store.lookup, originOf(pr.source), at) : null, lapses, then: wired ? at2(next) : null };
   }
   /** Results on record that would no longer describe the design. They are kept, and marked as outdated once the change is made. */
   lapses(p: ProjectRow, next: ProjectDoc) {
@@ -223,13 +228,14 @@ export class Engine {
   /** `seen` names the confirmed incompatibilities that the owner has read. Without that, a change that brings one in is not made. */
   decide(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = []) {
     const p = this.store.project(id);
-    const undo: (() => void)[] = [];
+    const undo: (() => void)[] = []; let forget = () => {};
     try {
-      return checkOnce(() => this.store.decideProposal(p.id, pid, version, accept, reject, seen, (items) => {
+      const r = checkOnce(() => this.store.decideProposal(p.id, pid, version, accept, reject, seen, (items) => {
         const files = items.flatMap((i) => (i.op.op === 'firmware.file' ? [i.op] : [])); for (const f of files) { const bad = this.fileProblem(p, f); if (bad) throw new UserError(`${f.path}: ${bad}. Nothing was changed.`); }
-        const root = this.fwRoot(p); for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
-      }));
-    } catch (e) { for (const u of undo.reverse()) u(); throw e; }
+        const root = this.fwRoot(p); if (files.length) forget = note(this.dataDir, { project: p.id, proposal: pid, items: items.filter((i) => i.op.op === 'firmware.file').map((i) => i.id), files: files.map((f) => { const full = inside(root, f.path); return { path: f.path, before: existsSync(full) ? readFileSync(full).toString('base64') : null, text: f.text }; }) });
+        for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
+      })); forget(); return r;
+    } catch (e) { for (const u of undo.reverse()) u(); forget(); throw e; }
   }
 
   // ---- Electrical --------------------------------------------------------
