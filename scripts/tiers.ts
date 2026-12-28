@@ -1,6 +1,6 @@
 // Which tests belong together, and what each choice runs. "npm run test:quick" and the others read this list, and test/tiers.test.ts looks that no file is missing in it.
 export const AREAS = {
-  electrical: ['audit', 'budget', 'checks', 'connect', 'contradict', 'design', 'electrical', 'evidence', 'interfaces', 'large', 'overvoltage', 'pinask', 'pins', 'power', 'reach', 'support', 'units', 'verdict', 'volts'],
+  electrical: ['audit', 'budget', 'checks', 'connect', 'contradict', 'design', 'electrical', 'evidence', 'interfaces', 'large', 'overvoltage', 'pinask', 'pins', 'power', 'reach', 'support', 'units', 'verdict', 'volts', 'battery-rail'],
   circuits: ['circuit', 'circuit-questions', 'circuit-tools', 'examples', 'lab', 'lift', 'spice'],
   sheets: ['admit', 'datasheet', 'reader', 'research', 'research-services'],
   proposals: ['change', 'effects', 'impact', 'proposals', 'recovery', 'replace', 'store', 'together', 'workflow'],

@@ -137,13 +137,11 @@ Still open from this review:
 
 | Rated | Where | What |
 | --- | --- | --- |
-| High | Batteries, parts that are assigned to a supply without a wire | A full voltage that is only a guess, or not on record at all, lets the check pass. With a wire drawn, the same parts are "not checked" |
-| High | The same place | The empty battery is not compared with the lowest voltage of a part that is only assigned to the supply |
 | Medium | Batteries | Some names are not recognised as a battery: "PP3", "6LR61", a pack with a wide range |
 | Medium | Crossed SPI lines | The rule only looks at wires that are labelled SPI, and not through a level shifter |
 | Medium | Contradictions in a data sheet | A usual value against a damage limit without its mark is not compared, and two lines of one document with overlapping conditions are not |
 | Medium | Sentences that move wires | No rule objects to a button on an I2C data line, or to one pin wired to two others in one sentence. The answer to a prepared move also lists the sentence once more as not understood |
 | Low | Supply current from data sheets | "Average operating current" and a condition printed on the line below pass |
 
-**The three findings about batteries are in 1.3.0-dev.2 on `main` as well.** Until they are corrected: draw the wires of a battery, and do not rely on a part that is only assigned to its supply.
+Corrected afterwards, tested and **not reviewed again**: a part that is assigned to the supply of a battery without a wire. A full voltage that is a guess or not on record now leaves the check open, and the empty battery is compared with the lowest voltage of the part. These two were rated high, and they are in 1.3.0-dev.2 on `main` until this work is merged. Batteries that are not recognised by their name stay open.
 
