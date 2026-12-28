@@ -8,9 +8,9 @@ export interface Change { area: Area; kind: 'added' | 'removed' | 'changed'; id:
 
 const short = (t: string) => (t.length > 6000 ? `${t.slice(0, 6000)} ... (${t.length - 6000} more characters)` : t);
 const show = (v: unknown): string => { if (v === undefined || v === null || v === '') return 'not set'; if (typeof v !== 'object') return String(v); if (Array.isArray(v)) return v.length ? short(v.map(show).join(', ')) : 'none'; const o = v as Record<string, unknown>; if ('ref' in o && 'pin' in o) return `${String(o.ref)} ${String(o.pin)}`; const keys = Object.keys(o).filter((k) => o[k] !== undefined); if (!keys.length) return 'not set'; if (keys.every((k) => ['l', 'w', 'h', 'd'].includes(k))) return `${keys.map((k) => String(o[k])).join(' × ')} mm`; return short(Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => `${k} ${show(x)}`).join(', ')); };
-const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', fitGap: 'fit gap', qty: 'quantity', dims: 'size' };
+const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', lapsed: 'why it is open again', fitGap: 'fit gap', qty: 'quantity', dims: 'size' };
 // Where something is drawn is no engineering change.
-const QUIET = new Set(['id', 'x', 'y']);
+const QUIET = new Set(['id', 'x', 'y', /* marks that the gate keeps for itself */ 'holdsFor', 'askAgain']);
 export function fieldsOf(a: object, b: object): Change['fields'] {
   const [p, q] = [a as Record<string, unknown>, b as Record<string, unknown>];
   return [...new Set([...Object.keys(p), ...Object.keys(q)])].filter((k) => !QUIET.has(k) && JSON.stringify(p[k]) !== JSON.stringify(q[k]) && show(p[k]) !== show(q[k])).map((k) => ({ name: NAMES[k] ?? k, from: show(p[k]), to: show(q[k]) }));

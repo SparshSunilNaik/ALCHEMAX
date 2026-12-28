@@ -5,6 +5,7 @@ import { pinsOf } from './wiring.ts';
 import { everyFinding, runChecks } from './checks.ts';
 import { judge, stops, type Stop, type VerdictKind } from './verdict.ts';
 import { diffDocs, diffFindings, shortDiff, type Change, type FindingDiff } from './diff.ts';
+import { stands, undone } from './trace.ts';
 import { Annotation, CheckItem, Connection, Milestone, PinPoint, ProjectDoc, Rail, Requirement, Risk, SIGNALS, Step } from './project.ts';
 
 const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const T = (n: number) => z.string().min(1).max(n);
@@ -143,25 +144,12 @@ export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
 /** Everything that has to be accepted together with this item. */
 export function needsOf(p: { source: string; items: ProposalItem[] }, id: string): string[] { const out = new Set<string>(); const go = (x: string) => { for (const n of [leadFor(p, x), ...(p.items.find((i) => i.id === x)?.needs ?? [])]) if (n && n !== id && !out.has(n)) { out.add(n); go(n); } }; go(id); return [...out]; }
-/** Whether what an accepted item did is still in the design. Going back to an older revision takes it out again. */
-export function holds(doc: ProjectDoc, op: Op): boolean {
-  const gone = (l: { id: string }[], id: string) => !l.some((x) => x.id === id); const has = (l: { text: string }[], text: string) => l.some((x) => x.text === text);
-  switch (op.op) {
-    case 'connection.remove': return gone(doc.connections, op.id); case 'envelope.remove': return gone(doc.envelope, op.id); case 'link.remove': return gone(doc.links, op.id); case 'enclosure.unmount': return !doc.enclosure || gone(doc.enclosure.boards, op.id);
-    case 'connection.add': return doc.connections.some((c) => [[c.from, c.to], [c.to, c.from]].some(([a, b]) => a!.ref === op.from.ref && a!.pin === op.from.pin && b!.ref === op.to.ref && b!.pin === op.to.pin));
-    case 'connection.set': { const c = doc.connections.find((x) => x.id === op.id); return !!c && (!op.signal || c.signal === op.signal) && (op.net === undefined || (c.net ?? '') === (op.net ?? '')) && (op.note === undefined || (c.note ?? '') === (op.note ?? '')); }
-    case 'part.reject': return doc.parts.find((p) => p.ref === op.ref)?.status === 'rejected' || !doc.parts.some((p) => p.ref === op.ref); case 'part.replace': return doc.parts.find((p) => p.ref === op.ref)?.componentId === op.componentId;
-    case 'part.add': return doc.parts.some((p) => p.ref === op.ref && p.status !== 'rejected' && p.componentId === op.componentId); case 'part.set': { const p = doc.parts.find((x) => x.ref === op.ref); return !!p && (op.componentId === undefined || p.componentId === op.componentId) && (op.railId === undefined || (p.railId ?? null) === op.railId) && (op.qty === undefined || p.qty === op.qty); }
-    case 'rail.set': { const r = doc.rails.find((x) => x.id === op.id); return !!r && (op.maxMa === undefined || (op.maxMa ?? undefined) === r.maxMa); } case 'rail.add': { const r = doc.rails.find((x) => x.id === op.id); return !!r && r.volts === op.volts; }
-    case 'requirement.add': return has(doc.requirements.filter((r) => r.status !== 'rejected'), op.text); case 'requirement.edit': return doc.requirements.some((r) => r.id === op.id && r.text === op.text && r.status !== 'rejected'); case 'question.add': return has(doc.unknowns, op.text); case 'assumption.add': return has(doc.architecture[op.area], op.text); case 'note.add': return has(doc.annotations, op.text);
-    case 'reference.add': return doc.references.some((r) => r.url === op.url); case 'risk.add': return doc.risks.some((r) => r.title === op.title); case 'check.add': return has(doc.checks, op.text); case 'step.add': return !gone(doc.steps, op.step.id); case 'stage.add': return !gone(doc.milestones, op.stage.id);
-    case 'check.reopen': return doc.checks.find((c) => c.id === op.id)?.status !== 'pass'; case 'step.reopen': return !doc.steps.find((x) => x.id === op.id)?.done; case 'block.set': return doc.blocks.find((x) => x.id === op.id)?.label === op.label; case 'firmware.set': return doc.firmware?.board === op.board;
-    case 'envelope.part': return op.id === null || !gone(doc.envelope, op.id); case 'enclosure.board': return !!doc.enclosure && !gone(doc.enclosure.boards, op.id);
-    case 'enclosure.set': { const e = doc.enclosure; return !!e && (['l', 'w', 'h'] as const).every((k) => op[k] === undefined || e.inner[k] === op[k]) && (['wall', 'floor', 'lid', 'fitGap'] as const).every((k) => op[k] === undefined || e[k] === op[k]); }
-    /* Files stand beside the design. Whether one is there is looked at where it is written. */ case 'firmware.file': return true;
-    /* An operation that is not listed does not compile, and it would count as gone. */ default: { const never: never = op; return !never; }
-  }
-}
+/** What an item did is still there, is not, or nobody can say. Only a yes carries anything that builds on it. */
+export type Held = 'yes' | 'no' | 'unknown';
+/** What is known besides the design. `file` says whether a file still has this text, and null when nobody looked. `made` is what the item left in the design when it was accepted. */
+export interface Beside { file?: (path: string, text: string) => boolean | null; made?: string[] | undefined }
+/** Whether what an accepted item did is still in the design as it left it. Going back to an older revision takes it out again, and so does another value. */
+export function holds(doc: ProjectDoc, op: Op, beside: Beside = {}): Held { const r = op.op === 'firmware.file' ? beside.file?.(op.path, op.text) ?? null : beside.made ? stands(doc, beside.made) : null; return r === null ? 'unknown' : r ? 'yes' : 'no'; }
 /** The ticked items after one is ticked or taken away. What it needs comes along, and what needs it goes. */
 export function tick(p: { source: string; items: ProposalItem[]; decisions: Record<string, unknown> }, on: Set<string>, ids: string[], yes: boolean): Set<string> { const n = new Set(on); if (yes) for (const id of ids) for (const x of [id, ...needsOf(p, id)]) { if (!p.decisions[x]) n.add(x); } else { for (const id of ids) n.delete(id); for (const x of p.items) if (needsOf(p, x.id).some((q) => ids.includes(q))) n.delete(x.id); } return n; }
 /** One click, with a memory: what only went because of another item comes back with it, and what the owner took away stays away. */
@@ -172,13 +160,14 @@ export function click(p: Parameters<typeof tick>[0], on: Set<string>, fell: Set<
 }
 export interface ItemResult { id: string; ok: boolean; error: string | null }
 /** Applies the chosen items in their order. An item that does not fit is reported and leaves no trace. */
-export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string): { doc: ProjectDoc; results: ItemResult[] } {
-  let cur = structuredClone(doc); const results: ItemResult[] = [];
+export function applyItems(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, basis: Origin, at: string, /** Hears of every item that was applied, with the design before and after it. */ each?: (item: ProposalItem, before: ProjectDoc, after: ProjectDoc) => void): { doc: ProjectDoc; results: ItemResult[] } {
+  let cur = structuredClone(doc); const results: ItemResult[] = []; const after = new Map<string, [ProjectDoc, ProjectDoc]>();
   for (const it of items) {
     const next = structuredClone(cur);
-    try { applyOne(next, Op.parse(it.op), it.id, lookup, basis, at); const v = ProjectDoc.safeParse(next); if (!v.success) no(v.error.issues[0]!.message); cur = v.data!; results.push({ id: it.id, ok: true, error: null }); }
+    try { applyOne(next, Op.parse(it.op), it.id, lookup, basis, at); const v = ProjectDoc.safeParse(next); if (!v.success) no(v.error.issues[0]!.message); each?.(it, cur, v.data!); after.set(it.id, [cur, v.data!]); cur = v.data!; results.push({ id: it.id, ok: true, error: null }); }
     catch (e) { results.push({ id: it.id, ok: false, error: e instanceof ProposalError ? e.message : e instanceof z.ZodError ? e.issues[0]!.message : 'This item cannot be applied' }); }
   }
+  /* Two items may fit one after the other, and still the second takes back what the first was accepted for. */ for (const [id, [met, own]] of after) { const it = items.find((i) => i.id === id)!; if (own !== cur && undone(met, own, cur, it.op)) Object.assign(results.find((r) => r.id === id)!, { ok: false, error: 'Another change of this proposal takes back what this one does. Decide for one of them.' }); }
   return { doc: cur, results };
 }
 /** What is known about a wire that would be added. */

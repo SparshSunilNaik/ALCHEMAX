@@ -470,11 +470,18 @@ So this holds for the version that these corrections are in:
 
 ## Review of 1.3.0-dev.2
 
-The phase after 1.3.0-dev.1 looked for the causes behind 23 rounds of findings, and rebuilt the boundaries where they came from ([Architectural integrity](INTEGRITY.md)). Four new AI reviewers then attacked the result: one critical, 18 high, 28 medium and 19 low problems, with [eleven causes](SECURITY_REVIEW_1_3_DEV2.md). [What closes each cause](INTEGRITY.md#what-the-review-of-this-phase-changed) and what stays open is written down there.
+The phase after 1.3.0-dev.1 looked for the causes behind 23 rounds of findings, and rebuilt the boundaries where they came from ([Architectural integrity](INTEGRITY.md)). AI reviewers who had not seen the work then attacked it, in rounds, and each round looked at the corrections of the one before. The [review](SECURITY_REVIEW_1_3_DEV2.md) lists every round with its numbers, and [what closes each cause](INTEGRITY.md#what-the-review-of-this-phase-changed) is written down there. **No person has audited this version.**
 
-The critical one: generating a schematic a second time could overwrite one that you had edited by hand. **If you generated a schematic with 1.3.0-dev.1 or older and edited it, look at your copy before you generate again with that version.**
+Two findings were critical, and both could cost you work:
 
-One ability was taken away instead of repaired: a local model can no longer fill in a number from a data sheet.
+- Generating a schematic a second time could overwrite one that you had edited by hand. **If you generated a schematic with 1.3.0-dev.1 or older and edited it, look at your copy before you generate again with that version.**
+- An AI program with the permission to write firmware could write back your own file word for word, then counted as its author, and could replace it the next time without a question.
+
+Both are closed at the one place that writes files. After that, 7,200 random steps lost no file.
+
+**Final state of the independent review.** The last rounds, seven and eight, looked at corrections only and found no critical problem. Everything that they rated high is corrected. The very last two corrections, about supply currents in data sheets and about recognising batteries, were tested with the reviewer's own probes but not reviewed again. The reviewers were AI agents with fresh eyes, and none of them has seen everything. What stays open is [written down](INTEGRITY.md#left-open-on-purpose).
+
+One ability was taken away instead of repaired: a local model can no longer fill in a number from a data sheet. And one was cut back: a supply current is only read when its own line says that the part is at work.
 
 ## Checks
 

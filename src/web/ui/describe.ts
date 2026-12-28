@@ -4,7 +4,8 @@ import { ENGINEERS, type LabEvent } from '../../core/events.ts';
 import type { ProjectCard } from '../api.ts';
 
 /** One plain sentence per event. */
-export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>[]): string {
+export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>[]): string { try { return sentence(e, projects); } catch { return 'This entry of the log is damaged and cannot be read.'; } }
+function sentence(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>[]): string {
   const p = projects.find((x) => x.id === e.projectId)?.name.replace(/ —.*/, ''); const on = p ? ` in ${p}` : ''; const by = e.actor === 'mcp' ? ' (AI client)' : e.actor === 'model' ? ' (local model)' : '';
   switch (e.type) {
     case 'finding.state': return `${providerOf(e.payload.provider)?.name ?? 'An AI program'}: ${{ waiting: 'handed in a quote that nobody has checked', found: 'the quoted words are in the source', missing: 'the quoted words are not in the source', unreachable: 'the source of a quote did not open' }[e.payload.state]}${on}`;
@@ -40,6 +41,7 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'revision.restored': return `Went back to revision ${e.payload.number}${on}`;
     case 'measurement.withdrawn': return `Reading struck out${on}: ${e.payload.name}. ${e.payload.reason}`;
     case 'design.clash': return `Confirmed incompatibility${on}: ${e.payload.titles.join('. ')}${e.payload.more ? `, and ${e.payload.more} more` : ''}`;
+    case 'check.marked': return `Check${on} ${e.payload.state}: ${e.payload.text}`;
     case 'design.undone': return `${e.payload.redo ? 'Did again' : 'Undid'}${on}: ${e.payload.label}`;
     case 'proposal.created': return `Proposal${on}: ${e.payload.title}, ${e.payload.items} item${e.payload.items === 1 ? '' : 's'}${by}`;
     case 'proposal.decided': return `Decided${on}: ${e.payload.title}. ${e.payload.accepted.length} accepted, ${e.payload.rejected.length} rejected`;

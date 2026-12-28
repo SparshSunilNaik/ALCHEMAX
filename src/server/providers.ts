@@ -5,6 +5,7 @@ import { CLAIMS, CONTEXT_SAYS, PROOFS, ladder, stateOf, type Stand, type Claim, 
 import { LOCAL_ID, PROVIDERS, RULES_ID, type ProviderSpec } from '../core/providers.ts';
 import { CLIENTS, clientOf, Clients, isClient, type ClientId } from './clients.ts';
 import { checkedBy } from './providercheck.ts';
+import { opened } from './sound.ts';
 import { ROOT, type Engine } from './engine.ts';
 import type { Minds, Tested } from './minds.ts';
 import type { LocalModel, Trouble } from './ollama.ts';
@@ -15,7 +16,7 @@ interface Call { at: string; ok: boolean; client: string; tool: string }
 
 const day = (iso: string) => iso.slice(0, 10);
 /** What clients did with the tools here. The name is what the client says about itself. */
-const calls = (e: Engine): Call[] => e.store.db.all<{ payload: string; at: string }>("SELECT payload, at FROM events WHERE type='mcp.call' ORDER BY seq DESC LIMIT 2000").map((r) => ({ at: r.at, ...(JSON.parse(r.payload) as Omit<Call, 'at'> & { provider?: string }) })).filter((x) => x.provider !== LOCAL_ID); /* The local model is no client, whatever its name looks like. */
+const calls = (e: Engine): Call[] => e.store.db.all<{ payload: string; at: string }>("SELECT payload, at FROM events WHERE type='mcp.call' ORDER BY seq DESC LIMIT 2000").map((r) => ({ at: r.at, ...(opened(r.payload) as Omit<Call, 'at'> & { provider?: string }) })).filter((x) => x.provider !== LOCAL_ID); /* The local model is no client, whatever its name looks like. */
 
 export async function providerViews(e: Engine, minds: Minds, clients: Clients, /** Clients that have finished a task here, with the day. */ finished: (id: ClientId) => string | null = () => null): Promise<Providers> {
   const m = await minds.gateway.ollama.models(); const using = await minds.model(); const seen = calls(e); const tests = minds.tests();

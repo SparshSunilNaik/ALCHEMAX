@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogPart } from '../src/core/catalog.ts';
 import { runChecks } from '../src/core/checks.ts';
-import { conflicts, inBase, pinConflicts, settle, sheetConflicts } from '../src/core/contradict.ts';
+import { conflicts, inBase, pinConflicts, samePack, sameWhere, settle, sheetConflicts } from '../src/core/contradict.ts';
 import type { PinTable, SheetFact } from '../src/core/datasheet.ts';
 import type { Fact, FactKey } from '../src/core/extract.ts';
 import { railBudgets } from '../src/core/budget.ts';
@@ -48,4 +48,20 @@ describe('A part whose record contradicts itself', () => {
     const e = engine(); const p = e.store.saveUserPart({ ...wrong(lookup('mcu3')!), id: 'my-board' }); expect(e.store.parts().find((x) => x.id === 'my-board')!.ratings.supplyMa).toMatchObject({ typ: 900 }); expect(e.store.lookup('my-board')!.ratings.supplyMa!.basis).toBe('assumption'); const b = railBudgets(design({ parts: ['U1=my-board@r3'] }), e.store.lookup); expect(b.find((x) => x.rail.id === 'r3')!.loads.find((l) => l.ref === 'U1')!.basis).toBe('assumption');
     /* Corrected, it counts again. */ e.store.saveUserPart({ ...p, ratings: { ...p.ratings, supplyMa: { typ: 90, basis: 'user' } } }); expect(e.store.lookup('my-board')!.ratings.supplyMa!.typ).toBe(90); expect(e.store.lookup('my-board')!.ratings.logicV!.basis).toBe('assumption');
   });
+});
+
+describe('One thing in two wordings', () => {
+  const table = (pack: string, docId: string, a = 'VCC', b = 'GND'): PinTable => ({ id: docId, package: pack, docId, where: 'page 2', rows: [{ pos: '1', name: a, role: a === 'VCC' ? 'power-in' : 'ground' }, { pos: '2', name: b, role: b === 'VCC' ? 'power-in' : 'ground' }] }) as unknown as PinTable;
+  it.each([['SOIC-8', 'SO-8', 'same'], ['SOIC-8', '8-SOIC', 'same'], ['8-Pin SOIC (D)', 'SO-8', 'same'], ['DIP-8', 'PDIP-8', 'same'], ['SOT-23', 'SOT-23-3', 'same'], ['SOT-25', 'SOT-23-5', 'same'], ['QFN-16 (4 x 4 mm)', 'QFN16', 'same'], ['TO-92', 'SOT-23', 'other'], ['SOT-23', 'SOT-223', 'other'], ['SOT-23-5', 'SOT-23-6', 'other'], ['SO-8', 'SO-16', 'other'], ['TSSOP-8', 'SOIC-8', 'other'], ['D', 'SOIC-8', 'open'], ['', 'SOIC-8', 'open'], ['SOIC', 'SO-8', 'open']])('the packages "%s" and "%s": %s', (a, b, is) => {
+    expect(samePack(a, b)).toBe(is); expect(samePack(b, a)).toBe(is); /* Only two packages that are surely two may put different things on one pin without a word. */ expect(pinConflicts([table(a, 'd1'), table(b, 'd2', 'GND', 'VCC')]).length > 0).toBe(is !== 'other');
+  });
+  it.each([['at 25 °C', 'TA = 25 °C', 'same'], ['TA=25°C', 'T_amb = 25C', 'same'], ['VIN = 3 V', 'at 3000 mV', 'same'], ['VIN = 3 V', 'VIN = 5 V', 'other'], ['TA = 25 °C', 'TA = 85 °C', 'other'], ['-40 to 85 °C', 'TA = 125 °C', 'other'], ['Sleep mode', 'Active', 'open'], ['25 °C', 'VIN = 5 V', 'open'], ['', 'TA = 25 °C', 'open']])('the conditions "%s" and "%s": %s', (a, b, is) => {
+    expect(sameWhere(a, b, false)).toBe(is); expect(sameWhere(b, a, false)).toBe(is); expect(sheetConflicts([line('Operating supply current', 'mA', { typ: 3, conditions: a }), line('Operating supply current', 'mA', { typ: 9, conditions: b, docId: 'd2' })]).length > 0).toBe(is !== 'other');
+  });
+  it('one document says two things on purpose, two documents may mean the same', () => { expect(sameWhere('Sleep mode', 'Active', true)).toBe('other'); expect(kinds(fact('supplyMa', { typ: 4, conditions: 'Sleep mode' }), fact('supplyMa', { typ: 9, conditions: 'Active' }))).toEqual(['conditions']); const c = conflicts([fact('supplyV', { max: 5.5, conditions: 'at 25 °C' }), fact('supplyV', { max: 3.6, conditions: 'TA = 25 °C', docId: 'd2' })]); expect(c.map((x) => x.kind)).toEqual(['sources']); const u = conflicts([fact('supplyMa', { typ: 4, conditions: 'Sleep mode' }), fact('supplyMa', { typ: 9, conditions: 'Active', docId: 'd2' })]); expect(u.map((x) => x.kind)).toEqual(['sources']); expect(u[0]!.says).toMatch(/nothing shows that they are different/); });
+  it('names of quantities: words in any order, and the sign beside them', () => {
+    const two = (a: string, b: string) => sheetConflicts([line(a, 'V', { max: 5.5 }), line(b, 'V', { max: 3.6, docId: 'd2' })]).length; for (const [a, b] of [['Supply voltage (VDD)', 'VDD supply voltage'], ['Supply voltage', 'Supply voltage VDD'], ['Supply voltage', 'Supply voltages'], ['Maximum supply voltage', 'Supply voltage'], ['VDD', 'Supply voltage (VDD)']] as const) expect(two(a, b), `${a} | ${b}`).toBe(1); for (const [a, b] of [['Supply voltage (VDD)', 'Supply voltage (VDDIO)'], ['Output voltage', 'Supply voltage']] as const) expect(two(a, b), `${a} | ${b}`).toBe(0);
+    /* A line that does not say whether to work with its value is compared all the same. */ expect(sheetConflicts([line('Supply voltage', 'V', { max: 5.5, limit: 'recommended' }), line('Supply voltage', 'V', { max: 3.6, docId: 'd2' })])).toHaveLength(1);
+  });
+  it('every spelling out of a small generator is found, and no second condition is', () => { const T = [(t: number) => `at ${t} °C`, (t: number) => `TA = ${t} °C`, (t: number) => `TA=${t}°C`, (t: number) => `T_amb = ${t} °C`]; const U = [(v: number) => `VDD = ${v} V`, (v: number) => `VDD=${v * 1000}mV`, (v: number) => `@ ${v} V`]; for (const f of T) for (const g of U) for (const h of T) for (const k of U) { const a = `${f(25)}, ${g(3)}`; expect(sameWhere(a, `${k(3)}; ${h(25)}`, false), a).toBe('same'); expect(sameWhere(a, `${k(3)}; ${h(85)}`, false), a).toBe('other'); expect(sameWhere(a, `${k(5)}; ${h(25)}`, false), a).toBe('other'); } });
 });

@@ -1,0 +1,12 @@
+// Whether a part is a battery, by what its record says and what the owner calls it. An answer that nobody can give is no "no".
+import type { CatalogPart } from './catalog.ts';
+
+/** Whether a part is or holds a battery: yes, no, or nobody can tell. Only a kind of part that is something else by its record is a no. */
+export const CELL = /\bbatter(?:y|ies)\b|\bakku\w*|\baccumulators?\b|\bli-?po(?:ly)?\b|\bli-?ion\b|\blithium\b|\blifepo4?\b|\bni-?(?:mh|cd)\b|\blead[- ]acid\b|\bpower ?banks?\b|\b(?:cr|lr|br|sr)-?\d{2,5}\b|\b(?:18650|21700|14500|26650|16340)\b|\b(?:aaa?|c|d|9 ?v|coin|button|dry|fuel) (?:cells?|blocks?|holders?)\b|\b\d ?[x×] ?aaa?\b|\bcells?\b|(?<![\w.-])\d[\d.,]*\s?(?:m?ah|wh)\b|\baa{1,2}a?\b|\balkaline\b|\brechargeable\b|\bpower ?(?:pack|core)s?\b|\bportable (?:charger|power)\b/i; const ROUND_IT = /\b(?:charg(?:er|ing)|gauge|monitor|protection|management|bms|balancer|connector|cable|clip)\b/i;
+/** What says for certain that a supply hangs on the mains: one of these words, and no word beside it that is not on the second list. "USB power pack" and "Portable charger" are no such names. */
+export const MAINS = /\b(?:wall|mains|adapt[eo]rs?|bench|desktop|power supply|psu|ac[ /-]dc)\b/i; const BESIDE = new Set('usb usb-c c a type power supply supplies adapter adaptor adapters wall mains plug bench desktop lab laboratory psu ac dc ac/dc ac-dc in out to the for with and official unit output outputs input pd delivery eu us uk fixed variable regulated linear switching switched isolated'.split(' '));
+export const cell = (name: string, s: CatalogPart | undefined): 'yes' | 'no' | 'open' => {
+  const t = `${name} ${s?.name ?? ''} ${s?.package ?? ''}`.replace(/\b(?:batter(?:y|ies)|cells?)[- ](?:free|less)\b|\b(?:solar|load|photo|peltier) cells?\b|\bwithout (?:a )?batter(?:y|ies)\b/gi, ' '); if (CELL.test(t)) return ROUND_IT.test(t) ? 'open' : 'yes'; if (!s) return 'open';
+  if (s.family === 'power') { /* What the owner calls it can be anything. The record has to say it. */ const of = s.name; if (!MAINS.test(of)) return 'open'; const known = new Set(`${s.manufacturer} ${s.mpn} ${s.id}`.toLowerCase().split(/[^a-z0-9/-]+/)); return of.toLowerCase().split(/[^a-z0-9/.-]+/).every((w) => !w || BESIDE.has(w) || known.has(w) || /^[\d.]+(?:v|a|w|ma)?$/.test(w) || /^(?:v|a|w|ma|raspberry|pi)$/.test(w)) ? 'no' : 'open'; }
+  return ['other', 'usb'].includes(s.family) && (!s.pins.length || s.pins.some((p) => p.role === 'power-out')) ? 'open' : 'no';
+};

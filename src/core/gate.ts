@@ -1,7 +1,6 @@
 // The one door to a design. Whoever changes a project, by hand, by a proposal, through another program, by undo, from an old revision or from a file, passes here, and every check runs every time.
 // What differs between the ways is written down in one table and nowhere else: a new way has to say what it does about each check, or it does not compile.
 import { isDeepStrictEqual } from 'node:util';
-import { standing } from './replace.ts';
 import { emptyDoc, ProjectDoc, type CheckItem } from './project.ts';
 import { settleReviews, stops, type Stop } from './verdict.ts';
 import type { Lookup } from './wiring.ts';
@@ -11,7 +10,7 @@ export type Way = 'edit' | 'proposal' | 'program' | 'model' | 'system' | 'undo' 
 interface Rule {
   /** Everything it adds counts as a suggestion of an AI, whatever it says about itself. */ suggest: boolean;
   /** "Reviewed" on a wire: "ask" refuses a new mark that does not hold, "drop" takes away every mark that does not hold. */ marks: 'ask' | 'drop';
-  /** A check that is ticked needs its evidence: "ask" refuses, "drop" opens the check again. */ proofs: 'ask' | 'drop';
+  /** "ask" takes a pass only from a tick of the owner, and never from a design that is saved as a whole. "drop" brings back what the older design says, and opens what does not hold. */ proofs: 'ask' | 'drop';
   /** A confirmed incompatibility that was not there before: "refuse" never lets it in, "read" wants a person to have read it when it comes from a decision and not from a fact that was found out, "tell" lets it in and says so, because the design existed before. */ clash: 'refuse' | 'read' | 'tell';
 }
 export const WAYS: Record<Way, Rule> = {
@@ -37,11 +36,39 @@ const electrical = (d: ProjectDoc) => [d.rails.map(({ note: _n, ...r }) => r), d
 const decided = (d: ProjectDoc) => [d.rails.map(({ maxMa: _m, limitBasis: _l, efficiencyPct: _e, basis: _b, note: _n, ...r }) => r), d.connections.map(({ note: _n, status: _s, basis: _b, ...c }) => c), d.parts.map((p) => [p.ref, p.componentId, p.railId, p.qty, p.ohms, p.farads, p.i2cAddress, p.status])];
 const list = (l: Stop[]) => `${l.slice(0, 3).map((f) => f.title).join('. ')}.${l.length > 3 ? ` And ${l.length - 3} more.` : ''}`;
 
-/** Checks one change and gives the design that may be stored. `proof` says what is wrong with the evidence of a ticked check, and null when it holds. */
-export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; proof: (c: CheckItem, after: ProjectDoc, /** The design it held for until now. */ was?: ProjectDoc | null) => string | null; /** Incompatibilities that the owner has read. */ seen?: string[] }): Passed {
+/** What is wrong with a ticked check. `tick` says it to somebody who ticks it now, `says` to somebody who finds it open again. `old` means that nobody wrote down what it stands on. */
+export interface Problem { says: string; tick: string; old?: true }
+export interface Judge { /** `fresh` is a tick of this moment. It may not rest on a result of which nobody knows what it stands on. */ problem: (c: CheckItem, doc: ProjectDoc, fresh?: boolean) => Problem | null; /** Whether the owner marked this check as failed after this very pass was given. */ failed?: (c: CheckItem) => boolean; /** The fingerprint of what this check asks for and is about, in this design. */ seal: (c: CheckItem, doc: ProjectDoc) => string }
+export const ASK_AGAIN = 'It passed before ALCHEMAX recorded what a result stands on. Look at it again.';
+const plain = ({ holdsFor: _h, lapsed: _l, askAgain: _a, ...c }: CheckItem): CheckItem => c;
+/** A check that had passed and does not hold any more. It is open, says why, and never goes quietly. One from before anything was recorded keeps its evidence, so that the owner can look at it once more. */
+function lapse(c: CheckItem, p: Problem, seal: string): CheckItem { if (p.old) return { ...plain(c), status: 'pending', holdsFor: seal, lapsed: ASK_AGAIN, askAgain: true }; const { evidenceId: _e, ...x } = plain(c); return { ...x, status: 'pending', lapsed: p.says.slice(0, 400) }; }
+/** The checks of a stored design as they stand today. A source file or the record of a part can change without anybody touching the design. */
+export function standingChecks(doc: ProjectDoc, j: Judge): ProjectDoc { if (!doc.checks.some((c) => c.status === 'pass' || c.askAgain)) return doc; const checks = doc.checks.map((c) => { if (c.askAgain) return moved(c, doc, j); const p = c.status === 'pass' ? j.problem(c, doc) : null; return p ? lapse(c, p, j.seal(c, doc)) : c; }); return checks.every((c, i) => c === doc.checks[i]) ? doc : { ...doc, checks }; }
+/** One check that the owner ticks, with the fingerprint of what the page showed them. It is an act of its own. */
+export interface Tick { id: string; shown: string }
+export const FAILED_SINCE = 'It was marked as failed after it had passed. Look at it again.';
+export const LOOK_AGAIN = 'This check, or something it stands on, has changed since you opened this page. Look at it as it is now, and then decide.';
+/** The owner may only say "it still holds" about the design that was there when the question came up. */
+const moved = (c: CheckItem, doc: ProjectDoc, j: Judge): CheckItem => (c.holdsFor === j.seal(c, doc) ? c : lapse(c, { says: 'It passed before ALCHEMAX recorded what a result stands on, and the design has changed since, or the words of this check.', tick: '' }, ''));
+/** One check on its way in. Whether it may stay ticked is asked every time, whatever was changed and by whom. */
+function settleCheck(raw: CheckItem, was: CheckItem | undefined, way: Way, doc: ProjectDoc, o: { checks: Judge; tick?: Tick }): CheckItem {
+  const rule = WAYS[way]; const j = o.checks; /* Nothing was looked at in a new project. */ if (way === 'create' || way === 'import') { const { evidenceId: _e, ...x } = plain(raw); return raw.status === 'pass' ? { ...x, status: 'pending' } : { ...plain(raw) }; }
+  const back = rule.proofs === 'drop'; const tick = !back && way === 'edit' && o.tick?.id === raw.id ? o.tick : null; const keep = (x: CheckItem, y: CheckItem | undefined): CheckItem => ({ ...plain(x), ...(y?.holdsFor ? { holdsFor: y.holdsFor } : {}), ...(y?.lapsed ? { lapsed: y.lapsed } : {}), ...(y?.askAgain ? { askAgain: true as const } : {}) });
+  /* Going back brings a design that was stored here. Everything else says these fields of itself, so they are taken from what is stored. */ let c: CheckItem = back ? raw : keep(raw, was); /* What the owner found to be wrong is not talked away by an older design in which nobody had looked yet. */ if (back && c.status === 'pass' && (j.failed ? j.failed(c) : was?.status === 'fail')) { if (way === 'restore' && was?.status === 'fail') return plain(was); const { evidenceId: _e, ...x } = plain(was?.status === 'fail' ? was : c); return { ...x, status: 'pending', lapsed: FAILED_SINCE }; }
+  /* A page that was open for an hour still shows what was true then, and saves all of it. So a saved design never passes a check, and never changes what a pass rests on. Only a tick does. */
+  if (!back && !tick && c.status === 'pass' && (was?.status !== 'pass' || was.evidenceId !== c.evidenceId)) { const { evidenceId: _e, ...x } = c; c = { ...x, status: was?.status ?? 'pending', ...(was?.evidenceId ? { evidenceId: was.evidenceId } : {}) }; }
+  if (c.status !== 'pass') { if (rule.suggest && was?.status === 'pass') return { ...plain(c), lapsed: 'An AI program changed what this check asks for.' }; if (c.status !== 'pending') return plain(c); return c.askAgain && (back || was?.evidenceId === c.evidenceId) ? moved(c, doc, j) : { ...plain(c), ...(c.lapsed ? { lapsed: c.lapsed } : {}) }; }
+  const seal = j.seal(c, doc); const clean = (x: CheckItem): CheckItem => { const { lapsed: _l, askAgain: _a, ...y } = x; return y; };
+  if (!tick) { const p = j.problem(clean(c), doc); return p ? lapse(c, p, seal) : clean(c); }
+  if (!was || j.seal(was, doc) !== tick.shown) throw new GateError(LOOK_AGAIN);
+  /* "It still holds", said about the very design that was there when it was asked. */ const again = was.askAgain && was.evidenceId === c.evidenceId && was.holdsFor === seal; const next: CheckItem = again ? clean(c) : { ...plain(c), holdsFor: seal }; const p = j.problem(next, doc, !again); if (p) throw new GateError(p.tick, 400); return next;
+}
+
+/** Checks one change and gives the design that may be stored. `checks` says what is wrong with the evidence of a ticked check. */
+export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; checks: Judge; /** The one check that the owner ticks with this. */ tick?: Tick; /** Incompatibilities that the owner has read. */ seen?: string[] }): Passed {
   const rule = WAYS[way]; let doc = ProjectDoc.parse(raw); if (rule.suggest) doc = ProjectDoc.parse(restrainAgent(before ?? emptyDoc(doc.name), doc));
-  const kept = (c: CheckItem) => !!before && isDeepStrictEqual(before.checks.find((x) => x.id === c.id), c); const swapped = !!before && !isDeepStrictEqual(standing(before), standing(doc));
-  doc = { ...doc, checks: doc.checks.map((c) => { if (c.status !== 'pass' || !c.evidenceId || (rule.proofs === 'ask' && kept(c) && !swapped)) return c; /* A check that was passed with another part in place is open again, whoever changed the part and however. */ const old = rule.proofs === 'ask' && kept(c); const no = o.proof(c, doc, kept(c) ? before : null); if (!no || old && o.proof(c, before!, before) !== null) return c; if (rule.proofs === 'ask' && !old) throw new GateError(no, 400); const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) };
+  doc = { ...doc, checks: doc.checks.map((c) => settleCheck(c, before?.checks.find((x) => x.id === c.id), way, doc, o)) };
   const no = settleReviews(rule.marks === 'drop' ? null : before, doc, o.lookup); if (no) throw new GateError(no);
   if (before && isDeepStrictEqual(electrical(before), electrical(doc))) return { doc, came: [] };
   const came = stops(before ?? { ...doc, parts: [], connections: [], rails: [] }, doc, o.lookup); const fresh = came.filter((f) => !o.seen?.includes(f.key));
@@ -65,7 +92,7 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
   d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
-  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, by: 'ai' as const, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
+  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; /* What passed was the old question. */ const other = p?.status === 'pass' && (p.text !== x.text || p.method !== x.method || p.expected !== x.expected); return { ...rest, by: 'ai' as const, status: other ? 'pending' as const : p?.status ?? 'pending', ...(p?.evidenceId && !other ? { evidenceId: p.evidenceId } : {}) }; });
   d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', done: p?.done ?? false }));
   d.annotations = mark(before.annotations, d.annotations, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
   d.milestones = mark(before.milestones, d.milestones, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));

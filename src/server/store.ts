@@ -3,27 +3,30 @@ import { settle } from '../core/contradict.ts';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { CatalogPart, isController } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
 import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
-import { PROOF_FOR, ProjectDoc, Stage, type CheckItem, upgradeDoc, type Level } from '../core/project.ts';
+import { PROOF_FOR, emptyDoc, ProjectDoc, Stage, type CheckItem, upgradeDoc, whole, type Level } from '../core/project.ts';
 import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
-import { outlived, standing } from '../core/replace.ts';
+import { outlived } from '../core/replace.ts';
+import { damaged, readable, sound } from './sound.ts';
+import { asks, blind, compare, OLD, ofInspection, ofKind, ofReading, recordMark, seal, sentence, subjectIn, subjectOf, type Lapse, type Of, type Subject } from '../core/subject.ts';
 import { contradictions, unsettle, type Stop } from '../core/verdict.ts';
-import { GateError, pass, type Way } from '../core/gate.ts';
+import { GateError, pass, standingChecks, type Judge, type Tick, type Way } from '../core/gate.ts';
 import { basisOf, outdated, outdatedText, type ProposalBasis } from '../core/basis.ts';
-import { applyItems, holds, leadFor, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
+import { again, spots, trace, undone } from '../core/trace.ts';
+import { applyItems, holds, leadFor, type Held, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
 import { redact } from './secrets.ts';
-import { sha256, UserError, writeInside } from './files.ts';
+import { fingerprints, inside, lastTouched, placeInside, sha256, UserError } from './files.ts';
 
-export interface ProjectRow { id: string; slug: string; name: string; stage: Stage; version: number; demo: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }
+export interface ProjectRow { id: string; slug: string; name: string; stage: Stage; version: number; demo: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc; /** Its record cannot be read. It stays in the list, so that nobody thinks it is gone, and nothing can be written into it. */ damaged?: true }
 type RawProject = Omit<ProjectRow, 'doc' | 'demo' | 'trusted' | 'archived'> & { doc: string; demo: number; trusted: number; archived: number };
 export interface Evidence { id: string; projectId: string | null; taskId: string | null; kind: string; level: Level; title: string; outcome: 'pass' | 'fail' | 'info'; tool: string; toolVersion: string; inputs: unknown; outputs: unknown; docVersion: number | null; created: string }
 export interface Artifact { id: string; projectId: string; evidenceId: string | null; path: string; sha256: string; bytes: number; kind: string; created: string }
@@ -51,10 +54,22 @@ const now = () => new Date().toISOString();
 const AREA_NAMES: Partial<Record<keyof ProjectDoc, string>> = { parts: 'Parts', connections: 'Connections', rails: 'Supply rails', requirements: 'Requirements', placement: 'Table layout', annotations: 'Notes on the table', enclosure: 'Enclosure', circuits: 'Circuits', checks: 'Checks', steps: 'Assembly steps', risks: 'Risks', unknowns: 'Open questions', milestones: 'Stages', envelope: 'Dimensions', blocks: 'Architecture', links: 'Architecture', architecture: 'Assumptions', concepts: 'Concepts', firmware: 'Firmware setup', references: 'References', name: 'Name', summary: 'Summary', budget: 'Budget' };
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'project';
 
+/** What a reading stands on is kept in the log for its confirmation. Nobody who follows the log needs that list. */
+const said = (type: string, p: Record<string, unknown>) => { if (type !== 'measurement.recorded' && type !== 'check.marked') return p; const { subject: _s, holdsFor: _h, ...rest } = p; return rest; };
+/** One record that cannot be read must not take everything around it along. It counts for nothing and says so. */
+const open = (text: string): Record<string, unknown> => { try { const v = JSON.parse(text) as Record<string, unknown> | null; if (v && typeof v === 'object') return v; } catch { /* the same as a value that is none */ } return { damaged: true }; };
+/** One step of undo. The two sides are parts of a design, and what came in with a proposal is named. */
+const Step = z.object({ before: z.record(z.string(), z.unknown()), after: z.record(z.string(), z.unknown()), proposal: z.object({ id: z.string(), items: z.array(z.string()) }).nullable() });
+const stepOf = (e: { before: string; after: string; proposal: string | null }) => { try { return Step.parse({ before: JSON.parse(e.before), after: JSON.parse(e.after), proposal: e.proposal === null ? null : JSON.parse(e.proposal) }); } catch { return null; } };
+export const ProposalRecord = z.object({ items: z.array(z.looseObject({ id: z.string(), op: z.looseObject({ op: z.string() }) })), decisions: z.record(z.string(), z.enum(['accepted', 'rejected'])) });
+/** What the build tools make themselves is no source. */
+const MADE = /^(?:build|managed_components)(?:\/|$)|(?:^|\/)__pycache__(?:\/|$)/i; const KICAD_OWN = /\.(?:kicad_prl|lck|bak)$|(?:^|\/)(?:fp-info-cache|[^/]*-backups)(?:\/|$)|~$/i;
+/** The record of a part of the owner, or null when it cannot be read. */
+const partOf = (text: string): CatalogPart | null => { try { const p = JSON.parse(text) as CatalogPart; return typeof p?.id === 'string' && p.ratings && typeof p.ratings === 'object' && Array.isArray(p.pins) && p.pins.every((x) => !!x && typeof x === 'object') ? p : null; } catch { return null; } };
 export class Store {
   db: Db; dir: string; bus = new EventEmitter();
   private catalog: CatalogPart[] = [];
-  private byId = new Map<string, CatalogPart>();
+  private byId = new Map<string, CatalogPart>(); /** Counts what other programs wrote into this database. */ private outside = -1; private version = () => this.db.get<{ data_version: number }>('PRAGMA data_version')!.data_version;
   constructor(dir: string, catalogDir: string) {
     this.dir = dir;
     this.db = openDb(dir);
@@ -72,33 +87,37 @@ export class Store {
   }
   /** After a transaction that was taken back, the parts in memory are read again. */
   forgetParts() { this.reindex(); }
-  private reindex() { this.byId = new Map(this.catalog.map((p) => [p.id, p])); for (const u of this.userParts()) this.byId.set(u.id, u); }
-  userParts(): CatalogPart[] { return this.db.all<{ doc: string }>('SELECT doc FROM user_parts ORDER BY id').map((r) => JSON.parse(r.doc) as CatalogPart); }
+  private reindex() { /* Asked first. A change that arrives while the parts are read is then met by the next look. */ this.outside = this.version(); this.byId = new Map(this.catalog.map((p) => [p.id, p])); for (const u of this.userParts()) this.byId.set(u.id, u); }
+  /** Another program with the same database may have corrected the record of a part. */
+  private fresh() { if (this.version() !== this.outside) this.reindex(); }
+  userParts(): CatalogPart[] { return sound(this.db, this.db.all<{ id: string; doc: string }>('SELECT id,doc FROM user_parts ORDER BY id'), (r) => { const p = partOf(r.doc); if (!p) throw new Error(); return p; }, (r) => ['user_parts', r.id, `Your part ${r.id}`]); }
+  /** Records that could not be read since the start, for the owner to see. */
+  damaged(): string[] { return damaged(this.db); }
   parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
   /** What a design is judged with. Values that contradict each other are assumptions here, for the checks, the budget and the simulation alike. parts() shows them as they are stored. */ lookup: Lookup = (id) => { const p = id ? this.byId.get(id) : undefined; return p && settle(p); };
   isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
   saveUserPart(raw: unknown, reason = 'Edited', link = true): CatalogPart {
     const p = CatalogPart.parse(raw);
     if (this.catalog.some((c) => c.id === p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
-    return this.db.tx(() => {
+    try { return this.db.tx(() => {
       const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
       // An earlier version is kept, because projects may have been checked against it.
       if (old) this.db.run('INSERT INTO part_history(part_id,doc,reason,created) VALUES(?,?,?,?)', p.id, old, reason.slice(0, 300), now());
-      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old && link) this.linkOwned(p); if (old) this.recheck(p, JSON.parse(old) as CatalogPart); return p;
-    });
+      this.db.run('INSERT INTO user_parts(id,doc,created) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc', p.id, doc, now()); this.reindex(); if (!old && link) this.linkOwned(p); if (old) this.recheck(p, partOf(old)); return p;
+    }); } catch (e) { /* What was not stored is not in memory either. */ this.reindex(); throw e; }
   }
   /** A corrected record of a part takes back what was compared with the old one. */
-  private recheck(p: CatalogPart, old: CatalogPart) {
-    if (JSON.stringify([p.name, p.pins, p.ratings, p.pinsBasis, p.family]) === JSON.stringify([old.name, old.pins, old.ratings, old.pinsBasis, old.family])) return;
-    for (const { id } of this.db.all<{ id: string }>("SELECT id FROM projects WHERE doc LIKE '%' || ? || '%'", JSON.stringify(p.id))) { const now = this.project(id).doc; if (unsettle(structuredClone(now), p.id, this.lookup)) this.updateDoc(id, null, (d) => { const n = structuredClone(d); unsettle(n, p.id, this.lookup); return n; }, 'owner', { way: 'record', label: `The record of ${p.name} changed`.slice(0, 120) }); }
+  private recheck(p: CatalogPart, old: CatalogPart | null) {
+    /* When nobody can read what it said before, everything that was compared with it is compared again. */ if (old && JSON.stringify([p.name, p.pins, p.ratings, p.pinsBasis, p.family]) === JSON.stringify([old.name, old.pins, old.ratings, old.pinsBasis, old.family])) return;
+    for (const { id } of this.db.all<{ id: string }>("SELECT id FROM projects WHERE doc LIKE '%' || ? || '%'", JSON.stringify(p.id))) { /* A project that cannot be read does not keep the owner from correcting a part. */ let now: ProjectDoc; try { now = this.project(id).doc; } catch { continue; } if (unsettle(structuredClone(now), p.id, this.lookup)) this.updateDoc(id, null, (d) => { const n = structuredClone(d); unsettle(n, p.id, this.lookup); return n; }, 'owner', { way: 'record', label: `The record of ${p.name} changed`.slice(0, 120) }); }
   }
-  partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
+  partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).flatMap((r) => { const part = partOf(r.doc); return part ? [{ id: r.id, part, reason: r.reason, created: r.created }] : []; }); }
 
   // Components under review
   private ds(r: Record<string, unknown>): DossierRow { return { id: r.id, name: r.name, status: r.status, version: r.version, partId: r.part_id, projectId: r.project_id, created: r.created, updated: r.updated, doc: Dossier.parse(JSON.parse(r.doc as string)) } as DossierRow; }
-  dossiers(limit = 500): DossierRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM dossiers ORDER BY updated DESC, rowid DESC LIMIT ?', limit).map((r) => this.ds(r)); }
-  dossier(id: string): DossierRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM dossiers WHERE id=?', id); if (!r) throw new UserError('That research does not exist', 404); return this.ds(r); }
-  createDossier(doc: Dossier, projectId: string | null = null): DossierRow { if (doc.by && this.db.get<{ n: number }>("SELECT COUNT(*) n FROM dossiers WHERE json_extract(doc,'$.by') IS NOT NULL")!.n >= 60) throw new UserError('AI clients have started 60 pieces of research. The owner has to remove some first.', 429); if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM dossiers')!.n >= 500) throw new UserError('There are 500 pieces of research. Remove some that you do not need.', 429); const id = newId('rs'); const t = now(); const d = Dossier.parse(doc); this.db.run('INSERT INTO dossiers(id,name,doc,project_id,created,updated) VALUES(?,?,?,?,?,?)', id, d.identity.name || d.query, JSON.stringify(d), projectId, t, t); return this.dossier(id); }
+  dossiers(limit = 500): DossierRow[] { return sound(this.db, this.db.all<Record<string, unknown>>('SELECT * FROM dossiers ORDER BY updated DESC, rowid DESC LIMIT ?', limit), (r) => this.ds(r), (r) => ['dossiers', String(r.id), `Your research about ${String(r.name)}`]); }
+  dossier(id: string): DossierRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM dossiers WHERE id=?', id); if (!r) throw new UserError('That research does not exist', 404); return readable(() => this.ds(r), `Your research about ${String(r.name)}`); }
+  createDossier(doc: Dossier, projectId: string | null = null): DossierRow { if (doc.by && this.db.get<{ n: number }>("SELECT COUNT(*) n FROM dossiers WHERE json_extract(CASE WHEN json_valid(doc) THEN doc END,'$.by') IS NOT NULL")!.n >= 60) throw new UserError('AI clients have started 60 pieces of research. The owner has to remove some first.', 429); if (this.db.get<{ n: number }>('SELECT COUNT(*) n FROM dossiers')!.n >= 500) throw new UserError('There are 500 pieces of research. Remove some that you do not need.', 429); const id = newId('rs'); const t = now(); const d = Dossier.parse(doc); this.db.run('INSERT INTO dossiers(id,name,doc,project_id,created,updated) VALUES(?,?,?,?,?,?)', id, d.identity.name || d.query, JSON.stringify(d), projectId, t, t); return this.dossier(id); }
   updateDossier(id: string, version: number | null, change: (d: Dossier) => Dossier, o: { status?: DossierRow['status']; partId?: string } = {}): DossierRow {
     return this.db.tx(() => { const r = this.dossier(id); if (version !== null && version !== r.version) throw new UserError('This research changed since you opened it. Load it again.', 409); let next: Dossier; try { next = change(structuredClone(r.doc)); } catch (e) { throw e instanceof UserError ? e : new UserError(e instanceof Error ? e.message : 'That did not work'); } const d = Dossier.parse(next); this.db.run('UPDATE dossiers SET doc=?, name=?, status=?, part_id=?, version=version+1, updated=? WHERE id=?', JSON.stringify(d), d.identity.name || d.query, o.status ?? r.status, o.partId ?? r.partId, now(), id); return this.dossier(id); });
   }
@@ -107,8 +126,8 @@ export class Store {
 
   // Parts the owner has. Nothing in a project ever writes here on its own.
   private ow(r: Record<string, unknown>): OwnedRow { return { id: r.id as string, version: r.version as number, created: r.created as string, updated: r.updated as string, doc: OwnedDoc.parse(JSON.parse(r.doc as string)) }; }
-  owned(): OwnedRow[] { return this.db.all<Record<string, unknown>>('SELECT * FROM owned ORDER BY created DESC, rowid DESC').map((r) => this.ow(r)); }
-  ownedItem(id: string): OwnedRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM owned WHERE id=?', id); if (!r) throw new UserError('That part is not on your list', 404); return this.ow(r); }
+  owned(): OwnedRow[] { return sound(this.db, this.db.all<Record<string, unknown>>('SELECT * FROM owned ORDER BY created DESC, rowid DESC'), (r) => this.ow(r), (r) => ['owned', String(r.id), `An entry of what you own (${String(r.id)})`]); }
+  ownedItem(id: string): OwnedRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM owned WHERE id=?', id); if (!r) throw new UserError('That part is not on your list', 404); return readable(() => this.ow(r), 'This entry of what you own'); }
   ownedLog(id: string) { return this.db.all<{ action: string; note: string; created: string }>('SELECT action,note,created FROM owned_log WHERE owned_id=? ORDER BY id DESC LIMIT 100', id); }
   private ownedNote(id: string, action: EventPayload<'owned.changed'>['action'], name: string, note = '') { this.db.run('INSERT INTO owned_log(owned_id,action,note,created) VALUES(?,?,?,?)', id, action, note.slice(0, 400), now()); this.emit('owned.changed', { name: name.slice(0, 200), action }, { actor: 'owner' }); }
   private checkOwned(raw: unknown): OwnedDoc { const d = OwnedDoc.parse(raw); if (d.componentId && !this.lookup(d.componentId)) throw new UserError('That part is not in the library'); if (used(d) > d.quantity) throw new UserError(`${used(d)} are set aside for projects. Free some first, or enter a higher number.`); return d; }
@@ -142,19 +161,23 @@ export class Store {
     if (o.type) { w.push('type=?'); p.push(o.type); }
     const asc = o.after !== undefined;
     const rows = this.db.all<{ seq: number; at: string; project_id: string | null; actor: Actor; type: EventType; payload: string }>(`SELECT * FROM events ${w.length ? `WHERE ${w.join(' AND ')}` : ''} ORDER BY seq ${asc ? 'ASC' : 'DESC'} LIMIT ?`, ...p, Math.min(o.limit ?? 100, 500));
-    return rows.map((r) => ({ seq: r.seq, at: r.at, projectId: r.project_id, actor: r.actor, type: r.type, payload: JSON.parse(r.payload) }) as LabEvent);
+    return rows.map((r) => ({ seq: r.seq, at: r.at, projectId: r.project_id, actor: r.actor, type: r.type, payload: said(r.type, open(r.payload)) }) as LabEvent);
   }
   lastSeq() { return this.db.get<{ s: number | null }>('SELECT MAX(seq) s FROM events')?.s ?? 0; }
 
   // Projects
-  private row(r: RawProject): ProjectRow { return { ...r, demo: !!r.demo, trusted: !!r.trusted, archived: !!r.archived, doc: upgradeDoc(JSON.parse(r.doc)) }; }
+  private raw(r: RawProject): ProjectRow { return { ...r, demo: !!r.demo, trusted: !!r.trusted, archived: !!r.archived, doc: upgradeDoc(JSON.parse(r.doc)) }; }
+  /** A check that has lapsed on its own, because a source file or the record of a part changed, is shown as open at once. It is stored that way with the next change. */
+  private row(r: RawProject): ProjectRow { this.fresh(); let p: ProjectRow; try { p = this.raw(r); whole(p.doc); } catch { throw new UserError(`The record of ${r.name} is damaged and cannot be read. Restore it from a backup.`, 500); } return { ...p, doc: standingChecks(p.doc, this.judge(p)) }; }
+  private stored(id: string): ProjectDoc { return this.raw(this.db.get<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE id=?`, id)!).doc; }
   private static COLS = 'id,slug,name,stage,doc,version,demo,trusted,archived,created,updated';
   project(id: string): ProjectRow {
     const r = this.db.get<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE id=? OR slug=?`, id, id);
     if (!r) throw new UserError('That project does not exist', 404);
     return this.row(r);
   }
-  projects(archived = false) { return this.db.all<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE archived=? ORDER BY updated DESC`, archived ? 1 : 0).map((r) => this.row(r)); }
+  /** One project that cannot be read never hides the others. */
+  projects(archived = false): ProjectRow[] { return this.db.all<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE archived=? ORDER BY updated DESC`, archived ? 1 : 0).map((r) => { try { return this.row(r); } catch (e) { console.error(`${r.slug}: ${e instanceof Error ? e.message : String(e)}`); return { ...r, demo: !!r.demo, trusted: false, archived: !!r.archived, doc: emptyDoc(r.name, 'The record of this project is damaged and cannot be read. Restore it from a backup.'), damaged: true }; } }); }
   /** The folder name comes from the database, which may have been restored from anywhere, so it is checked every time. */
   private folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
   projectDir(p: { slug: string }) { const d = this.folder(p.slug); mkdirSync(d, { recursive: true }); return d; }
@@ -169,28 +192,45 @@ export class Store {
     });
   }
   /** The one door, with what only the database knows. */
-  private gate(id: string | null, before: ProjectDoc | null, next: unknown, way: Way, seen?: string[]) {
-    try { return pass(before, next, way, { lookup: this.lookup, proof: (c, after, was) => (id ? this.proofProblem(id, c, after, was) : 'A new project has no evidence yet'), ...(seen ? { seen } : {}) }); }
+  private gate(p: ProjectRow | null, before: ProjectDoc | null, next: unknown, way: Way, seen?: string[], tick?: Tick) {
+    try { return pass(before, next, way, { lookup: this.lookup, checks: this.judge(p), ...(tick ? { tick } : {}), ...(seen ? { seen } : {}) }); }
     catch (e) { if (e instanceof GateError) throw new UserError(e.message, e.status, e.stops.length ? { stops: e.stops } : undefined); throw e; }
   }
   /** An incompatibility that came back with an older design, or with a file, is said and never hidden in a list. */
   private tell(id: string, came: Stop[], way: Way, actor: Actor) { if (came.length) this.emit('design.clash', { way, titles: came.slice(0, 20).map((f) => f.title.slice(0, 300)), more: Math.max(0, came.length - 20) }, { projectId: id, actor }); }
   /** The only place that writes a design into an existing project. */
-  private write(p: ProjectRow, next: ProjectDoc, came: Stop[], way: Way, actor: Actor) { this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id); this.tell(p.id, came, way, actor); }
+  private write(p: ProjectRow, next: ProjectDoc, came: Stop[], way: Way, actor: Actor) { this.markChecks(p, next, way); this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id); this.tell(p.id, came, way, actor); }
+  /** Keeps in the log when the owner failed or passed a check. The design forgets it when it goes back, and the log does not. A failure from before this was written down is noted when it leaves the design. */
+  private markChecks(p: ProjectRow, next: ProjectDoc, way: Way) {
+    const say = (c: CheckItem, state: 'passed' | 'failed') => this.emit('check.marked', { checkId: c.id, text: c.text.slice(0, 300), state, ...(state === 'passed' && c.holdsFor ? { holdsFor: c.holdsFor } : {}) }, { projectId: p.id, actor: 'owner' });
+    for (const was of p.doc.checks) if (was.status === 'fail' && next.checks.find((c) => c.id === was.id)?.status !== 'fail' && !this.marked(p.id, was.id, 'failed')) say(was, 'failed');
+    if (way === 'undo' || way === 'restore') return; for (const c of next.checks) { const was = p.doc.checks.find((x) => x.id === c.id); if (c.status === 'fail' && was?.status !== 'fail') say(c, 'failed'); if (c.status === 'pass' && was?.status !== 'pass') say(c, 'passed'); }
+  }
+  /** The number of the last such entry in the log, or 0. */
+  private marked(projectId: string, checkId: string, state: 'passed' | 'failed', holdsFor?: string): number { const at = (k: string) => `json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.${k}')`; return this.db.get<{ s: number | null }>(`SELECT MAX(seq) s FROM events WHERE project_id=? AND type='check.marked' AND ${at('checkId')}=? AND ${at('state')}=?${holdsFor === undefined ? '' : ` AND ${at('holdsFor')}=?`}`, projectId, checkId, state, ...(holdsFor === undefined ? [] : [holdsFor]))?.s ?? 0; }
   /** Optimistic update: the caller states the version it edited, so two windows cannot overwrite each other. */
-  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean; way?: Way; /** Incompatibilities that the owner has read. */ seen?: string[]; /** The proposal this edit came from and the items it applied. */ from?: { id: string; items: string[] } } = {}): ProjectRow {
+  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean; way?: Way; /** Incompatibilities that the owner has read. */ seen?: string[]; /** The one check that the owner ticks. */ tick?: Tick; /** The proposal this edit came from and the items it applied. */ from?: { id: string; items: string[] } } = {}): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id);
       if (version !== null && version !== p.version) throw new UserError('This project changed somewhere else since you opened it. Reload to get the current version.', 409);
       // Who asks decides first. Only the owner can name another way, such as going back.
       const way: Way = actor === 'mcp' ? 'program' : actor === 'model' ? 'model' : actor === 'owner' ? o.way ?? 'edit' : 'system';
-      const { doc: next, came } = this.gate(p.id, p.doc, change(structuredClone(p.doc)), way, o.seen);
-      if (isDeepStrictEqual(next, p.doc)) return p;
+      const was = this.stored(p.id); const { doc: next, came } = this.gate(p, p.doc, change(structuredClone(p.doc)), way, o.seen, actor === 'owner' ? o.tick : undefined);
+      /* The owner looked again and found it good. The design says so already, and the log has to know. */ const again = o.tick && next.checks.find((c) => c.id === o.tick!.id && c.status === 'pass'); if (again && was.checks.some((c) => c.id === again.id && c.status === 'pass')) this.emit('check.marked', { checkId: again.id, text: again.text.slice(0, 300), state: 'passed', ...(again.holdsFor ? { holdsFor: again.holdsFor } : {}) }, { projectId: p.id, actor: 'owner' });
+      if (isDeepStrictEqual(next, was)) return again ? this.project(p.id) : p;
       this.write(p, next, came, way, actor);
-      if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label, o.from);
-      this.diffEvents(p.id, p.doc, next, actor);
+      if (o.keep !== false) this.remember(p.id, was, next, actor, o.label, o.from);
+      this.diffEvents(p.id, was, next, actor);
       return this.project(p.id);
     });
+  }
+
+  /** What the page shows of every open check. A tick has to bring it along, so that it speaks of what the owner really saw. */
+  shown(p: ProjectRow): Record<string, string> { const j = this.judge(p); return Object.fromEntries(p.doc.checks.filter((c) => c.status !== 'pass').map((c) => [c.id, j.seal(c, p.doc)])); }
+  /** The only way to pass a check: one check, ticked by the owner, for the design they were shown. Saving a design passes nothing, and no program gets this. */
+  tickCheck(id: string, checkId: string, shown: string, evidenceId?: string): ProjectRow {
+    const c = this.project(id).doc.checks.find((x) => x.id === checkId); if (!c) throw new UserError('That check does not exist', 404); if (c.status === 'pass') throw new UserError('This check has already passed. Reopen it first.', 409);
+    return this.updateDoc(id, null, (d) => ({ ...d, checks: d.checks.map((x) => (x.id === checkId ? { ...x, status: 'pass' as const, ...(evidenceId ? { evidenceId } : {}) } : x)) }), 'owner', { tick: { id: checkId, shown }, label: `Passed: ${c.text}` });
   }
 
   // Undo. Only the design moves back. Evidence, events, revisions, measurements and what was physically built stay as they are.
@@ -202,34 +242,34 @@ export class Store {
     const pick = (d: ProjectDoc) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, d[k]])));
     this.db.run('DELETE FROM edits WHERE project_id=? AND undone=1', id);
     // Nudging a drawing with the arrow keys is one change, not twenty.
-    if (keys.length === 1 && keys[0] === 'placement') { const last = this.db.get<{ id: number; after: string; created: string }>('SELECT id, after, created FROM edits WHERE project_id=? ORDER BY id DESC LIMIT 1', id); if (last && Object.keys(JSON.parse(last.after) as object).join() === 'placement' && Date.now() - Date.parse(last.created) < 1500) { this.db.run('UPDATE edits SET after=?, created=? WHERE id=?', pick(b), now(), last.id); return; } }
+    if (keys.length === 1 && keys[0] === 'placement') { const last = this.db.get<{ id: number; after: string; created: string }>('SELECT id, after, created FROM edits WHERE project_id=? ORDER BY id DESC LIMIT 1', id); if (last && Object.keys(open(last.after)).join() === 'placement' && Date.now() - Date.parse(last.created) < 1500) { this.db.run('UPDATE edits SET after=?, created=? WHERE id=?', pick(b), now(), last.id); return; } }
     // A program that writes forty small things must not push what the owner did out of undo. After some of its steps in a row, the next ones belong to the last of them.
-    if (actor !== 'owner' && !from) { const l = this.db.all<{ id: number; actor: string; before: string; after: string; proposal: string | null }>('SELECT id, actor, before, after, proposal FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT ?', id, Store.UNDO / 4); const last = l[0]; if (last && l.length >= Store.UNDO / 4 && l.every((x) => x.actor === actor && !x.proposal)) { this.db.run('UPDATE edits SET before=?, after=?, label=?, created=? WHERE id=?', JSON.stringify({ ...(JSON.parse(pick(a)) as object), ...(JSON.parse(last.before) as object) }), JSON.stringify({ ...(JSON.parse(last.after) as object), ...(JSON.parse(pick(b)) as object) }), 'Many changes by an AI program', now(), last.id); return; } }
+    if (actor !== 'owner' && !from) { const l = this.db.all<{ id: number; actor: string; before: string; after: string; proposal: string | null }>('SELECT id, actor, before, after, proposal FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT ?', id, Store.UNDO / 4); const last = l[0]; const had = last && stepOf(last); if (last && had && l.length >= Store.UNDO / 4 && l.every((x) => x.actor === actor && !x.proposal)) { this.db.run('UPDATE edits SET before=?, after=?, label=?, created=? WHERE id=?', JSON.stringify({ ...(JSON.parse(pick(a)) as object), ...had.before }), JSON.stringify({ ...had.after, ...(JSON.parse(pick(b)) as object) }), 'Many changes by an AI program', now(), last.id); return; } }
     this.db.run('INSERT INTO edits(project_id,label,actor,before,after,created,proposal) VALUES(?,?,?,?,?,?,?)', id, (label ?? keys.map((k) => AREA_NAMES[k] ?? k).join(', ')).slice(0, 200), actor, pick(a), pick(b), now(), from ? JSON.stringify(from) : null);
     this.db.run('DELETE FROM edits WHERE project_id=? AND id NOT IN (SELECT id FROM edits WHERE project_id=? ORDER BY id DESC LIMIT ?)', id, id, Store.UNDO);
   }
   private nextEdit(id: string, redo: boolean) { return this.db.get<{ id: number; label: string; before: string; after: string; proposal: string | null }>(redo ? 'SELECT * FROM edits WHERE project_id=? AND undone=1 ORDER BY id LIMIT 1' : 'SELECT * FROM edits WHERE project_id=? AND undone=0 ORDER BY id DESC LIMIT 1', id); }
-  undoState(id: string) { const p = this.project(id); const e = this.nextEdit(p.id, false); return { undo: e?.label ?? null, redo: this.nextEdit(p.id, true)?.label ?? null, ...this.stays(p.id, e?.proposal) }; }
+  undoState(id: string) { const p = this.project(id); const e = this.nextEdit(p.id, false); const r = this.nextEdit(p.id, true); const step = e && stepOf(e); return { undo: step ? e!.label : null, redo: r && stepOf(r) ? r.label : null, ...this.stays(p.id, step?.proposal) }; }
   /** Files that came in with a change. Undo touches the design only, so they stay. */
-  private stays(projectId: string, from: string | null | undefined): { stays?: string[] } { const l = from ? this.filesOf(projectId, JSON.parse(from) as { id: string; items: string[] }) : []; return l.length ? { stays: l } : {}; }
-  private filesOf(projectId: string, from: { id: string; items: string[] }): string[] { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); return r ? this.pr(r).items.flatMap((i) => (from.items.includes(i.id) && i.op.op === 'firmware.file' ? [i.op.path] : [])) : []; }
+  private stays(projectId: string, from: { id: string; items: string[] } | null | undefined): { stays?: string[] } { const l = from ? this.filesOf(projectId, from) : []; return l.length ? { stays: l } : {}; }
+  private filesOf(projectId: string, from: { id: string; items: string[] }): string[] { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); const pr = r && this.prOr(r); return pr ? pr.items.flatMap((i) => (from.items.includes(i.id) && i.op.op === 'firmware.file' ? [i.op.path] : [])) : []; }
   undo(id: string, version: number | null, redo = false): ProjectRow {
     return this.db.tx(() => {
-      const p = this.project(id); const e = this.nextEdit(p.id, redo); if (!e) throw new UserError(redo ? 'There is nothing to do again' : 'There is nothing to undo');
-      const next = this.updateDoc(p.id, version, (d) => { const back = JSON.parse(redo ? e.after : e.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false, way: 'undo' });
-      this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); if (e.proposal) this.reopenItems(p.id, JSON.parse(e.proposal) as { id: string; items: string[] }, redo); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
+      const p = this.project(id); const e = this.nextEdit(p.id, redo); if (!e) throw new UserError(redo ? 'There is nothing to do again' : 'There is nothing to undo'); const step = stepOf(e); /* Going past it would mix two designs. */ if (!step) throw new UserError('The record of this step is damaged, so nobody can go back over it. An older revision can still be restored.', 409);
+      const next = this.updateDoc(p.id, version, (d) => { const back = (redo ? step.after : step.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false, way: 'undo' });
+      this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); if (step.proposal) this.reopenItems(p.id, step.proposal, redo); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
     });
   }
 
   /** An undone proposal waits for a decision again. Files it wrote are not part of undo, so those items stay accepted. */
   private reopenItems(projectId: string, from: { id: string; items: string[] }, redo: boolean) {
-    const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); if (!r) return; const pr = this.pr(r); const decisions: Proposal['decisions'] = { __proto__: null as never, ...pr.decisions };
+    const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', from.id, projectId); const pr = r && this.prOr(r); if (!pr) return; const decisions: Proposal['decisions'] = { __proto__: null as never, ...pr.decisions };
     for (const x of from.items) if (redo) decisions[x] = 'accepted'; else if (pr.items.find((i) => i.id === x)?.op.op !== 'firmware.file') delete decisions[x]; const left = pr.items.some((i) => !decisions[i.id]);
     this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pr.id);
   }
 
   // Assembly. The log cannot be edited afterwards, and only the owner writes it.
-  assemblyLog(projectId: string): AssemblyEntry[] { return this.db.all<Record<string, unknown>>('SELECT * FROM assembly_log WHERE project_id=? ORDER BY id DESC LIMIT 500', projectId).map((r) => ({ id: r.id, stepId: r.step_id, stepTitle: r.step_title, action: r.action, note: r.note, docVersion: r.doc_version, created: r.created }) as AssemblyEntry); }
+  assemblyLog(projectId: string, limit = 500): AssemblyEntry[] { return this.db.all<Record<string, unknown>>('SELECT * FROM assembly_log WHERE project_id=? ORDER BY id DESC LIMIT ?', projectId, limit).map((r) => ({ id: r.id, stepId: r.step_id, stepTitle: r.step_title, action: r.action, note: r.note, docVersion: r.doc_version, created: r.created }) as AssemblyEntry); }
   assembly(id: string, stepId: string | null, action: AssemblyAction, o: { note?: string; confirmed?: string[] } = {}): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id); const st = stepId ? p.doc.steps.find((s) => s.id === stepId) : undefined; const note = (o.note ?? '').trim().slice(0, 2000);
@@ -247,9 +287,12 @@ export class Store {
   }
 
   // Proposals. The items never change; only the owner's decision about each of them is added.
-  private pr(r: Record<string, unknown>): Proposal { return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: JSON.parse(r.items as string), baseVersion: r.base_version, decisions: { __proto__: null, ...JSON.parse(r.decisions as string) }, status: r.status, created: r.created, closed: r.closed } as Proposal; }
-  proposals(projectId: string, open = false): Proposal[] { return this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=? ${open ? "AND status='open'" : ''} ORDER BY created DESC, rowid DESC LIMIT 100`, projectId).map((r) => this.pr(r)); }
-  proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return this.pr(r); }
+  private prOr(r: Record<string, unknown>): Proposal | null { try { return this.pr(r); } catch { return null; } }
+  private pr(r: Record<string, unknown>): Proposal { const v = ProposalRecord.parse({ items: JSON.parse(r.items as string), decisions: JSON.parse(r.decisions as string) }); return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: v.items, baseVersion: r.base_version, decisions: { __proto__: null, ...v.decisions }, status: r.status, created: r.created, closed: r.closed } as unknown as Proposal; }
+  proposals(projectId: string, open = false, limit = 100): Proposal[] { return sound(this.db, this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=? ${open ? "AND status='open'" : ''} ORDER BY created DESC, rowid DESC LIMIT ?`, projectId, limit), (r) => this.pr(r), (r) => ['proposals', String(r.id), `The proposal "${String(r.title).slice(0, 80)}"`]); }
+  /** What of this project cannot be read: its proposals, and these parts of the owner. */
+  unread(projectId: string, parts: string[]): string[] { return [...this.db.all<Record<string, unknown>>('SELECT * FROM proposals WHERE project_id=?', projectId).filter((r) => !this.prOr(r)).map((r) => `the proposal "${String(r.title).slice(0, 80)}" (damaged)`), ...parts.filter((x) => this.isUserPart(x)).map((x) => `your part ${x} (damaged)`)]; }
+  proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return readable(() => this.pr(r), 'This proposal'); }
   addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
     const v = ProposalInput.safeParse(raw); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`The proposal is not valid: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
     if (o.source === 'client') { v.data.title = redact(v.data.title); v.data.reason = redact(v.data.reason); }
@@ -261,7 +304,7 @@ export class Store {
       // A proposal in which nothing fits is noise. Say why instead of storing it.
       const res = applyItems(p.doc, v.data.items, this.lookup, 'ai', now()).results; if (res.every((r) => !r.ok)) throw new UserError(`Nothing in this proposal fits the project. First problem: ${res[0]!.error}`);
       // Decided, undone, and asked for again: the same proposal waits once more, in full, worked out for the design of now. One that was only rejected in part stays as it is, and the new wish gets its own. What was decided before stays in the history.
-      const again = this.db.all<Record<string, unknown>>("SELECT * FROM proposals WHERE project_id=? AND status='open' AND decisions<>'{}' AND title=? AND reason=? AND source=? AND author=? AND actor=? AND items=? ORDER BY rowid DESC", p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items)).map((r) => this.pr(r)).find((x) => !Object.values(x.decisions).includes('accepted') && !!this.db.get("SELECT 1 FROM events WHERE project_id=? AND type='proposal.decided' AND json_extract(payload,'$.proposalId')=? AND json_extract(payload,'$.left')=0 LIMIT 1", p.id, x.id));
+      const again = this.db.all<Record<string, unknown>>("SELECT * FROM proposals WHERE project_id=? AND status='open' AND decisions<>'{}' AND title=? AND reason=? AND source=? AND author=? AND actor=? AND items=? ORDER BY rowid DESC", p.id, v.data.title, v.data.reason, o.source, o.author.slice(0, 120), o.actor, JSON.stringify(v.data.items)).map((r) => this.pr(r)).find((x) => !Object.values(x.decisions).includes('accepted') && !!this.db.get("SELECT 1 FROM events WHERE project_id=? AND type='proposal.decided' AND json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.proposalId')=? AND json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.left')=0 LIMIT 1", p.id, x.id));
       if (again) { this.db.run("UPDATE proposals SET decisions='{}', basis=? WHERE id=?", basis, again.id); this.emit('proposal.created', { proposalId: again.id, title: again.title, items: again.items.length, source: o.source }, { projectId: p.id, actor: o.actor }); return this.proposal(p.id, again.id); }
       // Outside AI clients have twenty places of their own, so they cannot keep the owner from working.
       const client = o.source === 'client' || o.actor === 'mcp'; if (this.db.get<{ n: number }>(`SELECT COUNT(*) n FROM proposals WHERE project_id=? AND status='open' AND ${client ? '' : 'NOT '}(source='client' OR actor='mcp')`, p.id)!.n >= 20) throw new UserError(client ? 'Twenty proposals of AI clients are already waiting. The owner has to decide about some of them first.' : 'Twenty proposals are already waiting. Decide about some of them first.', 429);
@@ -280,10 +323,12 @@ export class Store {
       const all = [...accept, ...reject]; if (!all.length) throw new UserError('Choose at least one item'); if (new Set(all).size !== all.length) throw new UserError('An item cannot be accepted and rejected at once');
       for (const x of all) { if (!pr.items.some((i) => i.id === x)) throw new UserError(`This proposal has no item "${x.slice(0, 40)}"`); if (pr.decisions[x]) throw new UserError(`"${x}" is already decided`, 409); }
       if (accept.some((x) => { const l = leadFor(pr, x); return l && !accept.includes(l) && pr.decisions[l] !== 'accepted'; })) throw new UserError('These changes only make sense together with the replacement itself. Accept it as well.');
-      for (const x of accept) { const op = (n: string) => pr.items.find((i) => i.id === n)?.op; const l = needsOf(pr, x).filter((n) => !accept.includes(n) && !(pr.decisions[n] === 'accepted' && (!op(n) || holds(p.doc, op(n)!)))); if (l.some((n) => pr.decisions[n])) throw new UserError(`"${x}" only makes sense together with "${l.find((n) => pr.decisions[n])!}", and that was ${pr.decisions[l.find((n) => pr.decisions[n])!] === 'rejected' ? 'rejected' : 'taken out of the design again'}. Nothing was changed. Reject the rest and ask for the change again.`, 409); if (l.length) { const it = pr.items.find((i) => i.id === x)!; throw new UserError(`${OP_NAMES[it.op.op]} "${x}" only makes sense together with ${l.length === 1 ? 'one other change' : `${l.length} other changes`} of this proposal. ${pr.source === 'client' || pr.source === 'model' ? 'That is what its author states.' : 'Otherwise the design would hold something that is not true.'} Accept ${l.length === 1 ? 'it' : 'them'} as well.`); } }
+      const known = this.basis(pid); const held = (n: string): Held => { const op = pr.items.find((i) => i.id === n)?.op; return op ? holds(p.doc, op, { made: known?.[`made:${n}`], file: (path, text) => { try { const f = inside(this.projectDir(p), `firmware/${path}`); return existsSync(f) && sha256(readFileSync(f)) === sha256(text); } catch { return null; } } }) : 'unknown'; };
+      for (const x of accept) { const l = needsOf(pr, x).filter((n) => !accept.includes(n) && !(pr.decisions[n] === 'accepted' && held(n) === 'yes')); const stuck = l.find((n) => pr.decisions[n]); if (stuck) throw new UserError(`"${x}" only makes sense together with "${stuck}", and ${pr.decisions[stuck] === 'rejected' ? 'that was rejected' : held(stuck) === 'no' ? 'that was taken out of the design again or changed since' : 'nobody can say whether that is still in the design'}. Nothing was changed. Reject the rest and ask for the change again.`, 409); if (l.length) { const it = pr.items.find((i) => i.id === x)!; throw new UserError(`${OP_NAMES[it.op.op]} "${x}" only makes sense together with ${l.length === 1 ? 'one other change' : `${l.length} other changes`} of this proposal. ${pr.source === 'client' || pr.source === 'model' ? 'That is what its author states.' : 'Otherwise the design would hold something that is not true.'} Accept ${l.length === 1 ? 'it' : 'them'} as well.`); } }
       const items = pr.items.filter((i) => accept.includes(i.id)); let revision: number | null = null; const old = this.outdated(p, pr); const late = items.find((i) => old.has(i.id)); if (late) throw new UserError(`${outdatedText(old.get(late.id)!)} Nothing was changed.`, 409);
+      const touched = new Map<string, ReturnType<typeof spots>>();
       if (items.length) {
-        const r = applyItems(p.doc, items, this.lookup, originOf(pr.source, pr.actor), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
+        const r = applyItems(p.doc, items, this.lookup, originOf(pr.source, pr.actor), now(), (i, a, b) => { if (i.op.op !== 'firmware.file') touched.set(i.id, spots(a, b, i.op)); }); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
         const half = torn(p.doc, pr, accept, this.lookup, originOf(pr.source, pr.actor), now()); if (half) throw new UserError(`${half.says} Nothing was changed.`, 409);
         revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { way: 'proposal', seen, label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
@@ -292,20 +337,49 @@ export class Store {
       const decisions: Proposal['decisions'] = { __proto__: null as never, ...pr.decisions, ...Object.fromEntries(accept.map((x) => [x, 'accepted'])), ...Object.fromEntries(reject.map((x) => [x, 'rejected'])) }; const left = pr.items.length - Object.keys(decisions).length;
       this.db.run('UPDATE proposals SET decisions=?, status=?, closed=? WHERE id=?', JSON.stringify(decisions), left ? 'open' : 'closed', left ? null : now(), pid);
       // The accepted part of a proposal changes the ground of the rest. What was up to date before stays up to date.
-      const base = this.basis(pid); if (left && items.length && base) this.db.run('UPDATE proposals SET basis=? WHERE id=?', JSON.stringify(basisOf(this.project(p.id).doc, pr.items.filter((i) => !decisions[i.id] && !old.has(i.id)), this.lookup, base)), pid);
+      if (left && items.length && known) {
+        const now = this.project(p.id).doc; /* What each accepted item left behind is written down, so that whatever builds on it later can be compared. What an earlier one did and what still stood until now is looked at once more, because this very decision may have gone on with it. */
+        const made = Object.fromEntries([...[...touched].map(([k, l]) => [k, trace(now, l)] as const), ...pr.items.filter((i) => pr.decisions[i.id] === 'accepted' && known[`made:${i.id}`] && held(i.id) === 'yes').map((i) => [i.id, /* One that took back what it was accepted for is not a continuation of it. */ undone(null, p.doc, now, i.op) ? known[`made:${i.id}`]! : again(now, known[`made:${i.id}`]!)] as const)].map(([k, l]) => [`made:${k}`, l]));
+        this.db.run('UPDATE proposals SET basis=? WHERE id=?', JSON.stringify({ ...basisOf(now, pr.items.filter((i) => !decisions[i.id] && !old.has(i.id)), this.lookup, known), ...made }), pid);
+      }
       this.emit('proposal.decided', { proposalId: pid, title: pr.title, accepted: accept, rejected: reject, left, revision }, { projectId: p.id, actor: 'owner' });
       if (items.length) files?.(items); // last, so a failed write undoes everything above
       return { project: this.project(p.id), proposal: this.proposal(p.id, pid), revision };
     });
   }
-  /** Why the evidence of a ticked check does not carry it, or null. */
-  private proofProblem(id: string, c: CheckItem, after: ProjectDoc, was?: ProjectDoc | null): string | null {
-    const e = this.db.get<{ level: Level; outcome: string; kind: string; created: string; inputs: string }>('SELECT level,outcome,kind,created,inputs FROM evidence WHERE id=? AND project_id=?', c.evidenceId!, id);
-    if (!e) return 'The linked evidence does not exist in this project';
-    const swap = outlived(after, { ...e, inputs: JSON.parse(e.inputs) }, was); if (swap) return `That result is from before ${swap.now} became ${swap.ref}. Record a new one.`;
-    if (e.outcome === 'fail') return 'That evidence records a failure, so it cannot pass this check';
-    if (this.db.get('SELECT 1 FROM measurements WHERE evidence_id=? AND withdrawn IS NOT NULL', c.evidenceId!)) return 'That reading was withdrawn, so it cannot pass this check';
-    return c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level) ? `A "${c.method}" check needs matching evidence. This one is of a different kind.` : null;
+  // What a result stands on. There is one comparison, and everything that wants to know whether a result still speaks of a design asks it here.
+  /** Everything a result of this kind would stand on in this design. Without a project there are no files. */
+  standsOn(p: Pick<ProjectRow, 'slug'> | null, doc: ProjectDoc): (of: Of) => Subject {
+    this.fresh(); const files = (d: string, skip: RegExp) => () => (p ? fingerprints(join(this.folder(p.slug), d), skip) : {}); const made = new Map<Of, Subject>();
+    return (of) => { let s = made.get(of); if (!s) made.set(of, s = subjectOf(doc, of, { record: (id) => (id ? this.byId.get(id) : undefined), sources: files('firmware', MADE), boards: files('pcb', KICAD_OWN) })); return s; };
+  }
+  /** Null means that the result still speaks of this design. */
+  against(p: Pick<ProjectRow, 'slug'>, doc: ProjectDoc): (e: { kind: string; created: string; inputs?: unknown }) => Lapse | null {
+    const now = this.standsOn(p, doc);
+    return (e) => { if ((e.inputs as { damaged?: unknown } | null | undefined)?.damaged) return { says: 'its record is damaged and cannot be read', never: true }; const s = subjectIn(e.inputs); if (s) return compare(s, now(s.of), doc); const x = outlived(doc, e); return !x ? { says: OLD, old: true } : x.now === null ? { says: `${x.ref} is gone` } : { says: `${x.now} became ${x.ref}`, swap: { ref: x.ref, now: x.now } }; };
+  }
+  /** Inspections that are ticked now and would be open again in another design, or with other files of the firmware. */
+  lapsingChecks(p: ProjectRow, next: ProjectDoc, files = false): CheckItem[] { const j = this.judge(p); return p.doc.checks.filter((c) => c.status === 'pass' && !c.evidenceId && next.checks.some((x) => x.id === c.id && x.status === 'pass') && (files && ofInspection(`${c.text} ${c.expected ?? ''}`) !== 'electrical' || !!j.problem(c, next))); }
+  private judge(p: Pick<ProjectRow, 'id' | 'slug'> | null): Judge {
+    type E = { level: Level; outcome: string; kind: string; created: string; inputs: unknown; withdrawn: number }; const got = new Map<string, E | null>(); const seen = new WeakMap<ProjectDoc, { now: (of: Of) => Subject; against: (e: E) => Lapse | null }>();
+    const of = (doc: ProjectDoc) => { let x = seen.get(doc); if (!x) seen.set(doc, x = { now: this.standsOn(p, doc), against: p ? this.against(p, doc) : () => ({ says: OLD, old: true }) }); return x; };
+    const evidence = (id: string): E | null => { let e = got.get(id); if (e === undefined) { const r = p ? this.db.get<Omit<E, 'inputs'> & { inputs: string }>('SELECT level,outcome,kind,created,inputs,EXISTS(SELECT 1 FROM measurements m WHERE m.evidence_id=evidence.id AND m.withdrawn IS NOT NULL) withdrawn FROM evidence WHERE id=? AND project_id=?', id, p.id) : undefined; got.set(id, e = r ? { ...r, inputs: open(r.inputs) } : null); } return e; };
+    const print = (c: CheckItem, doc: ProjectDoc) => { const e = c.evidenceId ? evidence(c.evidenceId) : null; return `${asks(c)}.${seal(of(doc).now(c.evidenceId ? e ? subjectIn(e.inputs)?.of ?? ofKind(e.kind) : 'all' : ofInspection(`${c.text} ${c.expected ?? ''}`)))}`; };
+    const failed = (c: CheckItem): boolean => { const f = p ? this.marked(p.id, c.id, 'failed') : 0; return f > 0 && f > this.marked(p!.id, c.id, 'passed', c.holdsFor ?? ''); };
+    /** Whether the owner's newest reading for this check failed. A result that is linked has to be newer than that. An inspection is a look of its own, so a new look counts. */
+    const failedAfter = (c: CheckItem, fresh: boolean): boolean => { if (!p) return false; if (!fresh && failed(c)) return true; const last = this.db.get<{ verdict: string; n: number; id: string }>("SELECT verdict, rowid n, id FROM measurements WHERE project_id=? AND check_id=? AND withdrawn IS NULL AND confirmed=1 AND verdict IN ('pass','fail') ORDER BY rowid DESC LIMIT 1", p.id, c.id); if (last?.verdict !== 'fail') return false; if (c.evidenceId) return (this.db.get<{ n: number }>('SELECT rowid n FROM measurements WHERE project_id=? AND evidence_id=?', p.id, c.evidenceId)?.n ?? 0) < last.n; /* Also a reading from before failures were written down, or for a check that was not in the design at that moment. */ if (fresh) return false; const read = this.db.get<{ seq: number }>("SELECT seq FROM events WHERE project_id=? AND type='measurement.recorded' AND json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.measurementId')=?", p.id, last.id)?.seq ?? 0; return read > this.marked(p.id, c.id, 'passed', c.holdsFor ?? ''); };
+    const problem: Judge['problem'] = (c, doc, fresh = false) => {
+      const no = (t: string) => ({ says: /[.]$/.test(t) ? t : `${t}.`, tick: t }); const once = 'The design has changed since somebody looked at this.'; const then = c.holdsFor?.includes('.') ? c.holdsFor.split('.') : null; if (then && then[0] !== asks(c)) return no('What this check asks for was changed after it had passed.');
+      const failing = no('It was marked as failed, or a later reading for it lies outside of what it asks for. Look at it again.'); if (!c.evidenceId && failedAfter(c, fresh)) return failing;
+      /* An inspection has no record of its own. The check itself says which design somebody looked at. */ if (!c.evidenceId) { if (!then) return { ...no(sentence(OLD)), old: true }; const dark = blind(of(doc).now(ofInspection(`${c.text} ${c.expected ?? ''}`))); return dark ? { says: sentence(dark), tick: `Nobody could tell later whether this still holds: ${dark}.` } : c.holdsFor === print(c, doc) ? null : no(once); }
+      const e = evidence(c.evidenceId); if (!e) return no('The linked evidence does not exist in this project');
+      const l = of(doc).against(e); if (l && !l.old) return { says: l.never || l.blind ? sentence(l.says) : `It had passed. Then ${l.says}.`, tick: l.swap ? `That result is from before ${l.says}. Record a new one.` : l.blind ? `Nobody can tell whether that result still holds: ${l.says}.` : l.never ? `That result cannot pass this check: ${l.says}. Record a new one.` : `That result no longer describes this design: ${l.says}. Record a new one.` };
+      if (failedAfter(c, fresh)) return failing; if (e.outcome === 'fail') return no('That evidence records a failure, so it cannot pass this check'); if (e.withdrawn) return no('That reading was withdrawn, so it cannot pass this check'); if (c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level)) return no(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
+      if (!then || l && fresh) return { says: sentence(OLD), tick: `That result cannot pass this check: ${OLD}. Record a new one.`, old: true };
+      /* The owner looked at an old result again, and what they looked at is still the same. */ return !l || c.holdsFor === print(c, doc) ? null : no('The design has changed since you looked at this result again.');
+    };
+    /* Whatever goes wrong while comparing, a check that cannot be compared is open. It never takes the project with it. */
+    return { failed, seal: (c, doc) => { try { return print(c, doc); } catch { return `unknown.${randomUUID()}`.slice(0, 64); } }, problem: (c, doc, fresh) => { try { return problem(c, doc, fresh); } catch (e) { console.error(e); const says = 'It could not be compared with the design of now, so nobody can say whether it holds.'; return { says, tick: says }; } } };
   }
   private diffEvents(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor) {
     const o = { projectId: id, actor };
@@ -318,7 +392,8 @@ export class Store {
       this.emit('wiring.changed', { added, removed, total: b.connections.length }, o);
     }
     if (areas.includes('requirements')) this.emit('requirements.updated', { total: b.requirements.length, accepted: b.requirements.filter((r) => r.status === 'accepted').length }, o);
-    this.emit('project.updated', { areas }, o);
+    const [was, is] = [this.standsOn(null, a), this.standsOn(null, b)]; const other = (of: Of, ...in_: (keyof ProjectDoc)[]) => in_.some((k) => areas.includes(k)) && !!compare(was(of), is(of), b);
+    this.emit('project.updated', { areas, electrical: other('electrical', 'parts', 'connections', 'rails'), firmware: other('firmware', 'parts', 'firmware'), enclosure: other('enclosure', 'parts', 'enclosure', 'envelope') }, o);
   }
   setStage(id: string, stage: Stage, actor: Actor = 'owner'): ProjectRow {
     const to = Stage.parse(stage);
@@ -346,7 +421,7 @@ export class Store {
     });
   }
   revisions(id: string) { return this.db.all<{ number: number; label: string; note: string; stage: string; created: string }>('SELECT number,label,note,stage,created FROM revisions WHERE project_id=? ORDER BY number DESC', this.project(id).id); }
-  revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return upgradeDoc(JSON.parse(r.doc)); }
+  revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return readable(() => { const d = upgradeDoc(JSON.parse(r.doc)); whole(d); return d; }, `Revision ${n}`); }
   /** A revision that came with a file. It is kept as history and passes the door like any other when somebody goes back to it. */
   keepRevision(id: string, x: { number: number; label: string; note: string; stage: string; doc: ProjectDoc; created: string }) { this.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${id}:${x.number}`).slice(0, 20)}`, id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created); }
   restoreRevision(id: string, n: number) {
@@ -354,7 +429,7 @@ export class Store {
       const p = this.project(id); const doc = this.revisionDoc(id, n);
       this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
       // Not through updateDoc, because a revision that equals the design of now is restored as well, and that is written down.
-      const { doc: next, came } = this.gate(p.id, p.doc, { ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })) }, 'restore');
+      const { doc: next, came } = this.gate(p, p.doc, { ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })) }, 'restore');
       this.write(p, next, came, 'restore', 'owner'); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`); this.diffEvents(p.id, p.doc, next, 'owner');
       this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
       return this.project(p.id);
@@ -362,38 +437,54 @@ export class Store {
   }
 
   // Evidence, append only
-  addEvidence(raw: Omit<Evidence, 'id' | 'created'>, /** The design it was made with, when that is not the one of now. */ made?: Record<string, string>): string {
-    const id = newId('ev'); const own = raw.inputs && typeof raw.inputs === 'object' && !Array.isArray(raw.inputs) ? (raw.inputs as Record<string, unknown>) : null; const e = raw.projectId && own && !Object.hasOwn(own, 'design') ? { ...raw, inputs: { ...own, design: made ?? standing(this.project(raw.projectId).doc) } } : raw;
+  /** What a result stands on is worked out here and never taken from a caller. `made` is what the job itself saw when it started. */
+  addEvidence(raw: Omit<Evidence, 'id' | 'created'>, made?: Subject): string {
+    const id = newId('ev'); const own = raw.inputs && typeof raw.inputs === 'object' && !Array.isArray(raw.inputs) ? (raw.inputs as Record<string, unknown>) : raw.inputs === undefined || raw.inputs === null ? {} : { value: raw.inputs }; if (Object.hasOwn(own, 'subject')) throw new Error('What a result stands on is not for a caller to say');
+    const p = raw.projectId ? this.project(raw.projectId) : null; const e = p ? { ...raw, inputs: { ...own, subject: made ?? this.standsOn(p, p.doc)(ofKind(raw.kind)) } } : raw;
     this.db.run('INSERT INTO evidence(id,project_id,task_id,kind,level,title,outcome,tool,tool_version,inputs,outputs,doc_version,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, e.projectId, e.taskId, e.kind, e.level, e.title, e.outcome, e.tool, e.toolVersion, JSON.stringify(e.inputs), JSON.stringify(e.outputs), e.docVersion, now());
     return id;
   }
-  private ev(r: Record<string, unknown>): Evidence { return { id: r.id, projectId: r.project_id, taskId: r.task_id, kind: r.kind, level: r.level, title: r.title, outcome: r.outcome, tool: r.tool, toolVersion: r.tool_version, inputs: JSON.parse(r.inputs as string), outputs: JSON.parse(r.outputs as string), docVersion: r.doc_version, created: r.created } as Evidence; }
+  private ev(r: Record<string, unknown>): Evidence { return { id: r.id, projectId: r.project_id, taskId: r.task_id, kind: r.kind, level: r.level, title: r.title, outcome: r.outcome, tool: r.tool, toolVersion: r.tool_version, inputs: open(r.inputs as string), outputs: open(r.outputs as string), docVersion: r.doc_version, created: r.created } as Evidence; }
   evidence(id: string): Evidence { const r = this.db.get<Record<string, unknown>>('SELECT * FROM evidence WHERE id=?', id); if (!r) throw new UserError('That evidence does not exist', 404); return this.ev(r); }
   evidenceList(projectId: string, o: { kind?: string; limit?: number } = {}) { return this.db.all<Record<string, unknown>>(`SELECT * FROM evidence WHERE project_id=? ${o.kind ? 'AND kind=?' : ''} ORDER BY created DESC, rowid DESC LIMIT ?`, ...(o.kind ? [projectId, o.kind] : [projectId]), o.limit ?? 100).map((r) => this.ev(r)); }
 
-  // Artifacts
-  saveArtifact(p: ProjectRow, rel: string, data: Buffer | string, kind: string, evidenceId: string | null, actor: Actor = 'system'): Artifact {
-    const buf = Buffer.isBuffer(data) ? data : Buffer.from(data); const path = `artifacts/${rel}`;
-    writeInside(this.projectDir(p), path, buf);
-    const a: Artifact = { id: newId('art'), projectId: p.id, evidenceId, path, sha256: sha256(buf), bytes: buf.length, kind, created: now() };
-    this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', a.id, p.id, evidenceId, path, a.sha256, a.bytes, kind, a.created);
-    this.emit('artifact.generated', { artifactId: a.id, path }, { projectId: p.id, actor });
-    return a;
+  // Files. Nothing that ALCHEMAX makes may ever take the place of something the owner wrote or changed.
+  /** What ALCHEMAX itself wrote last under this name, by checksum. A project from before this was recorded has none, so its file counts as the owner's. */
+  private lastWritten(projectId: string, path: string): string | null { const get = (x: string) => this.db.get<{ sha256: string }>('SELECT CASE WHEN kind IN (\'program\',\'theirs\') THEN NULL ELSE sha256 END sha256 FROM artifacts WHERE project_id=? AND path=? ORDER BY rowid DESC LIMIT 1', projectId, x)?.sha256 ?? null; return get(path) ?? (path.startsWith('pcb/') ? get(`artifacts/kicad/${path.slice(4)}`) : null); }
+  /** The one place that may replace a file in a project. Files that belong together share the first part of their name, and when one of them is not the last thing ALCHEMAX wrote there, all of them get the next free name. `beside` is what was left alone. */
+  saveSet(p: ProjectRow, base: string, files: { tail: string; data: Buffer | string; kind: string }[], o: { evidenceId?: string | null; actor?: Actor; /** Working files of the project are remembered, and are no artifacts. */ quiet?: boolean; } = {}): { stem: string; saved: Artifact[]; beside: string[] } {
+    const root = this.projectDir(p); const set = files.map((f) => ({ ...f, data: Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data) })); const beside: string[] = [];
+    for (let n = 0; n <= 200; n++) {
+      const stem = n === 0 ? base : n === 1 ? `${base}-generated` : `${base}-generated-${n}`; const plan: { path: string; old: Buffer | null; data: Buffer }[] = []; let taken = '';
+      for (const f of set) { const path = `${stem}${f.tail}`; const full = inside(root, path); let old: Buffer | null = null; if (existsSync(full)) { try { old = readFileSync(full); } catch { /* a folder, or nobody may read it */ taken = path; break; } const sum = sha256(old); if (sum !== sha256(f.data) && sum !== this.lastWritten(p.id, path)) { taken = path; break; } } plan.push({ path, old, data: f.data }); }
+      if (!taken) { const done: typeof plan = []; for (const x of plan) { if (x.old?.equals(x.data)) continue; if (!placeInside(root, x.path, x.data, x.old && sha256(x.old))) { /* Somebody saved it in this very moment. */ taken = x.path; break; } done.push(x); } if (taken) for (const x of done) { if (x.old) placeInside(root, x.path, x.old, sha256(x.data)); else if (sha256(readFileSync(inside(root, x.path))) === sha256(x.data)) rmSync(inside(root, x.path)); } }
+      if (taken) { beside.push(taken); continue; }
+      /* A file that the owner wrote and that happens to say the same stays theirs, or the next version would take its place. */ const theirs = new Set(plan.filter((x) => x.old?.equals(x.data) && sha256(x.data) !== this.lastWritten(p.id, x.path)).map((x) => x.path));
+      const saved = set.map((f): Artifact => { const a: Artifact = { id: newId('art'), projectId: p.id, evidenceId: o.evidenceId ?? null, path: `${stem}${f.tail}`, sha256: sha256(f.data), bytes: f.data.length, kind: o.quiet ? 'written' : f.kind, created: now() }; this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', a.id, p.id, a.evidenceId, a.path, a.sha256, a.bytes, a.kind, a.created); if (theirs.has(a.path)) this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', newId('art'), p.id, null, a.path, a.sha256, a.bytes, 'theirs', a.created); if (!o.quiet) this.emit('artifact.generated', { artifactId: a.id, path: a.path }, { projectId: p.id, actor: o.actor ?? 'system' }); return a; });
+      return { stem, saved, beside };
+    }
+    throw new UserError(`There are too many files called ${base.split('/').pop()}. Tidy up the folder "${base.split('/').slice(0, -1).join('/')}" of this project first.`);
   }
-  /** Was exactly this content written here under this name before? */
-  wrote(projectId: string, rel: string, sum: string): boolean { return !!this.db.get('SELECT 1 AS x FROM artifacts WHERE project_id=? AND path=? AND sha256=? LIMIT 1', projectId, `artifacts/${rel}`, sum); }
-  artifacts(projectId: string): Artifact[] { return this.db.all<Record<string, unknown>>('SELECT * FROM artifacts WHERE project_id=? ORDER BY created DESC, rowid DESC LIMIT 200', projectId).map((r) => ({ id: r.id, projectId: r.project_id, evidenceId: r.evidence_id, path: r.path, sha256: r.sha256, bytes: r.bytes, kind: r.kind, created: r.created }) as Artifact); }
+  saveArtifact(p: ProjectRow, rel: string, data: Buffer | string, kind: string, evidenceId: string | null, actor: Actor = 'system'): Artifact { const x = extname(rel); return this.saveSet(p, `artifacts/${x ? rel.slice(0, -x.length) : rel}`, [{ tail: x, data, kind }], { evidenceId, actor }).saved[0]!; }
+  /** Remembers a file that came into a project by another way: from ALCHEMAX itself, such as a proposal of its own rules, or from an AI program. The second is not replaced without asking, and it is not the work of the owner either. */
+  wrote(projectId: string, path: string, data: string, by: 'written' | 'program' = 'written') { this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', newId('art'), projectId, null, path, sha256(data), Buffer.byteLength(data), by, now()); }
+  /** Whether nobody but the owner can have made this file as it is: it is not what a program wrote there last. A file of which nothing is recorded counts as theirs. */
+  isOwners(projectId: string, path: string, data: Buffer): boolean { return this.db.get<{ sha256: string | null }>("SELECT CASE kind WHEN 'theirs' THEN NULL ELSE sha256 END sha256 FROM artifacts WHERE project_id=? AND path=? ORDER BY rowid DESC LIMIT 1", projectId, path)?.sha256 !== sha256(data); }
+  /** Keeps a file of the owner before another one takes its place. The copy has its checksum in the name, so it never replaces anything, and a build does not see it. */
+  keep(p: ProjectRow, path: string, data: Buffer): string { const x = extname(path); const to = `artifacts/kept/${path.slice(0, x ? -x.length : undefined).replace(/[^\w.-]+/g, '_').replace(/\.{2,}/g, '.').slice(-60).replace(/^[.-]+/, '')}-${sha256(data).slice(0, 12)}${x}`; if (placeInside(this.projectDir(p), to, data, null)) this.db.run('INSERT INTO artifacts(id,project_id,evidence_id,path,sha256,bytes,kind,created) VALUES(?,?,?,?,?,?,?,?)', newId('art'), p.id, null, to, sha256(data), data.length, 'kept', now()); else if (sha256(readFileSync(inside(this.projectDir(p), to))) !== sha256(data)) throw new UserError(`Your version of ${path} could not be kept, so nothing was replaced.`); return to; }
+  artifacts(projectId: string): Artifact[] { return this.db.all<Record<string, unknown>>("SELECT * FROM artifacts WHERE project_id=? AND kind NOT IN ('written','program','theirs') ORDER BY created DESC, rowid DESC LIMIT 200", projectId).map((r) => ({ id: r.id, projectId: r.project_id, evidenceId: r.evidence_id, path: r.path, sha256: r.sha256, bytes: r.bytes, kind: r.kind, created: r.created }) as Artifact); }
 
   // Measurements and notebook
   recordMeasurement(id: string, raw: unknown, actor: Actor, source: 'reported' | 'imported' = 'reported'): Measurement {
-    const v = MeasurementInput.safeParse(raw); if (!v.success) throw new UserError(v.error.issues[0]!.message); const m = v.data; const p = this.project(id);
+    const v = MeasurementInput.safeParse(raw); if (!v.success) throw new UserError(v.error.issues[0]!.message); const m = v.data; const p = this.project(id); /* Clocks differ by a little. A program that names tomorrow says nothing about when somebody measured. */ if (actor !== 'owner' && m.taken && Date.parse(m.taken) > Date.now() + 300_000) throw new UserError('That time is in the future');
     if (m.checkId && !p.doc.checks.some((c) => c.id === m.checkId)) throw new UserError('That check does not exist'); if (m.component && !p.doc.parts.some((x) => x.ref === m.component)) throw new UserError(`${m.component} is not in this project`); if (m.stepId && !p.doc.steps.some((x) => x.id === m.stepId)) throw new UserError('That step does not exist');
     const verdict: Verdict = m.unit === 'pass/fail' ? (m.passed ? 'pass' : 'fail') : m.value === undefined ? 'recorded' : judge(m.value, m.expected, m.tolerance, m.uncertainty);
     return this.db.tx(() => {
       const mid = newId('ms'); const t = now(); const rev = this.db.get<{ n: number | null }>('SELECT MAX(number) n FROM revisions WHERE project_id=?', p.id)?.n ?? null;
       this.db.run('INSERT INTO measurements(id,project_id,name,quantity,value,text,unit,uncertainty,expected,tolerance,expected_from,component,revision,doc_version,method,instrument,conditions,notes,source,verdict,confirmed,check_id,step_id,actor,taken,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)', mid, p.id, m.name, quantityOf(m.unit), m.value ?? null, m.text ?? null, m.unit, m.uncertainty ?? null, m.expected ?? null, m.tolerance ?? null, m.expected === undefined ? null : m.expectedFrom ?? 'other', m.component ?? null, rev, p.version, m.method, m.instrument, m.conditions, m.notes, source, verdict, m.checkId ?? null, m.stepId ?? null, actor, m.taken ?? t, t);
       // Only the person at the bench can turn a reading into evidence.
-      this.emit('measurement.recorded', { measurementId: mid, name: m.name, verdict, design: standing(p.doc) }, { projectId: p.id, actor });
+      const on = this.standsOn(p, p.doc); const of = ofReading(quantityOf(m.unit), `${m.name} ${p.doc.checks.find((c) => c.id === m.checkId)?.text ?? ''}`); const never = this.tooEarly(p, of, m.taken, actor === 'owner'); const subject = { ...on(of), ...(never ? { never } : {}) };
+      this.emit('measurement.recorded', { measurementId: mid, name: m.name, verdict, subject }, { projectId: p.id, actor });
       if (actor === 'owner') this.confirmMeasurement(p.id, mid);
       return this.measurement(mid);
     });
@@ -402,12 +493,29 @@ export class Store {
     const p = this.project(projectId); const m = this.measurement(mid);
     if (m.projectId !== p.id) throw new UserError('That measurement belongs to another project', 404);
     if (m.confirmed) return m; if (m.withdrawn) throw new UserError('This reading was withdrawn');
-    const ev = this.addEvidence({ projectId: p.id, taskId: null, kind: 'measurement', level: 'measured', title: m.name, outcome: m.verdict === 'pass' || m.verdict === 'fail' ? m.verdict : 'info', tool: m.instrument, toolVersion: 'operated by hand', inputs: { expected: m.expected, tolerance: m.tolerance, expectedFrom: m.expectedFrom, conditions: m.conditions, method: m.method, component: m.component, revision: m.revision, taken: m.taken, source: m.source }, outputs: { value: m.value, text: m.text, unit: m.unit, uncertainty: m.uncertainty, notes: m.notes }, docVersion: m.docVersion ?? p.version }, this.measuredOn(p.id, mid));
+    const ev = this.addEvidence({ projectId: p.id, taskId: null, kind: 'measurement', level: 'measured', title: m.name, outcome: m.verdict === 'pass' || m.verdict === 'fail' ? m.verdict : 'info', tool: m.instrument, toolVersion: 'operated by hand', inputs: { expected: m.expected, tolerance: m.tolerance, expectedFrom: m.expectedFrom, conditions: m.conditions, method: m.method, component: m.component, revision: m.revision, taken: m.taken, source: m.source }, outputs: { value: m.value, text: m.text, unit: m.unit, uncertainty: m.uncertainty, notes: m.notes }, docVersion: m.docVersion ?? p.version }, this.measuredOn(p, mid));
     this.db.run('UPDATE measurements SET confirmed=1, evidence_id=? WHERE id=?', ev, mid);
+    /* Also when the check is not in the design at this moment. Going back in the history can bring it back. */ if (m.verdict === 'fail' && m.checkId) this.emit('check.marked', { checkId: m.checkId, text: (p.doc.checks.find((c) => c.id === m.checkId)?.text ?? m.name).slice(0, 300), state: 'failed' }, { projectId: p.id, actor: 'owner' });
     return this.measurement(mid);
   }
-  /** The parts that were there when somebody measured. A reading can wait for days until it is confirmed. */
-  private measuredOn(projectId: string, mid: string): Record<string, string> | undefined { const r = this.db.get<{ payload: string }>("SELECT payload FROM events WHERE project_id=? AND type='measurement.recorded' AND json_extract(payload,'$.measurementId')=? ORDER BY seq DESC LIMIT 1", projectId, mid); const l = r && (JSON.parse(r.payload) as { design?: Record<string, string> }).design; return l ?? undefined; }
+  /** The design that was there when somebody measured. A reading can wait for days until it is confirmed. */
+  private measuredOn(p: ProjectRow, mid: string): Subject { const r = this.db.get<{ payload: string }>("SELECT payload FROM events WHERE project_id=? AND type='measurement.recorded' AND json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.measurementId')=? ORDER BY seq DESC LIMIT 1", p.id, mid); return subjectIn(r && open(r.payload)) ?? { v: 2, of: 'electrical', on: {}, never: 'it was noted down before ALCHEMAX recorded what a result stands on' }; }
+  /** When everything that a reading stands on became what it is now, and what came last. Null when nothing of it ever changed here. */
+  private since(p: ProjectRow, of: Of): { at: string; what: string } | null {
+    const l: { at: string; what: string }[] = []; const solid = of === 'enclosure' || of === 'whole' || of === 'all'; const other = (a: CatalogPart, b: CatalogPart) => of !== 'enclosure' && recordMark(a) !== recordMark(b) || /* The size of a part counts for whatever speaks of the case. */ solid && !isDeepStrictEqual(a.dims, b.dims); const changed = (flag: string, areas: string[], what: string) => { const e = this.db.get<{ at: string }>(`SELECT at FROM events WHERE project_id=? AND type='project.updated' AND COALESCE(json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.${flag}'), ${areas.map((x) => `payload LIKE '%"${x}"%'`).join(' OR ')}) ORDER BY seq DESC LIMIT 1`, p.id); if (e) l.push({ at: e.at, what }); };
+    if (of !== 'firmware' && of !== 'enclosure') { changed('electrical', ['parts', 'connections', 'rails'], 'the design became what it is now'); } if (of !== 'firmware') { for (const id of new Set(p.doc.parts.flatMap((x) => (x.componentId && x.status !== 'rejected' ? [x.componentId] : [])))) { const is = this.byId.get(id); const h = is && this.partHistory(id).find((x) => other(x.part, is)); if (h && h.created > p.created) l.push({ at: h.created, what: `the library record of ${is.name} was changed` }); } }
+    if (of === 'running' || of === 'firmware' || of === 'whole' || of === 'all') {
+      changed('firmware', ['firmware'], 'the firmware settings became what they are now'); const root = join(this.folder(p.slug), 'firmware'); const t = lastTouched(root, MADE); if (t) l.push({ at: t.at, what: `${t.path} was last written` });
+      /* A file that is gone has no date any more. The log still knows when ALCHEMAX took it away. */ const gone = this.db.all<{ at: string; path: string }>("SELECT at, json_extract(CASE WHEN json_valid(payload) THEN payload END,'$.path') path FROM events WHERE project_id=? AND type='firmware.files.changed' ORDER BY seq DESC LIMIT 300", p.id).find((x) => !MADE.test(x.path) && !existsSync(join(root, x.path))); if (gone) l.push({ at: gone.at, what: `${gone.path} was removed` });
+    }
+    if (of === 'enclosure' || of === 'whole' || of === 'all') changed('enclosure', ['enclosure', 'envelope'], 'the case became what it is now');
+    return l.sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1) ?? null;
+  }
+  /** Why a reading cannot speak of the design of now, going by the day it was taken. */
+  private tooEarly(p: ProjectRow, of: Of, taken: string | undefined, owner: boolean): string | null {
+    const since = this.since(p, of); /* The owner stands at the bench. Without a day they mean now. */ const day = (x: string) => `${new Date(x).toISOString().slice(0, 16).replace('T', ' ')} UTC`; if (!taken) return owner || !since ? null : `nobody said when it was taken, and ${since.what} at ${day(since.at)}`.slice(0, 390);
+    /* A page that asks for hours and minutes says nothing about the seconds. */ const t = Date.parse(taken); const last = t % 60_000 ? t : t + 59_999; const from = since?.at ?? p.created; return last >= Date.parse(from) ? null : `it was taken at ${day(taken)}, and ${since?.what ?? 'this project began'} at ${day(from)}`.slice(0, 390);
+  }
   /** A wrong reading is struck out, never deleted. A check that rested on it is open again. */
   withdrawMeasurement(projectId: string, mid: string, reason: string): Measurement {
     const why = reason.trim().slice(0, 600); if (!why) throw new UserError('Say why this reading is wrong');
@@ -431,7 +539,7 @@ export class Store {
 
   // Tasks
   task(id: string): TaskRow { const r = this.db.get<Record<string, unknown>>('SELECT * FROM tasks WHERE id=?', id); if (!r) throw new UserError('That task does not exist', 404); return this.tr(r); }
-  private tr(r: Record<string, unknown>): TaskRow { return { id: r.id, projectId: r.project_id, kind: r.kind, engineer: r.engineer, room: r.room, title: r.title, status: r.status, actor: r.actor, summary: r.summary, result: r.result ? JSON.parse(r.result as string) : null, evidenceId: r.evidence_id, provider: r.provider, session: r.session, tool: r.tool, created: r.created, started: r.started, finished: r.finished } as TaskRow; }
+  private tr(r: Record<string, unknown>): TaskRow { return { id: r.id, projectId: r.project_id, kind: r.kind, engineer: r.engineer, room: r.room, title: r.title, status: r.status, actor: r.actor, summary: r.summary, result: r.result ? open(r.result as string) : null, evidenceId: r.evidence_id, provider: r.provider, session: r.session, tool: r.tool, created: r.created, started: r.started, finished: r.finished } as TaskRow; }
   tasks(o: { projectId?: string; engineer?: string; room?: string; active?: boolean; limit?: number } = {}) {
     const w: string[] = []; const p: (string | number)[] = [];
     if (o.projectId) { w.push('project_id=?'); p.push(o.projectId); } if (o.engineer) { w.push('engineer=?'); p.push(o.engineer); } if (o.room) { w.push('room=?'); p.push(o.room); }
@@ -441,7 +549,7 @@ export class Store {
   engineers() {
     return ENGINEER_IDS.map((id) => {
       const pick = (s: string) => { const r = this.db.get<Record<string, unknown>>(`SELECT * FROM tasks WHERE engineer=? AND status IN (${s}) ORDER BY COALESCE(finished,created) DESC, rowid DESC LIMIT 1`, id); return r ? this.tr(r) : null; };
-      return { id, current: pick("'running','queued'"), lastDone: pick("'succeeded'"), lastFailed: pick("'failed'"), /** Proposals that came out of the work of this engineer and wait for a decision. What a program writes without a job goes to Scout. */ waiting: this.db.all<{ id: string; title: string; projectId: string }>("SELECT p.id, p.title, p.project_id AS projectId FROM proposals p WHERE p.status='open' AND COALESCE((SELECT t.engineer FROM tasks t WHERE json_extract(t.result,'$.proposalId')=p.id LIMIT 1),'scout')=? ORDER BY p.created DESC LIMIT 3", id), counts: Object.fromEntries(this.db.all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM tasks WHERE engineer=? GROUP BY status', id).map((r) => [r.status, r.n])) };
+      return { id, current: pick("'running','queued'"), lastDone: pick("'succeeded'"), lastFailed: pick("'failed'"), /** Proposals that came out of the work of this engineer and wait for a decision. What a program writes without a job goes to Scout. */ waiting: this.db.all<{ id: string; title: string; projectId: string }>("SELECT p.id, p.title, p.project_id AS projectId FROM proposals p WHERE p.status='open' AND COALESCE((SELECT t.engineer FROM tasks t WHERE json_extract(CASE WHEN json_valid(t.result) THEN t.result END,'$.proposalId')=p.id LIMIT 1),'scout')=? ORDER BY p.created DESC LIMIT 3", id), counts: Object.fromEntries(this.db.all<{ status: string; n: number }>('SELECT status, COUNT(*) n FROM tasks WHERE engineer=? GROUP BY status', id).map((r) => [r.status, r.n])) };
     });
   }
   /** Tasks left open by a process that is gone did not finish. Say so instead of leaving them "running". */

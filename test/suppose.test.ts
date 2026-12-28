@@ -30,7 +30,7 @@ describe('a circuit that nobody has drawn', () => {
     const r = await ask('temperature', q); expect(r.text).toContain('This is about the design as it is drawn. I did not compare:'); expect(r.prepared).toBe(0);
   });
   it.each(['Simulate the LED directly at the pin', 'What would happen to the ESP32 if IO17 is shorted to ground?', 'What would happen to the LED if I soldered it straight to IO17?'])('"%s" gets no number and no all-clear', async (q) => { const r = await ask('temperature', q); expect(r.text).toContain('I cannot work that out'); expect(r.text).toContain('That does not mean that nothing would happen'); expect(r.text).not.toMatch(/"LED current"/); });
-  it.each(['Do I need R1?', 'Is the resistor necessary?', 'Do I really need the resistor?'])('"%s" says what it is there for', async (q) => { expect((await ask('temperature', q)).text).toContain('Yes. R1 limits the current through D1'); });
+  it.each(['Do I need R1?', 'Is the resistor necessary?', 'Do I really need the resistor?'])('"%s" says what it is there for', async (q) => { expect((await ask('temperature', q)).text).toContain('R1 is needed. R1 limits the current through D1'); });
   it.each(['Check the design', 'Check if the design is ok', 'Is everything fine?', 'Show the connections of the display', 'What is missing?', 'Tell me if there are problems', 'Add a fan if possible', 'If you can, explain the display'])('"%s" supposes nothing', (q) => { expect(supposed(q)).toEqual([]); });
   it('says of a power budget which part of the question it left out', async () => { const r = await ask('temperature', 'Is the power supply strong enough without the display?'); expect(r.text).toContain('I did not compare: \\"without the display\\"'); });
 });

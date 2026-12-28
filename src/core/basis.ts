@@ -40,7 +40,7 @@ export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, un
   }
 }
 /** A short fingerprint. It only has to notice a change, not to keep a secret. */
-const mark = (v: unknown): string => { const s = JSON.stringify(v) ?? ''; let a = 0x811c9dc5; let b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; } return `${a.toString(36)}${b.toString(36)}`; };
+export const mark = (v: unknown): string => { const s = JSON.stringify(v) ?? ''; let a = 0x811c9dc5; let b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; } return `${a.toString(36)}${b.toString(36)}`; };
 /** For every record, the states in which the proposal still holds. */
 export type ProposalBasis = Record<string, string[]>;
 /** The list of records an item rests on is part of it too. Otherwise a rail or a part with a new name would no longer be compared. */

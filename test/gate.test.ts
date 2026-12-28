@@ -47,7 +47,7 @@ describe('every way into a design runs the same checks', () => {
   });
   it('a check cannot come in ticked with evidence that does not carry it, on any way', () => {
     const { s, id } = setup(); const lie = { id: 'k1', text: 'Measure it', method: 'measurement' as const, status: 'pass' as const, evidenceId: 'ev_nothing' };
-    expect(caught(() => s.updateDoc(id, null, (d) => ({ ...d, checks: [lie] }))).message).toMatch(/does not exist/); expect(s.createProject({ ...emptyDoc('Copy'), checks: [lie] }, { origin: 'test' }).doc.checks[0]).toEqual({ id: 'k1', text: 'Measure it', method: 'measurement', status: 'pending' });
+    /* A saved design never passes a check. */ s.updateDoc(id, null, (d) => ({ ...d, checks: [lie] })); expect(s.project(id).doc.checks[0]).toEqual({ id: 'k1', text: 'Measure it', method: 'measurement', status: 'pending' }); expect(caught(() => s.tickCheck(id, 'k1', s.shown(s.project(id)).k1!, 'ev_nothing')).message).toMatch(/does not exist/); expect(s.createProject({ ...emptyDoc('Copy'), checks: [lie] }, { origin: 'test' }).doc.checks[0]).toEqual({ id: 'k1', text: 'Measure it', method: 'measurement', status: 'pending' });
     s.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', 'rev_x', id, 90, 'x', '', 'idea', JSON.stringify({ ...s.project(id).doc, checks: [lie] }), new Date().toISOString()); s.restoreRevision(id, 90); expect(s.project(id).doc.checks[0]!.status).toBe('pending');
   });
 });

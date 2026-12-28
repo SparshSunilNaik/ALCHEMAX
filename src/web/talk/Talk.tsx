@@ -46,11 +46,11 @@ export function Talk({ project, part, about, v, full, onFull, onHide, onPart, on
 }
 /** What "it" and "the second one" would mean in the next message. One line, and the rest on demand. */
 function InMind({ m, busy, onLetGo, onPart }: { m: Mind; busy: boolean; onLetGo: () => void; onPart: (ref: string) => void }) {
-  const old = m.older || m.shown?.stale; const short = [m.parts[0] ? `"it" is ${m.parts[0].ref}` : '', m.shown && !m.shown.stale ? `a list of ${m.shown.names.length}` : '', m.asked ? 'an open question' : '', m.proposal ? 'a waiting change' : ''].filter(Boolean); if (!short.length) return null;
+  const old = m.older || m.shown?.stale; const short = [m.parts[0] ? `"it" is ${m.parts[0].ref}` : '', m.shown && !m.shown.stale ? `a list of ${m.shown.names.length}` : '', m.asked ? 'an open question' : '', m.proposal ? 'a waiting change' : '', m.told.length ? 'what you told about the real build' : ''].filter(Boolean); if (!short.length) return null;
   return <details className="mind small"><summary>In mind: {short.join(', ')}{old && <span className="t-warning"> The design has changed since</span>}</summary><div className="stack tight">
     {m.parts.length > 0 && <p>Parts, the latest first: {m.parts.map((x, i) => <span key={x.ref}>{i > 0 && ', '}<button className="link" onClick={() => onPart(x.ref)}>{x.ref}, {x.name}</button></span>)}</p>}
     {m.shown && <p>{m.shown.stale ? `The list for ${m.shown.for} is out of date, because ${m.shown.for} has been changed.` : <>Shown to choose from{m.shown.for ? ` instead of ${m.shown.for}` : ''}: {m.shown.names.map((n, i) => `${i + 1}. ${n}`).join(', ')}</>}</p>}
-    {m.last && <p>Asked last: {m.last}</p>}{m.asked && <p>Waiting for your answer: {m.asked}</p>}{m.proposal && <p>Waiting for your decision: {m.proposal}</p>}
+    {m.last && <p>Asked last: {m.last}</p>}{m.asked && <p>Waiting for your answer: {m.asked}</p>}{m.proposal && <p>Waiting for your decision: {m.proposal}</p>}{m.told.length > 0 && <p>You told me: {m.told.map((x) => `"${x}"`).join(', ')}. The drawing does not show it, so every check says that it was not compared.</p>}
     <div className="row"><button className="btn sm" disabled={busy} onClick={onLetGo}>Let go of this</button><span className="soft">The conversation, the project and its proposals stay.</span></div></div></details>;
 }
 function Start({ doc, open, waiting, onSay }: { doc: ProjectDoc | null; open: boolean; waiting: string | null; onSay: (t: string) => void }) {

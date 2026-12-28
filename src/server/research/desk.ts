@@ -17,7 +17,7 @@ import type { Ollama } from '../ollama.ts';
 import { cleanUrl, Net, NetError, type Resolve, type Transport } from './net.ts';
 import { askWeb, knownPage, MakerIndex, knownHost, originOf, PROVIDERS, publicTerms, siteOf, SITES, type Hit, type ProviderId, type ProviderNote, type Site } from './providers.ts';
 
-export interface ParsedDoc { title: string; description: string; site: string; pages: number | null; blocks: DocBlock[]; links: { href: string; text: string }[]; data: { name?: string; brand?: string; mpn?: string; sku?: string; description?: string } | null; cut: boolean }
+export interface ParsedDoc { title: string; description: string; site: string; pages: number | null; blocks: DocBlock[]; links: { href: string; text: string }[]; data: { name?: string; brand?: string; mpn?: string; sku?: string; description?: string } | null; cut: boolean; notes?: string[] | undefined }
 export const FILE_MAX = 40_000_000; const KEEP_DOCS = 80; const KEEP_BYTES = 250_000_000;
 export interface SearchResult { query: string; sent: string | null; asked: { id: ProviderId; name: string; count: number; ok: boolean; says: string; /** Where the answer came from: the service just now, an answer kept here, or nowhere. */ from: 'live' | 'kept' | 'none'; /** Whether the words were sent to it this time. */ went: boolean; reach: string }[]; variant: { name: string; url?: string } | null; family: Pick<VariantFamily, 'title' | 'how' | 'source' | 'options'> | null; hits: Hit[] }
 
@@ -149,7 +149,7 @@ export class Desk {
     const rev = revisionOf(kind === 'pdf' ? d.blocks : [], d.title);
     return { id: `d${o.n}`, title: (d.title || o.title || 'Document').slice(0, 300), ...(o.url ? { url: o.url } : {}), kind, origin: o.origin, sha256: sha256(body), bytes: body.length, pages: d.pages, ...(rev ? { revision: rev } : {}), retrieved: new Date().toISOString(), ...(o.etag ? { etag: o.etag.slice(0, 200) } : {}), scope: o.scope, notes: o.notes.slice(0, 10), links };
   }
-  private async facts(doc: DocMeta, d: ParsedDoc, model: string, signal: AbortSignal) { const inp: ExtractInput = { docId: doc.id, model, title: d.title, blocks: d.blocks, origin: doc.origin, retrieved: doc.retrieved, shop: d.data }; const r = await this.e.worker<Extracted & { sheet: Sheet }>('extract', JSON.stringify(inp), signal, 60_000); return { ...r, facts: r.facts.map((f) => ({ ...f, id: `${doc.id}-${f.id}` })) }; }
+  private async facts(doc: DocMeta, d: ParsedDoc, model: string, signal: AbortSignal) { const inp: ExtractInput = { docId: doc.id, model, title: d.title, blocks: d.blocks, origin: doc.origin, retrieved: doc.retrieved, shop: d.data }; const r = await this.e.worker<Extracted & { sheet: Sheet }>('extract', JSON.stringify(inp), signal, 60_000); return { ...r, notes: [...(d.notes ?? []), ...r.notes].slice(0, 10), facts: r.facts.map((f) => ({ ...f, id: `${doc.id}-${f.id}` })) }; }
 
   /** Adds a document to a component under review, or starts a new review with it. */
   private async take(body: Buffer, o: { url?: string | undefined; title: string; origin?: Origin | undefined; etag?: string | null; dossierId: string | null; query: string; projectId: string | null; name?: string | undefined; mine?: ((id: string) => boolean) | undefined }, signal: AbortSignal, actor: Actor): Promise<{ row: DossierRow; doc: DocMeta; found: number }> {

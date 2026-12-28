@@ -7,13 +7,14 @@ import type { Db } from './db.ts';
 import { UserError } from './files.ts';
 import { newId } from './store.ts';
 
+const blocksOf = (text: string): Block[] => { try { return JSON.parse(text) as Block[]; } catch { return []; } };
 export interface ThreadRow { id: string; projectId: string | null; title: string; messages: number; created: string; updated: string; /** Who reads the messages here. Null means the general setting. */ mind: string | null }
 export interface Message { id: string; role: 'owner' | 'lab'; text: string; blocks: Block[]; runId: string | null; docVersion: number | null; created: string }
 const Name = z.object({ id: z.string().max(200), name: z.string().max(400) }); const Refs = z.array(z.string().max(80)).max(40).default([]);
 /** What the next message may refer to. It holds exact names of parts, never a copy of the design. */
 export const ThreadState = z.object({
   spoken: Refs, findings: Refs, proposal: z.string().max(80).nullable().default(null), options: z.array(Name).max(12).default([]), swap: z.string().max(12).nullable().default(null), /** What stood in the place of "swap" when the list was shown. A list for a part that has changed since is out of date. */ swapWas: z.string().max(120).nullable().default(null), /** Version of the design that all of this was said about. */ version: z.number().int().nullable().default(null), /** What was asked last, so that "and the display?" has something to repeat. */ last: z.array(Intent).max(4).default([]),
-  /** Conditions of a wish that nothing has been prepared for yet. They count for what comes next of it. */ terms: z.array(z.string().max(2000)).max(6).default([]),
+  /** Conditions of a wish that nothing has been prepared for yet. They count for what comes next of it. */ terms: z.array(z.string().max(2000)).max(6).default([]), /** What the owner told about the real build and the drawing does not show, such as "I bridged R1". It is named with every later judgement of the same drawing. */ told: z.array(z.string().max(300)).max(20).default([]),
   pending: z.object({ intent: Intent, rest: z.array(Intent).max(9).default([]), slot: z.string().max(40), ask: z.string().max(2000), options: z.array(Name.extend({ note: z.string().max(600).optional() })).max(40), got: z.record(z.string().max(40), z.string().max(400)), /** The request the question belongs to. */ asked: z.string().max(2000).default(''), /** A model had read that request. */ read: z.boolean().default(false), /** Other questions that were asked while it waited. */ turns: z.number().int().max(9).default(0) }).nullable().default(null),
 });
 export type ThreadState = z.infer<typeof ThreadState>;
@@ -39,7 +40,7 @@ export class Threads {
   /** Lets go of everything that the next message could refer to. What was said stays. */
   letGo(id: string) { this.get(id); this.setState(id, ThreadState.parse({})); }
   setState(id: string, s: ThreadState) { this.db.run('UPDATE threads SET state=? WHERE id=?', JSON.stringify(s), id); }
-  private msg(r: Record<string, unknown>): Message { return { id: r.id, role: r.role, text: r.text, blocks: JSON.parse(r.blocks as string), runId: r.run_id, docVersion: r.doc_version, created: r.created } as Message; }
+  private msg(r: Record<string, unknown>): Message { return { id: r.id, role: r.role, text: r.text, blocks: blocksOf(r.blocks as string), runId: r.run_id, docVersion: r.doc_version, created: r.created } as Message; }
   messages(id: string): Message[] { return this.db.all<Record<string, unknown>>('SELECT * FROM messages WHERE thread_id=? ORDER BY rowid', id).map((r) => this.msg(r)); }
   message(id: string, mid: string): Message { const r = this.db.get<Record<string, unknown>>('SELECT * FROM messages WHERE thread_id=? AND id=?', id, mid); if (!r) throw new UserError('That message does not exist any more.', 404); return this.msg(r); }
   add(id: string, m: { role: Message['role']; text: string; blocks?: Block[]; runId?: string | null; docVersion?: number | null }): Message {

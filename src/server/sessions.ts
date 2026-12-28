@@ -1,4 +1,5 @@
 // Keeps sessions. All programs that work with the same data see the same state, so stopping a session here also stops it for a client in another process.
+import { readable, sound } from './sound.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { Actor } from '../core/events.ts';
@@ -22,8 +23,8 @@ export class Sessions {
   }
   /** Ends what has run out of time. Asked before every answer, so nobody has to watch the clock. */
   private sweep() { const t = now(); for (const r of this.s.db.all<{ id: string; state: SessionState }>("SELECT id, state FROM sessions WHERE (state='active' AND until<?) OR (state IN ('ready','paused','asking') AND created<?)", t, new Date(Date.now() - SESSION_LIMITS.readyHours * 3_600_000).toISOString())) this.end(r.id, 'expired', r.state === 'active' ? 'Its time was used up.' : 'Nobody went on with it for a day.'); }
-  get(id: string, projectId?: string): SessionRow { this.sweep(); const r = this.s.db.get<Raw>('SELECT * FROM sessions WHERE id=?', id); if (!r || (projectId && r.project_id !== projectId)) throw new UserError('That session does not exist any more.', 404); return this.row(r); }
-  list(projectId: string | null, open = false): SessionRow[] { this.sweep(); return this.s.db.all<Raw>(`SELECT * FROM sessions WHERE (?1 IS NULL OR project_id=?1) ${open ? `AND state IN (${OPEN.map((s) => `'${s}'`).join(',')})` : ''} ORDER BY created DESC, rowid DESC LIMIT 100`, projectId).map((r) => this.row(r)); }
+  get(id: string, projectId?: string): SessionRow { this.sweep(); const r = this.s.db.get<Raw>('SELECT * FROM sessions WHERE id=?', id); if (!r || (projectId && r.project_id !== projectId)) throw new UserError('That session does not exist any more.', 404); return readable(() => this.row(r), 'This task'); }
+  list(projectId: string | null, open = false): SessionRow[] { this.sweep(); return sound(this.s.db, this.s.db.all<Raw>(`SELECT * FROM sessions WHERE (?1 IS NULL OR project_id=?1) ${open ? `AND state IN (${OPEN.map((s) => `'${s}'`).join(',')})` : ''} ORDER BY created DESC, rowid DESC LIMIT 100`, projectId), (r) => this.row(r), (r) => ['sessions', String(r.id), `The task "${String(r.title).slice(0, 80)}"`]); }
   lines(id: string, after = 0): SessionLine[] { return this.s.db.all<Raw>('SELECT * FROM session_log WHERE session_id=? AND seq>? ORDER BY seq LIMIT 600', id, after).map((r) => ({ seq: r.seq, at: r.at, kind: r.kind, tool: r.tool, ok: !!r.ok, text: r.text, ref: r.ref, ms: r.ms }) as SessionLine); }
 
   /** The code is given out once. Only its fingerprint is stored, so a copy of the data does not contain a key. */

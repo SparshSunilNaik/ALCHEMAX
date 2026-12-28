@@ -23,7 +23,7 @@ Data sheets have two kinds of limits, and mixing them up destroys parts.
 
 ALCHEMAX keeps them apart. An absolute maximum never becomes a working value. A supply that comes close to it gets a warning.
 
-It recognises such a list by its title. Makers use many: "Absolute maximum ratings", "Limiting values", "Stress ratings". It also looks at the table itself, because nobody recommends a supply of −0.3 V. On a page with two columns it reads each column under its own title. In doubt a value counts as a limit. A title that it does not know can still slip through, so check for every supply voltage which table it comes from.
+It recognises such a list by its title. Makers use many: "Absolute maximum ratings", "Limiting values", "Stress ratings". It also looks at the table itself, because nobody recommends a supply of −0.3 V. On a page with two columns it reads each column under its own title. In doubt a value counts as a limit. In a table that calls itself recommended, a line that goes below nothing is shown without a number, and the other lines stay what they are. A title that it does not know can still slip through, so check for every supply voltage which table it comes from.
 
 ## One document for several parts
 
@@ -75,7 +75,7 @@ Both are shown with page and conditions, and with what cannot be concluded while
 | Two values that depend on each other | Signals of 5 V from pins that survive 3.6 V |
 | Pin tables of two documents, for the same package | Pin 1 is ground here and the supply there |
 
-Printed units are converted first, so 0.15 A and 250 mA disagree. Values that only share a unit are not compared: an output voltage says nothing against a supply voltage. Two readings under different conditions can both be right. You see them side by side and choose the one that fits.
+Printed units are converted first, so 0.15 A and 250 mA disagree. "at 25 °C" and "TA = 25°C" are the same condition, and so are the different names of one package. When two documents word a condition differently and nothing proves a difference, the contradiction is shown with that remark. Values that only share a unit are not compared: an output voltage says nothing against a supply voltage. Two readings under different conditions can both be right. You see them side by side and choose the one that fits.
 
 A part in your library can contradict itself too, for example after a change by hand. Then both values count as assumptions in every design: they can still warn, and nothing passes because of them. No wire at that part can be marked as reviewed, and the rule "The record of a part contradicts itself" says so. Your record is not changed.
 
@@ -90,17 +90,29 @@ A line passes only when every part of it is understood:
 5. A title or its own name says whether to work with it or whether damage starts there.
 6. It surely belongs to your part. In a document about several parts, your part's name has to stand at the line, the column or the chapter.
 
-7. Every word in the titles above it is known. Under "Sleep mode", "Included adapter" or a word that ALCHEMAX does not know, a value may be about something else.
+7. Every word in the titles above it, over its own column and in its condition cell is known. Under "Sleep mode", "Included adapter" or a word that ALCHEMAX does not know, a value may be about something else.
+8. Its digits stand together in the document. Where a raised footnote mark or a neighbouring cell touches a number, nobody can tell where the number ends. In a PDF, a number has to stand under one heading that is known and nearer than all others.
+9. "Input voltage" and "output voltage" are the supply of the part only when no other line speaks of its supply. In the sheet of a logic chip they are about signals. "Input current" alone is never the current that the part takes, and neither is a current at "EN = 0 V" or "SHDN = 1".
+10. A number that stands alone in a small, lowered, linked or specially styled piece of a cell can be a footnote mark. It counts only when all numbers of the table are written like that.
+11. The line is complete. When a cell of a table in a PDF goes on in the next printed line, both are read together, so "VIN = 5 V," with "EN = 0 V" below it is no current of the working part. When it is not clear where a line ends, or the page ends in the middle of it, there is no number.
+12. Its conditions are on a short list of those that leave a part at work: a supply of at least 1.6 V, a temperature, a load, a clock that runs, "no load", "over the operating range". Any other condition means no number, also when it is harmless, and also when it stands in a sentence or a label above the table, or beside it. An output at 0 V is a short circuit and no condition for work.
+13. A footnote mark, at the line or at the title, leads to a note that was found, read to its end, and takes nothing away: "All voltages are with respect to ground", "specified by design". Any other note, or a mark without one, means no number. So does a sign that ALCHEMAX does not know, such as ¹ or ★.
+14. A supply current says in its own line that the part is at work: "operating current", "active mode", "normal operation". Conditions such as "VIN = 5 V" or "no load" prove nothing. A sleeping part can take a thousandth of that, makers print it under the same name, and what says so can stand anywhere on the page. So most supply currents are shown for you to read.
 
 If one of these is missing, you see the line as it is printed, the reason, and no number. Type the value in yourself: it keeps the wording, the page and the document, and is marked as your word.
 
-This reads fewer numbers than before, on purpose. In 35 real documents and pages, the reader of the build before this one offered 42 numbers, and many of them were something else, for example a reverse current as the current of the part. Now it offers 5 and shows 65 lines for you to read. On well-made tables nothing is lost.
+This reads fewer numbers than before, on purpose. In 35 real documents and pages, the reader of the build before this one offered 42 numbers, and many of them were something else, for example a reverse current as the current of the part. Now it offers 4 and shows 66 lines for you to read. In 501 made-up PDF sheets with plain tables, 87 % of the numbers were read, and the rest are supply currents whose line does not say that the part was at work. In about 1,000 sheets with difficult layouts, between a third and a half of the readable numbers were read. None was wrong.
 
 ## What it cannot read
 
 - Tables that are pictures, and scanned pages
 - Values that only stand in a diagram
 - Unusual layouts, for example three tables side by side, or a line with fewer numbers than columns
+
+- What a style sheet of a web page hides or strikes out. Only a style written at the element itself is seen. The usual wrapping in an element with a class makes the number unclear
+- Text in a PDF that lies under a picture or a coloured area. Text that is painted in no colour, or fully transparent, is left out, and a note at the document says so. A white number, or one outside of its frame, is shown without a value. When a page cannot be followed, the note says that hidden text cannot be told from printed text
+- Text in a layer that the PDF switches off, and very small text. They are read like any other text
+- The text that a scanner lays under its picture: its lines are shown, and its numbers are not taken
 
 Then it says that nothing was found. It never fills a gap with a likely value. Type in what you read, with the page.
 

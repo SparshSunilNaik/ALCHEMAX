@@ -13,7 +13,7 @@ ALCHEMAX writes, checks and compiles firmware. **It cannot flash a board.** Ther
 | ESP-IDF | logic tests | ESP-IDF |
 | MicroPython | syntax check | a board |
 
-"Set up" writes a scaffold. Files that already exist are left alone. `pins.h` is generated from the wiring, so pin numbers come from one place.
+"Set up" writes a scaffold. Files that already exist are left alone. `pins.h` is generated from the wiring, so pin numbers come from one place. When you changed that file yourself, it stays as it is. The new pin numbers are written to `pins-generated.h` beside it, and the page says what to do.
 
 ## Stages
 

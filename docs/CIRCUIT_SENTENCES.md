@@ -14,7 +14,7 @@ Write in the line at the top of the **Electronics** page, or in the conversation
 | Is the power supply strong enough? | The sum of the currents, or "cannot be judged" with the values that are missing |
 | Why does the LED need a resistor? | The reason, with the numbers of your design |
 | What happens if there is a wire instead of R1? | The circuit is worked out that way, and the new findings are named. Nothing is changed |
-| Do I need R1? | "Yes", with the reason, or what cannot be told |
+| Do I need R1? Is R1 optional? | "R1 is needed", with the reason, or what cannot be told |
 
 ## Changing
 
@@ -32,9 +32,15 @@ A change is never made at once. You get a proposal, look at it, and accept or re
 
 - **You asked, doubted or reported.** "What if I remove the display?" and "My brother says: remove the display" are no orders. You get an answer and sometimes a button.
 - **A word was not understood.** "Remove the case of the sensor" could mean something else than the sensor. ALCHEMAX says so and touches nothing.
+- **Something is left over.** Every sentence beside your wish has to be one of a few known reasons ("it is broken", "nobody needs it", "it uses too much power", "to save space"), a courtesy, or a word about another part ("the sensor is fine"). Single known words are not enough, because "it is better with it" is made of them as well. With any other rest, such as "Not today.", "The boss vetoed it." or a word that ALCHEMAX does not know, the change is only shown and the rest is quoted. A button prepares it, and the quoted words go into the proposal. This is on purpose careful: harmless reasons that it does not know cost you one more press.
+- **You named another place.** "Remove the display in my old project" is not prepared in this one.
+- **You excluded something.** "Not with a BME280", "never use IO23" and "IO23 must stay free" are compared with the finished proposal. If it would use exactly that, there is none.
+- **You named a choice.** "Add a BME280 or an SHT45", "the display/button" and "one of the two" are not decided for you.
+- **Your answer chose nothing.** After "Which one do you mean?" only one of the choices counts. "Not SW1" or "the one next to the fan" is asked again.
 - **You took it back.** "Remove the display. Wait, I still need it." prepares nothing. "The LED is enough. Unplug it." cannot mean the LED, so it asks.
 - **Several parts fit.** It asks which one you mean. This also happens with "it", when the message before named several parts.
-- **You said something more about a part in the list.** "Remove the display and the button, the button is still needed" may not mean both. Write one plain list, such as "Disconnect the display and the button". **Read the proposal all the same:** in this very sentence only the display is prepared, and nothing is said about the button.
+- **You said something more about a part in the list.** "Remove the display and the button, the button is still needed" may not mean both. Write one plain list, such as "Disconnect the display and the button". **Read the proposal all the same:** in this very sentence only the display is prepared, and the list below it says that the sentence about both was not understood.
+- **You told something about your real build.** "I bridged R1." is not in the drawing. From then on, "Is the design ok?" is answered for the drawing, and the answer repeats what you told and says that it was not compared. **Let go of this** in the conversation forgets it. Every sentence that is no wish, no question and no courtesy is taken as such a statement, so now and then something harmless is repeated. A new conversation begins without it.
 - **You named a condition that is not compared.** "Can I connect the sensor to the ESP32 without a resistor?" is answered for the two parts, and the answer says that "without a resistor" was not compared and that it is no yes.
 
 ## What it does not understand yet
