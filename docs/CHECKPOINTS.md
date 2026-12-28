@@ -1,5 +1,13 @@
 # Checkpoints
 
+## The final ascent, from 1.8.0-dev.1, same branch
+
+Four more hours after the owner had read the handover of the night: the open electrical findings at their cause, the workbenches for other programs, a real mechanical view on the table, and a conversation that can use a model without trusting it. Every row is one commit that was pushed by itself.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Start: the development server stopped, the development data copied to `Documents/alchemax-backups/dev-before-final-ascent-2026-12-29` and opened read-only to prove that it can be read, the owner's original compared with its first checksum | NEXT | The copy holds 5 projects and passes the integrity check of the database. The original is unchanged | Nothing |
+
 ## The road to 2.0, branch `development/v2-olympus`
 
 One night of work from 1.3.0-dev.2 towards 2.0: mechanics, the bench, firmware, fabrication, and one model that joins them. Every row is one commit that was pushed by itself. "Checked" says what ran on that state, and no more.
