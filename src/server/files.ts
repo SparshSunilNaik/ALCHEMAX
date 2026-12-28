@@ -3,8 +3,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 export class UserError extends Error {
-  status: number;
-  constructor(message: string, status = 400) { super(message); this.status = status; }
+  status: number; /** What a page needs to ask the owner about it. */ data: { stops?: unknown[] } | undefined;
+  constructor(message: string, status = 400, data?: { stops?: unknown[] }) { super(message); this.status = status; this.data = data; }
 }
 export const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 

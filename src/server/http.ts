@@ -96,7 +96,7 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/backups', () => job(() => { const r = makeBackup(o.dataDir, VERSION); checkBackup(r.dir); s.emit('data.backed-up', { projects: r.manifest.projects, files: r.manifest.files.length }, { actor: 'owner' }); return { name: basename(r.dir), projects: r.manifest.projects, files: r.manifest.files.length }; }));
   on('POST', '/api/import', async (c) => { const p = importBundle(s, await readBody(c.req, BUNDLE_MAX + 1_000_000), { allowDuplicate: c.url.searchParams.get('again') === '1' }); return { id: p.id, slug: p.slug }; });
   on('GET', '/api/projects/:id', (c) => view(c.p[0]!));
-  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc }).strict().parse(await c.body()); const old = s.project(c.p[0]!).doc; const project = s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) })); return { project, undo: s.undoState(c.p[0]!), says: headline(effects(old, project.doc, s.lookup)) }; });
+  on('PUT', '/api/projects/:id/doc', async (c) => { const b = z.object({ version: z.number().int(), doc: ProjectDoc, seen: z.array(z.string().max(400)).max(200).default([]) }).strict().parse(await c.body()); const old = s.project(c.p[0]!).doc; const project = s.updateDoc(c.p[0]!, b.version, (d) => ({ ...b.doc, steps: b.doc.steps.map((x) => ({ ...x, done: d.steps.find((y) => y.id === x.id)?.done ?? false })) }), 'owner', { seen: b.seen }); return { project, undo: s.undoState(c.p[0]!), says: headline(effects(old, project.doc, s.lookup)) }; });
   on('POST', '/api/projects/:id/stage', async (c) => { const b = z.object({ stage: Stage }).strict().parse(await c.body()); s.setStage(c.p[0]!, b.stage); return view(c.p[0]!); });
   on('POST', '/api/projects/:id/archive', async (c) => { const b = z.object({ archived: z.boolean() }).strict().parse(await c.body()); s.setArchived(c.p[0]!, b.archived); return {}; });
   on('POST', '/api/projects/:id/trust', async (c) => { const b = z.object({ trusted: z.boolean() }).strict().parse(await c.body()); s.setTrusted(c.p[0]!, b.trusted); return view(c.p[0]!); });
@@ -308,7 +308,7 @@ export async function startApp(o: AppOptions): Promise<App> {
     } catch (err) {
       if (res.headersSent) return void res.end();
       if (err instanceof URIError || (err as NodeJS.ErrnoException).code === 'ERR_INVALID_URL') return send(res, 400, { error: 'That address is not valid.' });
-      if (err instanceof UserError) return send(res, err.status, { error: err.message });
+      if (err instanceof UserError) return send(res, err.status, { error: err.message, ...err.data });
       if (err instanceof z.ZodError) { const i = err.issues[0]!; return send(res, 400, { error: `${i.message}${i.path.length ? ` (${i.path.join(' ')})` : ''}` }); }
       if (err instanceof Error && err.name === 'UnitError') return send(res, 400, { error: err.message });
       if (err instanceof Error && /Unit/.test(err.constructor.name)) return send(res, 400, { error: err.message });

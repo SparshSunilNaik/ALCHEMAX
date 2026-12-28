@@ -43,5 +43,7 @@ const dirs: string[] = []; const open: Engine[] = [];
 export function tmp() { const d = mkdtempSync(join(tmpdir(), 'alchemax-test-')); dirs.push(d); return d; }
 export function engine(o: { toolPath?: string; dir?: string } = {}) { const e = new Engine(o.dir ?? tmp(), o.toolPath === undefined ? {} : { toolPath: o.toolPath }); open.push(e); return e; }
 afterEach(() => { for (const e of open.splice(0)) try { e.close(); } catch { /* closed by the test */ } for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+/** An edit by the owner who has read what does not go together and wants it anyway. For tests that need a mistake in the design. */
+export function insist(s: Engine['store'], id: string, change: (d: ProjectDoc) => ProjectDoc) { try { return s.updateDoc(id, null, change); } catch (e) { const l = (e as { data?: { stops?: { key: string }[] } }).data?.stops; if (!l) throw e; return s.updateDoc(id, null, change, 'owner', { seen: l.map((x) => x.key) }); } }
 /** A design without its marks of origin, for comparing one that travelled as a file. */
 export const bare = <T>(v: T): unknown => JSON.parse(JSON.stringify(v, (k, x) => (/^(?:basis|\w+Basis|measured)$/.test(k) ? undefined : x)));

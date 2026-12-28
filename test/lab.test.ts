@@ -10,10 +10,10 @@ import { convert, judge, parseReadings } from '../src/core/measure.ts';
 import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
 import { applyItems, type Op, type ProposalItem } from '../src/core/proposal.ts';
 import { openDb } from '../src/server/db.ts';
-import { restrainAgent } from '../src/server/store.ts';
+import { restrainAgent } from '../src/core/gate.ts';
 import { cleanLine, SerialMonitor } from '../src/server/serial.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { design, engine, lookup, tmp } from './kit.ts';
+import { design, engine, insist, lookup, tmp } from './kit.ts';
 
 const lab = (doc: (e: ReturnType<typeof engine>) => ProjectDoc = () => emptyDoc('Lamp')) => { const e = engine(); const p = e.store.createProject(doc(e), { origin: 'test' }); return { e, s: e.store, id: p.id, doc: () => e.store.project(p.id).doc, v: () => e.store.project(p.id).version }; };
 const step = (id: string, x: object = {}) => ({ id, title: `Step ${id}`, detail: '', done: false, ...x }) as ProjectDoc['steps'][number];
@@ -115,7 +115,7 @@ describe('circuits', () => {
 });
 
 describe('comparison', () => {
-  it('names what changed and which findings are new or gone', () => { const { e, s, id } = lab(() => design({ parts: ['U1=ds18b20-to92@r3'], rails: [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 100 }, { id: 'r5', name: '9 V', volts: 9, maxMa: 100 }] })); s.createRevision(id, 'A'); s.updateDoc(id, null, (d) => ({ ...d, parts: [{ ...d.parts[0]!, railId: 'r5' }] })); const c = e.compare(id, 1, 'now'); expect(c.changes).toEqual([{ area: 'parts', kind: 'changed', id: 'U1', title: 'U1, U1', fields: [{ name: 'rail', from: 'r3', to: 'r5' }] }]); expect(c.findings.added.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 'now', 1).findings.gone.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 1, 1).changes).toEqual([]); });
+  it('names what changed and which findings are new or gone', () => { const { e, s, id } = lab(() => design({ parts: ['U1=ds18b20-to92@r3'], rails: [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 100 }, { id: 'r5', name: '9 V', volts: 9, maxMa: 100 }] })); s.createRevision(id, 'A'); insist(s, id, (d) => ({ ...d, parts: [{ ...d.parts[0]!, railId: 'r5' }] })); const c = e.compare(id, 1, 'now'); expect(c.changes).toEqual([{ area: 'parts', kind: 'changed', id: 'U1', title: 'U1, U1', fields: [{ name: 'rail', from: 'r3', to: 'r5' }] }]); expect(c.findings.added.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 'now', 1).findings.gone.map((f) => f.rule)).toContain('supply.range'); expect(e.compare(id, 1, 1).changes).toEqual([]); });
   it('notices a damaged artifact', async () => { const { writeFileSync } = await import('node:fs'); const { e, s, id } = lab(() => design({ parts: ['U1=mcu3@r3'] })); const f = e.exportDesign(id).files[0]!; expect(e.integrity(id).damaged).toBe(0); writeFileSync(join(s.projectDir(s.project(id)), f.path), 'x'); expect(e.integrity(id)).toMatchObject({ damaged: 1 }); });
 });
 

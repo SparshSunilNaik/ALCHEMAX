@@ -9,6 +9,11 @@ test('a confirmed incompatibility has to be read before it can come into the des
   await page.goto(`${lab.url}${DECK}/proposals`); const box = page.getByRole('checkbox', { name: /I have read this/ }); await expect(box).toBeVisible(); const go = page.getByRole('button', { name: 'Accept all' }); await expect(go).toBeDisabled(); await expect(page.getByText('Read the confirmed incompatibility above first.')).toBeVisible();
   await box.check(); await expect(go).toBeEnabled(); await go.click(); await expect.poll(async () => (await lab.get(`/projects/${id}`)).project.version).toBeGreaterThan(v);
 });
+test('a change by hand that does not go together is asked about first, and leaving it keeps the design', async ({ page, lab, quiet }) => {
+  quiet.allow = /409/; const rail = async () => (await lab.get(DECK)).project.doc.parts.find((p: { ref: string }) => p.ref === 'DS2').railId; const was = await rail(); await page.goto(lab.url); await page.locator('[data-call=DS2]').click();
+  const pick = page.getByLabel('Supply of DS2').first(); const other = 'main'; await pick.selectOption(other); const d = page.getByRole('dialog', { name: 'This does not go together' }); await expect(d).toContainText('Confirmed incompatibility'); await expect(d.getByRole('button', { name: 'Change it anyway' })).toBeDisabled(); await page.keyboard.press('Escape'); await expect(d).toBeHidden(); await expect(pick).toHaveValue(was ?? ''); expect(await rail()).toBe(was);
+  await pick.selectOption(other); await d.getByRole('checkbox').check(); await d.getByRole('button', { name: 'Change it anyway' }).click(); await expect.poll(rail).toBe(other); await expect(d).toBeHidden();
+});
 test('an answer says whether an electrical check stands behind it', async ({ page, lab }) => {
   await page.goto(`${lab.url}/`); const ask = async (t: string) => { await page.locator('#ask').fill(t); await page.keyboard.press('Enter'); }; await ask('12 V for the Pi, which pin?'); const log = page.getByRole('log'); await expect(log).toContainText('No electrical check stands behind this answer'); await expect(log).toContainText('12 V compared with the records'); await expect(log).toContainText('Confirmed incompatibility');
 });

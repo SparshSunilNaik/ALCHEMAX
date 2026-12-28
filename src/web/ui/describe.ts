@@ -39,6 +39,7 @@ export function describe(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>
     case 'revision.created': return `Revision ${e.payload.number} sealed${on}: ${e.payload.label}`;
     case 'revision.restored': return `Went back to revision ${e.payload.number}${on}`;
     case 'measurement.withdrawn': return `Reading struck out${on}: ${e.payload.name}. ${e.payload.reason}`;
+    case 'design.clash': return `Confirmed incompatibility${on}: ${e.payload.titles.join('. ')}${e.payload.more ? `, and ${e.payload.more} more` : ''}`;
     case 'design.undone': return `${e.payload.redo ? 'Did again' : 'Undid'}${on}: ${e.payload.label}`;
     case 'proposal.created': return `Proposal${on}: ${e.payload.title}, ${e.payload.items} item${e.payload.items === 1 ? '' : 's'}${by}`;
     case 'proposal.decided': return `Decided${on}: ${e.payload.title}. ${e.payload.accepted.length} accepted, ${e.payload.rejected.length} rejected`;

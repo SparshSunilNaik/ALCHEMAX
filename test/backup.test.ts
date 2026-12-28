@@ -9,7 +9,7 @@ import { MIGRATIONS } from '../src/server/db.ts';
 import { Engine, ROOT } from '../src/server/engine.ts';
 import { sha256 } from '../src/server/files.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
-import { bare, engine, tmp } from './kit.ts';
+import { bare, engine, insist, tmp } from './kit.ts';
 
 /** A fictional project with something of every kind in it. */
 async function full(dir = tmp()) {
@@ -41,7 +41,7 @@ describe('backup and restore', () => {
 describe('moving one project as a file', () => {
   it('takes a researched part along with its sources, but not a link to a review that stays here', () => {
     const e = engine(); const s = e.store; const part = s.saveUserPart({ id: 'found-one', family: 'sensor', name: 'Found one', manufacturer: 'Acme', mpn: 'F1', summary: '', confidence: 'partial', ratings: { supplyV: { typ: 3.3, basis: 'verified', src: 'https://acme.com/f1' } }, research: { dossierId: 'rs_1', approved: '2026-12-26T00:00:00.000Z', missing: ['Own current'], documents: [{ title: 'Found one', url: 'https://acme.com/f1', sha256: 'a'.repeat(64), pages: null, origin: 'maker', retrieved: '2026-12-26T00:00:00.000Z' }] } });
-    const p = s.createProject({ ...cyberdeck(s.parts()), name: 'Carrier' }, { origin: 'test' }); s.updateDoc(p.id, null, (d) => ({ ...d, parts: [...d.parts, { ...cyberdeck(s.parts()).parts[0]!, ref: 'X1', name: part.name, componentId: part.id }] })); const b = JSON.parse(JSON.stringify(exportBundle(s, p.id, 'x'))); expect(JSON.stringify(b)).not.toContain('rs_1');
+    const p = s.createProject({ ...cyberdeck(s.parts()), name: 'Carrier' }, { origin: 'test' }); insist(s, p.id, (d) => ({ ...d, parts: [...d.parts, { ...cyberdeck(s.parts()).parts[0]!, ref: 'X1', name: part.name, componentId: part.id }] })); const b = JSON.parse(JSON.stringify(exportBundle(s, p.id, 'x'))); expect(JSON.stringify(b)).not.toContain('rs_1');
     const o = engine().store; importBundle(o, b); expect(o.lookup('found-one')).toMatchObject({ ratings: { supplyV: { typ: 3.3 } }, research: { missing: ['Own current'] } }); expect(() => importBundle(s, b, { allowDuplicate: true })).not.toThrow();
   });
   it('carries the whole design, and counts nothing it cannot vouch for', async () => {

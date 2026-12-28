@@ -5,7 +5,7 @@ import { emptyDoc, ProjectDoc, type ProjectDoc as Doc } from '../src/core/projec
 import { exportBundle, importBundle } from '../src/server/bundle.ts';
 import { MIGRATIONS, openDb } from '../src/server/db.ts';
 import { cleanRel, inside, listFiles, readInside, sha256, writeInside } from '../src/server/files.ts';
-import { restrainAgent } from '../src/server/store.ts';
+import { restrainAgent } from '../src/core/gate.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { bare, engine, tmp } from './kit.ts';
 

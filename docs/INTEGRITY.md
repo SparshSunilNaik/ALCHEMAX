@@ -50,4 +50,19 @@ Each row is a root cause and not a single mistake. "Seen in" names the rounds in
 
 ## What was changed
 
-Nothing yet. This part grows with the checkpoints.
+### R2, one door to a design
+
+`core/gate.ts` holds one function that every change of a design passes, and one table that says what each way in does about each check. `server/store.ts` has one line that changes a stored design and one that makes a new one. A test reads the source and fails when a second one appears.
+
+| Way | Counts as a suggestion of an AI | "Reviewed" and ticked checks that do not hold | A confirmed incompatibility that was not there before |
+| --- | --- | --- | --- |
+| By hand | no | refused | has to be read first |
+| By an accepted proposal | no | refused | has to be read first |
+| By the tool of a program, or by a model | **always** | refused | **refused**, also when the program says that somebody read it. It can hand in a proposal |
+| By ALCHEMAX itself | no | refused | refused |
+| By undo, or by going back to a revision | no | opened again | comes in and is said, because that design existed |
+| From a file, a copy or a draft | no, but imported claims are lowered | opened again | comes in and is said |
+
+What the owner only found out, such as the true limit of a supply, is stored without a question, and what follows from it is said. Otherwise the program would push somebody to keep a wrong number.
+
+New for the owner: a change by hand that does not go together opens a question. Before, it was stored, and only the findings showed it. New for programs: `wiring_connect` refuses such a wire. No form of a tool has changed.

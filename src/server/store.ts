@@ -8,11 +8,12 @@ import { z } from 'zod';
 import { CatalogPart, isController } from '../core/catalog.ts';
 import { ENGINEER_IDS, EVENT_PAYLOADS, type Actor, type EventPayload, type EventType, type LabEvent } from '../core/events.ts';
 import { ExpectedFrom, judge, quantityOf, UNITS, type Quantity, type Verdict } from '../core/measure.ts';
-import { PROOF_FOR, ProjectDoc, Stage, upgradeDoc, type Level } from '../core/project.ts';
+import { PROOF_FOR, ProjectDoc, Stage, type CheckItem, upgradeDoc, type Level } from '../core/project.ts';
 import { names } from '../core/identity.ts';
 import { free, OwnedDoc, used, type OwnedRow } from '../core/owned.ts';
 import { olderThan } from '../core/replace.ts';
-import { contradictions, settleReviews, unsettle, stops } from '../core/verdict.ts';
+import { contradictions, unsettle, type Stop } from '../core/verdict.ts';
+import { GateError, pass, type Way } from '../core/gate.ts';
 import { basisOf, outdated, outdatedText, type ProposalBasis } from '../core/basis.ts';
 import { applyItems, holds, leadFor, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
@@ -48,32 +49,6 @@ export const newId = (p: string) => `${p}_${randomUUID().replaceAll('-', '').sli
 const now = () => new Date().toISOString();
 const AREA_NAMES: Partial<Record<keyof ProjectDoc, string>> = { parts: 'Parts', connections: 'Connections', rails: 'Supply rails', requirements: 'Requirements', placement: 'Table layout', annotations: 'Notes on the table', enclosure: 'Enclosure', circuits: 'Circuits', checks: 'Checks', steps: 'Assembly steps', risks: 'Risks', unknowns: 'Open questions', milestones: 'Stages', envelope: 'Dimensions', blocks: 'Architecture', links: 'Architecture', architecture: 'Assumptions', concepts: 'Concepts', firmware: 'Firmware setup', references: 'References', name: 'Name', summary: 'Summary', budget: 'Budget' };
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'project';
-
-/** What an AI client may write. Whatever it adds or edits is stored as an unapproved AI suggestion. */
-export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc {
-  const d = structuredClone(after);
-  const mark = <T extends object>(old: T[], list: T[], idOf: (x: T) => string, demote: (x: T, prev: T | undefined) => T): T[] =>
-    list.map((x) => { const prev = old.find((o) => idOf(o) === idOf(x)); return prev && isDeepStrictEqual(prev, x) ? x : demote(x, prev); });
-  const claim = <T extends { id: string; basis: string; status: string; source?: string | undefined }>(o: T[], l: T[]) => mark(o, l, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'proposed' }));
-  d.requirements = claim(before.requirements, d.requirements);
-  d.unknowns = claim(before.unknowns, d.unknowns);
-  for (const k of ['electrical', 'software', 'mechanical'] as const) d.architecture[k] = claim(before.architecture[k], d.architecture[k]);
-  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => { const { quotes: _q, ...rest } = x; return { ...rest, ...(p?.quotes ? { quotes: p.quotes } : {}), basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa || !p ? x.typMa === undefined && x.peakMa === undefined ? 'unknown' : 'ai' : p.currentBasis, costBasis: x.unitCost !== p?.unitCost || !p ? x.unitCost === undefined ? 'unknown' : 'ai' : p.costBasis }; });
-  d.connections = mark(before.connections, d.connections, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'provisional' }));
-  d.rails = mark(before.rails, d.rails, (x) => x.id, (x, p) => { /* A new current limit says nothing about the voltage. */ const { limitBasis: _l, ...rest } = x; const had = p?.limitBasis ?? p?.basis; const same = p && isDeepStrictEqual({ ...rest, limitBasis: undefined, maxMa: undefined, note: undefined, basis: undefined }, { ...p, limitBasis: undefined, maxMa: undefined, note: undefined, basis: undefined }) ? p.basis : undefined; const limit = x.maxMa === undefined ? undefined : x.maxMa === p?.maxMa ? had : 'ai'; const basis = same ?? 'ai'; return { ...rest, basis, ...(limit && limit !== basis ? { limitBasis: limit } : {}) }; });
-  d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
-  d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
-  d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
-  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
-  d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', done: p?.done ?? false }));
-  d.annotations = mark(before.annotations, d.annotations, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
-  d.milestones = mark(before.milestones, d.milestones, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
-  d.circuits = mark(before.circuits, d.circuits, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
-  d.placement = before.placement; // how the table looks is the owner's business
-  d.concepts = mark(before.concepts, d.concepts, (x) => x.id, (x, p) => ({ ...x, status: p?.status ?? 'candidate', parts: x.parts.map((q) => (p?.parts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })), facts: x.facts.map((q) => (p?.facts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })) }));
-  if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: before.enclosure && d.enclosure.fitGap === before.enclosure.fitGap ? before.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
-  return d;
-}
 
 export class Store {
   db: Db; dir: string; bus = new EventEmitter();
@@ -114,7 +89,7 @@ export class Store {
   /** A corrected record of a part takes back what was compared with the old one. */
   private recheck(p: CatalogPart, old: CatalogPart) {
     if (JSON.stringify([p.name, p.pins, p.ratings, p.pinsBasis, p.family]) === JSON.stringify([old.name, old.pins, old.ratings, old.pinsBasis, old.family])) return;
-    for (const { id } of this.db.all<{ id: string }>("SELECT id FROM projects WHERE doc LIKE '%' || ? || '%'", JSON.stringify(p.id))) { const now = this.project(id).doc; if (unsettle(structuredClone(now), p.id, this.lookup)) this.updateDoc(id, null, (d) => { const n = structuredClone(d); unsettle(n, p.id, this.lookup); return n; }, 'owner', { label: `The record of ${p.name} changed`.slice(0, 120) }); }
+    for (const { id } of this.db.all<{ id: string }>("SELECT id FROM projects WHERE doc LIKE '%' || ? || '%'", JSON.stringify(p.id))) { const now = this.project(id).doc; if (unsettle(structuredClone(now), p.id, this.lookup)) this.updateDoc(id, null, (d) => { const n = structuredClone(d); unsettle(n, p.id, this.lookup); return n; }, 'owner', { way: 'record', label: `The record of ${p.name} changed`.slice(0, 120) }); }
   }
   partHistory(id: string) { return this.db.all<{ id: number; doc: string; reason: string; created: string }>('SELECT id,doc,reason,created FROM part_history WHERE part_id=? ORDER BY id DESC LIMIT 50', id).map((r) => ({ id: r.id, part: JSON.parse(r.doc) as CatalogPart, reason: r.reason, created: r.created })); }
 
@@ -183,27 +158,34 @@ export class Store {
   private folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
   projectDir(p: { slug: string }) { const d = this.folder(p.slug); mkdirSync(d, { recursive: true }); return d; }
   createProject(doc: ProjectDoc, o: { origin: string; actor?: Actor; demo?: boolean; trusted?: boolean; stage?: Stage; importHash?: string; slug?: string }): ProjectRow {
-    const clean = ProjectDoc.parse(doc); settleReviews(null, clean, this.lookup); const id = newId('prj'); const t = now();
+    const { doc: clean, came } = this.gate(null, null, doc, o.origin === 'import' ? 'import' : 'create'); const id = newId('prj'); const t = now();
     return this.db.tx(() => {
       const base = slugify(o.slug ?? clean.name); let slug = base;
       for (let i = 2; this.db.get('SELECT 1 FROM projects WHERE slug=?', slug) || existsSync(join(this.dir, 'projects', slug)); i++) slug = `${base}-${i}`;
       this.db.run('INSERT INTO projects(id,slug,name,stage,doc,demo,trusted,import_hash,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)', id, slug, clean.name, o.stage ?? 'idea', JSON.stringify(clean), o.demo ? 1 : 0, o.trusted === false ? 0 : 1, o.importHash ?? null, t, t);
-      this.emit('project.created', { name: clean.name, origin: o.origin }, { projectId: id, actor: o.actor ?? 'owner' });
+      this.emit('project.created', { name: clean.name, origin: o.origin }, { projectId: id, actor: o.actor ?? 'owner' }); this.tell(id, came, 'create', o.actor ?? 'owner');
       return this.project(id);
     });
   }
+  /** The one door, with what only the database knows. */
+  private gate(id: string | null, before: ProjectDoc | null, next: unknown, way: Way, seen?: string[]) {
+    try { return pass(before, next, way, { lookup: this.lookup, proof: (c, after) => (id ? this.proofProblem(id, c, after) : 'A new project has no evidence yet'), ...(seen ? { seen } : {}) }); }
+    catch (e) { if (e instanceof GateError) throw new UserError(e.message, e.status, e.stops.length ? { stops: e.stops } : undefined); throw e; }
+  }
+  /** An incompatibility that came back with an older design, or with a file, is said and never hidden in a list. */
+  private tell(id: string, came: Stop[], way: Way, actor: Actor) { if (came.length) this.emit('design.clash', { way, titles: came.slice(0, 20).map((f) => f.title.slice(0, 300)), more: Math.max(0, came.length - 20) }, { projectId: id, actor }); }
+  /** The only place that writes a design into an existing project. */
+  private write(p: ProjectRow, next: ProjectDoc, came: Stop[], way: Way, actor: Actor) { this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id); this.tell(p.id, came, way, actor); }
   /** Optimistic update: the caller states the version it edited, so two windows cannot overwrite each other. */
-  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean; /** The proposal this edit came from and the items it applied. */ from?: { id: string; items: string[] } } = {}): ProjectRow {
+  updateDoc(id: string, version: number | null, change: (d: ProjectDoc) => ProjectDoc, actor: Actor = 'owner', o: { label?: string; keep?: boolean; way?: Way; /** Incompatibilities that the owner has read. */ seen?: string[]; /** The proposal this edit came from and the items it applied. */ from?: { id: string; items: string[] } } = {}): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id);
       if (version !== null && version !== p.version) throw new UserError('This project changed somewhere else since you opened it. Reload to get the current version.', 409);
-      let next = ProjectDoc.parse(change(structuredClone(p.doc)));
-      if (actor === 'mcp' || actor === 'model') next = ProjectDoc.parse(restrainAgent(p.doc, next));
-      this.checkEvidenceLinks(p.id, p.doc, next);
-      // Going back to an older design brings back the marks it had, as far as they still hold. Everywhere else a mark only stays while the wire is the same.
-      const no = settleReviews(o.keep === false ? null : p.doc, next, this.lookup); if (no) throw new UserError(no, 409);
+      // Who asks decides first. Only the owner can name another way, such as going back.
+      const way: Way = actor === 'mcp' ? 'program' : actor === 'model' ? 'model' : actor === 'owner' ? o.way ?? 'edit' : 'system';
+      const { doc: next, came } = this.gate(p.id, p.doc, change(structuredClone(p.doc)), way, o.seen);
       if (isDeepStrictEqual(next, p.doc)) return p;
-      this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), next.name, now(), p.id);
+      this.write(p, next, came, way, actor);
       if (o.keep !== false) this.remember(p.id, p.doc, next, actor, o.label, o.from);
       this.diffEvents(p.id, p.doc, next, actor);
       return this.project(p.id);
@@ -228,7 +210,7 @@ export class Store {
   undo(id: string, version: number | null, redo = false): ProjectRow {
     return this.db.tx(() => {
       const p = this.project(id); const e = this.nextEdit(p.id, redo); if (!e) throw new UserError(redo ? 'There is nothing to do again' : 'There is nothing to undo');
-      const next = this.updateDoc(p.id, version, (d) => { const back = JSON.parse(redo ? e.after : e.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false });
+      const next = this.updateDoc(p.id, version, (d) => { const back = JSON.parse(redo ? e.after : e.before) as Partial<ProjectDoc>; const n = upgradeDoc({ ...d, ...back }); return { ...n, steps: n.steps.map((s) => ({ ...s, done: d.steps.find((x) => x.id === s.id)?.done ?? false })) }; }, 'owner', { keep: false, way: 'undo' });
       this.db.run('UPDATE edits SET undone=? WHERE id=?', redo ? 0 : 1, e.id); if (e.proposal) this.reopenItems(p.id, JSON.parse(e.proposal) as { id: string; items: string[] }, redo); this.emit('design.undone', { label: e.label, redo }, { projectId: p.id, actor: 'owner' }); return next;
     });
   }
@@ -297,8 +279,7 @@ export class Store {
       if (items.length) {
         const r = applyItems(p.doc, items, this.lookup, originOf(pr.source), now()); const bad = r.results.find((x) => !x.ok); if (bad) { const it = items.find((i) => i.id === bad.id)!; throw new UserError(`${OP_NAMES[it.op.op]} "${bad.id}": ${bad.error} Nothing was changed.`); }
         const half = torn(p.doc, pr, accept, this.lookup, originOf(pr.source), now()); if (half) throw new UserError(`${half.says} Nothing was changed.`, 409);
-        const stop = stops(p.doc, r.doc, this.lookup).filter((f) => !seen.includes(f.key)); if (stop.length) throw new UserError(`This would bring a confirmed incompatibility into the design: ${stop.slice(0, 3).map((f) => f.title).join('. ')}.${stop.length > 3 ? ` And ${stop.length - 3} more.` : ''} Nothing was changed. Read it first, and confirm that you have.`, 409);
-        revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
+        revision = this.createRevision(p.id, `Before proposal: ${pr.title}`.slice(0, 200), 'Saved automatically.'); this.updateDoc(p.id, version, () => r.doc, 'owner', { way: 'proposal', seen, label: `Proposal: ${pr.title}`, from: { id: pid, items: accept } });
         // A replacement is a new design. The old one stays in the revision above, the new one gets its own.
         const had = new Set(p.doc.replacements.map((x) => x.id)); for (const x of r.doc.replacements.filter((y) => !had.has(y.id))) { const wires = items.reduce((n, i) => n + (i.op.op === 'part.replace' && i.op.ref === x.ref ? i.op.keep.length : 0), 0); this.emit('part.replaced', { ref: x.ref, from: x.from.name, to: x.to.name, wires: wires + x.dropped.length, kept: wires - x.moved.length, touches: [...(isDeepStrictEqual(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null, this.lookup(r.doc.parts.find((y) => y.ref === x.ref)?.componentId)?.dims ?? null) ? [] : ['size' as const]), ...(p.doc.firmware && isController(this.lookup(p.doc.parts.find((y) => y.ref === x.ref)?.componentId)) ? ['firmware' as const] : [])] }, { projectId: p.id, actor: 'owner' }); this.createRevision(p.id, `With ${x.to.name} as ${x.ref}`.slice(0, 200), `Took the place of ${x.from.name}.`); }
       }
@@ -311,16 +292,14 @@ export class Store {
       return { project: this.project(p.id), proposal: this.proposal(p.id, pid), revision };
     });
   }
-  private checkEvidenceLinks(id: string, before: ProjectDoc, after: ProjectDoc) {
-    for (const c of after.checks) {
-      if (c.status !== 'pass' || !c.evidenceId || isDeepStrictEqual(before.checks.find((x) => x.id === c.id), c)) continue;
-      const e = this.db.get<{ level: Level; outcome: string; kind: string; created: string }>('SELECT level,outcome,kind,created FROM evidence WHERE id=? AND project_id=?', c.evidenceId, id);
-      if (!e) throw new UserError('The linked evidence does not exist in this project');
-      const swap = olderThan(after, e); if (swap) throw new UserError(`That result is from before ${swap.to.name} became ${swap.ref}. Record a new one.`);
-      if (e.outcome === 'fail') throw new UserError('That evidence records a failure, so it cannot pass this check');
-      if (this.db.get('SELECT 1 FROM measurements WHERE evidence_id=? AND withdrawn IS NOT NULL', c.evidenceId)) throw new UserError('That reading was withdrawn, so it cannot pass this check');
-      if (c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level)) throw new UserError(`A "${c.method}" check needs matching evidence. This one is of a different kind.`);
-    }
+  /** Why the evidence of a ticked check does not carry it, or null. */
+  private proofProblem(id: string, c: CheckItem, after: ProjectDoc): string | null {
+    const e = this.db.get<{ level: Level; outcome: string; kind: string; created: string }>('SELECT level,outcome,kind,created FROM evidence WHERE id=? AND project_id=?', c.evidenceId!, id);
+    if (!e) return 'The linked evidence does not exist in this project';
+    const swap = olderThan(after, e); if (swap) return `That result is from before ${swap.to.name} became ${swap.ref}. Record a new one.`;
+    if (e.outcome === 'fail') return 'That evidence records a failure, so it cannot pass this check';
+    if (this.db.get('SELECT 1 FROM measurements WHERE evidence_id=? AND withdrawn IS NOT NULL', c.evidenceId!)) return 'That reading was withdrawn, so it cannot pass this check';
+    return c.method !== 'inspection' && !PROOF_FOR[c.method].includes(e.level) ? `A "${c.method}" check needs matching evidence. This one is of a different kind.` : null;
   }
   private diffEvents(id: string, a: ProjectDoc, b: ProjectDoc, actor: Actor) {
     const o = { projectId: id, actor };
@@ -362,12 +341,15 @@ export class Store {
   }
   revisions(id: string) { return this.db.all<{ number: number; label: string; note: string; stage: string; created: string }>('SELECT number,label,note,stage,created FROM revisions WHERE project_id=? ORDER BY number DESC', this.project(id).id); }
   revisionDoc(id: string, n: number): ProjectDoc { const r = this.db.get<{ doc: string }>('SELECT doc FROM revisions WHERE project_id=? AND number=?', this.project(id).id, n); if (!r) throw new UserError('That revision does not exist', 404); return upgradeDoc(JSON.parse(r.doc)); }
+  /** A revision that came with a file. It is kept as history and passes the door like any other when somebody goes back to it. */
+  keepRevision(id: string, x: { number: number; label: string; note: string; stage: string; doc: ProjectDoc; created: string }) { this.db.run('INSERT INTO revisions(id,project_id,number,label,note,stage,doc,created) VALUES(?,?,?,?,?,?,?,?)', `rev_${sha256(`${id}:${x.number}`).slice(0, 20)}`, id, x.number, x.label, x.note, x.stage, JSON.stringify(x.doc), x.created); }
   restoreRevision(id: string, n: number) {
     return this.db.tx(() => {
       const p = this.project(id); const doc = this.revisionDoc(id, n);
       this.createRevision(p.id, `Before restoring revision ${n}`, 'Saved automatically.');
-      const next = ProjectDoc.parse({ ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })), checks: doc.checks.map((c) => { if (!c.evidenceId || this.db.get('SELECT 1 FROM evidence WHERE id=? AND project_id=?', c.evidenceId, p.id)) return c; const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) });
-      settleReviews(null, next, this.lookup); this.db.run('UPDATE projects SET doc=?, name=?, version=version+1, updated=? WHERE id=?', JSON.stringify(next), doc.name, now(), p.id); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`);
+      // Not through updateDoc, because a revision that equals the design of now is restored as well, and that is written down.
+      const { doc: next, came } = this.gate(p.id, p.doc, { ...doc, steps: doc.steps.map((x) => ({ ...x, done: p.doc.steps.find((y) => y.id === x.id)?.done ?? false })) }, 'restore');
+      this.write(p, next, came, 'restore', 'owner'); this.remember(p.id, p.doc, next, 'owner', `Restore revision ${n}`); this.diffEvents(p.id, p.doc, next, 'owner');
       this.emit('revision.restored', { number: n }, { projectId: p.id, actor: 'owner' });
       return this.project(p.id);
     });

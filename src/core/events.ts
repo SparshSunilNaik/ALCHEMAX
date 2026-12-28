@@ -70,6 +70,7 @@ export const EVENT_PAYLOADS = {
   'project.created': z.object({ name: z.string(), origin: z.string() }).strict(),
   'project.imported': z.object({ name: z.string(), files: n }).strict(),
   'project.updated': z.object({ areas: z.array(z.string()) }).strict(),
+  'design.clash': z.object({ way: z.string().max(20), titles: z.array(z.string()).max(20), more: z.number().int() }).strict(),
   'project.stage': z.object({ from: z.string(), to: z.string() }).strict(),
   'project.archived': z.object({ archived: z.boolean() }).strict(),
   'project.trusted': z.object({ trusted: z.boolean() }).strict(),

@@ -6,6 +6,7 @@ import type { RailBudget } from '../core/budget.ts';
 import type { LabEvent } from '../core/events.ts';
 import type { LearnLevel } from '../core/learn.ts';
 import type { Effects } from '../core/effects.ts';
+import type { Stop } from '../core/verdict.ts';
 import type { Change, FindingDiff } from '../core/diff.ts';
 import type { Level, ProjectDoc, Stage } from '../core/project.ts';
 import type { AssemblyEntry, Measurement, Proposal } from '../server/store.ts';
@@ -22,13 +23,13 @@ export interface ProjectView { project: { id: string; slug: string; name: string
 export interface Comparison { from: number | 'now'; to: number | 'now'; changes: Change[]; findings: FindingDiff; effects: Effects; limits: string }
 export interface Analysis { checks: CheckReport; rails: RailBudget[]; nets: { id: string; name: string; kind: 'power' | 'ground' | 'signal'; pins: { ref: string; pin: string }[]; connections: string[] }[] }
 
-export class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
+export class ApiError extends Error { status: number; /** Confirmed incompatibilities that have to be read before this is done. */ stops: Stop[]; constructor(m: string, status: number, stops: Stop[] = []) { super(m); this.status = status; this.stops = stops; } }
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response;
   try { r = await fetch(`/api${path}`, { method, headers: { ...(method !== 'GET' ? { 'x-alchemax': '1' } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }); }
   catch { throw new ApiError('ALCHEMAX is not answering. Check that it is still running in the terminal.', 0); }
-  const j = (await r.json().catch(() => null)) as { error?: string } | null;
-  if (!r.ok) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status);
+  const j = (await r.json().catch(() => null)) as { error?: string; stops?: Stop[] } | null;
+  if (!r.ok) throw new ApiError(j?.error ?? `Request failed (${r.status})`, r.status, j?.stops);
   // A reply that was cut off is a failure. Passing on an empty object would make a project look as if it had no contents.
   if (j === null) throw new ApiError('The answer from ALCHEMAX was cut off. Reload the page.', 0);
   return j as T;
@@ -73,6 +74,7 @@ export function connect() {
   es.onmessage = (m) => {
     const e = JSON.parse(m.data as string) as LabEvent; if (e.seq <= last) return; last = e.seq;
     events.set([e, ...events.v].slice(0, 120)); for (const f of listeners) f(e);
+    if (e.type === 'design.clash' && (e.payload.way === 'undo' || e.payload.way === 'restore')) toast(`This design has a confirmed incompatibility again: ${e.payload.titles[0]}${e.payload.titles.length + e.payload.more > 1 ? `, and ${e.payload.titles.length + e.payload.more - 1} more` : ''}.`, 'bad');
     refresh ??= setTimeout(() => { refresh = null; loadState().catch(() => {}); }, 250);
   };
   es.addEventListener('talk', (m) => { const n: unknown = JSON.parse((m as MessageEvent<string>).data); for (const f of talkers) f(n); });
@@ -106,13 +108,19 @@ export function useProject(id: string) {
   return s;
 }
 const saving = new Map<string, Promise<unknown>>();
+/** What the owner has to read before a change by hand is stored. One question at a time: the changes of a project wait for each other, and those of another project wait here. */
+export const clash = new Box<{ id: number; stops: Stop[]; answer: (yes: boolean) => void } | null>(null);
+let asked = 0; let asking: Promise<unknown> = Promise.resolve();
+const askClash = (stops: Stop[]): Promise<boolean> => { const p = asking.then(() => new Promise<boolean>((ok) => clash.set({ id: ++asked, stops, answer: ok }))); asking = p; return p; };
 /** Applies a change at once on screen, then stores it. Saves for one project run strictly one after another. */
 export function editProject(id: string, change: (d: ProjectDoc) => void): Promise<boolean> {
   const b = boxFor(id); const v = b.v.view; if (!v) { fail(new Error('The project is not loaded yet. Nothing was changed.')); return Promise.resolve(false); }
   const doc = structuredClone(v.project.doc); change(doc); changed(id); b.set({ ...b.v, view: { ...v, project: { ...v.project, doc } } });
   const run = (saving.get(keyOf(id)) ?? Promise.resolve()).then(async () => {
     const now = b.v.view!;
-    try { const r = await api<{ project: ProjectView['project']; undo: ProjectView['undo']; says: string | null }>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc }); const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); if (r.says) recalculated(r.says); return true; }
+    try { type Saved = { project: ProjectView['project']; undo: ProjectView['undo']; says: string | null }; const put = (seen: string[]) => api<Saved>(`/projects/${id}/doc`, 'PUT', { version: now.project.version, doc: now.project.doc, ...(seen.length ? { seen } : {}) });
+      let r: Saved; try { r = await put([]); } catch (e) { const stops = e instanceof ApiError ? e.stops : []; if (!stops.length) throw e; if (!(await askClash(stops))) { await loadProject(id, true); toast('The design stays as it was.'); return false; } r = await put(stops.map((s) => s.key)); }
+       const cur = b.v.view!; b.set({ ...b.v, view: { ...cur, undo: r.undo, project: { ...r.project, doc: cur.project.doc === now.project.doc ? r.project.doc : cur.project.doc } } }); if (r.says) recalculated(r.says); return true; }
     catch (e) { fail(e); await loadProject(id, true); return false; }
   });
   const tail = run.finally(() => { if (saving.get(keyOf(id)) === tail) saving.delete(keyOf(id)); }); saving.set(keyOf(id), tail); return run;

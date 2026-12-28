@@ -23,7 +23,7 @@ import { Minds } from '../src/server/minds.ts';
 import { Ollama } from '../src/server/ollama.ts';
 import { Orchestrator } from '../src/server/orchestrator.ts';
 import { Desk } from '../src/server/research/desk.ts';
-import { restrainAgent } from '../src/server/store.ts';
+import { restrainAgent } from '../src/core/gate.ts';
 import { Talk } from '../src/server/talk.ts';
 import { example } from '../starters/examples.ts';
 import { design, engine, lookup, PARTS, tmp } from './kit.ts';
