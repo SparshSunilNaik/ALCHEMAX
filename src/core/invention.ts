@@ -170,11 +170,17 @@ function setAside(idea: string): { idea: string; out: { phrase: string; name: st
 }
 const CELLS = /\b(?:battery|batteries|li-?po|li-?ion|rechargeable|cordless)\b/i; const USB_FED = /\busb[- ]?(?:c )?powered\b|\bpowered (?:by|over|from) usb\b/i;
 
+const CURRENCY: [RegExp, string][] = [[/^(?:₹|rs\.?|inr|rupees?)$/i, 'INR'], [/^(?:\$|usd|dollars?)$/i, 'USD'], [/^(?:€|eur|euros?)$/i, 'EUR'], [/^(?:£|gbp|pounds?)$/i, 'GBP']];
+/** An upper limit for the cost, as the idea states it: "under ₹2,000", "for less than 30 euros". */
+export function moneyIn(text: string): { amount: number; currency: string; words: string[] } | null {
+  const m = /\b(under|below|less than|at most|no more than|not more than|max(?:imum)?(?: of)?|up to|within|budget(?: of| is|:)?)\s+(?:(₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?|(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(₹|rs\.?|inr|rupees?|\$|usd|dollars?|€|eur|euros?|£|gbp|pounds?))(?!\w|[.,]\d)/i.exec(text.replace(/\u00a0/g, ' ')); if (!m) return null;
+  const sign = m[2] ?? m[7]!; const currency = CURRENCY.find(([re]) => re.test(sign))?.[1]; const amount = Number(`${(m[3] ?? m[5]!).replaceAll(',', '')}.${m[4] ?? m[6] ?? '0'}`); if (!currency || !Number.isFinite(amount) || amount <= 0 || amount > 1e9) return null; return { amount, currency, words: m[1]!.toLowerCase().split(/\s+/) };
+}
 export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide = {}): Draft {
   const goal = text.trim().slice(0, 2000); const doc = emptyDoc(opts.name?.trim() || titleFrom(opts.wish ?? goal), goal);
   // Answers to the questions are read by the same rules as the idea itself.
   const whole = spell([opts.wish ?? goal, opts.main ? `It is built around a ${opts.main}` : '', opts.place, opts.power].filter((x): x is string => !!x?.trim()).map((x) => x.trim().replace(/[.\s]+$/, '')).join('. ')); const aside = setAside(whole); const idea = aside.idea; const banned = (c: CatalogPart) => aside.out.some((o) => COMPUTE.some((x) => x.re === o.re && (x.pick.test(`${c.name} ${c.mpn}`) || x.re.test(c.name)))); const shelf = new Set([...(opts.own ?? []).map((o) => o.componentId), ...(opts.prefer ?? [])].filter((x): x is string => !!x));
-  if (opts.budget) doc.budget = opts.budget;
+  /* "For under ₹2,000": a limit on the cost that stands in the idea itself. Only an amount with its currency beside it is read, and nothing is assumed about one without. */ const money = opts.budget ? null : moneyIn(goal); if (opts.budget) doc.budget = opts.budget; else if (money) doc.budget = { amount: money.amount, currency: money.currency };
   const heard: Heard[] = []; const decisions: string[] = []; const missing: string[] = [];
   let rn = 0;
   const req = (t: string, kind: Requirement['kind'], basis: Requirement['basis'], priority: Requirement['priority'] = 'must', note?: string) => { doc.requirements.push({ id: `r${++rn}`, text: t, kind, basis, priority, status: 'proposed', ...(note ? { note } : {}) }); };
@@ -400,7 +406,7 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   layout(doc, items, u1, comms.map((c) => c.label), catalog);
   doc.intendedUse = FORMS.filter((f) => f.re.test(idea)).map((f) => f.label).join('. ');
   for (const p of parts) { const s = catalog.find((c) => c.id === p.componentId); const url = s?.datasheetUrl ?? s?.sourceUrl; if (url && !doc.references.some((r) => r.url === url)) doc.references.push({ id: `f${doc.references.length + 1}`, title: `${s!.name} documentation`, url }); }
-  const notUnderstood = leftovers(spell(opts.wish ?? goal), heard);
+  const notUnderstood = leftovers(spell(opts.wish ?? goal), heard).filter((w) => !(money && money.words.includes(w.toLowerCase())));
   // What a device should measure is its purpose. If no sensor came out of that, it is the first thing to settle, not a footnote.
   if (senses && !items.some((i) => i.want.block === 'sensor')) claim(doc.unknowns, `What exactly it should measure, and with which sensor.${notUnderstood.length ? ` These words were not recognised: ${notUnderstood.join(', ')}.` : ''}`, 'unknown'); else  if (notUnderstood.length) claim(doc.unknowns, `What these words mean for the design: ${notUnderstood.join(', ')}.`, 'unknown');
   return { doc, heard, notUnderstood, decisions, boards: grasped || picked || mine ? boardsFor(idea, heavy || isPi || /\b(?:touch ?(?:screen|display)|hdmi|keyboards?|kiosk|media player|desktop)\b/i.test(idea), comms.some((c) => c.id === 'wifi' || c.id === 'bluetooth'), catalog, mcu?.id, isPi && !heavy, shelf, [...new Set(items.flatMap((i) => (i.spec ? [i.spec] : [])))]) : [] };

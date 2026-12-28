@@ -28,10 +28,11 @@ describe('the workbenches in the conversation', () => {
     ['Make this cheaper without sacrificing the display', /I propose no change: the library has no prices/],
     ['Generate firmware for the design.', /The firmware is not set up yet/],
     ['Print the enclosure in PETG', /no enclosure yet/],
-    ['Create an enclosure with a removable lid.', /How large should the inside be\?/],
     ['Make the enclosure 20 millimetres wider', /no enclosure yet/],
   ])('%s: an answer from the records, and nothing prepared', async (s, re) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
   it('a program from the wiring arrives as files to review, once the firmware is set up', async () => { const r = await say('Generate firmware for the design.', async (e, id) => { await e.fwCreate(id, 'pio-arduino'); }); expect([...new Set(r.ops)]).toEqual(['firmware.file']); expect(r.status).toBe('open'); expect(r.same).toBe(true); });
   it.each(['Never ever make this case tinier, please', 'Do not make the lid removable', "Don't generate firmware for the design", 'Do not plan a test of the 3.3 V rail'])('%s: a refusal is no order for a workbench', async (s) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.same).toBe(true); });
+  it('an enclosure around the parts whose size is on record, with what is unknown said', async () => { const r = await say('Create an enclosure with a removable lid.'); expect(r.ops).toContain('mech.do:lid.set'); expect(r.ops.filter((o) => o === 'mech.do:body.add').length).toBeGreaterThan(3); expect(r.text).toMatch(/Nothing says that the real parts fit/); expect(r.text).toMatch(/height is not on record for U1/); expect(r.same).toBe(true); });
+  it.each([['Tell me which parts of this invention are not yet verified.', /never compared with the data sheets|not verified|unverified/i], ['How ready is this invention?', /It does not say that the invention is safe/], ['Where is the display used?', /DS1.*appears on \d+ workbenches/], ['Export the complete invention.', /Nothing is sent anywhere/]])('%s: answered from all workbenches, and nothing prepared', async (s, re) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
   it.each(['Flash the firmware to the board', 'Upload the program to my ESP32 now'])('%s: nothing is ever put on a board', async (s) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(/never|by hand|yourself/i); });
 });
