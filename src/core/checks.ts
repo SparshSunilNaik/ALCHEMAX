@@ -10,7 +10,7 @@ import type { Connection, ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export const ENGINE_VERSION = '2.7.0';
+export const ENGINE_VERSION = '2.8.0';
 export type Severity = 'error' | 'warning' | 'unknown' | 'info';
 export interface Input { label: string; value: string; basis: Basis }
 export interface Finding {
@@ -403,6 +403,9 @@ function checkAll(doc: ProjectDoc, raw: Lookup): CheckReport {
     }
     if (sig.length > 1 && sig.length === net.pins.length && sig.every((p) => p.info!.dir === 'in'))
       push({ rule: 'pin.direction', severity: 'warning', refs, connections: conns, title: `Nothing drives ${net.name}`, explain: `Every pin on this net is an input: ${sig.map((p) => `${p.ref} ${p.pin}`).join(', ')}.`, action: 'Check for swapped wires or an input-only pin used as an output.' });
+    // SPI lines keep their names on both sides. A controller that is not known to route them elsewhere sends on its MOSI pin, and so does a device on its MISO pin.
+    if (net.connections.some((c) => c.signal === 'spi')) { const is = (p: NetPin, f: 'spi-mosi' | 'spi-miso') => p.info!.fns.includes(f) && !p.info!.fns.includes(f === 'spi-mosi' ? 'spi-miso' : 'spi-mosi') && !(isController(p.spec) && canRoute(p.spec, p.info!, 'spi')); const own = sig.filter((p) => isController(p.spec)); const dev = sig.filter((p) => !isController(p.spec)); const a = own.find((p) => is(p, 'spi-mosi')); const b = dev.find((p) => is(p, 'spi-miso')); const c = own.find((p) => is(p, 'spi-miso')); const d = dev.find((p) => is(p, 'spi-mosi')); const two = a && b ? [a, b] : c && d ? [c, d] : null;
+      if (two) push({ rule: 'pin.direction', severity: 'warning', refs, connections: conns, title: `${net.name} joins MOSI to MISO`, explain: `${two[0]!.ref} ${two[0]!.pin} ${a && b ? 'sends to the device, and' : 'listens to the device, and'} ${two[1]!.ref} ${two[1]!.pin} ${a && b ? 'sends to the controller. Two outputs on one wire push against each other' : 'listens to the controller, so nobody sends anything on this wire'}. On SPI, MOSI goes to MOSI (also SI, DIN) and MISO to MISO (also SO, DOUT).`, assumptions: ['The program uses the pins that the board names for SPI. No document here says that they can be moved.'], action: 'Swap the two data wires at one end.' }); }
     // UART swap on multi-function pins
     const u = net.connections.filter((c) => c.signal === 'uart');
     if (u.length) {

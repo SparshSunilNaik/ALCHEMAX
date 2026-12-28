@@ -117,3 +117,32 @@ The last column compares with a run that had the charger connected, so it is on 
 A test that was broken on purpose and a type that was broken on purpose both end with "Failed" and with an exit code that is not zero.
 
 One test had been wrong since checkpoint 4 and was found here: it gave a sensor for 5 V the supply with 5.1 V and expected no question. Since that checkpoint the program asks, and it is right to. The test now expects the question and then takes the right supply. **All of Chromium had not been run between checkpoints 4 and 13**, which is why it was found so late.
+
+## At the end of this phase
+
+After the security review there are 822 more tests than at the measurement above, 4,733 in all. Measured on battery at the end:
+
+| Part of `npm run test:release` | Time |
+| --- | --- |
+| Types and build | 1 s |
+| 4,733 unit and integration tests | 94 s, while other checks ran beside it. 71 s alone |
+| 488 browser tests in three browsers | 318 s |
+| 67 demonstrations | 18 s |
+| Private data, catalogue, known vulnerabilities | 1 s |
+| A fresh copy: install, types, tests, start | 88 s |
+| 30 minutes of steady use | 1,804 s |
+| **All of it** | **2,324 s, 39 minutes** |
+
+`test:full` leaves out the last three and took 403 s.
+
+### Compared directly
+
+| | Original | Now | Difference | Tests | What is covered | Limit of the comparison |
+| --- | --- | --- | --- | --- | --- | --- |
+| After a small change | 47.2 s, all unit tests | 26 s, `test:quick` | 45 % less | 2,594 of 3,916 then | Fast tests of all areas, no browser | The original had the charger connected, so the real gain is larger. Fewer tests are run, and that is the reason |
+| Before a commit | 361 s, everything | 168 s, `test:standard` | 53 % less | All unit tests and Chromium | Everything except Firefox and WebKit | As above |
+| Everything | 361 s, 3,802 unit and 484 browser tests | 403 s, 4,733 unit and 488 browser tests, and 67 demonstrations | 12 % more | 24 % more unit tests | More than before | On battery against charger. **The whole did not get faster, and nothing here claims it** |
+| A part with 1,000 wires | 1.18 s and 1.54 s | 0.47 s and 0.72 s | About half | The same | The same | Two pairs of runs |
+
+**Tests that were taken away:** four unit tests that were letter for letter the same as others. In the browser, tests that opened the same page twice were put together, and faults that were put back on purpose were still found. No other test was removed or switched off.
+

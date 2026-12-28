@@ -27,6 +27,7 @@ describe('Values that cannot both be true', () => {
   it('what was rejected says nothing any more', () => { expect(kinds(fact('supplyV', { max: 3.6 }), fact('supplyV', { max: 5.5, status: 'rejected' }))).toEqual([]); });
   it('compares lines of tables in one unit, and a limit with the range below it', () => {
     expect(sheetConflicts([line('Output current', 'A', { max: 0.15 }), line('Output current', 'mA', { max: 250 })])).toHaveLength(1); expect(sheetConflicts([line('Output current', 'A', { max: 0.25 }), line('Output current', 'mA', { max: 250 })])).toEqual([]); expect(sheetConflicts([line('Pull-up', 'MΩ', { typ: 1 }), line('Pull-up', 'mΩ', { typ: 1 })])).toEqual([]); expect(inBase('µA')).toEqual(['A', 1e-6]);
+    /* A usual value in one line against the range in another one. */ const vf = (typ: number) => sheetConflicts([line('Forward voltage', 'V', { typ, conditions: 'IF = 20 mA' }), line('Forward voltage', 'V', { min: 1.8, max: 2.4, conditions: 'IF = 20 mA' })]).length; expect([vf(3.1), vf(1.2), vf(2)]).toEqual([1, 1, 0]);
     const l = sheetConflicts([line('Input voltage', 'V', { kind: 'condition', limit: 'recommended', max: 7 }), line('Input voltage', 'mV', { kind: 'maximum', limit: 'absolute', max: 6500 })]); expect(l[0]!.says).toContain('but damage starts at'); expect(sheetConflicts([line('Input voltage', 'V', { kind: 'condition', limit: 'recommended', max: 6 }), line('Input voltage', 'mV', { kind: 'maximum', limit: 'absolute', max: 6500 })])).toEqual([]);
   });
   it('pins of two documents', () => {

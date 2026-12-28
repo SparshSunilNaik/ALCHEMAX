@@ -28,6 +28,7 @@
     "clients": "node scripts/clients.ts",
     "demonstrate": "node scripts/demonstrate.ts",
     "demonstrate-circuit": "node scripts/demonstrate-circuit.ts",
+    "demonstrate-integrity": "node scripts/demonstrate-integrity.ts",
     "matrix": "node scripts/matrix.ts",
     "contracts": "node scripts/contracts.ts",
     "tools": "node scripts/tools.ts",

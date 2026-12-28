@@ -16,13 +16,42 @@
 | `npm run local-model` | Gives a model in Ollama three small tasks on a fictional project |
 | `npm run tools -- pico openscad` | Fetches optional tools, so that their tests run too |
 | `npm audit` | Looks for known vulnerabilities |
-| `npm run demonstrate-circuit` | Goes through 24 demonstrations with circuits, in about five seconds |
+| `npm run demonstrate-circuit`, `npm run demonstrate-integrity` | Go through 24 demonstrations with circuits, in about five seconds, and 20 about proof and permission, in about 30 |
 | `node bench/electronics.ts bench/electronics-dev.json` | Asks questions about circuits that have one right answer. [Results](EVALUATION.md) |
 | `node bench/run.ts bench/dev.json` | Holds the conversations of the language benchmark and scores them. `--model qwen3:4b` adds a local model. [Method and results](LANGUAGE_BENCHMARK.md) |
 | `node bench/workflows.ts` | Runs 24 whole workflows with a real local model on made-up projects |
 | `node bench/research.ts` | Asks real sources for 25 parts. This one uses the network |
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
+
+## Results for 1.3.0-dev.2
+
+`npm run test:release` on 28 December 2026, on the final code. macOS, Apple M4 on battery, Node 26.15.1.
+
+| Check | Result |
+| --- | --- |
+| Types | No errors |
+| Unit and integration | 4,733 passed, 0 failed |
+| Chromium | 168 passed, 0 failed |
+| Firefox | 161 passed, 0 failed |
+| WebKit | 159 passed, 0 failed, 2 not run, because Safari reaches links with the Tab key only after a setting of the system is changed |
+| Demonstrations | 24 of 24 for circuits, 20 of 20 for integrity, 23 of the 24 from 1.2. One needs a language model and was left out |
+| Random circuits against a separate solver | 6,000 circuits. No danger on record passed without a word |
+| Made-up data sheets | 1,503 documents, 4,423 numbers offered, none wrong. [How much is not read](DATASHEETS.md#when-a-number-is-shown-as-a-number) |
+| Cases that nobody had seen | 98 of 150 right. [What that means](EVALUATION.md) |
+| Cases of the version before, as a check for losses | 127 of 152, and 122 when they were new |
+| Catalogue | 67 parts, 0 problems |
+| Fresh copy | Installed, types correct, all tests passed, started, in 88 s. It is a copy of the files, and the clone from GitHub follows after the last commit |
+| Upgrade | Copies from database versions 1, 2, 3, 4, 6 and 11 opened, among them a copy of real data. All projects, revisions, readings and events are the same |
+| Backup and restore | Every record in all 16 tables is the same. Restoring over existing data is refused |
+| `npm audit` | 0 known vulnerabilities |
+| Scan for private data | Nothing found |
+
+The two WebKit faults from before, a click that chose nothing and typed text that was gone, did not come back in any run of this version. **Their causes are still unknown, so both stay open.**
+
+### Steady use of 1.3.0-dev.2
+
+30 minutes without a pause passed as the last part of `npm run test:release`, with a server that was killed halfway. The program ends with a failure if anything unexpected happens, and it did not.
 
 ## Results for 1.3.0-dev.1
 
