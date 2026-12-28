@@ -1,5 +1,6 @@
 // Who can understand and answer: fixed rules, models on this computer, and AI clients that use ALCHEMAX from outside.
 // Those are three different things. Only the first two can be called from here, and nothing here ever calls a paid service.
+import { Request } from '../core/request.ts';
 import { Nearby } from './nearby.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,6 +41,8 @@ export class Minds {
   private nearby: Nearby | null = null;
   /** Known sentences near to one that nobody understood. Nothing is asked when the owner has switched local models off. */
   async near(text: string, own: string | null = null): Promise<string[]> { if (this.local(own) === 'off') return []; this.nearby ??= new Nearby(this.o); return this.nearby.suggest(text); }
+  /** Lets the local model fill in a structured request. Null when no model is there, when it is slow, or when what it says does not fit the form: then nothing of it is used. */
+  async request(messages: { role: 'system' | 'user'; content: string }[], signal: AbortSignal, own: string | null = null): Promise<{ request: Request; model: string } | null> { const model = await this.model(own); if (!model) return null; /* One attempt only. A model that answers beside the form here is asked again by the older readers anyway, and a message must not cost more calls than it did. */ try { const v = await this.gateway.direct.chat(model, messages, Request, signal, { purpose: 'sort', temperature: 0, room: 600 }); return { request: v.value, model }; } catch { return null; } }
   async model(own: string | null = null): Promise<string | null> {
     const want = this.local(own); if (want === 'off') return null; if (!this.seen || Date.now() - this.seen.at > 15_000) { const m = await this.o.models(); this.seen = { at: Date.now(), running: m.running, names: m.models.filter((x) => x.chat).map((x) => x.name) }; }
     /* A model that was tried and got it wrong is not chosen by itself. The owner can still name it. */ const t = this.tests(); return want === 'auto' ? this.seen.names.find((n) => !t[n] || t[n].right * 2 > t[n].of) ?? null : this.seen.names.includes(want) ? want : null;

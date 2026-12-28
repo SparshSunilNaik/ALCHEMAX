@@ -1,14 +1,14 @@
 // Which tests belong together, and what each choice runs. "npm run test:quick" and the others read this list, and test/tiers.test.ts looks that no file is missing in it.
 export const AREAS = {
-  electrical: ['audit', 'budget', 'checks', 'connect', 'contradict', 'design', 'electrical', 'evidence', 'interfaces', 'large', 'overvoltage', 'pinask', 'pins', 'power', 'reach', 'support', 'units', 'verdict', 'volts', 'battery-rail'],
+  electrical: ['audit', 'budget', 'checks', 'connect', 'contradict', 'design', 'electrical', 'evidence', 'interfaces', 'large', 'overvoltage', 'pinask', 'pins', 'power', 'reach', 'support', 'supply', 'units', 'verdict', 'volts', 'battery-rail'],
   circuits: ['circuit', 'circuit-questions', 'circuit-tools', 'examples', 'lab', 'lift', 'spice'],
   sheets: ['admit', 'datasheet', 'reader', 'research', 'research-services'],
   proposals: ['change', 'effects', 'impact', 'proposals', 'recovery', 'replace', 'store', 'together', 'workflow'],
-  language: ['assist', 'conditions', 'conditions-talk', 'intent', 'limits', 'move', 'plain', 'planner', 'suppose', 'account', 'talk', 'ways', 'wish'],
-  rights: ['authority', 'bridge', 'contract', 'crew-providers', 'findings', 'gate', 'gateway', 'handoff', 'local', 'mcp-contract', 'minds', 'permit', 'provider-check', 'providers', 'research-security', 'runtime', 'security', 'sessions', 'stands', 'subject'],
+  language: ['assist', 'conditions', 'conditions-talk', 'intent', 'interpret', 'limits', 'move', 'plain', 'planner', 'request', 'suppose', 'account', 'talk', 'ways', 'wish'],
+  rights: ['authority', 'bridge', 'contract', 'crew-providers', 'findings', 'gate', 'gateway', 'handoff', 'local', 'mcp-benches', 'mcp-contract', 'minds', 'permit', 'provider-check', 'providers', 'research-security', 'runtime', 'security', 'sessions', 'stands', 'subject'],
   data: ['api', 'backup'],
   tools: ['image', 'image-build', 'tools'],
-  views: ['crew', 'demonstrations', 'diagram', 'owned', 'readiness', 'scene', 'starters', 'tiers', 'walkthrough'],
+  views: ['crew', 'mechscene', 'demonstrations', 'diagram', 'owned', 'readiness', 'scene', 'starters', 'tiers', 'walkthrough'],
   /** The workbenches of 1.4 to 1.7: mechanics, the bench, firmware plans, fabrication. */ benches: ['mech', 'bench', 'benchtalk', 'nearby', 'inventions', 'fwplan', 'fabplan', 'package', 'inventplan', 'unified', 'review-olympus'],
   /** What the reviews of 1.3 and the held-out questions found, mostly about circuits, sheets and sentences. */ circuitReviews: ['final-look', 'held-out-causes', 'review-1-3', 'review-1-3-again'],
   /** What the reviews before found, mostly about rights, other programs and keys. */ rightsReviews: ['review-12', 'review-rc2-again', 'review-rc2-outside', 'review-rc2-words', 'review-rc3-again', 'review-rc3-agents', 'review-rc3-fixes', 'review-rc3-models'],

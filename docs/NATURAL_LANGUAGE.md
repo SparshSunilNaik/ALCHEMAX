@@ -2,6 +2,9 @@
 
 You can tell ALCHEMAX what you want in one line at the bottom of the workbench. You do not need to know which tool does it, and you do not have to begin with a verb. New to it? Read [Building with ALCHEMAX using your own words](OWN_WORDS.md) first. This page shows what works, what a sentence can and cannot do, and what to do when it is misunderstood.
 
+
+How a message is read, what leans on the message before, and what the local model may and may not do: [How the conversation reads a message](CONVERSATION.md).
+
 ## Begin
 
 1. Open ALCHEMAX and click the line **Ask about this project, or say what to change**. Press Enter to send. With the keyboard, press Tab twice and choose **Skip to the conversation**.

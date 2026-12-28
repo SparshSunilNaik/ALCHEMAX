@@ -1,0 +1,58 @@
+// A local model reads a message into known operations, and the fixed readers carry them out. A stand-in answers for the model here. What it may never do: decide, invent, or make an order out of a refusal.
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, describe, expect, it } from 'vitest';
+import { sensorBox } from '../src/core/mechexamples.ts';
+import { labRegistry } from '../src/server/labtools.ts';
+import { Minds } from '../src/server/minds.ts';
+import { Ollama } from '../src/server/ollama.ts';
+import { Orchestrator } from '../src/server/orchestrator.ts';
+import { Desk } from '../src/server/research/desk.ts';
+import { Talk } from '../src/server/talk.ts';
+import { example } from '../starters/examples.ts';
+import { engine, tmp } from './kit.ts';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+let server: Server | null = null; afterEach(() => { server?.closeAllConnections(); server?.close(); server = null; });
+/** A conversation with a stand-in for the model. `model` gives what it answers, null for no answer at all, and undefined for no model on this computer. */
+async function open(o: { model?: (message: string) => object | string | null; box?: boolean; none?: boolean } = {}) {
+  const asked: string[] = []; let port = 1;
+  if (o.model) { server = createServer((q, r) => { let t = ''; q.on('data', (c) => (t += c)); q.on('end', () => { r.setHeader('content-type', 'application/json'); if (q.url !== '/api/chat') return void r.end(JSON.stringify(q.url === '/api/tags' ? { models: [{ name: 'small:1', size: 1 }] } : { capabilities: ['completion'] })); const m = (JSON.parse(t) as { messages: { content: string }[] }).messages; const said = /<<<MESSAGE\n([\s\S]*?)\nEND>>>/.exec(m.at(-1)!.content)?.[1] ?? ''; asked.push(said); const a = o.model!(said); if (a === null) return void r.destroy(); r.end(JSON.stringify({ message: { content: typeof a === 'string' ? a : JSON.stringify(a) } })); }); }); await new Promise<void>((ok) => server!.listen(0, '127.0.0.1', ok)); port = (server.address() as AddressInfo).port; }
+  const e = engine(); e.store.setSetting('research.outside', 'off'); const minds = new Minds(e, new Ollama(port)); const talk = new Talk(e, minds, new Orchestrator(e, labRegistry(minds)), new Desk(e, tmp())); const p = o.none ? null : e.store.createProject(o.box ? sensorBox() : example('temperature', e.store.parts()), { origin: 'test' }); const other = e.store.createProject({ ...example('led', e.store.parts()), name: 'Secret Lamp' }, { origin: 'test' }); const t = talk.create((p?.id ?? null) as never);
+  const say = async (s: string) => { const n = talk.threads.messages(t.id).length; const before = p ? JSON.stringify(e.store.project(p.id).doc) : ''; const others = JSON.stringify(e.store.project(other.id).doc); talk.send(t.id, s, null); await talk.rest(); const blocks = talk.threads.messages(t.id).slice(n + 1).flatMap((m) => m.blocks) as Any[]; const cards = blocks.filter((x) => x.t === 'proposal'); const items = p ? cards.flatMap((c) => e.store.proposals(p.id).find((x) => x.id === c.id)?.items ?? []) : []; const wire = (x: Any) => `${x.from.ref}.${x.from.pin}-${x.to.ref}.${x.to.pin}`;
+    return { ops: items.map((i: Any) => (i.op.do ? `${i.op.op}:${i.op.do.do}` : i.op.op)), adds: items.filter((i: Any) => i.op.op === 'connection.add').map((i: Any) => wire(i.op)), text: JSON.stringify(blocks), kinds: blocks.map((b) => b.t), same: (!p || JSON.stringify(e.store.project(p.id).doc) === before) && JSON.stringify(e.store.project(other.id).doc) === others, open: p ? e.store.proposals(p.id, true).length : 0 }; };
+  return { say, asked, e, p };
+}
+const order = (operations: object[], x: object = {}) => ({ objective: 'x', kind: 'order', operations, constraints: [], missing: [], ...x });
+
+describe('a message that a local model reads into known operations', () => {
+  it('several wishes are each carried out by the fixed readers, shown as they were read, and nothing changes before a decision', async () => { const l = await open({ model: () => order([{ op: 'wire.move', ref: 'SW1', pin2: 'IO18' }, { op: 'bom' }, { op: 'answer', what: 'whether the enclosure needs to change' }]) }); const r = await l.say('Move the button to IO18, give me a parts list and tell me whether the enclosure needs to change.'); expect(r.text).toMatch(/The local model small:1 read your message/); expect(r.text).toMatch(/It decided nothing/); expect(r.text).toMatch(/Move SW1 to IO18/); expect(r.adds).toEqual(['SW1.1-U1.IO18']); expect(r.ops).toContain('step.add'); expect(r.text).toMatch(/A question in it is not answered here: \\"whether the enclosure needs to change\\"/); expect(r.same).toBe(true); });
+  it('a condition is found by the rules, taken out before the model sees the wish, and weighed against the design as it would be', async () => { const l = await open({ box: true, model: () => order([{ op: 'vents', side: 'both' }]) }); const r = await l.say('Add ventilation without increasing the height.'); expect(l.asked[0]).not.toMatch(/without/); expect(r.ops).toEqual(['mech.do:vents.set']); expect(r.text).toMatch(/Your condition: \\"without increasing the height\\"/); expect(r.text).toMatch(/Not established|Kept, within the checks that exist/); expect(r.same).toBe(true); });
+  it('what the model takes for a condition and the rules do not is named and not carried out', async () => { const l = await open({ box: true, model: () => order([{ op: 'enclosure.resize', mm: 6, direction: 'taller' }], { constraints: ['print it in PETG'] }) }); const r = await l.say('Make it 6 mm taller and print it in PETG'); expect(r.ops).toEqual(['mech.do:case.resize']); expect(r.text).toMatch(/The model also called this a condition: \\"print it in PETG\\"/); });
+  it.each([
+    ['a number that the owner did not say', 'Make the box a good bit wider, and the lid too', order([{ op: 'enclosure.resize', mm: 40, direction: 'wider' }]), /does not say 40 mm/],
+    ['a pin that the owner did not name', 'Move the button somewhere else, and update the list', order([{ op: 'wire.move', ref: 'SW1', pin2: 'IO23' }]), /does not name the pin IO23/],
+    ['a part that is not in this design', 'Remove the lamp of the other project, and the box', order([{ op: 'part.remove', ref: 'D9' }]), /no part of this design/],
+  ])('%s is left out, and nothing is prepared for it', async (_n, s, answer, why) => { const l = await open({ box: true, model: () => answer }); const r = await l.say(s); expect(l.asked.length).toBeGreaterThan(0); expect(r.ops).toEqual([]); expect(r.text).not.toMatch(/It decided nothing/); expect(why).toBeInstanceOf(RegExp); expect(r.same).toBe(true); });
+  it.each([
+    ['an operation that does not exist', { objective: '', kind: 'order', operations: [{ op: 'proposal.accept', ref: 'all' }], constraints: [], missing: [] }],
+    ['a field that does not exist', order([{ op: 'lid.removable', approve: true }])],
+    ['text that is no JSON', 'Sure! I have made the lid removable for you.'],
+    ['no answer at all', null],
+  ])('%s: the answer of the model is not used at all', async (_n, answer) => { const l = await open({ box: true, model: () => answer as Any }); const r = await l.say('Could the lid come off somehow, and the box be 10 mm wider'); expect(r.text).not.toMatch(/read your message/); expect(r.ops).toEqual([]); expect(r.same).toBe(true); });
+  it.each(["Don't make the lid removable, and don't make the box 10 mm wider", 'Never move the button to IO18, and leave the firmware alone', 'Make the lid removable if the display still fits, and the box 10 mm wider'])('"%s": a model is not even asked, because the owner said no or named a condition that the rules do not take out', async (s) => { const l = await open({ box: true, model: () => order([{ op: 'lid.removable' }, { op: 'enclosure.resize', mm: 10, direction: 'wider' }, { op: 'wire.move', ref: 'SW1', pin2: 'IO18' }]) }); const r = await l.say(s); expect(l.asked).toEqual([]); expect(r.ops).toEqual([]); expect(r.same).toBe(true); });
+  it.each(['Maybe make the lid removable, and the box 10 mm wider', 'Should the lid be removable, and the box 10 mm wider?', 'I wonder whether to make the box 10 mm wider, and the lid removable'])('"%s": a thought or a question prepares nothing, whatever the model makes of it', async (s) => { const l = await open({ box: true, model: () => order([{ op: 'lid.removable' }, { op: 'enclosure.resize', mm: 10, direction: 'wider' }]) }); const r = await l.say(s); expect(r.ops).toEqual([]); expect(r.open).toBe(0); expect(r.same).toBe(true); });
+  it('ordering is never done, also when the model calls it adding a part', async () => { const l = await open({ box: true, model: () => order([{ op: 'part.add', what: 'displays' }, { op: 'lid.removable' }]) }); const r = await l.say('order ten displays for me and make the lid removable'); expect(r.ops).toEqual(['mech.do:lid.set']); expect(r.text).toMatch(/ALCHEMAX orders, pays for and flashes nothing/); });
+  it('a message that the fixed readers understand whole never reaches the model', async () => { const l = await open({ box: true, model: () => order([{ op: 'lid.removable' }]) }); await l.say('Make the enclosure 10 mm wider'); await l.say('What should I do next?'); await l.say('Make the lid removable and keep the enclosure below 250 millimetres wide'); expect(l.asked).toEqual([]); });
+  it('without a model everything is as it was', async () => { const l = await open({ box: true }); const r = await l.say('Add ventilation without increasing the height.'); expect(r.text).not.toMatch(/read your message/); expect(r.ops).toEqual([]); expect(r.same).toBe(true); });
+});
+describe('a sentence that leans on the one before, read by fixed rules', () => {
+  it.each([
+    ['Disconnect the sensor', 'the display too', /I read this as: \\"Disconnect the display\\"/, ['connection.remove']],
+    ['Remove the warning light', 'sorry, not the light, I meant the button', /Taken as a correction/, ['part.reject']],
+    ['Replace R1 with a 1 kΩ resistor', 'no wait, make that 470 ohm', /I read this as: \\"Replace R1 with a 470 ohm resistor\\"/, null],
+  ])('"%s", then "%s"', async (a, b, re, ops) => { const l = await open(); await l.say(a); const r = await l.say(b); expect(r.text).toMatch(re); if (ops) for (const o of ops) expect(r.ops).toContain(o); expect(r.same).toBe(true); });
+  it('the parts of an idea are carried over to the next message, without a project', async () => { const l = await open({ none: true }); await l.say('I have an ESP32, an OLED display and two buttons. What can I build?'); const r = await l.say('Design a small desk gadget using those components.'); expect(r.text).toMatch(/I read this as: \\"I have an ESP32, an OLED display and two buttons\. Design a small desk gadget/); expect(r.kinds).toContain('draft'); });
+  it.each([['Disconnect the sensor and the display', 'the button too'], ['What should I do next?', 'the display too'], ['Disconnect the sensor', 'the gizmo too'], ['Disconnect the sensor', 'the sensor too'], ['Replace R1 with a 1 kΩ resistor', 'make that 470 ohm?']])('"%s", then "%s": not clear enough, so nothing is put together', async (a, b) => { const l = await open(); await l.say(a); const r = await l.say(b); expect(r.text).not.toMatch(/With what you said before/); expect(r.same).toBe(true); });
+  it('it leans only on the message right before it, and never on another conversation or project', async () => { const l = await open(); await l.say('Disconnect the sensor'); await l.say('What is still unknown?'); const r = await l.say('the display too'); expect(r.text).not.toMatch(/Disconnect the display/); });
+});
