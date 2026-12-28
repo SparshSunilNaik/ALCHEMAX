@@ -38,6 +38,8 @@ export class Ollama {
     catch (e) { if (e instanceof UserError) throw e; if (signal?.aborted) throw new ProviderError('cancelled', 'Cancelled'); if (slow()) throw new ProviderError('timeout', 'The local model took too long to answer.'); throw new ProviderError('broken', 'The connection to the local model broke off in the middle of its answer.'); }
     try { return JSON.parse(t); } catch { throw new ProviderError('broken', 'Ollama sent an answer that could not be read.'); }
   }
+  /** Vectors for texts, from an embedding model on this computer. The answer is checked by whoever asked. */
+  async embed(model: string, input: string[], signal?: AbortSignal): Promise<unknown> { return this.call('/api/embed', { model, input: input.slice(0, 200).map((x) => x.slice(0, 2000)) }, signal, 4000); }
   async models(): Promise<{ running: boolean; models: LocalModel[] }> {
     try {
 const t = Tags.parse(await this.call('/api/tags', null, undefined, 2500)); this.keep(t.models);
