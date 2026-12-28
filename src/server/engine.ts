@@ -197,6 +197,8 @@ export class Engine {
       const pr = this.put(p, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
+  /** A generated program arrives as a proposal like any other. Every file names the checksum of the one it would replace, so a file that the owner changed is never replaced unseen. */
+  fwPropose(id: string, v: { title: string; reason: string; items: ProposalItem[] }, actor: Actor = 'owner') { const p = this.store.project(id); for (const i of v.items) if (i.op.op === 'firmware.file') { try { const f = this.fwRead(p.id, i.op.path); i.op.replaces = f.sha256; if (f.text !== i.op.text && this.store.isOwners(p.id, `${FW_DIR}/${i.op.path}`, Buffer.from(f.text))) i.why = `${i.why} ${i.op.path} holds changes that you made or that nobody recorded. When you accept this, your version is kept as a copy in the folder artifacts/kept.`.trim().slice(0, 1000); } catch { i.op.replaces = null; } } return this.put(p, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); }
   /** What this result stands on that is another thing today, or null when it still speaks of its project. */
   outOfDate(e: Evidence): string | null { if (!e.projectId) return null; const p = this.store.project(e.projectId); const l = this.store.against(p, p.doc)(e); return l ? sentence(l.old || l.never ? l.says : `Since then ${l.says}`) : null; }
   /** Results that speak of the design as it is now. */
