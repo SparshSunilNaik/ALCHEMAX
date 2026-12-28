@@ -9,10 +9,15 @@ const [major = 0] = process.versions.node.split('.').map(Number);
 if (major < 25) { console.error(`ALCHEMAX needs Node.js 25 or newer, best the long-term version 26. This is ${process.versions.node}. docs/RUNTIME.md says why.`); process.exit(1); }
 const newest = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((m, x) => Math.max(m, x.isDirectory() ? newest(join(d, x.name)) : statSync(join(d, x.name)).mtimeMs), 0);
 const built = join(ROOT, 'dist', 'index.html');
-if (!existsSync(built) || statSync(built).mtimeMs < Math.max(newest(join(ROOT, 'src', 'web')), newest(join(ROOT, 'src', 'core')))) {
+const stale = () => !existsSync(built) || statSync(built).mtimeMs < Math.max(newest(join(ROOT, 'src', 'web')), newest(join(ROOT, 'src', 'core')));
+if (stale()) {
   console.log('Building the interface...');
-  const r = spawnSync(process.execPath, [join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'], { cwd: ROOT, stdio: 'inherit' });
-  if (r.status !== 0) process.exit(1);
+  for (let i = 0; ; i++) {
+    const r = spawnSync(process.execPath, [join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn'], { cwd: ROOT, stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8' });
+    if (r.status === 0) break; /* A second start at the same moment waits for the build of the first one. */ const other = /another Vite build process/i.test(r.stderr ?? '');
+    if (!other || i >= 60) { console.error(r.stderr ?? 'The interface could not be built.'); process.exit(1); }
+    await new Promise((ok) => setTimeout(ok, 1000)); if (!stale()) break;
+  }
 }
 const dataDir = process.env.ALCHEMAX_DATA ?? join(ROOT, 'data');
 const port = Number(process.env.ALCHEMAX_PORT ?? 4747);

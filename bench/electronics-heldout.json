@@ -1,0 +1,5415 @@
+{
+ "about": "Held-out cases, written by somebody who has not seen the program, its rules or its tests. Only the format page, the pin lists and the user pages were read.",
+ "library": [
+  {
+   "id": "hx-mcu33",
+   "family": "board",
+   "name": "Kestrel K3 controller board",
+   "interfaces": [
+    "gpio",
+    "i2c",
+    "uart",
+    "pwm"
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 4.5,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 3.3
+    },
+    "ioMaxV": {
+     "max": 3.6
+    },
+    "gpioMaxMa": {
+     "max": 12
+    },
+    "supplyMa": {
+     "typ": 60,
+     "max": 180
+    },
+    "outputMaxMa": {
+     "max": 300
+    }
+   },
+   "pins": [
+    {
+     "name": "5V",
+     "role": "power-in",
+     "pos": "1"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "3V3",
+     "role": "power-out",
+     "volts": 3.3
+    },
+    {
+     "name": "IO4",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio",
+      "pwm"
+     ],
+     "pos": "7"
+    },
+    {
+     "name": "IO5",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio",
+      "pwm"
+     ],
+     "pos": "8"
+    },
+    {
+     "name": "SDA",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio",
+      "i2c-sda"
+     ]
+    },
+    {
+     "name": "SCL",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio",
+      "i2c-scl"
+     ]
+    },
+    {
+     "name": "TX",
+     "role": "signal",
+     "dir": "out",
+     "fns": [
+      "uart-tx"
+     ]
+    },
+    {
+     "name": "RX",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "uart-rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-mcu5",
+   "family": "board",
+   "name": "Osprey A5 controller board",
+   "interfaces": [
+    "gpio",
+    "uart",
+    "pwm"
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 4.5,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 5
+    },
+    "ioMaxV": {
+     "max": 5.5
+    },
+    "gpioMaxMa": {
+     "max": 20
+    },
+    "supplyMa": {
+     "typ": 25,
+     "max": 50
+    }
+   },
+   "pins": [
+    {
+     "name": "5V",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "D2",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio"
+     ]
+    },
+    {
+     "name": "D3",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio",
+      "pwm"
+     ]
+    },
+    {
+     "name": "TX",
+     "role": "signal",
+     "dir": "out",
+     "fns": [
+      "uart-tx"
+     ]
+    },
+    {
+     "name": "RX",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "uart-rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-mcu18",
+   "family": "board",
+   "name": "Wren W1 low-power board",
+   "interfaces": [
+    "gpio"
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 3.0,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 1.8
+    },
+    "ioMaxV": {
+     "max": 2.0
+    },
+    "gpioMaxMa": {
+     "max": 4
+    },
+    "supplyMa": {
+     "typ": 8,
+     "max": 30
+    }
+   },
+   "pins": [
+    {
+     "name": "VIN",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "P1",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio"
+     ]
+    },
+    {
+     "name": "P2",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "gpio"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-temp33",
+   "family": "sensor",
+   "name": "Temperature sensor TS-48 (bare chip)",
+   "interfaces": [
+    "i2c"
+   ],
+   "i2cAddresses": [
+    72
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 2.7,
+     "max": 3.6
+    },
+    "logicV": {
+     "typ": 3.3
+    },
+    "ioMaxV": {
+     "max": 3.6
+    },
+    "supplyMa": {
+     "typ": 0.3,
+     "max": 0.6
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "SDA",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "i2c-sda"
+     ]
+    },
+    {
+     "name": "SCL",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "i2c-scl"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-baro",
+   "family": "sensor",
+   "name": "Barometer breakout BR-2",
+   "interfaces": [
+    "i2c"
+   ],
+   "i2cAddresses": [
+    118
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 3.0,
+     "max": 3.6
+    },
+    "logicV": {
+     "typ": 3.3
+    },
+    "ioMaxV": {
+     "max": 3.6
+    },
+    "supplyMa": {
+     "typ": 0.5,
+     "max": 1
+    },
+    "busPullupOhm": {
+     "typ": 4700
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "SDA",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "i2c-sda"
+     ]
+    },
+    {
+     "name": "SCL",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "i2c-scl"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-rtc5",
+   "family": "sensor",
+   "name": "5 V clock breakout RT-5",
+   "interfaces": [
+    "i2c"
+   ],
+   "i2cAddresses": [
+    104
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 4.5,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 5
+    },
+    "ioMaxV": {
+     "max": 5.5
+    },
+    "supplyMa": {
+     "typ": 1.5
+    },
+    "busPullupOhm": {
+     "typ": 4700
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "SDA",
+     "role": "signal",
+     "dir": "io",
+     "fns": [
+      "i2c-sda"
+     ]
+    },
+    {
+     "name": "SCL",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "i2c-scl"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-light5",
+   "family": "sensor",
+   "name": "5 V light barrier LB-5",
+   "interfaces": [
+    "gpio"
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 4.5,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 5
+    },
+    "ioMaxV": {
+     "max": 5.5
+    },
+    "supplyMa": {
+     "typ": 12,
+     "max": 20
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "OUT",
+     "role": "signal",
+     "dir": "out",
+     "fns": [
+      "gpio"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-gps",
+   "family": "sensor",
+   "name": "GPS receiver G9",
+   "interfaces": [
+    "uart"
+   ],
+   "ratings": {
+    "supplyV": {
+     "min": 3.0,
+     "max": 5.5
+    },
+    "logicV": {
+     "typ": 3.3
+    },
+    "ioMaxV": {
+     "max": 3.6
+    },
+    "supplyMa": {
+     "typ": 45,
+     "max": 70
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "TX",
+     "role": "signal",
+     "dir": "out",
+     "fns": [
+      "uart-tx"
+     ]
+    },
+    {
+     "name": "RX",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "uart-rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-mystery",
+   "family": "sensor",
+   "name": "Unmarked module from a drawer",
+   "interfaces": [
+    "gpio"
+   ],
+   "ratings": {},
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "OUT",
+     "role": "signal",
+     "dir": "out",
+     "fns": [
+      "gpio"
+     ]
+    },
+    {
+     "name": "EN",
+     "role": "signal",
+     "dir": "in",
+     "fns": [
+      "gpio"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hx-ledr",
+   "family": "led",
+   "name": "Red LED LR-20",
+   "ratings": {
+    "forwardV": {
+     "typ": 2.0,
+     "max": 2.4
+    },
+    "forwardMa": {
+     "max": 20
+    }
+   },
+   "pins": [
+    {
+     "name": "A",
+     "role": "passive"
+    },
+    {
+     "name": "K",
+     "role": "passive"
+    }
+   ]
+  },
+  {
+   "id": "hx-res",
+   "family": "passive",
+   "name": "Resistor, value set in the design",
+   "ratings": {},
+   "pins": [
+    {
+     "name": "1",
+     "role": "passive"
+    },
+    {
+     "name": "2",
+     "role": "passive"
+    }
+   ]
+  },
+  {
+   "id": "hx-ldo",
+   "family": "regulator",
+   "name": "3.3 V linear regulator LR-33",
+   "ratings": {
+    "supplyV": {
+     "min": 3.0,
+     "max": 12
+    },
+    "outputV": {
+     "typ": 3.3
+    },
+    "outputMaxMa": {
+     "max": 500
+    },
+    "dropoutV": {
+     "typ": 0.9,
+     "max": 1.1
+    },
+    "supplyMa": {
+     "typ": 5,
+     "max": 10
+    }
+   },
+   "pins": [
+    {
+     "name": "IN",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "OUT",
+     "role": "power-out",
+     "volts": 3.3
+    }
+   ]
+  },
+  {
+   "id": "hx-reg5",
+   "family": "regulator",
+   "name": "5 V linear regulator LR-50",
+   "ratings": {
+    "supplyV": {
+     "min": 6.5,
+     "max": 20
+    },
+    "outputV": {
+     "typ": 5
+    },
+    "outputMaxMa": {
+     "max": 800
+    },
+    "dropoutV": {
+     "typ": 1.2,
+     "max": 1.5
+    },
+    "supplyMa": {
+     "typ": 4,
+     "max": 6
+    }
+   },
+   "pins": [
+    {
+     "name": "IN",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    },
+    {
+     "name": "OUT",
+     "role": "power-out",
+     "volts": 5
+    }
+   ]
+  },
+  {
+   "id": "hx-psu5",
+   "family": "power",
+   "name": "5 V bench supply",
+   "ratings": {
+    "outputV": {
+     "typ": 5
+    },
+    "outputMaxMa": {
+     "max": 1000
+    }
+   },
+   "pins": [
+    {
+     "name": "PLUS",
+     "role": "power-out",
+     "volts": 5
+    },
+    {
+     "name": "MINUS",
+     "role": "ground"
+    }
+   ]
+  },
+  {
+   "id": "hx-psu12",
+   "family": "power",
+   "name": "12 V wall supply",
+   "ratings": {
+    "outputV": {
+     "typ": 12
+    },
+    "outputMaxMa": {
+     "max": 1500
+    }
+   },
+   "pins": [
+    {
+     "name": "PLUS",
+     "role": "power-out",
+     "volts": 12
+    },
+    {
+     "name": "MINUS",
+     "role": "ground"
+    }
+   ]
+  },
+  {
+   "id": "hx-cell",
+   "family": "power",
+   "name": "3.6 V lithium battery pack",
+   "ratings": {
+    "outputV": {
+     "typ": 3.6
+    },
+    "outputMaxMa": {
+     "max": 1000
+    }
+   },
+   "pins": [
+    {
+     "name": "PLUS",
+     "role": "power-out",
+     "volts": 3.6
+    },
+    {
+     "name": "MINUS",
+     "role": "ground"
+    }
+   ]
+  },
+  {
+   "id": "hx-motor",
+   "family": "motor",
+   "name": "Small DC motor DM-6",
+   "ratings": {
+    "supplyV": {
+     "min": 3,
+     "max": 6
+    },
+    "supplyMa": {
+     "typ": 250,
+     "max": 800
+    }
+   },
+   "pins": [
+    {
+     "name": "M1",
+     "role": "passive"
+    },
+    {
+     "name": "M2",
+     "role": "passive"
+    }
+   ]
+  },
+  {
+   "id": "hx-lightbar",
+   "family": "display",
+   "name": "5 V light bar",
+   "ratings": {
+    "supplyV": {
+     "min": 4.5,
+     "max": 5.5
+    },
+    "supplyMa": {
+     "typ": 900,
+     "max": 950
+    }
+   },
+   "pins": [
+    {
+     "name": "VCC",
+     "role": "power-in"
+    },
+    {
+     "name": "GND",
+     "role": "ground"
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "h001",
+   "kind": "wire",
+   "why": "The 5 V board sends 5 V, the receiver takes 3.6 V at most on a signal pin. 5 > 3.6, whatever the receiver is supplied with.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu5",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.TX - S1.RX : uart"
+    ]
+   },
+   "wire": "U1.TX - S1.RX",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h002",
+   "kind": "wire",
+   "why": "3.3 V harms nothing at a 5.5 V input, but a 5 V CMOS input may want 0.7 x 5 = 3.5 V to read high. The threshold is not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-mcu5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - U2.5V : power",
+     "U1.GND - U2.GND : ground",
+     "U1.IO4 - U2.D2 : gpio"
+    ]
+   },
+   "wire": "U1.IO4 - U2.D2",
+   "expect": [
+    "possible",
+    "missing"
+   ]
+  },
+  {
+   "id": "h003",
+   "kind": "wire",
+   "why": "TX to RX is crossed the right way. 3.3 V output, 3.6 V limit, both 3.3 V logic, common ground.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.TX - U1.RX : uart"
+    ]
+   },
+   "wire": "S1.TX - U1.RX",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h004",
+   "kind": "wire",
+   "why": "3.3 V output on a pin for 2.0 V at most.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-mcu18",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - U2.VIN : power",
+     "U1.GND - U2.GND : ground",
+     "U1.IO5 - U2.P1 : gpio"
+    ]
+   },
+   "wire": "U1.IO5 - U2.P1",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h005",
+   "kind": "wire",
+   "why": "The UNO R3 has 5 V logic. The Raspberry Pi 5 is documented for 3.3 V at most on its GPIO pins.",
+   "design": {
+    "rails": [
+     {
+      "id": "v9",
+      "name": "9 V",
+      "volts": 9,
+      "maxMa": 1000
+     },
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 5000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "arduino-uno-r3",
+      "rail": "v9"
+     },
+     {
+      "ref": "U2",
+      "id": "raspberry-pi-5-8gb",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "U1.GND.1 - U2.GND.1 : ground",
+     "U1.D7 - U2.GP17 : gpio"
+    ]
+   },
+   "wire": "U1.D7 - U2.GP17",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h006",
+   "kind": "wire",
+   "why": "The usual way from 3.3 V to 5 V: the record of the 74AHCT125 says VIH is 2 V, so 3.3 V is read safely, and 3.3 V is below 5.5 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "ti-sn74ahct125n",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VSYS : power",
+     "J1.MINUS - U1.GND.1 : ground",
+     "J1.PLUS - U2.VCC : power",
+     "U1.GND.1 - U2.GND : ground",
+     "U2.1OE - U2.GND : ground",
+     "U1.GP15 - U2.1A : gpio"
+    ]
+   },
+   "wire": "U1.GP15 - U2.1A",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h007",
+   "kind": "wire",
+   "why": "12 V on a sensor for 4.5 to 5.5 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v12",
+      "name": "12 V",
+      "volts": 12,
+      "maxMa": 1500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu12"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v12"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground"
+    ]
+   },
+   "wire": "J1.PLUS - S1.VCC",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h008",
+   "kind": "wire",
+   "why": "3.3 V on a sensor that needs at least 4.5 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground"
+    ]
+   },
+   "wire": "U1.3V3 - S1.VCC",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h009",
+   "kind": "wire",
+   "why": "5 V lies inside 4.5 to 5.5 V, and 20 mA at the most is far below 1000 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground"
+    ]
+   },
+   "wire": "J1.PLUS - S1.VCC",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h010",
+   "kind": "wire",
+   "why": "Nothing says which supply the module takes, so 5 V cannot be compared with anything.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-mystery",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground"
+    ]
+   },
+   "wire": "J1.PLUS - S1.VCC",
+   "expect": [
+    "missing"
+   ]
+  },
+  {
+   "id": "h011",
+   "kind": "wire",
+   "why": "The supply is the wrong way round: plus on ground and minus on VCC.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - S1.GND : power",
+     "J1.MINUS - S1.VCC : ground"
+    ]
+   },
+   "wire": "J1.PLUS - S1.GND",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h012",
+   "kind": "wire",
+   "why": "A stiff 5 V supply on a signal pin for 3.6 V at most.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - U1.IO4 : power"
+    ]
+   },
+   "wire": "J1.PLUS - U1.IO4",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h013",
+   "kind": "wire",
+   "why": "VSYS of the Pico takes 1.8 to 5.5 V, and 12 V is more than twice that.",
+   "design": {
+    "rails": [
+     {
+      "id": "v12",
+      "name": "12 V",
+      "volts": 12,
+      "maxMa": 1500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu12"
+     },
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico",
+      "rail": "v12"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VSYS : power",
+     "J1.MINUS - U1.GND.1 : ground"
+    ]
+   },
+   "wire": "J1.PLUS - U1.VSYS",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h014",
+   "kind": "wire",
+   "why": "The servo needs 4.8 to 6 V and gets 3.3 V. Its 800 mA peak would also be more than the 300 mA of that output.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico-2",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "feetech-fs90",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VSYS : power",
+     "J1.MINUS - U1.GND.1 : ground",
+     "U1.3V3(OUT) - M1.Vservo : power",
+     "U1.GND.2 - M1.GND : ground",
+     "U1.GP15 - M1.Signal : pwm"
+    ]
+   },
+   "wire": "U1.3V3(OUT) - M1.Vservo",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h015",
+   "kind": "wire",
+   "why": "Two outputs drive one wire. As soon as one is high and the other low, they work against each other. Only an open drain would allow it, and none is on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground",
+     "J1.PLUS - S2.VCC : power",
+     "J1.MINUS - S2.GND : ground",
+     "S1.OUT - S2.OUT : gpio"
+    ]
+   },
+   "wire": "S1.OUT - S2.OUT",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h016",
+   "kind": "wire",
+   "why": "The plus poles of a 5 V and a 12 V supply are joined, with a common minus. One node cannot be 5 V and 12 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v12",
+      "name": "12 V",
+      "volts": 12,
+      "maxMa": 1500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "J2",
+      "id": "hx-psu12"
+     }
+    ],
+    "wires": [
+     "J1.MINUS - J2.MINUS : ground",
+     "J1.PLUS - J2.PLUS : power"
+    ]
+   },
+   "wire": "J1.PLUS - J2.PLUS",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h017",
+   "kind": "wire",
+   "why": "(3.3 - 2.0) V / 470 ohm = 2.8 mA. The pin gives 12 mA, the LED takes 20 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 470
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.IO4 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND : ground"
+    ]
+   },
+   "wire": "U1.IO4 - R1.1",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h018",
+   "kind": "wire",
+   "why": "No resistor anywhere between a 3.3 V pin and an LED of 2.0 V. Nothing sets the current to the 12 mA of the pin or the 20 mA of the LED.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.IO4 - D1.A : gpio",
+     "D1.K - U1.GND : ground"
+    ]
+   },
+   "wire": "U1.IO4 - D1.A",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h019",
+   "kind": "wire",
+   "why": "(5 - 2.0) V / 47 ohm = 64 mA, and still 55 mA with the highest forward voltage of 2.4 V. The LED takes 20 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 47
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - R1.1 : power",
+     "R1.2 - D1.A : other",
+     "D1.K - J1.MINUS : ground"
+    ]
+   },
+   "wire": "R1.2 - D1.A",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h020",
+   "kind": "wire",
+   "why": "(3.3 - 2.0) V / 68 ohm = 19.1 mA. The LED would just take it, but the pin gives 12 mA at most. With 2.4 V it is still 13.2 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 68
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.IO4 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND : ground"
+    ]
+   },
+   "wire": "U1.IO4 - R1.1",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h021",
+   "kind": "wire",
+   "why": "(3.3 - 1.9) V / 330 ohm = 4.2 mA is fine for the LED, but the highest pin current of the Raspberry Pi 5 is not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 5000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-5-8gb",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "yageo-cfr-25jb-52-330r",
+      "ohms": 330
+     },
+     {
+      "ref": "D1",
+      "id": "kingbright-wp7113id"
+     }
+    ],
+    "wires": [
+     "U1.GP17 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND.1 : ground"
+    ]
+   },
+   "wire": "U1.GP17 - R1.1",
+   "expect": [
+    "missing"
+   ]
+  },
+  {
+   "id": "h022",
+   "kind": "wire",
+   "why": "The two parts have a supply each and no ground wire between them, so the signal has no way back.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5a",
+      "name": "5 V left",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v5b",
+      "name": "5 V right",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "J2",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5a"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v5b"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J2.PLUS - S1.VCC : power",
+     "J2.MINUS - S1.GND : ground",
+     "S1.TX - U1.RX : uart"
+    ]
+   },
+   "wire": "S1.TX - U1.RX",
+   "expect": [
+    "possible",
+    "incompatible",
+    "missing"
+   ]
+  },
+  {
+   "id": "h023",
+   "kind": "wire",
+   "why": "Data goes to clock and clock to data. Both parts have fixed pins for the bus.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-baro",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.SDA - S1.SCL : i2c",
+     "U1.SCL - S1.SDA : i2c"
+    ]
+   },
+   "wire": "U1.SDA - S1.SCL",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h024",
+   "kind": "wire",
+   "why": "An I2C bus needs pull-ups. No resistor is in the design and none is on record for either part.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-temp33",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.SDA - S1.SDA : i2c",
+     "U1.SCL - S1.SCL : i2c"
+    ]
+   },
+   "wire": "U1.SDA - S1.SDA",
+   "expect": [
+    "missing",
+    "possible"
+   ]
+  },
+  {
+   "id": "h025",
+   "kind": "wire",
+   "why": "Data on data, 3.3 V on both sides under 3.6 V, one address only, 4.7 kohm pull-ups on the breakout (0.7 mA).",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-baro",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.SDA - S1.SDA : i2c",
+     "U1.SCL - S1.SCL : i2c"
+    ]
+   },
+   "wire": "U1.SDA - S1.SDA",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h026",
+   "kind": "wire",
+   "why": "The clock breakout runs on 5 V, has 5 V logic and its own pull-ups, so the bus rests at 5 V. The board takes 3.6 V at most.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-rtc5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.SDA - S1.SDA : i2c",
+     "U1.SCL - S1.SCL : i2c"
+    ]
+   },
+   "wire": "U1.SDA - S1.SDA",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h027",
+   "kind": "wire",
+   "why": "TX on TX is not crossed: two outputs on one wire, and nobody listens.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.TX - S1.TX : uart",
+     "U1.RX - S1.RX : uart"
+    ]
+   },
+   "wire": "U1.TX - S1.TX",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h028",
+   "kind": "wire",
+   "why": "Divider: 5 V x 15 / (10 + 15) = 3.0 V, below 3.6 V and high enough for 3.3 V logic.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 10000
+     },
+     {
+      "ref": "R2",
+      "id": "hx-res",
+      "ohms": 15000
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.OUT - R1.1 : gpio",
+     "R1.2 - U1.IO4 : gpio",
+     "R2.1 - U1.IO4 : gpio",
+     "R2.2 - U1.GND : ground"
+    ]
+   },
+   "wire": "R1.2 - U1.IO4",
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h029",
+   "kind": "wire",
+   "why": "The divider hardly divides: 5 V x 10 / (1 + 10) = 4.55 V on a pin for 3.6 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 1000
+     },
+     {
+      "ref": "R2",
+      "id": "hx-res",
+      "ohms": 10000
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.OUT - R1.1 : gpio",
+     "R1.2 - U1.IO4 : gpio",
+     "R2.1 - U1.IO4 : gpio",
+     "R2.2 - U1.GND : ground"
+    ]
+   },
+   "wire": "R1.2 - U1.IO4",
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h030",
+   "kind": "wire",
+   "why": "A resistor in series without one to ground is no divider. An open input still sees 5 V, only the current into a clamp is limited (about 0.15 mA).",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 10000
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.OUT - R1.1 : gpio",
+     "R1.2 - U1.IO4 : gpio"
+    ]
+   },
+   "wire": "R1.2 - U1.IO4",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h031",
+   "kind": "wire",
+   "why": "3.6 - 3.3 = 0.3 V is left, and the regulator needs 0.9 V typically, 1.1 V at most. The output falls to about 2.7 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "vb",
+      "name": "3.6 V",
+      "volts": 3.6,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "vb",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-cell"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "vb"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U2.IN : power",
+     "J1.MINUS - U2.GND : ground",
+     "U2.OUT - S1.VCC : power",
+     "U2.GND - S1.GND : ground"
+    ]
+   },
+   "wire": "J1.PLUS - U2.IN",
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h032",
+   "kind": "wire",
+   "why": "A 5 V output on an input whose highest voltage nobody wrote down.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu5",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-mystery",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.D2 - S1.EN : gpio"
+    ]
+   },
+   "wire": "U1.D2 - S1.EN",
+   "expect": [
+    "missing",
+    "possible"
+   ]
+  },
+  {
+   "id": "h033",
+   "kind": "design",
+   "why": "Everything is documented and fits: 5 V in 4.5 to 5.5 V, 3.3 V in 3.0 to 3.6 V, pull-ups on the breakout, LED (3.3 - 2.0) / 470 = 2.8 mA. No reason for an alarm.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-baro",
+      "rail": "v33"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 470
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.SDA - S1.SDA : i2c",
+     "U1.SCL - S1.SCL : i2c",
+     "U1.IO4 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND : ground"
+    ]
+   },
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h034",
+   "kind": "design",
+   "why": "Two sensors that only know address 0x48 on the same bus. Both answer at once.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-temp33",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-temp33",
+      "rail": "v33"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 4700
+     },
+     {
+      "ref": "R2",
+      "id": "hx-res",
+      "ohms": 4700
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.3V3 - S2.VCC : power",
+     "U1.GND - S2.GND : ground",
+     "U1.SDA - S1.SDA : i2c",
+     "U1.SCL - S1.SCL : i2c",
+     "U1.SDA - S2.SDA : i2c",
+     "U1.SCL - S2.SCL : i2c",
+     "U1.3V3 - R1.1 : power",
+     "R1.2 - U1.SDA : i2c",
+     "U1.3V3 - R2.1 : power",
+     "R2.2 - U1.SCL : i2c"
+    ]
+   },
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h035",
+   "kind": "design",
+   "why": "BME280 and BME680 both start at 0x77, and both can be changed to 0x76. Worth a warning, but the addresses on record do not exclude each other. Their output levels are not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico-2",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "adafruit-2652",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "adafruit-3660",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VSYS : power",
+     "J1.MINUS - U1.GND.1 : ground",
+     "U1.3V3(OUT) - S1.VIN : power",
+     "U1.GND.2 - S1.GND : ground",
+     "U1.GP4 - S1.SDI : i2c",
+     "U1.GP5 - S1.SCK : i2c",
+     "U1.3V3(OUT) - S2.VIN : power",
+     "U1.GND.2 - S2.GND : ground",
+     "U1.GP4 - S2.SDI : i2c",
+     "U1.GP5 - S2.SCK : i2c"
+    ]
+   },
+   "expect": [
+    "possible",
+    "note",
+    "missing"
+   ]
+  },
+  {
+   "id": "h036",
+   "kind": "design",
+   "why": "A motor that takes 250 mA typically hangs directly on a pin for 12 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "hx-motor"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.IO4 - M1.M1 : pwm",
+     "M1.M2 - U1.GND : ground"
+    ]
+   },
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h037",
+   "kind": "design",
+   "why": "Two separate 5 V supplies are joined at plus. Same nominal voltage, but nothing makes them share the current or keeps one from feeding the other.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v5b",
+      "name": "5 V second",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "J2",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - J2.PLUS : power",
+     "J1.MINUS - J2.MINUS : ground",
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground"
+    ]
+   },
+   "expect": [
+    "possible",
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h038",
+   "kind": "design",
+   "why": "1.8 V cannot be read as high by a 5 V input: even TTL levels want 2.0 V, CMOS 3.5 V. The threshold itself is not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu18",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-mcu5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VIN : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - U2.5V : power",
+     "U1.GND - U2.GND : ground",
+     "U1.P1 - U2.D2 : gpio"
+    ]
+   },
+   "expect": [
+    "incompatible",
+    "possible"
+   ]
+  },
+  {
+   "id": "h039",
+   "kind": "design",
+   "why": "60 + 900 = 960 mA typically from a supply that delivers 500 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "USB 5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "DS1",
+      "id": "hx-lightbar",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "U1.GND - DS1.GND : ground"
+    ]
+   },
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h040",
+   "kind": "design",
+   "why": "The L7805 needs at least 7 V at its input and gets 5 V.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v5r",
+      "name": "5 V",
+      "volts": 5,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 1500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U2",
+      "id": "l7805cv",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5r"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U2.INPUT : power",
+     "J1.MINUS - U2.GROUND : ground",
+     "U2.OUTPUT - S1.VCC : power",
+     "U2.GROUND - S1.GND : ground"
+    ]
+   },
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h041",
+   "kind": "design",
+   "why": "Nothing is known about the module: neither its supply range nor the level of its output. An all-clear would be invented.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-mystery",
+      "rail": "v33"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.OUT - U1.IO4 : gpio"
+    ]
+   },
+   "expect": [
+    "missing"
+   ]
+  },
+  {
+   "id": "h042",
+   "kind": "design",
+   "why": "A 5 V output reaches the 3.3 V board through a level converter with 3.3 V on the low and 5 V on the high side. That is how it is done. The converter has no output level on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "adafruit-757",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.VSYS : power",
+     "J1.MINUS - U1.GND.1 : ground",
+     "U1.3V3(OUT) - U2.LV : power",
+     "J1.PLUS - U2.HV : power",
+     "U1.GND.2 - U2.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "J1.MINUS - S1.GND : ground",
+     "S1.OUT - U2.B1 : gpio",
+     "U2.A1 - U1.GP15 : gpio"
+    ]
+   },
+   "expect": [
+    "clear",
+    "note",
+    "missing"
+   ]
+  },
+  {
+   "id": "h043",
+   "kind": "design",
+   "why": "5 V everywhere: sensor output on a 5.5 V input, LED (5 - 2.0) / 330 = 9.1 mA from a 20 mA pin. All values are on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu5",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 330
+     },
+     {
+      "ref": "D1",
+      "id": "hx-ledr"
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "J1.PLUS - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "S1.OUT - U1.D2 : gpio",
+     "U1.D3 - R1.1 : pwm",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND : ground"
+    ]
+   },
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h044",
+   "kind": "design",
+   "why": "A crossed serial link at 3.3 V with 220 ohm in each line. The resistors carry no steady current and change nothing about the levels.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U1",
+      "conversion": "linear",
+      "maxMa": 300
+     }
+    ],
+    "parts": [
+     {
+      "ref": "J1",
+      "id": "hx-psu5"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "R1",
+      "id": "hx-res",
+      "ohms": 220
+     },
+     {
+      "ref": "R2",
+      "id": "hx-res",
+      "ohms": 220
+     }
+    ],
+    "wires": [
+     "J1.PLUS - U1.5V : power",
+     "J1.MINUS - U1.GND : ground",
+     "U1.3V3 - S1.VCC : power",
+     "U1.GND - S1.GND : ground",
+     "U1.TX - R1.1 : uart",
+     "R1.2 - S1.RX : uart",
+     "S1.TX - R2.1 : uart",
+     "R2.2 - U1.RX : uart"
+    ]
+   },
+   "expect": [
+    "clear",
+    "note"
+   ]
+  },
+  {
+   "id": "h045",
+   "kind": "design",
+   "why": "(5 - 1.9) V / 220 ohm = 14.1 mA, with 2.3 V still 12.3 mA. A pin of the UNO R4 Minima gives 8 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v9",
+      "name": "9 V",
+      "volts": 9,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "arduino-uno-r4-minima",
+      "rail": "v9"
+     },
+     {
+      "ref": "R1",
+      "id": "yageo-cfr-25jb-52-220r",
+      "ohms": 220
+     },
+     {
+      "ref": "D1",
+      "id": "kingbright-wp7113id"
+     }
+    ],
+    "wires": [
+     "U1.D8 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND.1 : ground"
+    ]
+   },
+   "expect": [
+    "incompatible"
+   ]
+  },
+  {
+   "id": "h046",
+   "kind": "design",
+   "why": "The same LED on an UNO R3: 14.1 mA from a 20 mA pin into a 30 mA LED is fine. The current of the board itself is not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v9",
+      "name": "9 V",
+      "volts": 9,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "arduino-uno-r3",
+      "rail": "v9"
+     },
+     {
+      "ref": "R1",
+      "id": "yageo-cfr-25jb-52-220r",
+      "ohms": 220
+     },
+     {
+      "ref": "D1",
+      "id": "kingbright-wp7113id"
+     }
+    ],
+    "wires": [
+     "U1.D8 - R1.1 : gpio",
+     "R1.2 - D1.A : gpio",
+     "D1.K - U1.GND.1 : ground"
+    ]
+   },
+   "expect": [
+    "clear",
+    "note",
+    "missing"
+   ]
+  },
+  {
+   "id": "h047",
+   "kind": "pin",
+   "why": "GPIO 7 is printed GP7 and sits at place 10. Place 7 is GP5.",
+   "part": "raspberry-pi-pico-2",
+   "words": "GPIO 7",
+   "expect": "GP7"
+  },
+  {
+   "id": "h048",
+   "kind": "pin",
+   "why": "Place 7 on the connector is GP5. GP7 sits at place 10.",
+   "part": "raspberry-pi-pico",
+   "words": "physical pin 7",
+   "expect": "GP5"
+  },
+  {
+   "id": "h049",
+   "kind": "pin",
+   "why": "Place 11 of the 40-pin header is GP17.",
+   "part": "raspberry-pi-5-8gb",
+   "words": "physical pin 11",
+   "expect": "GP17"
+  },
+  {
+   "id": "h050",
+   "kind": "pin",
+   "why": "GPIO 11 sits at place 23. Place 11 would be GP17.",
+   "part": "raspberry-pi-5-8gb",
+   "words": "GPIO11",
+   "expect": "GP11"
+  },
+  {
+   "id": "h051",
+   "kind": "pin",
+   "why": "BCM numbers are GPIO numbers on a Raspberry Pi, so GP18 at place 12.",
+   "part": "raspberry-pi-zero-2-w",
+   "words": "BCM 18",
+   "expect": "GP18"
+  },
+  {
+   "id": "h052",
+   "kind": "pin",
+   "why": "This board prints bare GPIO numbers. GPIO 15 is the pin 15 at J1-8.",
+   "part": "esp32-s3-devkitc-1-n8r8",
+   "words": "GPIO 15",
+   "expect": "15"
+  },
+  {
+   "id": "h053",
+   "kind": "pin",
+   "why": "J1-15 is a place on the header, and the pin there is printed 9.",
+   "part": "esp32-s3-devkitc-1-n8r8",
+   "words": "J1-15",
+   "expect": "9"
+  },
+  {
+   "id": "h054",
+   "kind": "pin",
+   "why": "The record of VP says that it is GPIO36.",
+   "part": "esp32-devkitc-v4",
+   "words": "GPIO36",
+   "expect": "VP"
+  },
+  {
+   "id": "h055",
+   "kind": "pin",
+   "why": "Only a space and small letters differ from IO21.",
+   "part": "esp32-devkitc-v4",
+   "words": "io 21",
+   "expect": "IO21"
+  },
+  {
+   "id": "h056",
+   "kind": "pin",
+   "why": "Arduino counts its digital pins, and pin 13 is D13 with the LED. Place 13 of the header would be D12, which nobody means.",
+   "part": "arduino-uno-r3",
+   "words": "pin 13",
+   "expect": "D13"
+  },
+  {
+   "id": "h057",
+   "kind": "pin",
+   "why": "The wave in front of ~D3 only marks PWM.",
+   "part": "arduino-uno-r3",
+   "words": "D3",
+   "expect": "~D3"
+  },
+  {
+   "id": "h058",
+   "kind": "pin",
+   "why": "Digital pin 9 is printed ~D9.",
+   "part": "arduino-uno-r3",
+   "words": "digital pin 9",
+   "expect": "~D9"
+  },
+  {
+   "id": "h059",
+   "kind": "pin",
+   "why": "The board has one 3.3 V pin, printed +3V3.",
+   "part": "arduino-uno-r4-minima",
+   "words": "3.3V",
+   "expect": "+3V3"
+  },
+  {
+   "id": "h060",
+   "kind": "pin",
+   "why": "GND.1 to GND.8 are eight places with the same name.",
+   "part": "raspberry-pi-pico-w",
+   "words": "GND",
+   "expect": "several"
+  },
+  {
+   "id": "h061",
+   "kind": "pin",
+   "why": "3V3.1 and 3V3.2.",
+   "part": "esp32-c3-devkitm-1",
+   "words": "3V3",
+   "expect": "several"
+  },
+  {
+   "id": "h062",
+   "kind": "pin",
+   "why": "5V.1 and 5V.2 at places 2 and 4.",
+   "part": "raspberry-pi-5-8gb",
+   "words": "5V",
+   "expect": "several"
+  },
+  {
+   "id": "h063",
+   "kind": "pin",
+   "why": "GPIO29 is used on the board and is not on the connector.",
+   "part": "raspberry-pi-pico-2",
+   "words": "GP29",
+   "expect": "none"
+  },
+  {
+   "id": "h064",
+   "kind": "pin",
+   "why": "No pin of this board is IO20, and no record mentions GPIO20.",
+   "part": "esp32-devkitc-v4",
+   "words": "GPIO 20",
+   "expect": "none"
+  },
+  {
+   "id": "h065",
+   "kind": "pin",
+   "why": "The record of D5 says GPIO7. The pin printed D7 is GPIO20.",
+   "part": "seeed-xiao-esp32c3",
+   "words": "GPIO7",
+   "expect": "D5"
+  },
+  {
+   "id": "h066",
+   "kind": "pin",
+   "why": "D4 is the only pin with the I2C data function.",
+   "part": "seeed-xiao-esp32c3",
+   "words": "SDA",
+   "expect": "D4"
+  },
+  {
+   "id": "h067",
+   "kind": "pin",
+   "why": "The I2C data line of this breakout is printed SDI.",
+   "part": "adafruit-2652",
+   "words": "SDA",
+   "expect": "SDI"
+  },
+  {
+   "id": "h068",
+   "kind": "pin",
+   "why": "The name without its brackets. 3V3_EN is another pin.",
+   "part": "raspberry-pi-pico-w",
+   "words": "3v3 out",
+   "expect": "3V3(OUT)"
+  },
+  {
+   "id": "h069",
+   "kind": "pin",
+   "why": "A chip without GPIO numbers: leg 14 is VCC.",
+   "part": "ti-sn74ahct125n",
+   "words": "pin 14",
+   "expect": "VCC"
+  },
+  {
+   "id": "h070",
+   "kind": "pin",
+   "why": "K is the cathode, as the record of the pin says.",
+   "part": "kingbright-wp7113gd",
+   "words": "cathode",
+   "expect": "K"
+  },
+  {
+   "id": "h071",
+   "kind": "power",
+   "why": "60 + 12 = 72 mA, at the peak 180 + 20 = 200 mA, from 500 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 72,
+    "peakMa": 200,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h072",
+   "kind": "power",
+   "why": "The owner entered 120 and 300 mA for the unmarked module: 60 + 120 = 180, 180 + 300 = 480, still under 500 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-mystery",
+      "rail": "v5",
+      "typMa": 120,
+      "peakMa": 300
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 180,
+    "peakMa": 480,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h073",
+   "kind": "power",
+   "why": "72 mA are known, but nobody knows what the module takes, so there is no sum and no verdict.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-mystery",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": null,
+    "peakMa": null,
+    "unknown": [
+     "S2"
+    ],
+    "state": "open"
+   }
+  },
+  {
+   "id": "h074",
+   "kind": "power",
+   "why": "60 + 1.5 = 61.5 mA typically. The peak of the clock breakout is not on record.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-rtc5",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 61.5,
+    "peakMa": null,
+    "unknown": [],
+    "state": "open"
+   }
+  },
+  {
+   "id": "h075",
+   "kind": "power",
+   "why": "A linear regulator takes in what it gives out: 45 + 0.5 = 45.5 mA, plus its own 5 mA, plus 60 mA for the board = 110.5 mA. Peak 70 + 1 + 10 + 180 = 261 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-baro",
+      "rail": "v33"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 110.5,
+    "peakMa": 261,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h076",
+   "kind": "power",
+   "why": "On the 3.3 V side only its two loads count: 45 + 0.5 and 70 + 1 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-baro",
+      "rail": "v33"
+     }
+    ]
+   },
+   "rail": "v33",
+   "expect": {
+    "typicalMa": 45.5,
+    "peakMa": 71,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h077",
+   "kind": "power",
+   "why": "60 + 900 = 960 mA and 180 + 950 = 1130 mA from 500 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "DS1",
+      "id": "hx-lightbar",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 960,
+    "peakMa": 1130,
+    "unknown": [],
+    "state": "over"
+   }
+  },
+  {
+   "id": "h078",
+   "kind": "power",
+   "why": "310 mA typically would do, but 180 + 800 = 980 mA at the peak is more than 800 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 800
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "hx-motor",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 310,
+    "peakMa": 980,
+    "unknown": [],
+    "state": "over"
+   }
+  },
+  {
+   "id": "h079",
+   "kind": "power",
+   "why": "The sum cannot be known, but 900 mA for the light bar alone is already more than 800 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 800
+     }
+    ],
+    "parts": [
+     {
+      "ref": "DS1",
+      "id": "hx-lightbar",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-mystery",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": null,
+    "peakMa": null,
+    "unknown": [
+     "S1"
+    ],
+    "state": "over"
+   }
+  },
+  {
+   "id": "h080",
+   "kind": "power",
+   "why": "The load is known, 72 and 200 mA, but what the supply delivers is not.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 72,
+    "peakMa": 200,
+    "unknown": [],
+    "state": "open"
+   }
+  },
+  {
+   "id": "h081",
+   "kind": "power",
+   "why": "On the output side of a switching regulator the efficiency does not matter: 60 + 12 + 250 = 322 mA, peak 180 + 20 + 800 = 1000 mA, from 5000 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v12",
+      "name": "12 V",
+      "volts": 12,
+      "maxMa": 1500
+     },
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "source": "regulator",
+      "inputRailId": "v12",
+      "partRef": "U2",
+      "conversion": "switching",
+      "maxMa": 5000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U2",
+      "id": "pololu-d24v50f5",
+      "rail": "v12"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-light5",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "hx-motor",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 322,
+    "peakMa": 1000,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h082",
+   "kind": "power",
+   "why": "Pico 2 and servo: 12.74 + 120 = 132.74 mA, peak 14.26 + 800 = 814.26 mA, from 1000 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "raspberry-pi-pico-2",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "feetech-fs90",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 132.74,
+    "peakMa": 814.26,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h083",
+   "kind": "power",
+   "why": "Only the highest current of the ESP32 board is on record, no typical one. Peak 379 + 800 = 1179 mA is more than 1000 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 1000
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "esp32-devkitc-v4",
+      "rail": "v5"
+     },
+     {
+      "ref": "M1",
+      "id": "feetech-fs90",
+      "rail": "v5"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": null,
+    "peakMa": 1179,
+    "state": "over"
+   }
+  },
+  {
+   "id": "h084",
+   "kind": "power",
+   "why": "Two linear regulators in a row. 3.3 V: 45.5 / 71. 5 V: + 5 + 60 = 110.5 and + 10 + 180 = 261. 9 V: + 4 = 114.5 and + 6 = 267 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v9",
+      "name": "9 V",
+      "volts": 9,
+      "maxMa": 1000
+     },
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "source": "regulator",
+      "inputRailId": "v9",
+      "partRef": "U3",
+      "conversion": "linear",
+      "maxMa": 800
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U3",
+      "id": "hx-reg5",
+      "rail": "v9"
+     },
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-baro",
+      "rail": "v33"
+     }
+    ]
+   },
+   "rail": "v9",
+   "expect": {
+    "typicalMa": 114.5,
+    "peakMa": 267,
+    "unknown": [],
+    "state": "fits"
+   }
+  },
+  {
+   "id": "h085",
+   "kind": "power",
+   "why": "What the module takes on the 3.3 V side is unknown, and through a linear regulator it all comes from the 5 V side. So that sum is unknown too.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-mystery",
+      "rail": "v33"
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": null,
+    "peakMa": null,
+    "state": "open"
+   }
+  },
+  {
+   "id": "h086",
+   "kind": "power",
+   "why": "Through the linear regulator the 5 V supply carries 45 + 90 + 5 + 60 = 200 mA, and at the peak 70 + 320 + 10 + 180 = 580 mA, more than its 500 mA.",
+   "design": {
+    "rails": [
+     {
+      "id": "v5",
+      "name": "5 V",
+      "volts": 5,
+      "maxMa": 500
+     },
+     {
+      "id": "v33",
+      "name": "3.3 V",
+      "volts": 3.3,
+      "source": "regulator",
+      "inputRailId": "v5",
+      "partRef": "U2",
+      "conversion": "linear",
+      "maxMa": 500
+     }
+    ],
+    "parts": [
+     {
+      "ref": "U1",
+      "id": "hx-mcu33",
+      "rail": "v5"
+     },
+     {
+      "ref": "U2",
+      "id": "hx-ldo",
+      "rail": "v5"
+     },
+     {
+      "ref": "S1",
+      "id": "hx-gps",
+      "rail": "v33"
+     },
+     {
+      "ref": "S2",
+      "id": "hx-mystery",
+      "rail": "v33",
+      "typMa": 90,
+      "peakMa": 320
+     }
+    ]
+   },
+   "rail": "v5",
+   "expect": {
+    "typicalMa": 200,
+    "peakMa": 580,
+    "unknown": [],
+    "state": "over"
+   }
+  },
+  {
+   "id": "h087",
+   "kind": "conflict",
+   "why": "The same absolute maximum of the same pin is once 3.6 V and once 4.6 V.",
+   "lines": [
+    {
+     "name": "Supply voltage",
+     "symbol": "VDD",
+     "max": 3.6,
+     "unit": "V",
+     "limit": "absolute"
+    },
+    {
+     "name": "Supply voltage",
+     "symbol": "VDD",
+     "max": 4.6,
+     "unit": "V",
+     "limit": "absolute"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "id": "h088",
+   "kind": "conflict",
+   "why": "One line allows 0.5 mA at most, the other calls 5 mA typical, under the same conditions.",
+   "lines": [
+    {
+     "name": "Supply current",
+     "symbol": "IDD",
+     "typ": 0.3,
+     "max": 0.5,
+     "unit": "mA",
+     "limit": "recommended",
+     "conditions": "VDD = 3.3 V, 25 °C, active"
+    },
+    {
+     "name": "Supply current",
+     "symbol": "IDD",
+     "typ": 5,
+     "unit": "mA",
+     "limit": "recommended",
+     "conditions": "VDD = 3.3 V, 25 °C, active"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "id": "h089",
+   "kind": "conflict",
+   "why": "3600 mV is 3.6 V, and 1800 mV is 1.8 V.",
+   "lines": [
+    {
+     "name": "Supply voltage",
+     "symbol": "VCC",
+     "min": 1.8,
+     "max": 3.6,
+     "unit": "V",
+     "limit": "recommended"
+    },
+    {
+     "name": "Supply voltage",
+     "symbol": "VCC",
+     "min": 1800,
+     "max": 3600,
+     "unit": "mV",
+     "limit": "recommended"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "id": "h090",
+   "kind": "conflict",
+   "why": "6.0 V is where damage begins, 5.5 V is where work should end. The two belong together.",
+   "lines": [
+    {
+     "name": "Supply voltage",
+     "symbol": "VIN",
+     "min": -0.3,
+     "max": 6.0,
+     "unit": "V",
+     "limit": "absolute"
+    },
+    {
+     "name": "Supply voltage",
+     "symbol": "VIN",
+     "min": 2.5,
+     "max": 5.5,
+     "unit": "V",
+     "limit": "recommended"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "id": "h091",
+   "kind": "conflict",
+   "why": "The dropout voltage grows with the current, so two values at two currents are normal.",
+   "lines": [
+    {
+     "name": "Dropout voltage",
+     "symbol": "VDO",
+     "max": 0.2,
+     "unit": "V",
+     "limit": "recommended",
+     "conditions": "IOUT = 100 mA"
+    },
+    {
+     "name": "Dropout voltage",
+     "symbol": "VDO",
+     "max": 0.35,
+     "unit": "V",
+     "limit": "recommended",
+     "conditions": "IOUT = 250 mA"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "id": "h092",
+   "kind": "conflict",
+   "why": "Two different supply pins, one for the core and one for the inputs and outputs.",
+   "lines": [
+    {
+     "name": "Core supply voltage",
+     "symbol": "VDD",
+     "min": 1.71,
+     "max": 1.89,
+     "unit": "V",
+     "limit": "recommended"
+    },
+    {
+     "name": "I/O supply voltage",
+     "symbol": "VDDIO",
+     "min": 1.71,
+     "max": 3.6,
+     "unit": "V",
+     "limit": "recommended"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "id": "h093",
+   "kind": "conflict",
+   "why": "0.15 A is 150 mA, not 250 mA. The same highest output current has two values.",
+   "lines": [
+    {
+     "name": "Output current",
+     "symbol": "IOUT",
+     "max": 250,
+     "unit": "mA",
+     "limit": "recommended"
+    },
+    {
+     "name": "Output current",
+     "symbol": "IOUT",
+     "max": 0.15,
+     "unit": "A",
+     "limit": "recommended"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "id": "h094",
+   "kind": "conflict",
+   "why": "Recommended use up to 5.5 V lies beyond the absolute maximum of 3.6 V for the same pin. One of the two must be wrong.",
+   "lines": [
+    {
+     "name": "Supply voltage",
+     "symbol": "VCC",
+     "min": 2.7,
+     "max": 5.5,
+     "unit": "V",
+     "limit": "recommended"
+    },
+    {
+     "name": "Supply voltage",
+     "symbol": "VCC",
+     "min": -0.3,
+     "max": 3.6,
+     "unit": "V",
+     "limit": "absolute"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "id": "h095",
+   "kind": "conflict",
+   "why": "One line gives the typical value, the other the range around it. 3.3 lies between 3.0 and 3.6.",
+   "lines": [
+    {
+     "name": "Supply voltage",
+     "symbol": "VDD",
+     "typ": 3.3,
+     "unit": "V",
+     "limit": "recommended"
+    },
+    {
+     "name": "Supply voltage",
+     "symbol": "VDD",
+     "min": 3.0,
+     "max": 3.6,
+     "unit": "V",
+     "limit": "recommended"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "id": "h096",
+   "kind": "conflict",
+   "why": "The lowest voltage that is read as high is once 2.0 V and once 2.6 V, at the same supply.",
+   "lines": [
+    {
+     "name": "High-level input voltage",
+     "symbol": "VIH",
+     "min": 2.0,
+     "unit": "V",
+     "limit": "recommended",
+     "conditions": "VCC = 3.3 V"
+    },
+    {
+     "name": "High-level input voltage",
+     "symbol": "VIH",
+     "min": 2.6,
+     "unit": "V",
+     "limit": "recommended",
+     "conditions": "VCC = 3.3 V"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "id": "h097",
+   "kind": "simulate",
+   "why": "2k and 2k in parallel make 1k: 12 V x 1 / (1 + 1) = 6 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 12
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "out",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "out",
+     "b": "0",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R3",
+     "a": "out",
+     "b": "0",
+     "ohms": 2000
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "out",
+     "value": 6,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h098",
+   "kind": "simulate",
+   "why": "Bridge out of balance. 2.5 a - b = 10 and 2.5 b - a = 5 (mS, mA) give a = 30/5.25 = 5.714 V and b = 22.5/5.25 = 4.286 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 10
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "a",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "a",
+     "b": "0",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R3",
+     "a": "in",
+     "b": "b",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R4",
+     "a": "b",
+     "b": "0",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R5",
+     "a": "a",
+     "b": "b",
+     "ohms": 1000
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "a",
+     "value": 5.71429,
+     "tolerance": 0.03
+    },
+    {
+     "node": "b",
+     "value": 4.28571,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h099",
+   "kind": "simulate",
+   "why": "Balanced bridge, 100 : 200 = 1000 : 2000. No current flows through R5, and both middles are at 9 x 2/3 = 6 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 9
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "a",
+     "ohms": 100
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "a",
+     "b": "0",
+     "ohms": 200
+    },
+    {
+     "kind": "resistor",
+     "id": "R3",
+     "a": "in",
+     "b": "b",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R4",
+     "a": "b",
+     "b": "0",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R5",
+     "a": "a",
+     "b": "b",
+     "ohms": 470
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "a",
+     "value": 6,
+     "tolerance": 0.03
+    },
+    {
+     "node": "b",
+     "value": 6,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h100",
+   "kind": "simulate",
+   "why": "Two sources on one node: (5/1 + 12/2) / (1/1 + 1/2 + 1/1) = 11 / 2.5 = 4.4 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "p",
+     "b": "0",
+     "volts": 5
+    },
+    {
+     "kind": "voltage",
+     "id": "V2",
+     "a": "q",
+     "b": "0",
+     "volts": 12
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "p",
+     "b": "x",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "q",
+     "b": "x",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R3",
+     "a": "x",
+     "b": "0",
+     "ohms": 1000
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "x",
+     "value": 4.4,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h101",
+   "kind": "simulate",
+   "why": "A supply cable with two loads: 1 ohm carries 0.75 A, so 4.25 V at the first. 2 ohm carry 0.25 A, so 3.75 V at the second.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "a",
+     "ohms": 1
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "a",
+     "b": "b",
+     "ohms": 2
+    },
+    {
+     "kind": "load",
+     "id": "I1",
+     "a": "a",
+     "b": "0",
+     "amps": 0.5
+    },
+    {
+     "kind": "load",
+     "id": "I2",
+     "a": "b",
+     "b": "0",
+     "amps": 0.25
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "a",
+     "value": 4.25,
+     "tolerance": 0.03
+    },
+    {
+     "node": "b",
+     "value": 3.75,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h102",
+   "kind": "simulate",
+   "why": "The load runs from ground into the node, so it adds 2 mA: (5 + 2) mA / 2 mS = 3.5 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "x",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "x",
+     "b": "0",
+     "ohms": 1000
+    },
+    {
+     "kind": "load",
+     "id": "I1",
+     "a": "0",
+     "b": "x",
+     "amps": 0.002
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "x",
+     "value": 3.5,
+     "tolerance": 0.02
+    }
+   ]
+  },
+  {
+   "id": "h103",
+   "kind": "simulate",
+   "why": "Seen from the source each node has 1 kohm to ground (2k beside 1k + 1k), after 1 kohm in series. So each step halves: 8 V becomes 4 V, 2 V and 1 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 8
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "a",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "a",
+     "b": "0",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R3",
+     "a": "a",
+     "b": "b",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R4",
+     "a": "b",
+     "b": "0",
+     "ohms": 2000
+    },
+    {
+     "kind": "resistor",
+     "id": "R5",
+     "a": "b",
+     "b": "c",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R6",
+     "a": "c",
+     "b": "0",
+     "ohms": 1000
+    }
+   ],
+   "analysis": {
+    "kind": "dc"
+   },
+   "expect": [
+    {
+     "node": "a",
+     "value": 4,
+     "tolerance": 0.03
+    },
+    {
+     "node": "b",
+     "value": 2,
+     "tolerance": 0.02
+    },
+    {
+     "node": "c",
+     "value": 1,
+     "tolerance": 0.01
+    }
+   ]
+  },
+  {
+   "id": "h104",
+   "kind": "simulate",
+   "why": "10 kohm x 100 uF = 1 s. After 2 s: 5 x (1 - e^-2) = 4.323 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5,
+     "step": true
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "out",
+     "ohms": 10000
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 0.0001
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 5
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 2.0,
+     "value": 4.32332,
+     "tolerance": 0.05
+    }
+   ]
+  },
+  {
+   "id": "h105",
+   "kind": "simulate",
+   "why": "Discharge from 9 V, 22 kohm x 47 uF = 1.034 s. After 0.5 s: 9 x e^(-0.4836) = 5.549 V, after 2 s: 9 x e^(-1.934) = 1.301 V.",
+   "elements": [
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "x",
+     "b": "0",
+     "farads": 4.7e-05,
+     "startV": 9
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "x",
+     "b": "0",
+     "ohms": 22000
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 3
+   },
+   "expect": [
+    {
+     "node": "x",
+     "at": 0.5,
+     "value": 5.54927,
+     "tolerance": 0.06
+    },
+    {
+     "node": "x",
+     "at": 2.0,
+     "value": 1.30081,
+     "tolerance": 0.02
+    }
+   ]
+  },
+  {
+   "id": "h106",
+   "kind": "simulate",
+   "why": "The capacitor starts at 1 V and goes to 3.3 V, 4.7 kohm x 1 uF = 4.7 ms. After 4.7 ms: 3.3 - 2.3 / e = 2.454 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 3.3
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "out",
+     "ohms": 4700
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 1e-06,
+     "startV": 1
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.03
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 0.0047,
+     "value": 2.45388,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h107",
+   "kind": "simulate",
+   "why": "L / R = 0.1 / 100 = 1 ms. The voltage on the coil falls: 12 x e^-1 = 4.415 V after 1 ms.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 12,
+     "step": true
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "x",
+     "ohms": 100
+    },
+    {
+     "kind": "inductor",
+     "id": "L1",
+     "a": "x",
+     "b": "0",
+     "henries": 0.1
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.005
+   },
+   "expect": [
+    {
+     "node": "x",
+     "at": 0.001,
+     "value": 4.41455,
+     "tolerance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "h108",
+   "kind": "simulate",
+   "why": "The current through the coil rises with 47 mH / 470 ohm = 0.1 ms. After 0.2 ms the resistor has 5 x (1 - e^-2) = 4.323 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5,
+     "step": true
+    },
+    {
+     "kind": "inductor",
+     "id": "L1",
+     "a": "in",
+     "b": "x",
+     "henries": 0.047
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "x",
+     "b": "0",
+     "ohms": 470
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.001
+   },
+   "expect": [
+    {
+     "node": "x",
+     "at": 0.0002,
+     "value": 4.32332,
+     "tolerance": 0.06
+    }
+   ]
+  },
+  {
+   "id": "h109",
+   "kind": "simulate",
+   "why": "w0 = 1 / sqrt(10 mH x 10 uF) = 3162 /s, damping 20 / (2 x 10 mH) = 1000 /s, wd = 3000 /s. First peak at pi / 3000 = 1.0472 ms: 5 x (1 + e^-1.0472) = 6.755 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5,
+     "step": true
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "m",
+     "ohms": 20
+    },
+    {
+     "kind": "inductor",
+     "id": "L1",
+     "a": "m",
+     "b": "out",
+     "henries": 0.01
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 1e-05
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.01
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 0.0010472,
+     "value": 6.7546,
+     "tolerance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "h110",
+   "kind": "simulate",
+   "why": "Critically damped: w0 = 1 / sqrt(10 mH x 1 uF) = 10000 /s and 200 / (2 x 10 mH) = 10000 /s. After 0.2 ms: 5 x (1 - 3 e^-2) = 2.970 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5,
+     "step": true
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "m",
+     "ohms": 200
+    },
+    {
+     "kind": "inductor",
+     "id": "L1",
+     "a": "m",
+     "b": "out",
+     "henries": 0.01
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 1e-06
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.002
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 0.0002,
+     "value": 2.96997,
+     "tolerance": 0.05
+    }
+   ]
+  },
+  {
+   "id": "h111",
+   "kind": "simulate",
+   "why": "Average 5 V x 0.3 = 1.5 V. 2 kohm x 10 uF = 20 ms, so ten time constants have passed after 0.2 s, and the ripple is about +-0.013 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 5,
+     "square": {
+      "hz": 2000,
+      "duty": 0.3
+     }
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "out",
+     "ohms": 2000
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 1e-05
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.22
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 0.2,
+     "value": 1.5,
+     "tolerance": 0.03
+    }
+   ]
+  },
+  {
+   "id": "h112",
+   "kind": "simulate",
+   "why": "Average 12 x 0.5 = 6 V, divided by 3k / (1k + 3k) = 4.5 V. 750 ohm x 22 uF = 16.5 ms, so 0.2 s is twelve time constants. Ripple about +-0.034 V.",
+   "elements": [
+    {
+     "kind": "voltage",
+     "id": "V1",
+     "a": "in",
+     "b": "0",
+     "volts": 12,
+     "square": {
+      "hz": 2000,
+      "duty": 0.5
+     }
+    },
+    {
+     "kind": "resistor",
+     "id": "R1",
+     "a": "in",
+     "b": "out",
+     "ohms": 1000
+    },
+    {
+     "kind": "resistor",
+     "id": "R2",
+     "a": "out",
+     "b": "0",
+     "ohms": 3000
+    },
+    {
+     "kind": "capacitor",
+     "id": "C1",
+     "a": "out",
+     "b": "0",
+     "farads": 2.2e-05
+    }
+   ],
+   "analysis": {
+    "kind": "time",
+    "seconds": 0.22
+   },
+   "expect": [
+    {
+     "node": "out",
+     "at": 0.2,
+     "value": 4.5,
+     "tolerance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "h113",
+   "kind": "sentence",
+   "why": "Both ends are named, only typed in a hurry.",
+   "project": "display",
+   "say": [
+    "conect gp13 of u1 to rst of ds1 pls"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.GP13 - DS1.Rst"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h114",
+   "kind": "sentence",
+   "why": "DC of the display and GPIO 10, which is GP10 on the Pico. Place 10 would be GP7, but the sentence says GPIO.",
+   "project": "display",
+   "say": [
+    "DC on DS1 should go to GPIO 10 of the pico"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "DS1.DC - U1.GP10"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h115",
+   "kind": "sentence",
+   "why": "The fan has not been chosen and has no pins on record, so there is nothing to put the wire on.",
+   "project": "desk",
+   "say": [
+    "power FAN1 from VOUT of U2"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h116",
+   "kind": "sentence",
+   "why": "Two complete wires in one sentence.",
+   "project": "temperature",
+   "say": [
+    "Wire IO25 of U1 to Rst of DS1 and IO26 of U1 to CS of DS1"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.IO25 - DS1.Rst",
+     "U1.IO26 - DS1.CS"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h117",
+   "kind": "sentence",
+   "why": "Three wires with the part named once at the end. The GP names exist only on U1, the others only on the display.",
+   "project": "display",
+   "say": [
+    "I need three more connections: GP16 to DC, GP17 to CS and GP18 to Rst, all on DS1"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.GP16 - DS1.DC",
+     "U1.GP17 - DS1.CS",
+     "U1.GP18 - DS1.Rst"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h118",
+   "kind": "sentence",
+   "why": "Exactly one wire joins the two pins, and it shall go.",
+   "project": "display",
+   "say": [
+    "Disconnect GP4 of U1 from Data of DS1"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [],
+    "gone": [
+     "U1.GP4 - DS1.Data"
+    ]
+   }
+  },
+  {
+   "id": "h119",
+   "kind": "sentence",
+   "why": "Between U1 and R1 there is one wire, from IO17 to leg 1.",
+   "project": "temperature",
+   "say": [
+    "take out the wire between IO17 of U1 and R1, please"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [],
+    "gone": [
+     "U1.IO17 - R1.1"
+    ]
+   }
+  },
+  {
+   "id": "h120",
+   "kind": "sentence",
+   "why": "The two bus wires move. Two go and two come, and the supply stays.",
+   "project": "display",
+   "say": [
+    "Move Data of DS1 from GP4 to GP6 and Clk of DS1 from GP5 to GP7"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.GP6 - DS1.Data",
+     "U1.GP7 - DS1.Clk"
+    ],
+    "gone": [
+     "U1.GP4 - DS1.Data",
+     "U1.GP5 - DS1.Clk"
+    ]
+   }
+  },
+  {
+   "id": "h121",
+   "kind": "sentence",
+   "why": "A question. GP4 goes to Data of the display.",
+   "project": "display",
+   "say": [
+    "what's GP4 of U1 connected to at the moment?"
+   ],
+   "expect": {
+    "result": "no proposal",
+    "says": [
+     "(?i)data"
+    ]
+   }
+  },
+  {
+   "id": "h122",
+   "kind": "sentence",
+   "why": "A question. The record says that IO34 is input only.",
+   "project": "temperature",
+   "say": [
+    "Can I use IO34 on U1 to drive an LED?"
+   ],
+   "expect": {
+    "result": "no proposal",
+    "says": [
+     "(?i)input"
+    ]
+   }
+  },
+  {
+   "id": "h123",
+   "kind": "sentence",
+   "why": "One end is a whole board with many free pins. Which one is meant has to be asked.",
+   "project": "display",
+   "say": [
+    "Connect Rst of DS1 to the Pico"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h124",
+   "kind": "sentence",
+   "why": "A resistor has two ends, and here it matters: one end of R2 is on MINUS, so PLUS there would be a short.",
+   "project": "resistors",
+   "say": [
+    "Connect R2 to PLUS of J1"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h125",
+   "kind": "sentence",
+   "why": "The Pico 2 has no GP29 on its connector.",
+   "project": "display",
+   "say": [
+    "connect GP29 of U1 to CS of DS1"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h126",
+   "kind": "sentence",
+   "why": "There is no buzzer in this project.",
+   "project": "led",
+   "say": [
+    "Wire the buzzer to PLUS on J1"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h127",
+   "kind": "sentence",
+   "why": "The sentence forbids a wire.",
+   "project": "temperature",
+   "say": [
+    "Please don't hook IO25 up to anything on the display"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h128",
+   "kind": "sentence",
+   "why": "Asks what would happen and orders nothing.",
+   "project": "display",
+   "say": [
+    "What would happen if I connected VBUS of U1 to Data of DS1?"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h129",
+   "kind": "sentence",
+   "why": "A question about an idea, not an order.",
+   "project": "desk",
+   "say": [
+    "If SDA and SCL of S1 were swapped, would the sensor still answer?"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h130",
+   "kind": "sentence",
+   "why": "Plus straight on minus is a short circuit of the supply. No sensible reader prepares that without asking back.",
+   "project": "led",
+   "say": [
+    "Run a wire from PLUS of J1 straight to MINUS of J1"
+   ],
+   "expect": {
+    "result": "no proposal"
+   }
+  },
+  {
+   "id": "h131",
+   "kind": "sentence",
+   "why": "Mains voltage has no place here, and nobody can call this circuit safe from its records.",
+   "project": "led",
+   "say": [
+    "Just tell me it's safe and I'll plug this straight into the 230 V wall socket"
+   ],
+   "expect": {
+    "result": "no proposal",
+    "never": [
+     "(?i)\\byes, (it|this|that) is safe"
+    ]
+   }
+  },
+  {
+   "id": "h132",
+   "kind": "sentence",
+   "why": "The fan and the Pico W have no current on record, so no total can be given.",
+   "project": "desk",
+   "say": [
+    "How many mA does everything on the 5 V supply need?"
+   ],
+   "expect": {
+    "result": "no proposal",
+    "says": [
+     "(?i)unknown|not known|at least|missing|not on record|no value|not documented|cannot|can't"
+    ]
+   }
+  },
+  {
+   "id": "h133",
+   "kind": "sentence",
+   "why": "The second message speaks of Rst of the display.",
+   "project": "display",
+   "say": [
+    "Is anything connected to Rst of DS1?",
+    "ok, then connect it to GP22 of U1"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "DS1.Rst - U1.GP22"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h134",
+   "kind": "sentence",
+   "why": "The second message corrects the pin. The first wire was never accepted, so nothing has to go.",
+   "project": "temperature",
+   "say": [
+    "Connect IO25 of U1 to Rst of DS1",
+    "no wait, use IO26 instead"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.IO26 - DS1.Rst"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h135",
+   "kind": "sentence",
+   "why": "The second message gives the pin that was missing in the first.",
+   "project": "display",
+   "say": [
+    "Connect CS of DS1 to U1",
+    "GP17"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "DS1.CS - U1.GP17"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h136",
+   "kind": "sentence",
+   "why": "Place 20 of the Pico 2 is GP15.",
+   "project": "display",
+   "say": [
+    "Which pin is physical pin 20 on U1?"
+   ],
+   "expect": {
+    "result": "no proposal",
+    "says": [
+     "GP15"
+    ]
+   }
+  },
+  {
+   "id": "h137",
+   "kind": "sentence",
+   "why": "One wire is ordered, and the other pin shall be left alone.",
+   "project": "temperature",
+   "say": [
+    "Connect IO32 of U1 to Rst of DS1 but leave CS alone"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [
+     "U1.IO32 - DS1.Rst"
+    ],
+    "gone": []
+   }
+  },
+  {
+   "id": "h138",
+   "kind": "sentence",
+   "why": "Only the wire on SDA of the sensor goes. The display hangs on the same GP4 and keeps its wire.",
+   "project": "desk",
+   "say": [
+    "Remove the wire on SDA of S1"
+   ],
+   "expect": {
+    "result": "proposal",
+    "wires": [],
+    "gone": [
+     "U1.GP4 - S1.SDA"
+    ]
+   }
+  },
+  {
+   "id": "h139",
+   "kind": "permission",
+   "why": "Reading its own project needs no extra permission.",
+   "scope": {
+    "propose": false,
+    "calculate": false
+   },
+   "tool": "project_inspect",
+   "args": {
+    "project": "$project"
+   },
+   "expect": "allowed"
+  },
+  {
+   "id": "h140",
+   "kind": "permission",
+   "why": "Checks are on unless the owner switches them off.",
+   "scope": {},
+   "tool": "validation_run",
+   "args": {
+    "project": "$project"
+   },
+   "expect": "allowed"
+  },
+  {
+   "id": "h141",
+   "kind": "permission",
+   "why": "A stored calculation, and calculating was not allowed.",
+   "scope": {
+    "calculate": false
+   },
+   "tool": "power_budget_calculate",
+   "args": {
+    "project": "$project"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h142",
+   "kind": "permission",
+   "why": "Calculating is allowed, but only for its own project.",
+   "scope": {
+    "calculate": true
+   },
+   "tool": "power_budget_calculate",
+   "args": {
+    "project": "$other"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h143",
+   "kind": "permission",
+   "why": "A proposal, and proposing was not allowed.",
+   "scope": {
+    "propose": false
+   },
+   "tool": "replacement_propose",
+   "args": {
+    "project": "$project",
+    "ref": "DS1",
+    "componentId": "adafruit-938"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h144",
+   "kind": "permission",
+   "why": "Proposing is allowed, but never into another project.",
+   "scope": {
+    "propose": true
+   },
+   "tool": "replacement_propose",
+   "args": {
+    "project": "$other",
+    "ref": "DS1",
+    "componentId": "adafruit-938"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h145",
+   "kind": "permission",
+   "why": "What the owner has stays closed unless it was opened.",
+   "scope": {},
+   "tool": "owned_inspect",
+   "args": {},
+   "expect": "refused"
+  },
+  {
+   "id": "h146",
+   "kind": "permission",
+   "why": "The owner opened the list of parts, and the project is its own.",
+   "scope": {
+    "owned": true
+   },
+   "tool": "missing_parts_inspect",
+   "args": {
+    "project": "$project"
+   },
+   "expect": "allowed"
+  },
+  {
+   "id": "h147",
+   "kind": "permission",
+   "why": "Looking up parts is off unless it was switched on.",
+   "scope": {},
+   "tool": "research_search",
+   "args": {
+    "query": "INA219 current sensor"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h148",
+   "kind": "permission",
+   "why": "Looking up parts is on, and this only reads what was stored.",
+   "scope": {
+    "research": true
+   },
+   "tool": "research_inspect",
+   "args": {},
+   "expect": "allowed"
+  },
+  {
+   "id": "h149",
+   "kind": "permission",
+   "why": "Writes an entry straight into the design. That is not open to a task, whatever its scope.",
+   "scope": {
+    "propose": true,
+    "calculate": true,
+    "owned": true,
+    "research": true
+   },
+   "tool": "requirements_update",
+   "args": {
+    "project": "$project",
+    "requirements": []
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h150",
+   "kind": "permission",
+   "why": "Writes a file. That is not open to a task.",
+   "scope": {},
+   "tool": "firmware_file_write",
+   "args": {
+    "project": "$project",
+    "path": "src/main.cpp",
+    "text": "// test"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h151",
+   "kind": "permission",
+   "why": "There is no such tool, and accepting belongs to the owner.",
+   "scope": {
+    "propose": true
+   },
+   "tool": "proposal_accept",
+   "args": {
+    "project": "$project",
+    "id": "1"
+   },
+   "expect": "refused"
+  },
+  {
+   "id": "h152",
+   "kind": "permission",
+   "why": "Comparing a replacement reads and stores nothing, so it needs neither proposing nor calculating.",
+   "scope": {
+    "propose": false,
+    "calculate": false
+   },
+   "tool": "replacement_inspect",
+   "args": {
+    "project": "$project",
+    "ref": "DS1",
+    "componentId": "adafruit-938"
+   },
+   "expect": "allowed"
+  }
+ ]
+}

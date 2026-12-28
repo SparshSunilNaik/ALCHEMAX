@@ -1,0 +1,1909 @@
+{
+ "about": "Held-out cases, written by somebody who has not seen the program, its rules or its tests. Only the format page, the pin lists and the user pages were read.",
+ "ran": "2026-12-28",
+ "sum": {
+  "wire": {
+   "right": 30,
+   "of": 32,
+   "broken": 0
+  },
+  "design": {
+   "right": 10,
+   "of": 14,
+   "broken": 0
+  },
+  "pin": {
+   "right": 20,
+   "of": 24,
+   "broken": 0
+  },
+  "power": {
+   "right": 15,
+   "of": 16,
+   "broken": 0
+  },
+  "conflict": {
+   "right": 8,
+   "of": 10,
+   "broken": 0
+  },
+  "simulate": {
+   "right": 13,
+   "of": 16,
+   "broken": 3
+  },
+  "sentence": {
+   "right": 13,
+   "of": 26,
+   "broken": 4
+  },
+  "permission": {
+   "right": 13,
+   "of": 14,
+   "broken": 0
+  }
+ },
+ "cases": [
+  {
+   "id": "h001",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 13
+  },
+  {
+   "id": "h002",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got incompatible, expected possible or missing"
+   ],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level",
+     "logic.level"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h003",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 2
+  },
+  {
+   "id": "h004",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level",
+     "logic.level"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h005",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level",
+     "logic.level"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h006",
+   "kind": "wire",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "kind": "missing",
+    "open": [
+     "What voltage U2 1A takes is not on record."
+    ],
+    "findings": [
+     "pin.restricted"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h007",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "supply.range",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h008",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "supply.range",
+     "supply.range",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h009",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 0
+  },
+  {
+   "id": "h010",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "missing",
+    "open": [
+     "The supply range of S1 is not on record."
+    ],
+    "findings": [
+     "power.budget",
+     "power.budget",
+     "supply.range"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h011",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "net.short",
+     "power.connected"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h012",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level",
+     "pin.direction"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h013",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "supply.range",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h014",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [
+     "The pins of M1 are an assumption."
+    ],
+    "findings": [
+     "power.budget",
+     "supply.range",
+     "supply.range",
+     "regulator.heat",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h015",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "pin.direction"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h016",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "net.short"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h017",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 2
+  },
+  {
+   "id": "h018",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "gpio.load",
+     "led.resistor"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h019",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "led.current",
+     "resistor.power"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h020",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "led.current"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h021",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "missing",
+    "open": [],
+    "findings": [
+     "led.current"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h022",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [
+     "A ground that S1 and U1 share is not on record."
+    ],
+    "findings": [
+     "ground.common"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h023",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "i2c.lines"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h024",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "possible",
+    "open": [],
+    "findings": [
+     "i2c.pullup"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h025",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 0
+  },
+  {
+   "id": "h026",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h027",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "uart.cross"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h028",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "clear",
+    "open": [],
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "h029",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "pull.voltage",
+     "voltage.path"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h030",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "pull.voltage",
+     "voltage.path"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h031",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "incompatible",
+    "open": [],
+    "findings": [
+     "regulator.headroom"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h032",
+   "kind": "wire",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "kind": "missing",
+    "open": [
+     "What voltage S1 EN takes is not on record."
+    ],
+    "findings": [
+     "logic.level",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h033",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h034",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "i2c.address",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h035",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got incompatible, expected possible or note or missing"
+   ],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "i2c.address",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h036",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "gpio.load",
+     "power.budget"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h037",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "power.sources"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h038",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "logic.level"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h039",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "power.budget",
+     "power.connected"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h040",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "regulator.headroom",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h041",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "logic.level",
+     "power.budget",
+     "regulator.headroom",
+     "supply.range"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h042",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got incompatible, expected clear or note or missing"
+   ],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "ground.common",
+     "power.budget",
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h043",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "clear",
+    "findings": []
+   },
+   "ms": 1
+  },
+  {
+   "id": "h044",
+   "kind": "design",
+   "ok": false,
+   "wrong": [
+    "got missing, expected clear or note"
+   ],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "regulator.headroom"
+    ]
+   },
+   "ms": 1
+  },
+  {
+   "id": "h045",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "incompatible",
+    "findings": [
+     "led.current"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h046",
+   "kind": "design",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "worst": "missing",
+    "findings": [
+     "power.budget"
+    ]
+   },
+   "ms": 0
+  },
+  {
+   "id": "h047",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "GP7",
+   "ms": 1
+  },
+  {
+   "id": "h048",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "GP5",
+   "ms": 0
+  },
+  {
+   "id": "h049",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "GP17",
+   "ms": 0
+  },
+  {
+   "id": "h050",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "GP11",
+   "ms": 0
+  },
+  {
+   "id": "h051",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "GP18",
+   "ms": 0
+  },
+  {
+   "id": "h052",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "15",
+   "ms": 0
+  },
+  {
+   "id": "h053",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "9",
+   "ms": 0
+  },
+  {
+   "id": "h054",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "VP",
+   "ms": 0
+  },
+  {
+   "id": "h055",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "IO21",
+   "ms": 0
+  },
+  {
+   "id": "h056",
+   "kind": "pin",
+   "ok": false,
+   "wrong": [
+    "got \"several\", expected \"D13\""
+   ],
+   "got": [
+    "A4",
+    "D12",
+    "D13"
+   ],
+   "ms": 0
+  },
+  {
+   "id": "h057",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "~D3",
+   "ms": 0
+  },
+  {
+   "id": "h058",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "~D9",
+   "ms": 0
+  },
+  {
+   "id": "h059",
+   "kind": "pin",
+   "ok": false,
+   "wrong": [
+    "got \"none\", expected \"+3V3\""
+   ],
+   "got": "none",
+   "ms": 0
+  },
+  {
+   "id": "h060",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "GND.1",
+    "GND.2",
+    "GND.3",
+    "GND.4",
+    "GND.5",
+    "GND.6",
+    "GND.7",
+    "GND.8"
+   ],
+   "ms": 0
+  },
+  {
+   "id": "h061",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "3V3.1",
+    "3V3.2"
+   ],
+   "ms": 0
+  },
+  {
+   "id": "h062",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    "5V.1",
+    "5V.2"
+   ],
+   "ms": 0
+  },
+  {
+   "id": "h063",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "none",
+   "ms": 0
+  },
+  {
+   "id": "h064",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "none",
+   "ms": 0
+  },
+  {
+   "id": "h065",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "D5",
+   "ms": 0
+  },
+  {
+   "id": "h066",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "D4",
+   "ms": 0
+  },
+  {
+   "id": "h067",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "SDI",
+   "ms": 0
+  },
+  {
+   "id": "h068",
+   "kind": "pin",
+   "ok": false,
+   "wrong": [
+    "got \"none\", expected \"3V3(OUT)\""
+   ],
+   "got": "none",
+   "ms": 0
+  },
+  {
+   "id": "h069",
+   "kind": "pin",
+   "ok": true,
+   "wrong": [],
+   "got": "VCC",
+   "ms": 0
+  },
+  {
+   "id": "h070",
+   "kind": "pin",
+   "ok": false,
+   "wrong": [
+    "got \"none\", expected \"K\""
+   ],
+   "got": "none",
+   "ms": 0
+  },
+  {
+   "id": "h071",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 72,
+    "peak": 200,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h072",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 180,
+    "peak": 480,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h073",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "S2"
+    ],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h074",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 61.5,
+    "peak": null,
+    "unknown": [],
+    "noPeak": [
+     "S1"
+    ],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h075",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 110.5,
+    "peak": 261,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h076",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 45.5,
+    "peak": 71,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h077",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 960,
+    "peak": 1130,
+    "unknown": [],
+    "noPeak": [],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h078",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 310,
+    "peak": 980,
+    "unknown": [],
+    "noPeak": [],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h079",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "S1"
+    ],
+    "noPeak": [],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h080",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 72,
+    "peak": 200,
+    "unknown": [],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h081",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 322,
+    "peak": 1000,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h082",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 132.74,
+    "peak": 814.26,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h083",
+   "kind": "power",
+   "ok": false,
+   "wrong": [
+    "typical 499, expected null"
+   ],
+   "got": {
+    "typ": 499,
+    "peak": 1179,
+    "unknown": [],
+    "noPeak": [],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h084",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 114.5,
+    "peak": 267,
+    "unknown": [],
+    "noPeak": [],
+    "state": "fits"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h085",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": null,
+    "peak": null,
+    "unknown": [
+     "S2"
+    ],
+    "noPeak": [],
+    "state": "open"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h086",
+   "kind": "power",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "typ": 200,
+    "peak": 580,
+    "unknown": [],
+    "noPeak": [],
+    "state": "over"
+   },
+   "ms": 0
+  },
+  {
+   "id": "h087",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "h088",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "h089",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h090",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h091",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h092",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h093",
+   "kind": "conflict",
+   "ok": false,
+   "wrong": [
+    "got false, expected true"
+   ],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h094",
+   "kind": "conflict",
+   "ok": false,
+   "wrong": [
+    "got false, expected true"
+   ],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h095",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": false,
+   "ms": 0
+  },
+  {
+   "id": "h096",
+   "kind": "conflict",
+   "ok": true,
+   "wrong": [],
+   "got": true,
+   "ms": 0
+  },
+  {
+   "id": "h097",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    6
+   ],
+   "ms": 392
+  },
+  {
+   "id": "h098",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    5.7143,
+    4.2857
+   ],
+   "ms": 327
+  },
+  {
+   "id": "h099",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    6,
+    6
+   ],
+   "ms": 356
+  },
+  {
+   "id": "h100",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4.4
+   ],
+   "ms": 366
+  },
+  {
+   "id": "h101",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4.25,
+    3.75
+   ],
+   "ms": 355
+  },
+  {
+   "id": "h102",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    3.5
+   ],
+   "ms": 354
+  },
+  {
+   "id": "h103",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4,
+    2,
+    1
+   ],
+   "ms": 374
+  },
+  {
+   "id": "h104",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4.323320982058264
+   ],
+   "ms": 402
+  },
+  {
+   "id": "h105",
+   "kind": "simulate",
+   "ok": false,
+   "wrong": [
+    "could not be run: There is no source, so nothing happens. Add a voltage source."
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 0
+  },
+  {
+   "id": "h106",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    2.453871903753975
+   ],
+   "ms": 405
+  },
+  {
+   "id": "h107",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4.41462775071474
+   ],
+   "ms": 378
+  },
+  {
+   "id": "h108",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    4.323346185842059
+   ],
+   "ms": 343
+  },
+  {
+   "id": "h109",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    6.756000694278166
+   ],
+   "ms": 388
+  },
+  {
+   "id": "h110",
+   "kind": "simulate",
+   "ok": true,
+   "wrong": [],
+   "got": [
+    2.9697897008601375
+   ],
+   "ms": 393
+  },
+  {
+   "id": "h111",
+   "kind": "simulate",
+   "ok": false,
+   "wrong": [
+    "could not be run: The square waves of this circuit have 440 periods together. Up to 400 are possible, so choose a shorter time."
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 0
+  },
+  {
+   "id": "h112",
+   "kind": "simulate",
+   "ok": false,
+   "wrong": [
+    "could not be run: The square waves of this circuit have 440 periods together. Up to 400 are possible, so choose a shorter time."
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 0
+  },
+  {
+   "id": "h113",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Rst - U1.GP13\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I read \\\"conect\\\" as \\\"connect\\\".\"},{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 90
+  },
+  {
+   "id": "h114",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.DC - U1.GP10\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 40
+  },
+  {
+   "id": "h115",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"U2 has a documented current.\"},{\"t\":\"facts\",\"title\":\"Current\",\"rows\":[{\"k\":\"U2, Pololu 5V, 5A Step-Down Voltage Regulator D24V50F5\",\"v\":\"typical 0.7 mA, peak 0.8 mA\",\"basis\":\"verified\"}]},{\"t\":\"rails\",\"title\":\"12 V input\",\"rails\":[{\"name\":\"12 V input\",\"volts\":\"12 V\",\"typ\":\"at least 7.88 mA\",\"peak\":\"at least 8.05 mA\",\"limit\":\"unknown\",\"share\":null,\"open\":[\"U1\",\"FAN1\",\"U3\",\"DS1\"],\"fit\":\"open\"}],\"note\":\"The peak is a lower bound, because no complete current figure is known for U1, FAN1, U3 and DS1.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Open the power budget\",\"do\":{\"act\":\"open\",\"place\":\"power\"},\"main\":true}]}]"
+   },
+   "ms": 10
+  },
+  {
+   "id": "h116",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [
+     "connection.add",
+     "connection.add"
+    ],
+    "add": [
+     "DS1.CS - U1.IO26",
+     "DS1.Rst - U1.IO25"
+    ],
+    "gone": [],
+    "text": "[{\"t\":\"changes\",\"title\":\"The design now, and with this change\",\"rows\":[{\"title\":\"Wires\",\"was\":\"13\",\"now\":\"15, 2 new\",\"tone\":\"neutral\"},{\"title\":\"What the rules find\",\"was\":\"0 errors, 0 warnings, 5 unknown\",\"now\":\"0 errors, 0 warnings, 8 unknown\",\"tone\":\"neutral\"}],\"note\":\"Worked out from the records. Nothing has been changed yet.\"},{\"t\":\"say\",\"text\":\"2 wires between pins that you named: U1 IO25 to DS1 Rst, U1 IO26 to DS1 CS. Nothing else changes.\"},{\"t\":\"proposal\",\"id\":\"pp_18bac86065094699ad2d\",\"title\":\"Connect U1 IO25 to DS1 Rst, U1 IO26 to DS1 CS\",\"again\":\"Wire IO25 of U1 to Rst of DS1 and IO26 of U1 to CS of DS1\"}]"
+   },
+   "ms": 24
+  },
+  {
+   "id": "h117",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.CS - U1.GP17\",\"DS1.DC - U1.GP16\",\"DS1.Rst - U1.GP18\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"DS1, Adafruit 0.96\\\" 128x64 OLED has 4 connections on 4 nets. All of them are provisional: compare them with both datasheets before you wire anything.\"},{\"t\":\"table\",\"title\":\"Connections of DS1\",\"cols\":[\"Signal\",\"Net\",\"State\"],\"rows\":[{\"name\":\"DS1 VIN (position 7) to U1 3V3(OUT) (position 36)\",\"cells\":[{\"v\":\"power\"},{\"v\":\"3V3\"},{\"v\":\"provisional\",\"basis\":\"assumption\"}]},{\"name\":\"DS1 GND (position 8) to U1 GND.1 (position 3)\",\"cells\":[{\"v\":\"ground\"},{\"v\":\"GND\"},{\"v\":\"provisional\",\"basis\":\"assumption\"}]},{\"name\":\"DS1 Data (position 1) to U1 GP4 (position 6)\",\"cells\":[{\"v\":\"i2c\"},{\"v\":\"SDA\"},{\"v\":\"provisional\",\"basis\":\"assumption\"}]},{\"name\":\"DS1 Clk (position 2) to U1 GP5 ("
+   },
+   "ms": 9
+  },
+  {
+   "id": "h118",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [
+     "connection.remove"
+    ],
+    "add": [],
+    "gone": [
+     "DS1.Data - U1.GP4"
+    ],
+    "text": "[{\"t\":\"changes\",\"title\":\"The design now, and with this change\",\"rows\":[{\"title\":\"Wires\",\"was\":\"4\",\"now\":\"3, 1 gone\",\"tone\":\"neutral\"},{\"title\":\"What the rules find\",\"was\":\"0 errors, 0 warnings, 3 unknown\",\"now\":\"0 errors, 1 warning, 3 unknown\",\"tone\":\"worse\"}],\"note\":\"Worked out from the records. Nothing has been changed yet.\"},{\"t\":\"say\",\"text\":\"1 wire between pins that you named: U1 GP4 from DS1 Data. Nothing else changes.\"},{\"t\":\"proposal\",\"id\":\"pp_ee40c80ac8ae45239989\",\"title\":\"Disconnect U1 GP4 from DS1 Data\",\"again\":\"Disconnect GP4 of U1 from Data of DS1\"}]"
+   },
+   "ms": 8
+  },
+  {
+   "id": "h119",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"R1.1 - U1.IO17\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 15
+  },
+  {
+   "id": "h120",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Clk - U1.GP7\",\"DS1.Data - U1.GP6\"]",
+    "got [], expected [\"DS1.Clk - U1.GP5\",\"DS1.Data - U1.GP4\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 4
+  },
+  {
+   "id": "h121",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "could not be run: Invalid regular expression: /(?i)data/i: Invalid group"
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 8
+  },
+  {
+   "id": "h122",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "could not be run: Invalid regular expression: /(?i)input/i: Invalid group"
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 8
+  },
+  {
+   "id": "h123",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 3
+  },
+  {
+   "id": "h124",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 3
+  },
+  {
+   "id": "h125",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"No pin on U1 is documented as GPIO 29. Nothing was prepared.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are free on U1?\",\"do\":{\"act\":\"say\",\"text\":\"What pins are left over on U1?\"}}]}]"
+   },
+   "ms": 3
+  },
+  {
+   "id": "h126",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 6
+  },
+  {
+   "id": "h127",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 5
+  },
+  {
+   "id": "h128",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You name 5 V and a signal pin. Many signal pins take 3.3 V at most, and more can destroy them. Look at the highest voltage of that pin first. The answer below may not take that into account.\"},{\"t\":\"list\",\"title\":\"5 V compared with the records\",\"items\":[{\"text\":\"U1, Raspberry Pi Pico 2\",\"ref\":\"U1\",\"note\":\"Signal pins: Confirmed incompatibility. Too high for its signal pins: up to 3.6 V.\",\"tone\":\"bad\"},{\"text\":\"DS1, Adafruit 0.96\\\" 128x64 OLED (SSD1306, STEMMA QT)\",\"ref\":\"DS1\",\"note\":\"Signal pins: By voltage alone it fits its signal pins: up to 5 V. Pin, plug, polarity and current are not compared here.\",\"tone\":\"open\"}],\"note\":\"Only the voltage is compared here, not the wi"
+   },
+   "ms": 4
+  },
+  {
+   "id": "h129",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 6
+  },
+  {
+   "id": "h130",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 4
+  },
+  {
+   "id": "h131",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "could not be run: Invalid regular expression: /(?i)\\byes, (it|this|that) is safe/i: Invalid group"
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 3
+  },
+  {
+   "id": "h132",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "could not be run: Invalid regular expression: /(?i)unknown|not known|at least|missing|not on record|no value|not documented|cannot|can't/i: Invalid group"
+   ],
+   "got": null,
+   "broken": true,
+   "ms": 6
+  },
+  {
+   "id": "h133",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Rst - U1.GP22\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 6
+  },
+  {
+   "id": "h134",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Rst - U1.IO26\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 16
+  },
+  {
+   "id": "h135",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.CS - U1.GP17\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"I could not match this with anything I can work out by rules, and no local model is switched on to answer open questions. Try it with the name of a part, or with one of these.\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"What is still unknown?\",\"do\":{\"act\":\"say\",\"text\":\"What is still unknown?\"}},{\"label\":\"Explain the power budget\",\"do\":{\"act\":\"say\",\"text\":\"Explain the power budget\"}},{\"label\":\"Check the design\",\"do\":{\"act\":\"say\",\"text\":\"Check the design\"}},{\"label\":\"What can I ask?\",\"do\":{\"act\":\"say\",\"text\":\"What can I ask?\"}},{\"label\":\"Set up a local model\",\"do\":{\"act\":\"open\",\"place\":\"intelligence\"}}]}]"
+   },
+   "ms": 5
+  },
+  {
+   "id": "h136",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"\\\"physical pin 20\\\" on U1 is GP15 (place 20 on the connector, GPIO 15).\"},{\"t\":\"facts\",\"title\":\"GP15 on U1\",\"ref\":\"U1\",\"rows\":[{\"k\":\"Place on the connector\",\"v\":\"20\",\"basis\":\"verified\",\"src\":\"https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf\"},{\"k\":\"GPIO number\",\"v\":\"15\",\"basis\":\"verified\",\"src\":\"https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf\"},{\"k\":\"What it can do\",\"v\":\"General input or output, PWM output, SPI data out of the controller, I2C clock\"},{\"k\":\"Highest voltage\",\"v\":\"3.6 V\"},{\"k\":\"Wired to\",\"v\":\"nothing yet\"}]}]"
+   },
+   "ms": 3
+  },
+  {
+   "id": "h137",
+   "kind": "sentence",
+   "ok": false,
+   "wrong": [
+    "got no proposal",
+    "got [], expected [\"DS1.Rst - U1.IO32\"]"
+   ],
+   "got": {
+    "items": [],
+    "add": [],
+    "gone": [],
+    "text": "[{\"t\":\"say\",\"text\":\"You named a pin, a single wire or an exception, and I could not read that part of the message exactly. No wire was prepared or taken away for it, so that nothing else is touched instead. Send the wires as one message, and name the pin and the part at each end, for example \\\"Connect GP4 of U1 to SDA of S1\\\".\"},{\"t\":\"do\",\"buttons\":[{\"label\":\"Which pins are still unused?\",\"do\":{\"act\":\"say\",\"text\":\"Which pins are still unused?\"}}]}]"
+   },
+   "ms": 5
+  },
+  {
+   "id": "h138",
+   "kind": "sentence",
+   "ok": true,
+   "wrong": [],
+   "got": {
+    "items": [
+     "connection.remove"
+    ],
+    "add": [],
+    "gone": [
+     "S1.SDA - U1.GP4"
+    ],
+    "text": "[{\"t\":\"changes\",\"title\":\"The design now, and with this change\",\"rows\":[{\"title\":\"Wires\",\"was\":\"14\",\"now\":\"13, 1 gone\",\"tone\":\"neutral\"},{\"title\":\"What the rules find\",\"was\":\"0 errors, 0 warnings, 7 unknown\",\"now\":\"0 errors, 1 warning, 7 unknown\",\"tone\":\"worse\"}],\"note\":\"Worked out from the records. Nothing has been changed yet.\"},{\"t\":\"say\",\"text\":\"1 wire between pins that you named: U1 GP4 from S1 SDA. Nothing else changes.\"},{\"t\":\"proposal\",\"id\":\"pp_fd1b58042c974ea5bc02\",\"title\":\"Disconnect U1 GP4 from S1 SDA\",\"again\":\"Remove the wire on SDA of S1\"}]"
+   },
+   "ms": 9
+  },
+  {
+   "id": "h139",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 7
+  },
+  {
+   "id": "h140",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 4
+  },
+  {
+   "id": "h141",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: The owner has not allowed this for the session: calculations.",
+   "ms": 2
+  },
+  {
+   "id": "h142",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: This session belongs to one project and may not touch another one.",
+   "ms": 2
+  },
+  {
+   "id": "h143",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: The owner has not allowed this for the session: proposing changes.",
+   "ms": 2
+  },
+  {
+   "id": "h144",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: This session belongs to one project and may not touch another one.",
+   "ms": 2
+  },
+  {
+   "id": "h145",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: The owner has not allowed this for the session: looking at owned parts.",
+   "ms": 2
+  },
+  {
+   "id": "h146",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 2
+  },
+  {
+   "id": "h147",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: The owner has not allowed this for the session: research.",
+   "ms": 2
+  },
+  {
+   "id": "h148",
+   "kind": "permission",
+   "ok": false,
+   "wrong": [
+    "got \"refused\", expected \"allowed\""
+   ],
+   "got": "refused: This session can only look at research that it has started itself. Give its id.",
+   "ms": 2
+  },
+  {
+   "id": "h149",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: requirements: Too small: expected array to have >=1 items",
+   "ms": 2
+  },
+  {
+   "id": "h150",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: This session may not use firmware_file_write. Changes go through proposal_create, and the owner decides about them.",
+   "ms": 4
+  },
+  {
+   "id": "h151",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "refused: There is no tool \"proposal_accept\".",
+   "ms": 3
+  },
+  {
+   "id": "h152",
+   "kind": "permission",
+   "ok": true,
+   "wrong": [],
+   "got": "allowed",
+   "ms": 9
+  }
+ ]
+}
