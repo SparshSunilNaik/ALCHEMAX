@@ -100,12 +100,12 @@ Prepares a change. The design stays as it is until you decide.
 | `invention_draft`<br>Draft from an idea | `idea` string | Nothing that is stored | No | Nothing. | None | 15 s |
 | `proposal_create`<br>Propose a set of changes | `project` string, `proposal` object | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 10 s |
 | `replacement_propose`<br>Propose a replacement | `project` string, `ref` string, `componentId` string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `mechanical_propose`<br>Propose mechanical changes | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `lab_plan_propose`<br>Propose a plan for the bench | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `firmware_propose`<br>Propose a program from the wiring | `project` string, `want`? array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `assembly_propose`<br>Propose the assembly order | `project` string, `reason`? string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `fabrication_propose`<br>Propose a fabrication plan | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
-| `invention_plan_propose`<br>Propose the whole plan | `project` string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 1 min |
+| `mechanical_propose`<br>Propose mechanical changes | `project` string, `title` string, `reason`? string, `operations` array, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `lab_plan_propose`<br>Propose a plan for the bench | `project` string, `title` string, `reason`? string, `operations` array, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `firmware_propose`<br>Propose a program from the wiring | `project` string, `want`? array, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `assembly_propose`<br>Propose the assembly order | `project` string, `reason`? string, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `fabrication_propose`<br>Propose a fabrication plan | `project` string, `title` string, `reason`? string, `operations` array, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `invention_plan_propose`<br>Propose the whole plan | `project` string, `version`? integer | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 1 min |
 
 ## Approved
 

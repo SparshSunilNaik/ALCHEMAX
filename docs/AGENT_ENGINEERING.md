@@ -23,11 +23,13 @@ Every answer names the design version it speaks of. The older tools `firmware_bu
 ## The rules, which no tool can get around
 
 - **Only you decide.** No tool accepts, rejects, undoes or restores. A proposal waits until you accept or reject each item.
-- **What a program adds is an AI suggestion in every field.** A size, a place, a price, an expected value: whatever the item says about itself, it is stored as suggested by an AI. A price from a program is shown as a suggestion and never as a quote.
-- **A program cannot measure.** It cannot record or confirm a reading, close a plan, or mark a step as done. A value it proposes can be calculated, simulated, from a data sheet or estimated. Numbers from the made-up device stay labelled as made-up.
-- **An old proposal is refused.** In a task, a proposal needs the design as the program has read it. When the design changed in between, the program reads again.
+- **What a program adds or changes is an AI suggestion in every field.** A size, a place, a price, a supplier, an expected value: whatever the item says about itself, every entry that is new or different after its operation is marked as suggested by an AI. That is decided in one place, by comparing before and after, and not by each operation. A document that a program names is not kept, a value of its own is stored as calculated or estimated, and a note of its own begins with "Note by an AI program". A price or supplier from a program is shown as a suggestion and never as a quote. So an entry of yours that a program changed counts as a suggestion as a whole until you enter it again.
+- **A program cannot measure.** It cannot record or confirm a reading, close a plan, or mark a step as done. A value it proposes ends as calculated or estimated, whatever it calls it. The older tool `hardware_measurement_record` can note a reading that you dictated, and it counts for nothing until you confirm it. Numbers from the made-up device stay labelled as made-up.
+- **An old proposal is refused.** Every proposing tool takes the design version that the program read, and refuses when the design has changed since. In a task this also holds without the number. On a connection without a task the number is required.
 - **An error has to be read.** A proposal that would bring in an error of the electrical rules or of the mechanical checks cannot be accepted until you have read that error and ticked it.
-- **One project.** A task belongs to one project. Every new tool refuses another one.
+- **One project, in a task.** A task belongs to one project, and every new tool refuses another one. **A connection without a task has no such fence:** it reaches every project by its id, as the older tools do. Switch such connections off under Intelligence if you do not want that.
+- **Nothing of this computer.** Folders of this computer are taken out of every answer, and a recorded telemetry session is called "a serial port" and not by its device name.
+- **The solids are bounded.** `mechanical_solids` computes at most six times in ten minutes for one project.
 - **No paths, no commands, no devices.** No new tool takes a file path, runs a command, opens a port, sends to a board or flashes one. The export of the whole invention is listed for a program and saved by you.
 - Mechanics, the bench and fabrication take proposals from a program through their own tools only. `proposal_create` and a direct edit do not reach them.
 

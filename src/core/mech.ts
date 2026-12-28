@@ -1,5 +1,6 @@
 // Mechanical design: where things sit inside the enclosure, what has to stay free, and the checks that follow from these numbers alone.
 // One coordinate system for everything: millimetres, the origin in the inner lower left front corner of the enclosure, x to the right along its length, y to the back along its width, z up from the inner floor.
+import { lowered } from './lowered.ts';
 import { z } from 'zod';
 import { Basis } from './catalog.ts';
 /** A document is named by a web address that could be one: http or https, a host with a dot, and nothing that a page could take for markup. "trust me" and "https://x" name none. */
@@ -132,7 +133,7 @@ function fits(doc: ProjectDoc, e: Enclosure): void {
 function within(d: ProjectDoc, b: Body): void { const x = boxOf(b); const e = d.enclosure; if (x && e && (x.x0 < -EPS || x.y0 < -EPS || x.z0 < -EPS || x.x1 > e.inner.l + EPS || x.y1 > e.inner.w + EPS || x.z1 > e.inner.h + EPS)) no(`${b.name} would stick out of the enclosure: it reaches to ${x.x1} by ${x.y1} by ${x.z1} mm, and the inside is ${e.inner.l} by ${e.inner.w} by ${e.inner.h} mm.`); }
 const hash = (s: string): string => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 0x01000193) >>> 0; return a.toString(36); };
 /** Applies it to a copy of the design. Throws an Error with a sentence for the owner when it cannot be done. */
-export function applyMech(d: ProjectDoc, o: MechOp, basis: 'ai' | 'calculated' | 'user', _id: string): void {
+function applyMechAs(d: ProjectDoc, o: MechOp, basis: 'ai' | 'calculated' | 'user', _id: string): void {
   const m = d.mechanical; const body = (id: string) => m.bodies.find((b) => b.id === id) ?? no(`There is no body "${id}" in the mechanical design`); const box = () => d.enclosure ?? no('This project has no enclosure yet. Start one first.');
   switch (o.do) {
     case 'body.add': { if (m.bodies.some((b) => b.id === o.id)) no(`There is a body "${o.id}" already`); if (o.ref && !d.parts.some((p) => p.ref === o.ref)) no(`${o.ref} is not in the parts list`); if (o.ref && m.bodies.some((b) => b.ref === o.ref)) no(`${o.ref} is placed already`); if (m.bodies.length >= 120) no('There is no room for more bodies');
@@ -268,3 +269,5 @@ export function mechFindings(doc: ProjectDoc): MechFinding[] {
 export function mechBlocks(doc: ProjectDoc): string[] { return mechFindings(doc).filter((f) => f.level === 'error' && ['mech.geometry', 'mech.hardware', 'mech.inside', 'mech.overlap', 'mech.mount'].includes(f.rule)).map((f) => f.title); }
 /** The smallest inside that holds every body with a known size where it stands, with this much air around. Null when no body has a known size. */
 export function around(doc: ProjectDoc, air = 3): { l: number; w: number; h: number; left: string[] } | null { const l = doc.mechanical.bodies.map((b) => ({ b, x: boxOf(b) })); const known = l.filter((q) => q.x); if (!known.length) return null; const up = (n: number) => Math.ceil(n + air); return { l: Math.max(5, up(Math.max(...known.map((q) => q.x!.x1)))), w: Math.max(5, up(Math.max(...known.map((q) => q.x!.y1)))), h: Math.max(3, up(Math.max(...known.map((q) => q.x!.z1)))), left: l.filter((q) => !q.x).map((q) => q.b.name) }; }
+/** Applies it to a copy of the design. Whatever a program changed with it ends as its suggestion, in every mark the changed entries have: that is decided here by comparing before and after, and by no single operation. */
+export function applyMech(d: ProjectDoc, o: MechOp, basis: 'ai' | 'calculated' | 'user', id: string): void { const was = basis === 'ai' ? structuredClone({ m: d.mechanical, e: d.enclosure }) : null; applyMechAs(d, o, basis, id); if (was) { lowered(was.m, d.mechanical); lowered(was.e, d.enclosure); } }

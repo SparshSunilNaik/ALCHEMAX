@@ -1,4 +1,5 @@
 // The bench: what is planned to be tried on real hardware, which values are known besides readings, and what is on the table. Readings that a person took stay in the notebook with their evidence; nothing in here can pass for one.
+import { lowered } from './lowered.ts';
 import { z } from 'zod';
 import { Basis } from './catalog.ts';
 import { convert, ExpectedFrom, judge, UNITS, type Verdict } from './measure.ts';
@@ -71,7 +72,7 @@ export type LabOp = z.infer<typeof LabOp>;
 const no = (m: string): never => { throw new Error(m); };
 const known = (d: ProjectDoc, on: { part?: string | undefined; net?: string | undefined } | undefined) => { if (on?.part && !d.parts.some((p) => p.ref === on.part)) no(`${on.part} is not in this project`); if (on?.net && !d.connections.some((c) => c.net === on.net) && !d.rails.some((r) => r.id === on.net || r.name === on.net)) no(`There is no net or rail "${on.net}" in this project`); };
 /** Applies it to a copy of the design. Throws an Error with a sentence for the owner when it cannot be done. */
-export function applyLab(d: ProjectDoc, o: LabOp, basis: 'ai' | 'calculated' | 'user', id: string): void {
+function applyLabAs(d: ProjectDoc, o: LabOp, basis: 'ai' | 'calculated' | 'user', id: string): void {
   const l = d.lab; const plan = (x: string) => l.plans.find((p) => p.id === x) ?? no('That plan is no longer there'); const free = (list: { id: string }[], want: string) => { let x = want; for (let i = 2; list.some((q) => q.id === x); i++) x = `${want.slice(0, 44)}-${i}`; return x; };
   switch (o.do) {
     case 'plan.add': { for (const s of o.plan.steps) known(d, s.on); const p = Plan.safeParse({ ...o.plan, id: free(l.plans, o.plan.id), findings: [], status: 'planned', basis }); if (!p.success) no(p.error.issues[0]!.message); if (l.plans.length >= 60) no('There are 60 plans already'); l.plans.push(p.data!); break; }
@@ -127,3 +128,5 @@ export function compare(p: Plan, readings: Reading[]): { step: string; verdict: 
 }
 /** The plans as they go into a copy or come out of a file of somebody else: nothing is running or closed, no step points at a reading, and no finding of the first bench comes along. */
 export const freshLab = (l: Lab): Lab => ({ ...l, plans: (l.plans ?? []).map((p) => ({ ...p, status: 'planned' as const, findings: [], steps: p.steps.map(({ reading: _r, ...s }) => s) })) });
+/** Applies it to a copy of the design. Whatever a program changed with it ends as its suggestion, in every mark the changed entries have: that is decided here by comparing before and after, and by no single operation. */
+export function applyLab(d: ProjectDoc, o: LabOp, basis: 'ai' | 'calculated' | 'user', id: string): void { const was = basis === 'ai' ? structuredClone({ m: d.lab, e: null }) : null; applyLabAs(d, o, basis, id); if (was) { lowered(was.m, d.lab);  } }

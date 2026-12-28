@@ -378,3 +378,47 @@ What changed for existing designs:
 
 **This was tested with the inputs of the sixth reviewer and with 31 new cases. It was not reviewed again by anybody else, and no person has audited anything.** Six looks found this area open six times.
 
+## Review of the tools for other programs
+
+A separate AI reviewer looked at the 25 new tools (commit `e9b454e`) on 29 December 2026, read-only, with a hostile client. **Nothing critical, one high finding.** No tool changed a design, and the 59 older tools are unchanged. No person has audited anything.
+
+| Rated | What was found | What was done |
+| --- | --- | --- |
+| High | **An accepted item of a program could end as "entered by you", and its supplier as "Quoted by".** Three operations kept the trust of the entry they changed: a supplier and a quantity on a piece of hardware, a mount with new numbers, a clearance of a connector | Trust is no longer decided by each operation. One function compares an area before and after any operation of a program and marks every entry that is new or different as an AI suggestion, in every mark it has. A test goes through every operation of the three workbenches, and fails when a new one has no example |
+| Medium | A program could name a document, call a value "from a data sheet", call an expected value a specification, and leave a note that read like the owner's | The same function drops a document that a program names, stores its values as calculated or estimated and its expected values as calculated, simulated or other, and begins its notes with "Note by an AI program" |
+| Medium | "One project" and "an old proposal is refused" held only inside a task | Every proposing tool takes the design version that was read and refuses an older one, and requires it outside a task. The guide and the manifest say that only a task keeps a program to one project |
+| Medium | The solids could be computed without end outside a task | Six times in ten minutes for one project |
+| Low to medium | A folder of this computer in the log of a build, and the device name of a port, could reach a program outside a task | Every answer of the new tools has such folders taken out, and a port is called "a serial port" |
+| Low | Three sentences of the manifest were not true | Rewritten |
+| Low | A program's firmware proposal named the rules as its author | Its reason begins with the program that asked |
+
+Still open:
+
+- A connection without a task reaches every project by its id, with the new tools as with the old ones. That is how such connections were made, and it is said in the guide.
+- An entry of the owner that a program changed counts as a suggestion as a whole, also in fields the program did not touch. That is too careful and not wrong.
+- The author field of a firmware proposal still says "ALCHEMAX rules"; the program is named in the reason.
+- What the pages show for an entry that a program changed was not looked at in a browser.
+
+**These corrections were tested and not reviewed again.**
+
+## Review of the model that reads requests
+
+One separate AI reviewer, with a stand-in for the model that answered whatever it chose. **Nothing critical or high: no design changed.** Eight findings, seven of them medium: each a proposal that was prepared although the owner had not asked for it.
+
+| Rated | Found | Now |
+| --- | --- | --- |
+| Medium | A question, a refusal or a report became a prepared change, because the model's word "order" was believed: "I refuse to remove the display", "My friend says remove the display", a line quoted from a data sheet | **Restricted by construction.** What a model reads is never prepared. A change is offered as a button with the sentence that the fixed readers know, and exists only after the owner pressed that sentence, which is then read like a typed one |
+| Medium | The model was asked before the older readers and replaced their reading | It is asked only when the fixed readers take the message neither whole nor in part |
+| Medium | Operations that nobody asked for passed when they needed only a part of the design: up to five proposals from one answer of the model | The same restriction: at most six buttons, and no proposal |
+| Medium | A number was accepted when its digits stood anywhere: the 18 of IO18 as 18 mm | A number counts only by itself or with a length, and never inside a reference, a pin or another quantity |
+| Medium | "I like the display too" and "not the display too" repeated the wish before for the display | The words before "too" have to be the part and nothing else |
+| Medium | A part of the message could fall away unsaid | The answer lists what no operation speaks of, as "Not read" |
+| Medium | What the rules computed was stored as entered by the owner when a model had read the wish | The model path prepares nothing any more. A pressed sentence is filed as a typed one is |
+| Low | A slow model held a message for up to three minutes | 25 seconds |
+
+Also: "make that 5" after "Move SW1 to IO 18" no longer makes another pin of it.
+
+Still open: "Not read" goes by pieces between commas and "and", and by a short list of words for each operation, so it can name a piece that was read, and miss one inside a piece. A question or a thought gets no button, also where a button would have been harmless. The older use of the local model, which sorts a sentence that the rules are unsure about, was not part of this review and is unchanged.
+
+**These corrections were tested with the reviewer's inputs and not reviewed again.** No person has audited anything.
+

@@ -1,4 +1,5 @@
 // How the pieces of an invention are made: which piece, by which method, from what, with which tools, and what to look at afterwards. Nothing here says that a piece can be made. It says what was planned and what is still missing.
+import { lowered } from './lowered.ts';
 import { z } from 'zod';
 import { Basis } from './catalog.ts';
 import type { ProjectDoc } from './project.ts';
@@ -64,7 +65,7 @@ const inside = (p: string): void => { if (p.startsWith('/') || /(^|[\\/])\.\.([\
 const priced = (basis: 'ai' | 'calculated' | 'user'): Basis => (basis === 'user' ? 'user' : 'ai');
 const cased = (piece: Piece) => piece === 'base' || piece === 'lid' || piece === 'panel';
 /** Applies it to a copy of the design. Throws an Error with a sentence for the owner when it cannot be done. */
-export function applyFab(d: ProjectDoc, o: FabOp, basis: 'ai' | 'calculated' | 'user', _id: string): void {
+function applyFabAs(d: ProjectDoc, o: FabOp, basis: 'ai' | 'calculated' | 'user', _id: string): void {
   const f = d.fab; const part = (id: string) => f.parts.find((x) => x.id === id) ?? no('That piece is no longer in the fabrication plan'); const hw = (id: string) => f.hardware.find((x) => x.id === id) ?? no('That entry is no longer in the list of hardware');
   switch (o.do) {
     case 'note': if (f.notes.length >= 50) no('The fabrication plan has room for 50 notes'); f.notes.push(o.text); break;
@@ -138,3 +139,5 @@ export function fabReadiness(doc: ProjectDoc, facts: FabFacts): { pieces: PieceS
   if (errors) says.push(`The rules still find ${errors} error${errors === 1 ? '' : 's'} in the design. Making pieces for a design that changes wastes material.`);
   return { pieces, says };
 }
+/** Applies it to a copy of the design. Whatever a program changed with it ends as its suggestion, in every mark the changed entries have: that is decided here by comparing before and after, and by no single operation. */
+export function applyFab(d: ProjectDoc, o: FabOp, basis: 'ai' | 'calculated' | 'user', id: string): void { const was = basis === 'ai' ? structuredClone({ m: d.fab, e: null }) : null; applyFabAs(d, o, basis, id); if (was) { lowered(was.m, d.fab);  } }

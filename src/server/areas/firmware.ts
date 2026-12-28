@@ -24,10 +24,10 @@ export async function fwPlan(e: Engine, id: string) {
   };
 }
 /** Writes a program for what is wired and hands it in as a proposal. Nothing is written to a file here. */
-export function fwOffer(e: Engine, id: string, want: FwExample[], actor: 'owner' | 'mcp' = 'owner') {
+export function fwOffer(e: Engine, id: string, want: FwExample[], actor: 'owner' | 'mcp' = 'owner', /** The program that asked, when one did. It is named in the proposal, because the rules that wrote the files did not decide to. */ asker?: string) {
   const p = e.store.project(id); if (!p.doc.firmware) throw new UserError('Set up the firmware first: choose how to write it on the Firmware page.', 409);
   const g = fwGenerate(p.doc, e.store.lookup, p.doc.firmware.framework, want); if ('no' in g) throw new UserError(g.no, 409);
-  const pr = e.fwPropose(id, { title: `A program from the wiring of ${p.doc.name}`.slice(0, 200), reason: ['Written from the wiring as it is now. Nothing is compiled or run by accepting it.', ...g.says].join(' ').slice(0, 4000), items: fwItems(g) }, actor);
+  const pr = e.fwPropose(id, { title: `A program from the wiring of ${p.doc.name}`.slice(0, 200), reason: [...(actor === 'mcp' ? [`Asked for by ${(asker ?? 'an AI program').replace(/[^\w .-]/g, '').slice(0, 60) || 'an AI program'}, a program and not you.`] : []), 'Written from the wiring as it is now. Nothing is compiled or run by accepting it.', ...g.says].join(' ').slice(0, 4000), items: fwItems(g) }, actor);
   e.store.emit('bench.work', { what: 'program', n: Object.keys(g.files).length }, { projectId: p.id, actor: actor === 'mcp' ? 'mcp' : 'owner' });
   return { proposalId: pr.id, files: Object.keys(g.files), made: g.made, says: g.says };
 }
