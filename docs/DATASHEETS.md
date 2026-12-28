@@ -67,6 +67,21 @@ Only you can bring a value to "Reviewed". A program or a model can point at a li
 
 Both are shown with page and conditions. Until you reject one of them, the part cannot be saved.
 
+## When a number is shown as a number
+
+A line passes only when every part of it is understood:
+
+1. It is a line of a table, or a name and a value. Sentences are shown and never read.
+2. Each word in its name belongs to that quantity. "Reverse current" and "battery supply voltage" are something else.
+3. Every number in it is accounted for: a value, or a condition such as "VIN = 5 V". Conditions are kept with the value.
+4. It has a unit, and it is clear whether the number is the lowest, the usual or the highest.
+5. A title or its own name says whether to work with it or whether damage starts there.
+6. It surely belongs to your part. In a document about several parts, your part's name has to stand at the line, the column or the chapter.
+
+If one of these is missing, you see the line as it is printed, the reason, and no number. Type the value in yourself: it keeps the wording, the page and the document, and is marked as your word.
+
+This reads fewer numbers than before, on purpose. In 35 real documents and pages, the reader of the build before this one offered 42 numbers, and many of them were something else, for example a reverse current as the current of the part. Now it offers 7 and shows 62 lines for you to read. On well-made tables nothing is lost.
+
 ## What it cannot read
 
 - Tables that are pictures, and scanned pages

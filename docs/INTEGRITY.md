@@ -78,3 +78,13 @@ Three ways to get more trust than was earned are closed:
 - An approval survived when the part number, the version or the board revision was changed. Now it waits again.
 
 One label was wrong as well: a pull-up resistor from the library was always called "verified" in a finding, whatever its record said.
+
+### R1, a number needs proof
+
+The reader used to fill a number in unless one of some twenty checks objected. Each review found another layout without its check. `core/admit.ts` turns this round. It knows no signs of trouble, only what a line must have to be understood, and everything else stays text with a reason. All ratings pass it, from one place in `core/extract.ts`.
+
+What it replaced: three passes over documents about several parts are now one rule, and reading limits out of sentences is gone.
+
+Measured on the 35 real documents and pages that were collected for 1.1.0: 42 numbers of 65 lines before, 7 of 69 now. The 7 were compared with the page by hand and are right. In the test, 400 clean and 1,500 messy made-up sheets are read, whose true values are known. Clean ones are read by more than 99 %, and no messy one gives a wrong number. 24,500 more were run once, with the same result. These sheets come from the same author as the reader, so this is no independent proof.
+
+One careful mistake stays: a title in the middle of a table, without a header below it, can leave working values marked as damage limits.

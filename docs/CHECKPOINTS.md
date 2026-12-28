@@ -10,7 +10,8 @@ Stabilisation of what is there: one way for every change, values that can be tra
 | 2 | Architectural integrity audit | `5847ee1` | Ten places where trust changes hands, and eight root causes behind 23 rounds of review, each with how it fails, how it is corrected and what will keep it: [integrity](INTEGRITY.md). The claims about sentences were tried and not guessed | Nothing is corrected yet |
 | 3 | Test profile and coverage inventory | `7b48811` | Measured before anything was changed: [time and coverage](TEST_PERFORMANCE.md). The number of tests is not what costs time. Two long files and the three browsers are | Nothing is faster yet |
 | 4 | One door to a design | `c37c785` | Edits, proposals, programs, undo, old revisions, files and drafts pass one function with one table of rules. A test fails when a second place writes a design. 3,814 unit tests, and the pages that change designs in Chromium | Files of the firmware are not part of it yet (R6) |
-| 5 | Evidence lifecycle | NEXT | Nine states, every step between them in one table, and three ways to unearned trust closed. 3,824 unit tests, among them 300 random reviews against that table | Contradictions are still seen only between values of the same kind (R4) |
+| 5 | Evidence lifecycle | `0ea18d2` | Nine states, every step between them in one table, and three ways to unearned trust closed. 3,824 unit tests, among them 300 random reviews against that table | Contradictions are still seen only between values of the same kind (R4) |
+| 6 | Data sheet processing | NEXT | A number is shown as one only when its whole line is understood. Real documents: 42 offered numbers became 7, all right. 3,841 unit tests, with 1,900 made-up sheets of known truth, and the browser tests for parts and finds in Chromium | Reads fewer numbers on purpose. A title in the middle of a table can still leave working values marked as limits |
 
 ## 1.3.0, development build
 
