@@ -35,7 +35,7 @@ These limits came from watching it fail. In trials on a made-up project `qwen3:4
 ## What a task can reach
 
 - One project. Other projects, the notebook and the places and prices of your parts stay closed.
-- The tools of the task. Changes go through proposals only. Nothing in the list can accept a proposal, tick a check, confirm a reading, run a build or use hardware.
+- The tools of the task. Since 1.8 they include the tools of the workbenches that only look or work something out, and with "propose changes" the ones that hand in a proposal for mechanics, the bench, firmware, fabrication and the whole plan. [The list](AGENT_ENGINEERING.md) Changes go through proposals only. Nothing in the list can accept a proposal, tick a check, confirm a reading, run a build or use hardware.
 - With "Look up parts": quotes from documents, handed in with their address. They count as not checked until ALCHEMAX has seen the words in the source, and as no specification until you approve the value. [More](RESEARCH_PROVIDERS.md)
 - Its limits: tool calls, minutes, searches, proposals, stored results and the amount of text. A refused call counts too.
 

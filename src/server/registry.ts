@@ -51,7 +51,7 @@ const META: Record<string, Meta> = {
   revision_compare: { ...READS, class: 'calculation', output: z.looseObject({ changes: z.array(z.unknown()), findings: z.looseObject({}) }) }, owned_inspect: { ...READS, output: z.looseObject({ parts: z.array(z.looseObject({ name: z.string(), free: z.number() })) }) },
 };
 const fromMcp = (t: Tool): Entry => {
-  const m = META[t.name] ?? (t.grant === 'read' ? READS : EDITS);
+  /* A tool of a workbench says itself what it is. */ const own = (t as Tool & { meta?: Meta }).meta; const m = META[t.name] ?? (own ? { ...own, inPlans: false } : t.grant === 'read' ? READS : EDITS);
   return { name: t.name, title: t.title, purpose: t.description, input: t.input, output: m.output ?? Loose, needs: [...('project' in t.input.shape && !t.input.shape.project!.safeParse(undefined).success ? ['project' as const] : []), ...(m.needs ?? [])], class: m.class ?? 'read', grant: t.grant, effects: m.effects ?? UNCHANGED, evidence: m.evidence ?? null, onError: m.onError ?? 'It says what went wrong. Nothing is changed.', timeoutMs: m.timeoutMs ?? 10_000, retries: m.retries ?? 0, job: m.job ?? null, inPlans: m.inPlans ?? false, mcp: true, run: (c, a) => t.run(c.engine, a, c.extra) };
 };
 

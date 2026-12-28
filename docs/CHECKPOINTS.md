@@ -6,7 +6,8 @@ Four more hours after the owner had read the handover of the night: the open ele
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | Start: the development server stopped, the development data copied to `Documents/alchemax-backups/dev-before-final-ascent-2026-12-29` and opened read-only to prove that it can be read, the owner's original compared with its first checksum | NEXT | The copy holds 5 projects and passes the integrity check of the database. The original is unchanged | Nothing |
+| 1 | Start: the development server stopped, the development data copied to `Documents/alchemax-backups/dev-before-final-ascent-2026-12-29` and opened read-only to prove that it can be read, the owner's original compared with its first checksum | `97e8aa4` | The copy holds 5 projects and passes the integrity check of the database. The original is unchanged | Nothing |
+| 2 | The workbenches for other programs: 25 new tools beside the 59 old ones, which are unchanged to the letter. A program can look at mechanics, the bench, firmware, fabrication and the invention as a whole, work things out without storing them, and hand in proposals. Whatever it proposes arrives as an AI suggestion, whatever it claims, and waits for the owner. One tool returns the rules of the house for a program | NEXT | {units} unit tests, 23 of them new. A real server process over the MCP wire listed all 84 tools, each new one was called once on a made-up design, the design stayed unchanged and six proposals waited | Only a test client has used the new tools: no program with a model has. Not reviewed by anybody else at this point |
 
 ## The road to 2.0, branch `development/v2-olympus`
 

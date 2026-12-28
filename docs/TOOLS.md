@@ -1,6 +1,6 @@
 # The tools and what they promise
 
-Written by `npm run contracts` from the program itself. Contract version 1, 59 tools for AI clients.
+Written by `npm run contracts` from the program itself. Contract version 1, 84 tools for AI clients.
 
 Every call goes through the same checks: the tool has to be in this list, its input has to fit exactly, unknown fields are refused, every text and list has a longest size, no input is ever run as a command, and a file name only counts inside the folder of its project. An answer that is too long is cut and says so. When a call is stopped, the programs that it has started are stopped too. Only a build that a client has started goes on when the client stops waiting, up to its own limit.
 
@@ -33,6 +33,12 @@ Looks at stored data.
 | `owned_inspect`<br>Read what the owner has | nothing | What the owner has | If "See your parts" is on | Nothing. | None | 10 s |
 | `missing_parts_inspect`<br>Compare a design with what the owner has | `project` string | One project | If "See your parts" is on | Nothing. | None | 10 s |
 | `task_context`<br>Read the task | `focus`? string, `room`? integer | The task of this connection | Yes | Counts as read. | None | 10 s |
+| `mechanical_inspect`<br>Read the mechanical design | `project` string | One project | Yes | Nothing. | None | 10 s |
+| `lab_inspect`<br>Read the plans for the bench | `project` string | One project | Yes | Nothing. | None | 10 s |
+| `lab_sessions`<br>Read recorded telemetry | `project` string, `session`? string, `samples`? integer | One project | Yes | Nothing. | None | 10 s |
+| `firmware_diagnostics`<br>Read the log of a build | `project` string, `evidence`? string | One project | Yes | Nothing. | None | 10 s |
+| `fabrication_inspect`<br>Read the fabrication plan | `project` string | One project | Yes | Nothing. | None | 10 s |
+| `engineering_manifest`<br>Read how to work on a design | nothing | Nothing that is stored | Yes | Nothing. | None | 10 s |
 
 ## Research
 
@@ -61,6 +67,19 @@ Worked out from stored data. It may keep the result as evidence.
 | `power_rails_inspect`<br>Read the supplies | `project` string, `part`? string | One project | Yes | Nothing. | None | 10 s |
 | `interface_check`<br>Compare the interface of two parts | `project` string, `a` string, `b` string, `interface`? one of a list | One project | Yes | Nothing. | None | 10 s |
 | `wiring_simulation_prepare`<br>Prepare a simulation of the wiring | `project` string, `parts`? array, `drive`? array, `pressed`? array, `loads`? array, `analysis`? several forms | One project | Yes | Nothing. | None | 10 s |
+| `mechanical_check`<br>Run the mechanical checks | `project` string, `suppose`? array | One project | Yes | Nothing. It is worked out and not kept. | None | 30 s |
+| `mechanical_drawing`<br>Draw a view of the mechanical design | `project` string, `view`? one of a list, `panel`? one of a list | One project | Yes | Nothing. It is worked out and not kept. | None | 30 s |
+| `mechanical_solids`<br>Compute the solids of the housing | `project` string | One project | If "Calculate and check" is on, counts as a stored result | Writes model files of the present design, and keeps a record of what was computed. | Geometry export | 3 min |
+| `lab_compare`<br>Compare a plan with its readings | `project` string, `plan` string | One project | Yes | Nothing. It is worked out and not kept. | None | 30 s |
+| `firmware_plan`<br>Read the firmware plan | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 1 min |
+| `assembly_order`<br>Work out the assembly order | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 30 s |
+| `bom_inspect`<br>Read the bill of materials | `project` string | One project | If "See your parts" is on | Nothing. It is worked out and not kept. | None | 30 s |
+| `export_inspect`<br>Read what the invention package would hold | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 30 s |
+| `invention_readiness`<br>Read how far the invention has come | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 1 min |
+| `invention_identity`<br>Read where each part appears | `project` string | One project | If "See your parts" is on | Nothing. It is worked out and not kept. | None | 30 s |
+| `invention_impact`<br>Read what a change makes stale | `project` string, `from`? integer, `to`? integer, `remove`? array, `replace`? array | One project | Yes | Nothing. It is worked out and not kept. | None | 1 min |
+| `invention_unverified`<br>Read what is not verified | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 1 min |
+| `invention_findings`<br>Read every open finding | `project` string | One project | Yes | Nothing. It is worked out and not kept. | None | 1 min |
 
 ## Simulated
 
@@ -81,6 +100,12 @@ Prepares a change. The design stays as it is until you decide.
 | `invention_draft`<br>Draft from an idea | `idea` string | Nothing that is stored | No | Nothing. | None | 15 s |
 | `proposal_create`<br>Propose a set of changes | `project` string, `proposal` object | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 10 s |
 | `replacement_propose`<br>Propose a replacement | `project` string, `ref` string, `componentId` string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `mechanical_propose`<br>Propose mechanical changes | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `lab_plan_propose`<br>Propose a plan for the bench | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `firmware_propose`<br>Propose a program from the wiring | `project` string, `want`? array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `assembly_propose`<br>Propose the assembly order | `project` string, `reason`? string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `fabrication_propose`<br>Propose a fabrication plan | `project` string, `title` string, `reason`? string, `operations` array | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 20 s |
+| `invention_plan_propose`<br>Propose the whole plan | `project` string | One project | If "Propose changes" is on, counts as a proposal | Stores a proposal that waits for a decision. | None | 1 min |
 
 ## Approved
 

@@ -9,7 +9,7 @@ ALCHEMAX works without any model. AI can read projects and make suggestions, and
 | Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
 | --- | --- | --- | --- | --- |
 | 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
-| 2. The client connects and finds the tools | Not tested | **Yes, all 59** | **Yes** | Through a script |
+| 2. The client connects and finds the tools | Not tested | **Yes, all 59 that there were then** | **Yes** | Through a script |
 | 3. The client itself runs a tool that only reads | Not tested | **Yes, without a model** | **Yes** | Yes |
 | 4. A model chooses and calls a tool | Not tested | With the local model: it read the task. Its own models could be billed and were not asked | **Yes, with the `lab` agent** | Yes |
 | 5. A model finishes a small task | Not tested | With the local model: 0 of 2 | **2 of 3** in two minutes each, and [2 of 3 as a task](DEMONSTRATIONS.md) | Yes, 3 of 3 |
@@ -29,7 +29,7 @@ One answer took 30 to 35 seconds. The third task, finding a real-time clock, was
 Claude Code was not tested, because a session counts towards your plan. It takes about five minutes:
 
 1. Open a terminal in the ALCHEMAX folder and start `claude`.
-2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 59 tools.
+2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 84 tools.
 3. Ask: "Use the alchemax tool project_list and tell me the names of the projects." The names must match the ones you see in ALCHEMAX.
 4. Open **Intelligence** in ALCHEMAX. The call `project_list` must be listed with the name of the client.
 
@@ -66,7 +66,11 @@ A relative path works only when the client starts the server in the ALCHEMAX fol
 
 ## Tools
 
-59 tools in these groups: tasks, projects, circuits, requirements, components, research, replacement, owned parts, next steps, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts, revisions, proposals and assembly. The 39 tools from 1.0 and the 54 tools from 1.2 kept their names and inputs. `src/mcp/tools.ts` is the complete list.
+84 tools. 59 of them are in these groups: tasks, projects, circuits, requirements, components, research, replacement, owned parts, next steps, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts, revisions, proposals and assembly. The 39 tools from 1.0, the 54 from 1.2 and the 59 from 1.3 kept their names and inputs, and a test compares them with a stored copy. `src/mcp/tools.ts` is the complete list.
+
+25 more came with the workbenches, in `src/mcp/benches.ts`: mechanics, the bench, firmware from the wiring, fabrication and assembly, and the invention as a whole. They look, work something out without keeping it, or hand in a proposal. [What an AI program can do with them, and one task to try](AGENT_ENGINEERING.md)
+
+**The 25 new tools were found and called by a test client through the real server process. No AI program with a model has used them yet.** That is step 2 and 3 of the table above for a script, and nothing more.
 
 - There is no tool for shell commands, flashing, deleting projects or changing permissions.
 - A measurement from an AI client is a note until you confirm it.

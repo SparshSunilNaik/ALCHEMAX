@@ -1,0 +1,95 @@
+// The tools of the workbenches for other programs: mechanics, the bench, firmware, fabrication and the invention as a whole. They look, work out or hand in a proposal. None of them decides, and none can raise how far a value is trusted.
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { sensorBox } from '../src/core/mechexamples.ts';
+import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
+import { BENCH_TOOLS, MANIFEST } from '../src/mcp/benches.ts';
+import { buildMcp } from '../src/mcp/server.ts';
+import { MCP_TOOLS } from '../src/mcp/tools.ts';
+import { contracts } from '../src/server/contract.ts';
+import { ROOT } from '../src/server/engine.ts';
+import { Bucket } from '../src/server/http.ts';
+import { RULES } from '../src/server/permit.ts';
+import { example } from '../starters/examples.ts';
+import { engine, tmp } from './kit.ts';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const caller = (c: Client) => async (name: string, args: object = {}) => { const r = (await c.callTool({ name, arguments: args as Record<string, unknown> })) as { isError?: boolean; content: { text: string }[] }; const text = r.content[0]!.text; let json: Any = null; try { json = JSON.parse(text); } catch { /* words */ } return { error: !!r.isError, text, json }; };
+/** A made-up design with a circuit and a housing: the thermometer of the examples in the sensor box. */
+const both = (parts: Parameters<typeof example>[1]): ProjectDoc => { const d = example('temperature', parts); const b = sensorBox(); return { ...d, enclosure: b.enclosure, mechanical: b.mechanical }; };
+const NAMES = BENCH_TOOLS.map((t) => t.name); const PROPOSING = ['mechanical_propose', 'lab_plan_propose', 'fabrication_propose', 'assembly_propose', 'invention_plan_propose', 'firmware_propose'];
+const PLAN = { do: 'plan.add', plan: { id: 'rail-test', title: 'Test of the 3.3 V supply', objective: 'See whether it holds 3.3 V', steps: [{ id: 's1', text: 'Measure the supply with nothing connected', expect: { what: 'supply', unit: 'V', lo: 3.1, hi: 3.5, from: 'calculated' } }] } };
+const ARGS: Record<string, (id: string) => object> = {
+  mechanical_inspect: (project) => ({ project }), mechanical_check: (project) => ({ project, suppose: [{ do: 'body.move', id: 'display', by: { x: 400 } }] }), mechanical_drawing: (project) => ({ project, view: 'top' }), mechanical_propose: (project) => ({ project, title: 'A higher box', reason: 'More room above the board', operations: [{ do: 'case.resize', dh: 5 }] }), mechanical_solids: (project) => ({ project }),
+  lab_inspect: (project) => ({ project }), lab_sessions: (project) => ({ project }), lab_compare: (project) => ({ project, plan: 'none' }), lab_plan_propose: (project) => ({ project, title: 'Test the supply', operations: [PLAN] }),
+  firmware_plan: (project) => ({ project }), firmware_propose: (project) => ({ project, want: ['led'] }), firmware_diagnostics: (project) => ({ project }),
+  fabrication_inspect: (project) => ({ project }), assembly_order: (project) => ({ project }), assembly_propose: (project) => ({ project }), bom_inspect: (project) => ({ project }), fabrication_propose: (project) => ({ project, title: 'Print the base', operations: [{ do: 'part.add', part: { id: 'base', name: 'Base', piece: 'base', method: 'fdm-print', material: 'PETG' } }] }), export_inspect: (project) => ({ project }),
+  invention_readiness: (project) => ({ project }), invention_identity: (project) => ({ project }), invention_impact: (project) => ({ project, remove: ['DS1'] }), invention_unverified: (project) => ({ project }), invention_findings: (project) => ({ project }), invention_plan_propose: (project) => ({ project }), engineering_manifest: () => ({}),
+};
+/** A design, an engine on its data, and a real MCP server process on the same data, as another program starts it. */
+async function real() {
+  const dir = tmp(); const e = engine({ dir }); const p = e.store.createProject(both(e.store.parts()), { origin: 'test' }); const other = e.store.createProject(emptyDoc('Secret Lamp'), { origin: 'test' }); await e.fwCreate(p.id, 'pio-arduino');
+  const c = new Client({ name: 'codex-mcp-client', version: '1' }); await c.connect(new StdioClientTransport({ command: process.execPath, args: ['--no-warnings', `${ROOT}/src/mcp/server.ts`], env: { PATH: process.env.PATH ?? '', ALCHEMAX_DATA: dir }, stderr: 'ignore' }));
+  return { e, p, other, c, call: caller(c), doc: () => JSON.stringify(e.store.project(p.id).doc), version: () => e.store.project(p.id).version };
+}
+/** The same in one process, for a connection that belongs to a task. */
+async function tasked(scope: object = {}) {
+  const dir = tmp(); const e = engine({ dir }); const p = e.store.createProject(both(e.store.parts()), { origin: 'test' }); const other = e.store.createProject(sensorBox(), { origin: 'test' }); const { session, code } = e.sessions.create({ projectId: p.id, provider: 'codex', title: 'Housing', request: 'Look at the housing', scope: { propose: true, calculate: true, owned: true, ...scope } });
+  const [a, b] = InMemoryTransport.createLinkedPair(); await buildMcp(e, { task: code, limits: { all: new Bucket(500, 50), write: new Bucket(500, 50) } }).connect(a); const c = new Client({ name: 'codex-mcp-client', version: '1' }); await c.connect(b); return { e, p, other, id: session.id, c, call: caller(c) };
+}
+
+describe('the list of tools', () => {
+  it('holds the 59 older tools in the same form, and the new ones behind them', () => { const before = JSON.parse(readFileSync(new URL('./fixtures/mcp-1.8.0-dev.1.json', import.meta.url), 'utf8')) as { name: string }[]; expect(before).toHaveLength(59); expect(MCP_TOOLS.slice(0, 59).map((t) => t.name)).toEqual(before.map((t) => t.name)); expect(MCP_TOOLS.slice(59).map((t) => t.name)).toEqual(NAMES); expect(NAMES).toHaveLength(25); expect(Object.keys(ARGS).sort()).toEqual([...NAMES].sort()); });
+  it('says for every new tool what it is, whom it reaches and how long it may take', () => { for (const c of contracts().filter((x) => NAMES.includes(x.id))) { expect(['read', 'calculation', 'proposal'], c.id).toContain(c.class); expect(c.reach, c.id).toBe(c.id === 'engineering_manifest' ? 'none' : 'project'); expect(c.timeoutMs, c.id).toBeGreaterThan(0); expect(c.timeoutMs, c.id).toBeLessThanOrEqual(150_000); expect(c.task, c.id).not.toBe('never'); expect(c.effects.length, c.id).toBeGreaterThan(5); expect(c.plans, c.id).toBe(false); expect(c.revision, c.id).toBe(PROPOSING.includes(c.id) ? 'seen' : c.id === 'engineering_manifest' ? 'none' : 'now'); } });
+  it('has no tool that decides, records a reading, takes a path or touches a device', () => { for (const t of BENCH_TOOLS) { expect(t.name, t.name).not.toMatch(/accept|approve|reject|undo|restore|confirm|flash|serial|(?<![a-z])port|record|measure_|shell|exec|purchase|buy/); expect(t.open, t.name).toBe(false); const keys = JSON.stringify(Object.keys(t.input.shape)); expect(keys, t.name).not.toMatch(/path|file|dir|command|cmd|url/i); expect(Object.hasOwn(RULES, t.name), t.name).toBe(true); } expect(BENCH_TOOLS.filter((t) => t.grant === 'run')).toEqual([]); });
+  it('the instructions name every new tool once, under its workbench', () => { const m = BENCH_TOOLS.find((t) => t.name === 'engineering_manifest')!; return Promise.resolve(m.run(null as never, {} as never, {} as never)).then((r: Any) => { const l = Object.values(r.workbenches).flatMap((w: Any) => w.tools.map((x: Any) => x.tool)); expect(l.sort()).toEqual([...NAMES].sort()); expect(r.prohibited).toEqual(MANIFEST.prohibited); expect(JSON.stringify(r)).toMatch(/unknown.*nobody has established/); }); });
+});
+
+describe('through a real MCP server process', () => {
+  it('another program finds all tools, calls every new one once, and the design is the same afterwards', async () => {
+    const l = await real(); try {
+      const listed = (await l.c.listTools()).tools.map((t) => t.name); expect(listed).toHaveLength(MCP_TOOLS.length); for (const n of NAMES) expect(listed, n).toContain(n);
+      const before = l.doc(); const v = l.version(); const made: string[] = [];
+      for (const n of NAMES) { const r = await l.call(n, ARGS[n]!(l.p.id)); if (n === 'lab_compare') { expect(r.text).toMatch(/no such plan/); continue; } if (n === 'firmware_diagnostics') { expect(r.text).toMatch(/Nothing was built yet/); continue; } expect(r.error, `${n}: ${r.text.slice(0, 300)}`).toBe(false); expect(r.json, n).toBeTruthy(); if (n !== 'engineering_manifest') expect(r.json.design, n).toMatchObject({ project: l.p.id }); if (r.json.proposalId) made.push(r.json.proposalId); }
+      /* Computing the solids writes files and a record. The design itself is as it was. */ expect(l.doc()).toBe(before); expect(l.version()).toBe(v); expect(made.length).toBe(PROPOSING.length);
+      for (const id of made) { const pr = l.e.store.proposal(l.p.id, id); expect(pr.status).toBe('open'); /* The program from the wiring is written by the rules of ALCHEMAX, on the word of the client. */ expect(['client', 'rules']).toContain(pr.source); }
+      const check = (await l.call('mechanical_check', ARGS.mechanical_check!(l.p.id))).json; expect(check.possible === false || check.wouldAppear.length > 0).toBe(true);
+      const impact = (await l.call('invention_impact', { project: l.p.id, remove: ['DS1'] })).json; expect(impact.changed.map((x: Any) => x.ref)).toContain('DS1'); expect(impact.entries.some((x: Any) => x.state !== 'unaffected')).toBe(true);
+      const solids = (await l.call('mechanical_solids', { project: l.p.id })).json; expect(solids.files.some((f: Any) => /\.stl$/.test(f.path) && /^[0-9a-f]{64}$/.test(f.sha256))).toBe(true);
+    } finally { await l.c.close(); }
+  }, 120_000);
+  it.each([
+    ['a path where an id belongs', 'lab_sessions', (project: string) => ({ project, session: '../../other/lab/sessions/tel-000000000000' })],
+    ['a field that nobody has thought of', 'mechanical_inspect', (project: string) => ({ project, file: '/etc/passwd' })],
+    ['more operations than a proposal takes', 'mechanical_propose', (project: string) => ({ project, title: 'Many', operations: Array.from({ length: 41 }, () => ({ do: 'case.resize', dh: 1 })) })],
+    ['a size that is no number', 'mechanical_propose', (project: string) => ({ project, title: 'Odd', operations: [{ do: 'case.resize', dh: Number.NaN }] })],
+    ['a size beyond any housing', 'mechanical_check', (project: string) => ({ project, suppose: [{ do: 'case.start', l: 1e9, w: 10, h: 10 }] })],
+    ['a made piece from a file outside the project', 'fabrication_propose', (project: string) => ({ project, title: 'Base', operations: [{ do: 'part.add', part: { id: 'b', name: 'Base', piece: 'base', method: 'fdm-print', from: '../../secret.stl' } }] })],
+    ['a measured value', 'lab_plan_propose', (project: string) => ({ project, title: 'Value', operations: [{ do: 'value.add', value: { id: 'v', what: 'Supply', quantity: 'voltage', value: 3.3, unit: 'V', origin: 'measured' } }] })],
+    ['a made-up value', 'lab_plan_propose', (project: string) => ({ project, title: 'Value', operations: [{ do: 'value.add', value: { id: 'v', what: 'Supply', quantity: 'voltage', value: 3.3, unit: 'V', origin: 'synthetic' } }] })],
+    ['a plan that is closed already', 'lab_plan_propose', (project: string) => ({ project, title: 'Plan', operations: [{ do: 'plan.add', plan: { ...PLAN.plan, status: 'closed' } }] })],
+    ['a view and a panel at once', 'mechanical_drawing', (project: string) => ({ project, view: 'top', panel: 'front' })],
+    ['a comparison and a supposition at once', 'invention_impact', (project: string) => ({ project, from: 1, remove: ['DS1'] })],
+  ])('%s is refused, and nothing is stored', async (_n, tool, args) => { const l = await real(); try { const n = l.e.store.proposals(l.p.id).length; const r = await l.call(tool, args(l.p.id)); expect(r.error, r.text.slice(0, 200)).toBe(true); expect(l.e.store.proposals(l.p.id)).toHaveLength(n); } finally { await l.c.close(); } }, 60_000);
+});
+
+describe('what another program proposes for a workbench', () => {
+  const accept = (l: Awaited<ReturnType<typeof tasked>>, pid: string, seen: string[] = []) => { const pr = l.e.store.proposal(l.p.id, pid); return l.e.decide(l.p.id, pid, l.e.store.project(l.p.id).version, pr.items.map((i) => i.id), [], seen); };
+  it('a size, a price and a value arrive as AI suggestions, whatever the item says about itself', async () => {
+    const l = await tasked(); await l.call('task_context');
+    const m = (await l.call('mechanical_propose', { project: l.p.id, title: 'A battery holder', reason: 'It needs a place', operations: [{ do: 'body.add', id: 'holder', name: 'Battery holder', size: { l: 20, w: 10, h: 8 }, basis: 'verified', source: 'https://example.com/sheet.pdf', at: { x: 66, y: 44, z: 0 } }, { do: 'body.size', id: 'display', l: 31, basis: 'user' }] })).json; expect(m.note).toMatch(/AI suggestion/);
+    const before = JSON.stringify(l.e.store.project(l.p.id).doc); expect(l.e.store.proposal(l.p.id, m.proposalId)).toMatchObject({ status: 'open', source: 'client', author: 'Codex' }); await accept(l, m.proposalId, l.e.preview(l.p.id, m.proposalId).stops?.map((s: Any) => s.id) ?? []); const d = l.e.store.project(l.p.id).doc; expect(JSON.stringify(d)).not.toBe(before);
+    expect(d.mechanical.bodies.find((b) => b.id === 'holder')!.basis).toBe('ai'); expect(d.mechanical.bodies.find((b) => b.id === 'display')!.basis).toBe('ai');
+    await l.call('project_inspect', { project: l.p.id }); const f = (await l.call('fabrication_propose', { project: l.p.id, title: 'Screws', operations: [{ do: 'hardware.add', item: { id: 'm3', name: 'M3 screw', kind: 'fastener', qty: 4, unitCost: 0.01, supplier: 'Mouser' } }] })).json; await accept(l, f.proposalId); const h = l.e.store.project(l.p.id).doc.fab.hardware.find((x) => x.id === 'm3')!; expect(h.basis).toBe('ai'); expect(h.costBasis).toBe('ai'); expect(JSON.stringify((await l.call('bom_inspect', { project: l.p.id })).json)).not.toMatch(/Quoted by Mouser/);
+    await l.call('project_inspect', { project: l.p.id }); const v = (await l.call('lab_plan_propose', { project: l.p.id, title: 'A value and a plan', operations: [{ do: 'value.add', value: { id: 'v1', what: 'Supply', quantity: 'voltage', value: 3.3, unit: 'V', origin: 'datasheet', source: 'trust me' } }, PLAN] })).json; await accept(l, v.proposalId); const lab = l.e.store.project(l.p.id).doc.lab; expect(lab.values.find((x) => x.id === 'v1')!.basis).toBe('ai'); expect(lab.plans.find((x) => x.id === 'rail-test')).toMatchObject({ status: 'planned' }); expect(lab.plans[0]!.steps.every((s) => !s.reading)).toBe(true); expect(l.e.store.measurements(l.p.id)).toEqual([]);
+  });
+  it('is refused when the design has changed since it was read', async () => { const l = await tasked(); await l.call('task_context'); const p = l.e.store.project(l.p.id); l.e.store.updateDoc(p.id, p.version, (d) => ({ ...d, summary: 'Changed by the owner' }), 'owner'); for (const n of PROPOSING) { const r = await l.call(n, ARGS[n]!(l.p.id)); expect(r.error, n).toBe(true); expect(r.text, n).toMatch(/has changed since you read it/); } expect(l.e.store.proposals(l.p.id)).toEqual([]); });
+  it('is refused before the design was read, and when the owner has not allowed proposals', async () => { const l = await tasked(); expect((await l.call('mechanical_propose', ARGS.mechanical_propose!(l.p.id))).text).toMatch(/Read the project first/); const m = await tasked({ propose: false }); await m.call('task_context'); const names = (await m.c.listTools()).tools.map((t) => t.name); for (const n of PROPOSING) expect(names, n).not.toContain(n); expect(names).toContain('mechanical_inspect'); expect((await m.call('mechanical_propose', ARGS.mechanical_propose!(m.p.id))).error).toBe(true); });
+  it('an item that brings in a mechanical error waits like any other, and cannot be accepted unread', async () => { const l = await tasked(); await l.call('task_context'); const r = (await l.call('mechanical_propose', { project: l.p.id, title: 'A limit', operations: [{ do: 'limit.set', maxL: 50 }] })); if (r.error) { expect(r.text).toMatch(/cannot be done|limit/i); return; } expect(() => accept(l, r.json.proposalId)).toThrow(/Read|read/); });
+  it('a task for one project cannot use any new tool on another', async () => { const l = await tasked(); await l.call('task_context'); for (const n of NAMES.filter((x) => x !== 'engineering_manifest')) { const r = await l.call(n, ARGS[n]!(l.other.id)); expect(r.error, n).toBe(true); expect(r.text, n).toMatch(/belongs to one project|not allowed|may not/); } expect(l.e.store.proposals(l.other.id)).toEqual([]); expect(l.e.store.project(l.other.id).version).toBe(1); });
+  it('mechanics, the bench and fabrication still do not come in through proposal_create or a direct edit', async () => { const l = await tasked(); await l.call('task_context'); const r = await l.call('proposal_create', { project: l.p.id, proposal: { title: 'Lid', reason: '', items: [{ id: 'a', why: 'x', op: { op: 'mech.do', do: { do: 'lid.set', kind: 'screws' } } }] } }); expect(r.error).toBe(true); expect(() => l.e.store.addProposal(l.p.id, { title: 'Lid', reason: '', items: [{ id: 'a', why: 'x', op: { op: 'mech.do', do: { do: 'lid.set', kind: 'screws' } } }] }, { source: 'client', author: 'x', actor: 'mcp' })).toThrow(/their own tools/); for (const o of [{ source: 'model' as const, actor: 'mcp' as const }, { source: 'client' as const, actor: 'model' as const }, { source: 'rules' as const, actor: 'mcp' as const }]) expect(() => l.e.store.addProposal(l.p.id, { title: 'Lid', reason: '', items: [{ id: 'a', why: 'x', op: { op: 'mech.do', do: { do: 'lid.set', kind: 'screws' } } }] }, { ...o, author: 'x', bench: true } as never), JSON.stringify(o)).toThrow(/their own tools/); const p = l.e.store.project(l.p.id); l.e.store.updateDoc(p.id, null, (d) => ({ ...d, mechanical: { ...d.mechanical, lid: 'screws' as const } }), 'mcp'); expect(l.e.store.project(l.p.id).doc.mechanical.lid).toBe(p.doc.mechanical.lid); });
+  it('a made-up telemetry session is listed as made-up, and no tool turns it into a reading', async () => { const l = await tasked(); const { Bench } = await import('../src/server/virtuallab.ts'); const s = new Bench(l.e, () => null).make(l.p.id, { from: 'virtual', kind: 'supply', seed: 1 }); await l.call('task_context'); const all = (await l.call('lab_sessions', { project: l.p.id })).json; expect(all.sessions).toHaveLength(1); expect(all.sessions[0]).toMatchObject({ id: s.id, origin: 'synthetic' }); const one = (await l.call('lab_sessions', { project: l.p.id, session: s.id, samples: 5 })).json; expect(one.session.origin).toBe('synthetic'); expect(one.samples).toHaveLength(5); expect(one.statistics.length).toBeGreaterThan(0); expect(l.e.store.measurements(l.p.id)).toEqual([]); });
+});
