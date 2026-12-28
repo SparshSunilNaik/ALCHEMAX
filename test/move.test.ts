@@ -15,7 +15,7 @@ async function say(...l: string[]) {
   const e = engine(); const minds = new Minds(e, new Ollama(1)); const talk = new Talk(e, minds, new Orchestrator(e, labRegistry(minds)), new Desk(e, tmp())); const p = e.store.createProject(example('temperature', e.store.parts()), { origin: 'test' }); const t = talk.create(p.id); let blocks: Any[] = [];
   for (const s of l) { const n = talk.threads.messages(t.id).length; talk.send(t.id, s, null); await talk.rest(); blocks = talk.threads.messages(t.id).slice(n + 1).flatMap((m) => m.blocks); }
   const b = blocks.find((x) => x.t === 'proposal'); const items = b ? e.store.proposals(p.id).find((x) => x.id === b.id)!.items : []; const wire = (o: Any) => `${o.from.ref}.${o.from.pin}-${o.to.ref}.${o.to.pin}`; const old = (id: string) => { const c = e.store.project(p.id).doc.connections.find((x) => x.id === id)!; return wire(c); };
-  return { e, p, items, adds: items.filter((i) => i.op.op === 'connection.add').map((i) => wire(i.op)).sort(), drops: items.filter((i) => i.op.op === 'connection.remove').map((i) => old((i.op as Any).id)).sort(), text: blocks.map((x) => x.text ?? '').join(' '), before: JSON.stringify(e.store.project(p.id).doc.connections) };
+  return { e, p, items, adds: items.filter((i) => i.op.op === 'connection.add').map((i) => wire(i.op)).sort(), drops: items.filter((i) => i.op.op === 'connection.remove').map((i) => old((i.op as Any).id)).sort(), text: blocks.map((x) => x.text ?? '').join(' '), all: JSON.stringify(blocks), before: JSON.stringify(e.store.project(p.id).doc.connections) };
 }
 
 describe('a wire that moves to another pin', () => {
@@ -38,6 +38,8 @@ describe('a wire that moves to another pin', () => {
     ['Move the button from IO19 to IO99', /Nothing was prepared/],
   ])('%s: it asks or says why, and prepares nothing', async (s, re) => { const r = await say(s); expect(r.items).toEqual([]); expect(r.text).toMatch(re); });
   it('what the rules find about the new place is said before anything can be accepted', async () => { const r = await say('Move the button from IO19 to 3V3'); expect(r.text).toMatch(/the rules report a new error/); expect(r.text).toMatch(/shorts 3\.3 V to ground/); });
+  it('a new warning of the rules is said in words, and not only counted', async () => { const r = await say('Move the button to IO17'); expect(r.adds).toEqual(['SW1.1-U1.IO17']); expect(r.text).toMatch(/Read this first: the rules warn of something new\. .*IO17/); });
+  it.each(['Move the button ground wire to 3V3', 'Move the other wire of the button to IO18', 'Move the red button to IO18', 'Move the button to IO18?', 'Disconnect the display and power', 'Disconnect the display and the ground', 'Disconnect the display and the sensor but keep the power', 'Disconnect the display but keep the power connection?'])('%s: found by the review, prepares nothing now', async (s) => { const r = await say(s); expect(r.items).toEqual([]); expect(r.text).not.toMatch(/Prepared/); });
   it('nothing in the design changes by a sentence', async () => { const r = await say('Move the button from IO19 to IO18.'); expect(JSON.stringify(r.e.store.project(r.p.id).doc.connections)).toBe(r.before); expect(r.e.store.project(r.p.id).doc.connections.some((c) => c.to.pin === 'IO18' || c.from.pin === 'IO18')).toBe(false); });
   it('a sentence about a place that is no pin is left to others', async () => { const r = await say('Move the display to the front panel'); expect(r.items).toEqual([]); expect(r.text).not.toMatch(/between pins that you named/); });
 });

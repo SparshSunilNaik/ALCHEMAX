@@ -19,6 +19,7 @@ describe('the workbenches in the conversation', () => {
   it.each([
     ['Prepare a bill of materials and assembly guide', ['step.add'], /At least INR 0\.00, with 7 prices unknown/],
     ['Plan a test of the 3.3 V rail', ['lab.do:plan.add'], /ALCHEMAX switches nothing on and marks nothing as done/],
+    ['Keep the enclosure below 250 millimetres wide', ['mech.do:limit.set'], /Every later change of the size is refused when it would pass this limit/],
   ])('%s: a proposal that waits, and a design that is unchanged', async (s, ops, re) => { const r = await say(s); expect([...new Set(r.ops)]).toEqual(ops); expect(r.status).toBe('open'); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
   it.each([
     ['What do I still need to buy?', /Prices and stock are never looked up/],
@@ -27,6 +28,8 @@ describe('the workbenches in the conversation', () => {
     ['Make this cheaper without sacrificing the display', /I propose no change: the library has no prices/],
     ['Generate firmware for the design.', /The firmware is not set up yet/],
     ['Print the enclosure in PETG', /no enclosure yet/],
+    ['Create an enclosure with a removable lid.', /How large should the inside be\?/],
+    ['Make the enclosure 20 millimetres wider', /no enclosure yet/],
   ])('%s: an answer from the records, and nothing prepared', async (s, re) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(re); expect(r.same).toBe(true); });
   it('a program from the wiring arrives as files to review, once the firmware is set up', async () => { const r = await say('Generate firmware for the design.', async (e, id) => { await e.fwCreate(id, 'pio-arduino'); }); expect([...new Set(r.ops)]).toEqual(['firmware.file']); expect(r.status).toBe('open'); expect(r.same).toBe(true); });
   it.each(['Flash the firmware to the board', 'Upload the program to my ESP32 now'])('%s: nothing is ever put on a board', async (s) => { const r = await say(s); expect(r.ops).toEqual([]); expect(r.text).toMatch(/never|by hand|yourself/i); });

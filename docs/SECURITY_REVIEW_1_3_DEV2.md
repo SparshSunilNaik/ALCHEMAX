@@ -114,3 +114,36 @@ In three batches of made-up data sheets, 1,503 documents with 4,423 offered numb
 A probe of one reviewer called the function that looks for installed AI programs. It started the installed ones twice with `--version` in an empty temporary home. No session was opened and no model was asked. Tests of ALCHEMAX itself use an empty folder for this.
 
 What was changed because of this review, what was restricted and what stays open is in [INTEGRITY.md](INTEGRITY.md) and [SECURITY.md](SECURITY.md).
+
+## After 1.3.0-dev.2: a review of what changed since, on the way to 2.0
+
+One separate AI reviewer, on 28 December 2026, read-only, with about 230 sentences and about 300 made-up lines and parts. It looked at five things only: the two last corrections of the review above, the two rules that were added after it, and the new sentences that move wires. **No person has audited anything.**
+
+**Nothing critical.** No sentence changed a design, and no negated order prepared anything.
+
+Found in the new sentences, and corrected by making the reader narrower:
+
+| Rated | What happened | Now |
+| --- | --- | --- |
+| High | "Disconnect the display and power" was read as "keep the power" | Only "but keep", "and keep", "except" and their like are read so |
+| High | "Move the button ground wire to 3V3" moved the signal wire, because words that were not understood fell away | Every word has to belong to the part. Otherwise nothing is prepared |
+| High | A new warning of the rules was only counted, and the answer said "Nothing else changes" | The warning is said in words, first |
+| Medium | "Move the button to IO18?" prepared a proposal | A question prepares nothing |
+| Medium | "Disconnect the display and the sensor but keep the power" took one of the two | Two parts in one such sentence prepare nothing |
+
+**These corrections were tested and not reviewed again.**
+
+Still open from this review:
+
+| Rated | Where | What |
+| --- | --- | --- |
+| High | Batteries, parts that are assigned to a supply without a wire | A full voltage that is only a guess, or not on record at all, lets the check pass. With a wire drawn, the same parts are "not checked" |
+| High | The same place | The empty battery is not compared with the lowest voltage of a part that is only assigned to the supply |
+| Medium | Batteries | Some names are not recognised as a battery: "PP3", "6LR61", a pack with a wide range |
+| Medium | Crossed SPI lines | The rule only looks at wires that are labelled SPI, and not through a level shifter |
+| Medium | Contradictions in a data sheet | A usual value against a damage limit without its mark is not compared, and two lines of one document with overlapping conditions are not |
+| Medium | Sentences that move wires | No rule objects to a button on an I2C data line, or to one pin wired to two others in one sentence. The answer to a prepared move also lists the sentence once more as not understood |
+| Low | Supply current from data sheets | "Average operating current" and a condition printed on the line below pass |
+
+**The three findings about batteries are in 1.3.0-dev.2 on `main` as well.** Until they are corrected: draw the wires of a battery, and do not rely on a part that is only assigned to its supply.
+
