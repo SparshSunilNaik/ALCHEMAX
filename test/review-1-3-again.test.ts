@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { railBudgets, railFit } from '../src/core/budget.ts';
 import { CatalogPart } from '../src/core/catalog.ts';
-import { checkOnce, everyFinding, runChecks } from '../src/core/checks.ts';
+import { runChecks } from '../src/core/checks.ts';
 import { asked } from '../src/core/command.ts';
-import { diffFindings } from '../src/core/diff.ts';
-import { electrical, sound } from '../src/core/electrical.ts';
+import { electrical } from '../src/core/electrical.ts';
 import { readSheet, sheetFacts } from '../src/core/datasheet.ts';
 import { extract } from '../src/core/extract.ts';
 import { pinsHeader, scaffold } from '../src/core/firmware.ts';
@@ -89,15 +88,6 @@ describe('the same in a conversation', () => {
   it('knows a supply the wrong way round, and what is none', () => { for (const t of ['What if I mix up plus and minus?', 'I think plus and minus are swapped']) expect(wrongWay(t), t).toBe('reversed'); expect(wrongWay('Can I join the outputs of two 5 V supplies?')).toBe('parallel'); for (const t of ['Can I connect both supplies together at the ground?', 'Can I use two chargers at once for my phone?', 'Can I mount the display backwards?']) expect(wrongWay(t), t).toBeNull(); });
 });
 
-describe('a small file cannot keep the program busy', () => {
-  const S = (ref: string, role: string, k: number, x: object) => ({ ref, name: ref, basis: 'user', pins: Array.from({ length: k }, (_, i) => ({ name: `P${i}`, role, fns: [], ...(role === 'power-out' ? { volts: 5 + Number(ref.slice(1)) / 10 + i / 100 } : {}), ...x })) });
-  it('hundreds of supplies against hundreds of inputs', () => {
-    const parts = [{ ref: 'F1', name: 'F1', basis: 'user', componentId: 'fuse' }, ...Array.from({ length: 99 }, (_, i) => S(`J${i + 1}`, 'power-out', 5, {})), ...Array.from({ length: 99 }, (_, i) => S(`S${i + 1}`, 'signal', 5, { dir: 'in', maxV: 3 }))]; let n = 0;
-    const connections = parts.slice(1).flatMap((p) => Array.from({ length: 5 }, (_, i) => ({ id: `c${n++}`, from: { ref: 'F1', pin: p.ref[0] === 'J' ? '1' : '2' }, to: { ref: p.ref, pin: `P${i}` }, signal: 'other', basis: 'user' }))); const d = ProjectDoc.parse({ ...emptyDoc('x'), parts, connections });
-    const t0 = performance.now(); const r = runChecks(d, lookup); const m = electrical(d, lookup); const text = JSON.stringify(m).length; expect(performance.now() - t0).toBeLessThan(8000); expect(r.findings.length).toBeLessThan(800); expect(text).toBeLessThan(20_000_000); expect(sound(m)).toEqual([]);
-    expect(r.findings.some((f) => /more problems of this kind|more of the same kind/.test(f.title))).toBe(true); /* What is only counted still speaks against its wires. */ expect([...judge(d, lookup, r).values()].every((v) => v.kind === 'incompatible')).toBe(true);
-  });
-});
 describe('who said a value', () => {
   const at = '2026-01-01T00:00:00Z'; const url = 'https://example.com/a'; const doc = (id: string, o: object = {}) => ({ id, title: 'Sheet', url, kind: 'page', origin: 'maker', sha256: id[1]!.repeat(64), bytes: 1, pages: null, retrieved: at, scope: 'single', ...o }); const fact = (id: string, docId: string, o: object) => ({ id, unit: '', original: '3.6 V', conditions: '', where: 't', docId, origin: 'maker', method: 'table', status: 'approved', retrieved: at, ...o });
   const mk = (documents: object[], facts: object[], sheet?: object) => Dossier.parse({ query: 'x', identity: { name: 'Made up', manufacturer: 'T', mpn: 'X1', confirmed: true }, documents, facts, ...(sheet ? { sheet } : {}) }); const part = (d: Dossier, look = (_: string) => undefined as CatalogPart | undefined) => toPart(d, 'made-up', 'dos1', at, look); const no = () => undefined;
@@ -115,18 +105,6 @@ describe('current that another supply pushes back', () => {
   const Rs = (n: number, id: string, from: string, to: string) => Array.from({ length: n }, (_, i) => [`R${i + 1}=${id}`, `${from}-R${i + 1}.1:power`, `R${i + 1}.2-${to}:power`]); const back = (o: D) => see(o).f.filter((f) => f.rule === 'output.path' || f.rule === 'voltage.path' || f.severity === 'error').map((f) => f.title).join(' / ');
   it('ten resistors side by side', () => { const l = Rs(10, 'r10', 'P1.OUT', 'P2.OUT'); expect(back({ parts: ['P1=v12', 'P2=v5', ...l.map((x) => x[0]!)], wires: [...l.flatMap((x) => x.slice(1)), ...G('P1', 'P2')] })).toMatch(/P1|P2/); });
   it('a button to ground hides nothing', () => { const parts = ['P1=v12', 'P2=v5', 'R1=r10', 'R2=r10', 'B1=button']; const wires = ['P1.OUT-R1.1:power', 'R1.2-R2.1:power', 'R2.2-P2.OUT:power', ...G('P1', 'P2')]; const quiet = back({ parts, wires }); expect(quiet).toMatch(/P1|P2/); expect(back({ parts, wires: [...wires, 'R1.2-B1.1:power', 'B1.2-P1.GND:ground'] })).toContain(quiet.split(' / ')[0]!); });
-});
-describe('a long list of findings', () => {
-  /* X1 takes 3.3 V. The second design puts it on the rail with 12 V, among hundreds of other mistakes. */
-  const make = (rail: string) => { const p: string[] = []; const w: string[] = []; for (let i = 1; i <= 26; i++) { p.push(`A${i}=mcu5`, `B${i}=mcu3`); w.push(`A1.D1-B${i}.IO3:gpio`); if (i > 1) w.push(`A1.D1-A${i}.D1:gpio`); } for (let i = 1; i <= 125; i++) p.push(`C${i}=dev33@r12`); return design({ parts: [...p, `X1=mcu3@${rail}`, 'X2=mcu3@r3'], wires: [...w, 'X1.GND-X2.GND:ground', 'X1.IO1-X2.IO1:gpio'], rails: [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 5000 }, { id: 'r12', name: '12 V', volts: 12, maxMa: 5000 }] }); };
-  it('is shortened where it is shown, and whole where something is decided', () => {
-    const [good, bad] = [make('r3'), make('r12')]; const r = runChecks(bad, lookup); expect(everyFinding(r).length).toBeGreaterThan(600); expect(r.findings.length).toBeLessThanOrEqual(620); expect(r.findings.some((f) => /more of the same kind/.test(f.title))).toBe(true);
-    expect(stops(good, bad, lookup).some((x) => x.refs.includes('X1'))).toBe(true); expect(diffFindings(everyFinding(runChecks(good, lookup)), everyFinding(r)).added.some((f) => f.severity === 'error' && f.refs.includes('X1'))).toBe(true);
-    const wire = bad.connections.find((c) => c.from.ref === 'X1' && c.signal === 'gpio')!; const v = judge(bad, lookup, r).get(wire.id)!; expect(v.kind).toBe('incompatible'); expect(v.findings.every((f) => r.findings.includes(f))).toBe(true); expect(sound(electrical(bad, lookup))).toEqual([]);
-  });
-});
-describe('more wires on one part than anybody draws', () => {
-  it.each(['button', 'r10'])('a thousand on one %s', (id) => { const d = ProjectDoc.parse({ ...emptyDoc('x'), parts: [{ ref: 'S1', name: 'S1', basis: 'user', componentId: id }], connections: Array.from({ length: 1000 }, (_, i) => ({ id: `c${i}`, from: { ref: 'S1', pin: `a${i}` }, to: { ref: 'S1', pin: `b${i}` }, signal: 'other', basis: 'user' })) }); /* Another program can keep the computer busy for a moment. The best of three tries counts, and the limit stays. */ let m: ReturnType<typeof electrical> | undefined; let best = Infinity; for (let n = 0; n < 3 && best >= 8000; n++) { const t0 = performance.now(); m = electrical(d, lookup); best = performance.now() - t0; } if (!m) throw new Error('nothing was calculated'); expect(best).toBeLessThan(8000); expect(sound(m)).toEqual([]); expect([...judge(d, lookup).values()].some((v) => v.kind === 'clear')).toBe(false); });
 });
 describe('a condition in a question about two parts', () => {
   it.each(['with data and clock swapped', 'on the strapping pins', 'through the reset pin', 'on D21', 'on number 34', 'with plus on minus', 'without a resistor', 'directly', 'while it is powered', 'over 5 m of cable'])('"%s" is named and gets no yes', async (x) => { const r = await lab().ask(x === 'directly' ? 'Can I connect the sensor directly to the ESP32?' : `Can I connect the sensor to the ESP32 ${x}?`); expect(r.items).toBeNull(); expect(r.text).toContain('I cannot compare that, so this is no yes'); expect(r.text).not.toContain('Nothing on record speaks against'); });
@@ -191,15 +169,6 @@ describe('an absolute maximum stays one', () => {
   const f = (id: string, x: object) => ({ id, key: 'ioMaxV', unit: 'V', original: id, conditions: '', where: 'page 1', docId: 'd1', origin: 'maker', method: 'table', status: 'approved', retrieved: at, ...x }); const [usual, most, mild] = [f('usual', { typ: 3.3, limit: 'recommended' }), f('most', { max: 5.5, limit: 'absolute' }), f('mild', { max: 3.3, limit: 'recommended' })];
   it('and keeps its own line of the document', () => { for (const l of [[usual, most], [most, usual]]) { const r = mk(l).ratings.ioMaxV!; expect([r.typ, r.max, r.limit, r.from!.quote]).toEqual([undefined, 5.5, 'absolute', 'most']); } });
   it('and gives way to a recommended one, in any order', () => { for (const l of [[mild, most], [most, mild]]) { const r = mk(l).ratings.ioMaxV!; expect([r.max, r.limit]).toEqual([3.3, 'recommended']); } });
-});
-describe('a long chain with many outputs', () => {
-  it('is checked and previewed in time', () => {
-    if (!PARTS.some((p) => p.id === 'drv')) { add('drv', 'esp32-board', { ratings: { logicV: V({ typ: 5 }), ioMaxV: V({ max: 3.3 }) }, pins: Array.from({ length: 40 }, (_, i) => pin(`P${i}`, 'signal', { dir: 'io', fns: ['gpio'] })) }); two('w100x', 'Resistor 100 ohm', { resistanceOhm: V({ typ: 100 }) }); }
-    const N = 110; const wires: string[] = []; for (let i = 0; i < N; i++) { const node = `R${i + 1}.1`; if (i) wires.push(`R${i}.2-${node}:gpio`); for (let k = 0; k < 4; k++) { const n = i * 4 + k; wires.push(`${node}-U${(n % 60) + 1}.P${Math.floor(n / 60)}:gpio`); } }
-    const d = design({ parts: [...Array.from({ length: N }, (_, i) => `R${i + 1}=w100x`), ...Array.from({ length: 60 }, (_, i) => `U${i + 1}=drv`)], wires }); const t = performance.now(); const p = checkOnce(() => previewItems(d, [item({ op: 'connection.remove', id: d.connections[1]!.id })], lookup, 'user', NOW)); expect(p.results[0]!.ok).toBe(true); expect(performance.now() - t).toBeLessThan(20_000);
-    const r = runChecks(d, lookup); const said = new Set(everyFinding(r).filter((x) => x.severity === 'error').flatMap((x) => x.connections)); expect(d.connections.filter((c) => !said.has(c.id)).length, 'every wire is still named').toBe(0);
-  }, 60_000);
-  it('one check for the same design, and a fresh one afterwards', () => { const d = design({ parts: ['P1=v5'] }); checkOnce(() => { expect(runChecks(d, lookup)).toBe(runChecks(structuredClone(d), lookup)); d.parts[0]!.role = 'other'; }); expect(runChecks(d, lookup)).not.toBe(runChecks(d, lookup)); });
 });
 
 // The fifth look, first report.

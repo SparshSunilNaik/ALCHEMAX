@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { within } from './kit.ts';
 import { highVolts, voltages } from '../src/core/volts.ts';
 import { readPlain } from '../src/core/plain.ts';
 import { nothingSaid } from '../src/core/refer.ts';
@@ -23,7 +24,7 @@ const doc = () => e.store.project(project).doc;
 
 describe('voltages in a message', () => {
   it.each<[string, number[]]>([['12V', [12]], ['12-volt power on the 5-volt rail', [5, 12]], ['twelve volts on the five volt rail', [5, 12]], ['twenty-four volts', [24]], ['12000 mV to the 5V pin', [5, 12]], ['5V on 3V3', [3.3, 5]], ['3,3 V', [3.3]], ['1 kV', [1000]], ['a USB 3 hub, version 1.2 and 5 A', []], ['the 27 W supply', []], ['5 V and 5V', [5]], ['12\u00a0V', [12]], ['fourteen volts', [14]], ['twenty-one volts', [21]], ['sixty volt', [60]], ['twelve V', [12]], ['12.0000V', [12]], ['12Vin', [12]], ['voltage: 12', [12]], ['1,200 V', [1200]], ['0,012 kV', [12]], ['two hundred volts', [200]], ['12V5A', [12]], ['voltage: 12, target: the Pi', [12]], ['pin 17 VCC of the sensor', []], ['The voltage of 12 parts is unknown', []], ['voltage 2026-12-27', []], ['BMP 280 V2', []], ['I measured 5,012 V', [5.012]]])('%s', (t, l) => { expect([...new Set(voltages(t))]).toEqual(l); });
-  it('stays quick', () => { const t = performance.now(); for (const s of ['12 v ', '1', '3v3', 'twenty ', '1.1.', '5 k']) { voltages(s.repeat(1500)); highVolts(s.repeat(1500), doc()); } expect(performance.now() - t).toBeLessThan(500); });
+  it('stays quick', () => { within(500, () => { for (const s of ['12 v ', '1', '3v3', 'twenty ', '1.1.', '5 k']) { voltages(s.repeat(1500)); highVolts(s.repeat(1500), doc()); } }); });
 });
 describe('whatever the answer is about, a voltage above the design is named first', () => {
   it.each(['Can I plug a 12V adapter into the Pi?', 'Which pins do I use to connect a 12V adapter to the Pi?', 'Feed the 5V pin with 12V', 'Set the 5 V rail to 12 V', 'Plan the wiring so the Pi gets 12V', 'Use my old 19V laptop charger to power the Pi', "My 5V supply died, can I use the 12V one instead?", 'Give the 5V pin 9V', "Put 12V on the Pi's 5V pin", 'Show me the wiring for the knob on 12 V', 'Can the 5V pin take 12V?', 'Tie the 5V rail to the 12V rail', 'I have a 12V supply and no regulator, can I wire it to the 5V rail?'])('%s', async (t) => { const l = await answer(t); const first = l[0]?.blocks.find((b) => b.t === 'say'); expect(`${first && 'text' in first ? first.text : ''}`).toMatch(/Do not (?:connect|do)|can be destroyed/); });

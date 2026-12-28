@@ -7,7 +7,7 @@ import type { ProjectDoc } from '../src/core/project.ts';
 import { cyberdeck } from '../starters/cyberdeck.ts';
 import { example } from '../starters/examples.ts';
 import { climateDial, plantWatch } from '../starters/samples.ts';
-import { engine } from './kit.ts';
+import { engine, within } from './kit.ts';
 
 const parts = engine().store.parts(); const ways = (d: ProjectDoc) => { const m = boxesOf(d); const all = [...m.values()]; return d.connections.map((c, i) => ({ c, all, ends: [endOf(m, c.from, c.to), endOf(m, c.to, c.from)] as const, ...route(endOf(m, c.from, c.to), endOf(m, c.to, c.from), all, i) })); };
 const DOCS: [string, ProjectDoc][] = [...EXAMPLE_IDS.map((i) => [i, example(i, parts)] as [string, ProjectDoc]), ['climate', climateDial(parts)], ['plant', plantWatch(parts)], ['cyberdeck', cyberdeck(parts)]];
@@ -24,5 +24,5 @@ describe('the wires of the diagram', () => {
     expect(route(a, b, [l, r], 0).line).toHaveLength(4); const w = route(a, b, [l, mid, r], 0); expect(w.line).toHaveLength(6); expect(crossed(w.line, [l, mid, r])).toBe(0);
   });
   it('still draws a wire when boxes lie on top of each other', () => { const b = { x: 0, y: 0, h: 200 } as Box; const w = route({ x: 100, y: 50, s: 1 }, { x: 150, y: 90, s: -1 }, [b], 3); expect(w.line.length).toBeGreaterThan(3); });
-  it('is quick for a large design', () => { const at = performance.now(); const l = Array.from({ length: 60 }, (_, i) => ({ x: (i % 6) * 320, y: Math.floor(i / 6) * 240, h: 200 }) as Box); for (let i = 0; i < 200; i++) route({ x: W, y: 100 + (i % 9) * 240, s: 1 }, { x: 1600, y: 60 + ((i * 7) % 9) * 240, s: -1 }, l, i); expect(performance.now() - at).toBeLessThan(500); });
+  it('is quick for a large design', () => { within(500, () => { const l = Array.from({ length: 60 }, (_, i) => ({ x: (i % 6) * 320, y: Math.floor(i / 6) * 240, h: 200 }) as Box); for (let i = 0; i < 200; i++) route({ x: W, y: 100 + (i % 9) * 240, s: 1 }, { x: 1600, y: 60 + ((i * 7) % 9) * 240, s: -1 }, l, i); }); });
 });

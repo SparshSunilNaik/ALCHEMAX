@@ -66,7 +66,18 @@ The 2,011 tests of the reviews are single sentences, tables and circuits that on
 
 ## What was put together
 
-Nothing yet.
+Four things. The search went through all titles and all sentences of 3,915 tests. 50 groups looked alike. 46 of them ask different layers the same question, such as the reader of a sentence and the whole conversation, and those stayed.
+
+| What | Before | Now | Why nothing is lost |
+| --- | --- | --- | --- |
+| The look of all 22 pages (`e2e/look.spec.ts`) | 11 tests. Every page was loaded four times, 11 of them five times | 6 tests. Every page is loaded twice, on a desk and on a phone that then grows | Four faults were put into a built copy: too wide at 390 px, too wide at 820 px, weak contrast, no mark for the focus. Old and new tests named the same 22, 22 and 9 pages. The focus is now looked at on 22 pages and was on 11 |
+| Four sentences in `test/intent.test.ts` | Each asked twice, with the same function and the same answer | Asked once | The other copy asks for more: also whether the reader is sure |
+| Limits on time in 14 files, 17 places | One try. A busy computer could make them fail | `within` in `test/kit.ts`: the best of three tries, with **the same limits** | A reader that was slowed down on purpose fails both of its tests, three times each |
+| The four largest designs of the 1.3 reviews | At the end of a file with 800 lines, which made the whole run wait | `test/large.test.ts`, word for word | With the limits of the path search taken out, the old fault, the design with hundreds of supplies fails again |
+
+**Tests removed: four of 3,915 unit tests, all of them exact doubles.** In the browser, 12 tests of the look became 7 and check more. No test about a fault of the past, security, electricity, isolation or data was removed.
+
+One thing changed in what is looked at: a page on a tablet and on a large screen is no longer loaded at that size. It is loaded at 390 px and then grows. A fault that only shows when a page is opened at exactly 820 px would not be found.
 
 ## After
 

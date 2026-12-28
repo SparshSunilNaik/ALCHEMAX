@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardsOf, findPin, numbersOf, sameNameElsewhere } from '../src/core/pins.ts';
 import type { ProjectPart } from '../src/core/project.ts';
-import { engine } from './kit.ts';
+import { engine, within } from './kit.ts';
 
 const parts = engine().store.parts(); const lib = (id: string | undefined) => parts.find((p) => p.id === id); const part = (componentId: string, x: Partial<ProjectPart> = {}) => ({ ref: 'U1', name: lib(componentId)?.name ?? componentId, componentId, ...x }) as ProjectPart; const cards = (id: string) => cardsOf(part(id), lib);
 const nums = (id: string, name: string) => cards(id).find((c) => c.name === name)!.numbers; const find = (id: string, w: string) => findPin(w, cards(id), 'U1');
@@ -25,7 +25,7 @@ describe('finding a pin by what it is called', () => {
   it('several grounds are several pins that do the same', () => { expect(find('raspberry-pi-pico', 'GND')).toMatchObject({ kind: 'which', same: true }); });
   it.each([['raspberry-pi-5-8gb', 'GPIO 45'], ['arduino-uno-r3', 'GPIO 3'], ['raspberry-pi-pico', 'banana'], ['ds18b20-to92', 'pin 7'], ['raspberry-pi-pico', '__proto__']])('%s has no "%s", and says so', (id, w) => { expect(find(id, w).kind).toBe('none'); });
   it('a part without documented pins has no answer', () => { const f = findPin('pin 1', cardsOf(part('nothing'), lib), 'U9'); expect(f).toMatchObject({ kind: 'none' }); expect(f.kind === 'none' && f.ask).toMatch(/not on record/); });
-  it('long nonsense is quick', () => { const t = performance.now(); find('raspberry-pi-5-8gb', `pin ${'1 '.repeat(4000)}`); find('raspberry-pi-5-8gb', 'a-'.repeat(4000)); expect(performance.now() - t).toBeLessThan(300); });
+  it('long nonsense is quick', () => { within(300, () => { find('raspberry-pi-5-8gb', `pin ${'1 '.repeat(4000)}`); find('raspberry-pi-5-8gb', 'a-'.repeat(4000)); }); });
 });
 describe('a card says what it rests on', () => {
   it('names functions, limits, warnings and the document', () => { const c = cards('esp32-devkitc-v4').find((x) => x.name === 'IO12')!; expect(c.rules.map((r) => r.kind)).toEqual(expect.arrayContaining(['start-up'])); expect(c).toMatchObject({ volts: 3.3, status: 'maker’s document' }); expect(c.src).toMatch(/^https:/); expect(cards('esp32-devkitc-v4').find((x) => x.name === 'CLK')!.rules[0]!.kind).toBe('forbidden'); expect(cards('esp32-devkitc-v4').find((x) => x.name === 'IO34')!.rules.map((r) => r.text).join().match(/input only/gi)).toHaveLength(1); });
