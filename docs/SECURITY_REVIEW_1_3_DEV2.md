@@ -354,3 +354,27 @@ The right correction is one piece of work with its own review, not a seventh pat
 
 **The security review of this version is therefore not complete, and no person has audited anything.**
 
+## The three open findings, corrected at their cause
+
+The sixth look left three high findings open, and said what the right correction would be: one answer to "how high can this point get", used by everything that compares a voltage. That is built now. [How it works](SUPPLY_PATHS.md)
+
+| Finding of the sixth look | Now | How |
+| --- | --- | --- |
+| High: a battery behind a switch or a resistor | Closed in the tests | Every supply pin is followed back through everything that conducts. A switch is closed, and a resistor hands the full voltage on |
+| High: a labelled supply pin, or a rating with only a usual voltage, left the rule early | Closed in the tests | A label on the pin that takes the supply says what the part expects, and ends nothing. A usual voltage counts with 5 % on top |
+| High: a voltage printed on a board pin that only passes a battery through | Closed in the tests | A board pin with about the voltage of what feeds the board takes the standing of that. A battery pin of a board is a battery |
+| Medium: a record of a single cell behind a supply with a higher voltage | Closed | Said as a contradiction |
+| Medium: a supply called "USB" that is fed by one called battery, with no part | Restricted | A supply that is said to come from a regulator and names no part is nominal only, whatever it is called |
+| Medium: a regulator in family only | **Open** | A charger or a power-path board that is recorded as a regulator with one usual voltage is believed |
+| Medium: names on the list that are not fixed by nature ("Bench supply") | **Open**, by decision | Listed in the guide |
+
+How it was done: the older rules were not rewritten. A last pass in `runChecks` asks the new function for every supply pin and speaks wherever no older rule already spoke of that part with the same weight. So no early exit of an older rule can let a part pass any more, and nothing is said twice.
+
+What changed for existing designs:
+
+- **The Cyberdeck starter shows five new open questions.** Its supply is called "5.1 V main" and names no part, so nothing says what it is. The Raspberry Pi 5 and what hangs on its 5 V pins have little room above 5.1 V. Naming the power supply as the part that makes this supply answers them. The starter was not edited.
+- No other starter, example or demonstration invention changed.
+- A test of an older review set a supply to 12 V by an edit, with parts for 5 V on it. That is refused now as an error, which is right, and the test uses a smaller change.
+
+**This was tested with the inputs of the sixth reviewer and with 31 new cases. It was not reviewed again by anybody else, and no person has audited anything.** Six looks found this area open six times.
+
