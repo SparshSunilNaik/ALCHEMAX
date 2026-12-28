@@ -1,0 +1,73 @@
+# Time and coverage of the tests
+
+Measured on 28 December 2026 on an Apple M4 with 10 cores, macOS, Node 26.15.1, with nothing else running. The baseline is 1.3.0-dev.1, commit `4b4ac30`.
+
+## Baseline
+
+| | Unit and integration | Browsers |
+| --- | --- | --- |
+| Tests | 3,802 in 81 files | 484, and 2 not run on purpose |
+| Wall clock | **47.2 s** | **314 s** |
+| Workers | 4 | 4 |
+| Time of all tests together | 168 s | 1,237 s |
+| Processor time | 207 s | 946 s |
+| Memory of the largest process | 1.24 GB | 0.84 GB |
+| Failed or repeated | 0 | 0 |
+
+Everything together takes **361 s**. Until now that was the usual way to check a change, because there was no smaller choice than all or one file.
+
+### Browsers
+
+| | Tests | Time together | Middle test |
+| --- | --- | --- | --- |
+| Chromium | 170 | 424 s | 1.6 s |
+| Firefox | 158 | 369 s | 1.9 s |
+| WebKit | 158 | 444 s | 2.4 s |
+
+Every test starts a program of its own with empty data. In Chromium that takes 0.27 s, and 0.11 s until the first page stands. **Sharing one program between tests would save at most a sixth of the time and would give up the isolation**, so it is not done.
+
+The most expensive files are the conversation (209 s in three browsers), the engineers (156 s), the bench (109 s) and the look of all pages (107 s, in Chromium only).
+
+### Unit and integration
+
+| Where the time goes | Time |
+| --- | --- |
+| Building real firmware twice for four boards and the real OpenSCAD (`image`) | 28.3 s in one file |
+| Findings of the reviews of 1.3 (`review-1-3-again`), of which four tests about speed take 12.9 s | 27.4 s in one file |
+| Tool chains, sandbox, time limits (`tools`) | 14.2 s |
+| Hostile documents and pages (`research-security`) | 7.6 s |
+| Real ngspice (`spice`, `lab`) | 11.4 s |
+| Everything else, 74 files | 79 s |
+| Loading the modules | about 6 % of the whole |
+
+What that says:
+
+- **The number of tests is not the cost.** 2,271 of 3,802 take less than 5 ms each. All of them together take about 3 s. Deleting them would save nothing and lose what they remember.
+- **One long file is the floor.** With 8 workers instead of 4 it takes 39 s and not 24 s, because files run side by side and tests in a file do not.
+- **Loading is not the cost** either, so it is not worth giving up the separation between files.
+- No test failed, was repeated, or depended on the order in these runs. Two things are known from before: one click in WebKit that failed once, and one time limit of 8 s that was passed by 0.3 s right after three browsers.
+
+## What protects what
+
+| Area | Files | Tests |
+| --- | --- | --- |
+| Electrical rules, paths, budgets, verdicts | `checks` `reach` `budget` `electrical` `overvoltage` `power` `verdict` `wiring` in `design` `connect` `pins` `support` `audit` | 390 |
+| Circuits and simulation | `circuit` `circuit-tools` `spice` `lab` `lift` `examples` | 162 |
+| Data sheets and research | `datasheet` `reader` `research` `research-security` `research-services` | 85 |
+| Language | `intent` `plain` `planner` `wish` `pinask` `volts` `talk` `assist` `circuit-questions` `limits` `ways` | 541 |
+| Proposals, changes, undo, restart | `change` `replace` `together` `impact` `effects` `recovery` `store` `workflow` | 145 |
+| Rights, tasks, other programs, contracts | `permit` `sessions` `bridge` `gateway` `handoff` `findings` `providers` `crew-providers` `mcp-contract` `contract` `minds` `local` `security` `runtime` | 142 |
+| Data: backup, import, upgrade | `backup` `store` `api` | 93 |
+| Tools, firmware, geometry | `tools` `image` | 64 |
+| What reviews and held-out cases found | `review-*` `held-out-causes` | 2,011 |
+| What people see | 19 browser files | 484 |
+
+The 2,011 tests of the reviews are single sentences, tables and circuits that once went wrong. They are cheap and they stay. What can be shortened in them is written down [below](#what-was-put-together).
+
+## What was put together
+
+Nothing yet.
+
+## After
+
+Nothing yet.
