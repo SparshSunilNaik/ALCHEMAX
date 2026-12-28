@@ -37,7 +37,9 @@ None of these exist yet. The table says where each one would connect, so that it
 
 ## First, before anything else is built
 
-**One answer to "how high can this point of the circuit get?"** Six reviews found the supply rule open six times, because the highest voltage of a supply is worked out in several places and compared in several others. It needs one function that walks from every source through everything that conducts (switches, resistors, diodes, connectors, pins of boards that only pass a voltage through), keeps what is documented apart from what is nominal, and is used by every rule that compares a voltage. Then a review of its own. [What is open](SECURITY_REVIEW_1_3_DEV2.md#sixth-look-and-where-it-was-left)
+1. **Close the supply model with a review of its own.** It is one function now ([how it works](SUPPLY_PATHS.md)), and it was reviewed three times in one night with findings each time. It needs somebody with time: a list of every kind of part and what it does to a voltage, checked against the catalogue, and regulator inputs and logic levels moved onto the same function. Then a review, and only then a merge
+2. **Measure Claude Code and Codex with the 84 tools** on a new set of unseen requests. The small local model does not reach the goal, and the fixed rules never will. [The task to hand them](AGENT_ENGINEERING.md)
+3. **Several wishes and follow-ups** through the structured request, for more than the short list of today
 
 ## Before 1.3 can become a candidate
 

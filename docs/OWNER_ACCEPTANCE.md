@@ -30,10 +30,17 @@ These ten are run as a test with every change, word for word, in one conversatio
 3. Choose **Example E: Temperature monitor (fictional)** and write: **Move the button from IO19 to IO18**. Then: **Move the button to another pin**. It asks, and does not choose for you.
 4. Open **Experiments, Telemetry** and start a made-up session. It is labelled as made-up everywhere, and it cannot become a reading.
 5. Open the project under **Projects**, tab **Readiness**: thirteen stages, without a percentage.
+6. On the Workbench with the sensor box: the table shows the real arrangement, to scale. Slide **Separation** to lift the lid, and press **Illustration** to see the old picture.
+7. Open your **Cyberdeck**, then **Electronics**: five new open questions ask how high its 5.1 V supply can get. They are answered when the supply names the part that makes it, here the wall supply PS1. I did not try whether a form on the page lets you set that, so it may need an edit of the supply. Nothing in your original data was changed: this is the copy.
+8. With Ollama running, write something the rules do not know, for example **put a lid on it that comes off**. A model on this computer reads it and offers what it understood as buttons. Nothing is prepared until you press one.
+
+## One task for another program
+
+Hand Claude Code or Codex the task in [For programs that work with ALCHEMAX](AGENT_ENGINEERING.md#one-task-to-try). It uses tools of several workbenches: it looks at a design, finds the open findings, proposes a mechanical change and a test plan, and reads what a change would touch. You should then see two proposals waiting, each marked as an AI suggestion, and a design that has not changed. **No program with a model has done this yet.** A test client has.
 
 ## What will disappoint you
 
-- **The conversation understands a short list of sentences for each workbench.** In two tests with 120 sentences that nobody had seen, 48 and then 76 were handled as a careful engineer would expect. Follow-ups and several wishes in one message mostly fail. [The numbers](EVALUATION.md)
+- **The conversation understands a short list of sentences for each workbench.** In the last test with 96 sentences that nobody had seen, 63 were handled as a careful engineer would expect, and 65 with the small local model. Follow-ups and several wishes in one message mostly fail. [The numbers](EVALUATION.md)
 - A sentence for a workbench has to be one plain order. "Maybe make the enclosure wider" and "Make it wider if the board fits" prepare nothing, on purpose.
 - The six engineers show a note for the new workbenches only when something was really made. Most of the time they do what they did before.
 - Firmware is compiled for the Raspberry Pi Pico only, because no other compiler is on this computer.
@@ -41,7 +48,7 @@ These ten are run as a test with every change, word for word, in one conversatio
 ## What nobody has checked
 
 - No circuit, housing or program made here was ever built, printed, powered or measured.
-- No person has reviewed the electrical rules, the mechanical checks or the security. AI reviewers have, three times this night, and found something each time. [What they found](SECURITY_REVIEW_1_3_DEV2.md)
+- No person has reviewed the electrical rules, the mechanical checks or the security. AI reviewers have, many times in two nights, and found something each time. The check of supply voltages is the place they never left without a finding: do not rely on it where a battery is involved. [What they found](SECURITY_REVIEW_1_3_DEV2.md)
 - Before you connect real parts: compare every value with its data sheet, measure your boards with callipers, and have somebody with experience look at anything that carries more than a USB supply.
 
 ## If something is wrong

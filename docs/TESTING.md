@@ -25,6 +25,25 @@
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
+## Results for 1.9.0-dev.1
+
+On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1. **Two runs, and it is said which one saw what.**
+
+| Check | Result | On which state |
+| --- | --- | --- |
+| Types, build | No errors | `f75b16a`, the last change to the program |
+| Unit and integration | 5,876 passed, 0 failed, and 5 written down as not done yet | The same |
+| Chromium, Firefox, WebKit | 533 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose | The same |
+| Demonstrations | All of the older ones, and the six inventions with the fifteen workflows: 86 steps done, 7 left out with the reason, 0 failed | The same |
+| Catalogue, scan for private data | No problems, nothing found | The same |
+| A fresh copy: install, types, tests, start | Passed, on the same earlier commit | `c678419`, before the last two corrections of the supply walk |
+| Steady use | 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk | The same |
+| `npm audit` | 0 known vulnerabilities | The same |
+| The owner's data | Unchanged, compared by checksum, read-only | At the end |
+| Unseen sentences | 63 of 96 by fixed rules, 65 of 96 with the local model. [What that means](EVALUATION.md) | `742a82c` |
+
+Speed limits in tests were missed several times while four or five jobs ran on the computer at once. Each of those tests passes alone with room to spare. A count of calls to a misbehaving local model went from 4 to 5 on purpose: one for the reading of the whole request.
+
 ## Results for 1.8.0-dev.1
 
 On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1. **Two runs, and it is said which one saw what.**

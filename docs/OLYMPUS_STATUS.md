@@ -1,8 +1,41 @@
-# The night towards 2.0: where it stands
+# Towards 2.0: where it stands
 
-**Version 1.8.0-dev.1, a development build.** It is no release candidate for 2.0, and it says so because of what was measured, not because time ran out: of 120 sentences that nobody had seen, 48 were handled as a careful engineer would expect, and of a second 120, 76. The goal is 85 of 100. The work is on the branch `development/v2-olympus`. [Every checkpoint](CHECKPOINTS.md#the-road-to-20-branch-developmentv2-olympus)
+**Version 1.9.0-dev.1, a development build.** It is no release candidate for 2.0. Two things decide that, and both were measured: the understanding of ordinary sentences is under its goal (63 of 96 unseen sentences by fixed rules, 65 with the small local model; the goal is 85 of 100), and the review of the supply rule found something in every one of its looks, the last correction included. The work is on the branch `development/v2-olympus`. [Every checkpoint](CHECKPOINTS.md)
 
 Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
+
+## What the final ascent added
+
+| | State | How far it was checked |
+| --- | --- | --- |
+| How high a supply can get, as one model | Done as a model, **not closed as a review** | One walk from every supply pin back to every source. Three reviews of it, each with findings, the last corrections not reviewed again. [The model](SUPPLY_PATHS.md), [what is open](SECURITY_REVIEW_1_3_DEV2.md) |
+| The workbenches for other programs | Done | 25 new tools, 84 in all, the 59 old ones unchanged. A review found one high fault, the correction was reviewed again and came back clean. Only a test client has used them, no program with a model. [Guide](AGENT_ENGINEERING.md) |
+| The real arrangement on the Invention Table | Done | Drawn to scale from the mechanical design, in three browsers. Designs without placement look as before |
+| A model that reads without deciding | Done, and restricted | The local model fills in a strict form. What it reads is offered as buttons and never prepared. A review found it could prepare what nobody asked for, and the restriction was reviewed again with one medium finding, corrected. [How it works](CONVERSATION.md) |
+| The ten sentences of the acceptance path | Done | One test runs all ten in one conversation, without a model |
+| What a change touches across the workbenches | Done | In the conversation and on a waiting proposal |
+| Follow-ups and several wishes | **Partly** | 3 to 4 of 8 and 1 of 8 in the unseen set |
+| Claude Code, Codex, OpenCode with the new tools | **Not run** | They need you. [One task to hand them](AGENT_ENGINEERING.md) |
+| Research on the web | **Not touched** | As before: it needs a key of your own to be dependable. [Sources](RESEARCH_PROVIDERS.md) |
+
+## What was measured at the end
+
+| Check | Result |
+| --- | --- |
+| Unit and integration tests | 5,876 passed, 0 failed, and 5 written down as not done yet |
+| Three browsers | 533 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose |
+| Demonstrations | All of the older ones, and the six inventions with the fifteen workflows: 86 steps done, 7 left out with the reason, 0 failed |
+| A fresh copy: install, types, tests, start | Passed, on the same earlier commit |
+| Steady use | 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk |
+| Unseen sentences | 63 of 96 by fixed rules, 65 of 96 with the local model. No design changed without a decision |
+| Security | **Not met.** The supply rule was rebuilt as one model and looked at four times in this step by separate AI reviewers. Every look found a way through, and the corrections after the last one were tested and not reviewed again. Known to be open: a tap on the supply input pin of a wired board, a regulator in family only, regulator inputs and logic levels |
+| Your data | Unchanged, compared by checksum, also by the demonstration itself |
+
+## Why it is not on `main`
+
+The instructions for this work say: no merge while a high finding is known to be open in something that is switched on, or while the last corrections are not reviewed again. Both are the case for the supply rule. Everything else would allow it: your data is untouched, every test passes, the old tools are unchanged, and this branch is stricter than `main` in every place that was looked at. `main` itself still has the older, weaker supply rule.
+
+To merge it when you want it there: `gh pr create --base main --head development/v2-olympus --fill`, then `gh pr merge --merge`.
 
 ## Your data
 
@@ -18,35 +51,3 @@ Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
 | Your usual ALCHEMAX, as before | `cd ~/Documents/alchemax && npm start` |
 
 Both use port 4747, so run one of them at a time, or give one another port: `ALCHEMAX_PORT=4748 npm start`.
-
-## The road, step by step
-
-| Step of the road | State | How far it was checked |
-| --- | --- | --- |
-| 1.3 Electronics, made firm | Done in part | Wires move by words. Two rules and two corrections from before were reviewed, and what the review found is corrected. Conditions that name pins beside a moved wire are still not weighed |
-| 1.4 Mechanics | First version | Real solids, compared with OpenSCAD. 13 checks. Bodies are boxes, placement is a start, and the table still shows its illustration |
-| 1.5 Laboratory | First version | No real port was opened, on purpose. A made-up device stands in, and is labelled so |
-| 1.6 Firmware | First version | Compiled for the Raspberry Pi Pico. For ESP32 and Arduino a program is written and never compiled, because no compiler is installed |
-| 1.7 Fabrication, assembly, materials | First version | No price is looked up. Nothing says that a piece can be made |
-| 1.8 One model across the workbenches | First version | Where a part appears, what a change makes stale, thirteen stages, the whole plan for a drafted invention, the export |
-| 1.9 Intelligence and reliability | **Mostly not done** | Done: three separate reviews with corrections, and "Did you mean …?" from a local model. Not done: anything about Claude Code, Codex and OpenCode, anything about research on the web, and a conversation that follows up |
-| 2.0 One coherent whole | **Not reached** | The parts are there and joined. The conversation, which should be the way in, understands a short list of sentences for each workbench |
-
-## What was measured at the end
-
-| Check | Result |
-| --- | --- |
-| Unit and integration tests | 5,603 passed, 0 failed, and 5 written down as not done yet |
-| Three browsers | 521 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose |
-| Demonstrations | 23 of the 24 from 1.2 (one needs a language model), 24 of circuits, 20 of integrity, and the six inventions with 70 steps done, 7 left out with the reason and 0 failed |
-| A fresh copy: install, types, tests, start | Passed |
-| Steady use | 30 minutes without a pause, with a server killed halfway, passed. The run ends with a failure if anything unexpected happens, and it did not |
-| Unseen sentences, twice | 48 of 120, then 76 of 120 by another writer. No design changed without a decision in either |
-| Security | **Not met.** Six looks by separate AI reviewers in one night. Three high findings about how high a supply can get are open, two of them older than this work, and the last corrections were not reviewed again |
-| Your data | Unchanged, compared by checksum |
-
-## Why it is not on `main`
-
-Nothing in it touches your data, every test passes, and the old tools for AI clients are unchanged. It was left on its branch for two reasons. Three high findings of the last review are open, and the instructions for this night say that such work stays on its branch. Two of the three are in `main` today as well, and this branch is stricter than `main` everywhere else, so merging it would make nothing worse: but that is yours to weigh. And what it calls itself, a step towards 2.0 that did not arrive, is yours to accept.
-
-To merge it when you want it there: open a pull request from `development/v2-olympus` into `main` on GitHub and choose **Create a merge commit**, or run `gh pr create --base main --head development/v2-olympus --fill` and then `gh pr merge --merge`.

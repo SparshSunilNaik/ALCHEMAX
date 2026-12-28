@@ -1,13 +1,50 @@
-# Release readiness, 1.8.0-dev.1
+# Release readiness, 1.9.0-dev.1
 
 This is a **development build** on the way to 2.0, and no release candidate. It is on the branch `development/v2-olympus`. Nothing in it says that anything made with it has been built.
 
 > [!WARNING]
+> **Why it is no candidate for 2.0.** First, the understanding: the goal is 85 of 100 ordinary requests, 80 of 100 follow-ups and 80 of 100 messages with several wishes. Measured with 96 sentences that nobody had seen: 63 right by fixed rules and 65 with the small local model, follow-ups 3 and 4 of 8, several wishes 1 of 8. Second, the supply rule: it was rebuilt as one model and reviewed three times in this step, and every look found a way for a part to pass on a supply that can be higher than it stands.
+>
+> What this means for you: compare the full voltage of every battery with the highest rating of everything it can reach, yourself. Where the conversation does not understand, it says so and prepares nothing.
+
+## What a candidate needs, and where this build stands
+
+| Requirement | State | Basis |
+| --- | --- | --- |
+| The owner's data is kept | Met | Compared by checksum, also by the demonstration |
+| The 59 older tools for AI clients are unchanged | Met | Frozen in a test, to the letter |
+| The new tools are scoped, bounded and cannot raise trust | Met | A review found one high fault. Its correction was reviewed again: nothing above low |
+| A model decides nothing | Met | Its reading is offered as buttons. Reviewed again after the restriction: one medium finding, corrected and not reviewed a third time |
+| Only the owner decides | Met | No sentence changed a design in 336 unseen cases over three sets |
+| The supply check gives no pass that rests on a label, a switch or a guess | **Not met as a reviewed fact** | **Not met.** The supply rule was rebuilt as one model and looked at four times in this step by separate AI reviewers. Every look found a way through, and the corrections after the last one were tested and not reviewed again. Known to be open: a tap on the supply input pin of a wired board, a regulator in family only, regulator inputs and logic levels |
+| The last corrections were reviewed again | **Not met for the supply rule** | The same |
+| All tests, three browsers, a fresh copy, steady use | 5,876 passed, 0 failed, and 5 written down as not done yet. 533 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose. Passed, on the same earlier commit. 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk | [Testing](TESTING.md) |
+| 85, 80 and 80 of 100 unseen requests | **Not met** | [Evaluation](EVALUATION.md) |
+| The stronger readers, Claude Code and Codex, measured | **Open** | They were not run. It needs the owner |
+| No hardware was operated, nothing was paid, no GitHub Actions run | Met | |
+
+## Not proven
+
+| Subject | State |
+| --- | --- |
+| Anything on real hardware | Never built, printed, powered, flashed or measured |
+| The electrical rules, the supply model, the mechanical checks | Compared and attacked by programs, reviewed by no engineer |
+| Programs for ESP32 and Arduino | Written, never compiled |
+| Security | AI reviewers only. No person |
+| The new tools with a real program | Only a test client used them |
+| Usability | Looked at by the AI that wrote it. You are the first person |
+
+## What was said about 1.8.0-dev.1
+
+This part is unchanged since that version.
+
+This is a **development build** on the way to 2.0, and no release candidate. It is on the branch `development/v2-olympus`. Nothing in it says that anything made with it has been built.
+
 > **Why it is no candidate for 2.0.** The goal is that 85 of 100 ordinary requests are handled right, 80 of 100 follow-ups and 80 of 100 messages with several wishes. Measured with sentences that nobody had seen: 48 of 120, and 76 of a second 120. Follow-ups: 2 and 3 of 8. Several wishes: 1 and 2 of 8. These goals are not lowered. They are not met.
 >
 > What this means for you: the pages work, and the conversation takes a short list of sentences for each of them. Where it does not understand, it says so and prepares nothing.
 
-## What a candidate needs, and where this build stands
+### What a candidate needed then
 
 | Requirement | State | Basis |
 | --- | --- | --- |
@@ -30,7 +67,7 @@ This is a **development build** on the way to 2.0, and no release candidate. It 
 | 85, 80 and 80 of 100 unseen requests | **Not met** | [Evaluation](EVALUATION.md) |
 | No hardware was operated, nothing was paid, no GitHub Actions run | Met | |
 
-## Not proven
+### Not proven then
 
 | Subject | State |
 | --- | --- |

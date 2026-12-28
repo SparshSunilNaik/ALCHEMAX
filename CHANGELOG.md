@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.9.0-dev.1, 29 December 2026
+
+A development build on the branch `development/v2-olympus`. **Not a release candidate:** 63 of 96 unseen sentences were handled right by fixed rules and 65 with the small local model, against a goal of 85 of 100, and the review of the supply rule is not closed. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
+
+New:
+
+- **How high a supply can get is worked out in one place.** From every supply pin back over the wires and through switches, resistors and diodes to every source. A printed voltage on a pin is what a part expects, never proof of what it gets. Where the records do not say, the check stays open and names the way. [Supply paths](docs/SUPPLY_PATHS.md)
+- **25 new tools for other programs,** 84 in all: mechanics, the bench, firmware, fabrication and the invention as a whole. A program can look, work things out and hand in proposals. Whatever it proposes arrives as an AI suggestion. [For programs](docs/AGENT_ENGINEERING.md)
+- **The Invention Table draws the real arrangement** of a design that has one, to scale, with the housing, its lid, openings and mounts
+- **A local model can read a request, and decides nothing.** It fills in a strict form. What it read is shown and offered as buttons. [The conversation](docs/CONVERSATION.md)
+- **"What changes if I use another display?"** names what rests on a part in every workbench, and a waiting proposal shows the same
+- Sentences that lean on the one before: "make that 470 ohm", "the display too", "those components", "actually, don't change the enclosure"
+- **The ten sentences of the acceptance path work in one conversation,** from "What can I build?" to the export
+- Fifteen workflows as one command, among them the new tools through a real MCP process: `npm run demonstrate-invention`
+
+Changed:
+
+- **Your Cyberdeck shows five new open questions about its 5.1 V supply.** They are the new rule at work: the supply names no part that makes it. Choosing the wall supply as its source answers them
+- A supply behind a switch, a resistor or a diode is followed. A part on such a supply can show a question where it showed nothing
+- An older test expected the first of two displays to be taken without asking. Now it is asked which one
+
+Not done: a conversation that takes any ordinary wording, follow-ups and several wishes beyond a short list, Claude Code and Codex with the new tools, research on the web, compilers for ESP32 and Arduino, and a review by a person. The 59 older tools for AI clients are unchanged.
+
 ## 1.8.0-dev.1, 29 December 2026
 
 A development build on the branch `development/v2-olympus`, made in one night on the way to 2.0. It is **not a release candidate**: in two tests with sentences that nobody had seen, 48 and 76 of 120 were handled right, and the goal is 85 of 100. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
