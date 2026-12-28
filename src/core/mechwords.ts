@@ -28,6 +28,8 @@ export function mechWords(text: string, doc: ProjectDoc): MechWords {
   }
   // "Make the enclosure 20 millimetres wider."
   if ((x = new RegExp(`\\b(?:make|change|get)\\b.*\\b${CASE}\\b.*\\b(${Object.keys(DIR).join('|')}|smaller|bigger|larger)\\b`).exec(l))) {
+    /* Without a number, "smaller" belongs to the older reader, which works out the smallest size. */ if (n === null && (x[1] === 'smaller' || x[1] === 'bigger' || x[1] === 'larger')) return null;
+    /* Two lengths or two directions in one sentence cannot be paired by a rule that knows one of each. It asks, and prepares nothing. */ const many = (l.match(new RegExp(`${NUM}\\s*${UNIT}\\b`, 'gi')) ?? []).length > 1 || (l.match(new RegExp(`\\b(?:${Object.keys(DIR).join('|')}|smaller|bigger|larger)\\b`, 'g')) ?? []).length > 1; if (many) return { ask: 'That names more than one size or direction. Say one change at a time, for example "Make the enclosure 10 mm wider".' };
     if (x[1] === 'smaller' || x[1] === 'bigger' || x[1] === 'larger') return n === null ? null : { ask: `In which direction: longer, wider or taller? ${x[1] === 'smaller' ? 'Or shorter, narrower or lower?' : ''}`.trim() };
     if (n === null) return { ask: `By how many millimetres should it be ${x[1]}?` }; if (n === 'unit') return { ask: 'Is that number in millimetres? Say it with its unit.' }; if (!e) return noCase; const [k, sign] = DIR[x[1]!]!;
     return { ops: [{ do: 'case.resize', [`d${k}`]: sign * n } as MechOp], says: [`The inside gets ${n} mm ${x[1]}: its ${AXIS_WORD[k]} goes from ${e.inner[k]} to ${Math.round((e.inner[k] + sign * n) * 1000) / 1000} mm.`, 'Nothing inside is moved. If a part, a mount or an opening would no longer fit, the change is refused.'] };

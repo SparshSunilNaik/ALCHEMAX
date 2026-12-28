@@ -13,6 +13,7 @@ export function routes(c: AreaCtx): void {
   c.on('GET', `${base}/sessions/:id`, (x) => bench.get(x.p[0]!, x.p[1]!));
   // The file says in every row where its numbers came from.
   c.on('GET', `${base}/sessions/:id/csv`, (x) => { const s = bench.get(x.p[0]!, x.p[1]!); const b = Buffer.from(toCsv(s)); x.res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', 'content-disposition': `attachment; filename="${s.origin}-telemetry-${s.id}.csv"`, 'content-length': b.length }); x.res.end(b); });
+  c.on('POST', `${base}/sessions/:id/remove`, (x) => bench.remove(x.p[0]!, x.p[1]!));
   c.on('POST', `${base}/sessions/:id/notes`, async (x) => bench.annotate(x.p[0]!, x.p[1]!, await x.body()));
   c.on('POST', `${base}/sessions/:id/threshold`, async (x) => bench.threshold(x.p[0]!, x.p[1]!, await x.body()));
   c.on('POST', `${base}/sessions/:id/reading`, async (x) => bench.reading(x.p[0]!, x.p[1]!, await x.body()));

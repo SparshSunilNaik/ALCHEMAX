@@ -31,6 +31,6 @@ export function fwOffer(e: Engine, id: string, want: FwExample[], actor: 'owner'
   return { proposalId: pr.id, files: Object.keys(g.files), made: g.made, says: g.says };
 }
 export function routes({ e, on, job }: AreaCtx): void {
-  on('GET', '/api/projects/:id/firmware/plan', (c) => fwPlan(e, c.p[0]!));
+  on('GET', '/api/projects/:id/firmware/plan', (c) => job(() => fwPlan(e, c.p[0]!)));
   on('POST', '/api/projects/:id/firmware/generate', async (c) => { const b = z.object({ want: z.array(z.enum(Object.keys(FW_EXAMPLES) as [FwExample, ...FwExample[]])).max(8).default([]) }).strict().parse(await c.body()); return job(() => fwOffer(e, c.p[0]!, b.want)); });
 }

@@ -145,3 +145,34 @@ Still open from this review:
 
 Corrected afterwards, tested and **not reviewed again**: a part that is assigned to the supply of a battery without a wire. A full voltage that is a guess or not on record now leaves the check open, and the empty battery is compared with the lowest voltage of the part. These two were rated high, and they are in 1.3.0-dev.2 on `main` until this work is merged. Batteries that are not recognised by their name stay open.
 
+## Review of the new workbenches
+
+One separate AI reviewer, on 28 December 2026, read-only, with probes of its own against the code of mechanics, the bench, firmware from the wiring, fabrication and their sentences. **No person has audited anything.**
+
+**Nothing critical and nothing high.** No new route gets around the session, the write limit or the project. No sentence changed a design. Another program could propose nothing in the new areas. A made-up session could not become a reading. Names with markup in them did not get into a drawing, a program or a table.
+
+Seven findings were rated medium. By cause:
+
+| Cause | What happened | What was done |
+| --- | --- | --- |
+| Each reader of sentences had its own idea of what an order is | "Should I make the enclosure 10 mm wider?", "If the display still fits, make it 10 mm shorter" and "I shouldn't make it wider" each prepared a proposal. Two sizes in one sentence were paired wrongly | **One place** now decides for all workbenches: a question, a sentence with a condition and a sentence that says not to prepare nothing. Two sizes or two directions are asked about |
+| What a mechanical item rests on was written down too narrowly | An item worked out for an older state was applied, and put a part outside the housing or into another one | A part that would stick out, overlap, block a post or pass a limit is now a stop like a wrong voltage: **the same gate** shows it, and it has to be read before the change is accepted. That holds for edits by hand too. A body cannot be resized out of its housing |
+| An item could say for itself how far it is to be trusted | A body proposed by an AI program could call itself documented | What an AI program proposes is its suggestion, whatever the item says. Proposals for mechanics, the bench and fabrication from another program or a model are refused where proposals are stored, and not only at the tool |
+| The new areas were not on the list of what a foreign file loses | A design from somebody else kept "entered by you", closed test plans and links to readings | Imported designs and copies lose them, as parts and steps always did. The file of a made piece has to be a place inside the project, also in a stored design |
+| A pattern that reads the same empty lines again and again | 100 kB of empty lines in a program held the whole server for 13 seconds | The patterns no longer run over line ends, a comparison reads at most 2 MB, and the page waits in the queue for slow work |
+| Every list of sessions read every sample | 200 large sessions would have held the server for seconds | The list remembers each session by the size and time of its file. Sessions can be removed. Lines that do not fit are counted and named. Pasted output of the virtual device stays made up. A negative number is a number in the table |
+| A price with a shop beside it was called a quote | Also when an AI program had made it up | Only a price that a person or a shop stands behind is called a quote |
+
+Smaller points that were corrected: one proposal can no longer place a body and remove it again as if both stood, a closed plan takes no findings, a removed body takes its mount along, an enclosure cannot be started larger than it can be resized, long names of openings no longer collide, a moved body takes its posts along, and the owner's own words are stored as the owner's wish.
+
+**All of these corrections were tested, each with a test that fails without it, and none was reviewed again.**
+
+Still open:
+
+| Rated | What |
+| --- | --- |
+| Medium | Several items of one proposal that each look fine can together put parts into each other. The stop appears when they are accepted together, and not earlier |
+| Low | A note in the laboratory or in the fabrication plan cannot be traced: whether an accepted note still stands is answered with "unknown" |
+| Low | A sentence with "when", "once" or "if" is refused by the workbenches also where the condition is harmless |
+| Not looked at | The pages themselves in a browser, the readers of sentences for fabrication, laboratory and firmware one by one, backup and restore of recorded sessions, and a live MCP connection |
+

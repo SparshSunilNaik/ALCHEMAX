@@ -148,6 +148,7 @@ export function fwGenerate(doc: ProjectDoc, lookup: Lookup, framework: Framework
 export function fwItems(g: FwProgram): ProposalItem[] { return Object.entries(g.files).map(([path, text], i) => ({ id: `fw-${i + 1}`, op: { op: 'firmware.file' as const, path, text, replaces: null }, why: /pins\.(h|py)$/.test(path) ? 'The pin numbers, as they are in the wiring now.' : `A program for what is wired: ${g.made.map((m) => FW_EXAMPLES[m].toLowerCase()).join(', ') || 'a sign of life'}.` })); }
 
 // ---- What no longer fits ----
+/** Characters of source that one comparison reads. */ export const FW_READ = 2_000_000;
 export interface FwFinding { rule: string; level: 'error' | 'warning' | 'unknown'; text: string; file?: string; line?: number }
 /** Comments say nothing about what the program does. They are blanked, and the line numbers stay. */
 const code = (path: string, t: string) => (/\.py$/i.test(path) ? t.replace(/#.*$/gm, '') : t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/\/\/.*$/gm, ''));
@@ -160,18 +161,18 @@ const BUSES: { id: 'i2c' | 'spi' | 'uart'; name: string; re: RegExp; roles: FwRo
 ];
 /** Compares the source files with the design as it is now. It reads text and runs nothing. */
 export function fwFindings(doc: ProjectDoc, files: { path: string; text: string }[], lookup: Lookup): FwFinding[] {
-  const out: FwFinding[] = []; const b = fwBoard(doc, lookup); const uses = fwUses(doc, lookup); const defs = pinDefines(doc, lookup); const src = files.filter((f) => SRC.test(f.path));
+  const out: FwFinding[] = []; const b = fwBoard(doc, lookup); const uses = fwUses(doc, lookup); const defs = pinDefines(doc, lookup); /* The comparison reads at most this much, so that no file can hold the program up. What is left out is said. */ let room = FW_READ; const all = files.filter((f) => SRC.test(f.path)); const src = all.filter((f) => (room -= f.text.length) >= 0); if (src.length < all.length) out.push({ rule: 'fw.config', level: 'unknown', text: `${all.length - src.length} source ${all.length - src.length === 1 ? 'file was' : 'files were'} not compared with the wiring, because together they are larger than ${FW_READ / 1e6} MB.` });
   if (!b) { if (src.length) out.push({ rule: 'fw.board', level: 'unknown', text: 'The design has no controller with documented pins, so nothing in the source can be compared with it.' }); return out; }
   if (doc.firmware?.board && doc.firmware.board !== b.spec.id) out.push({ rule: 'fw.board', level: 'warning', text: `The firmware was set up for "${lookup(doc.firmware.board)?.name ?? doc.firmware.board}", and the design now has ${b.spec.name}. Pin numbers and build settings may be those of the old board.` });
   if (doc.firmware?.framework === 'pico-sdk' && b.target !== 'pico') out.push({ rule: 'fw.config', level: 'error', text: `The Pico SDK builds for RP2040 and RP2350 boards only. ${b.spec.name} is another kind.` });
   for (const u of uses) { if (u.can === false) out.push({ rule: 'fw.pin.job', level: 'error', text: `${u.pin} is wired as "${FW_ROLES[u.role]}"${u.device ? ` for ${u.device}` : ''}, but its documented functions do not include that.` }); else if (u.caution) out.push({ rule: 'fw.pin.caution', level: 'warning', text: `${u.name}: ${u.caution}` }); if (u.role === 'other') out.push({ rule: 'fw.pin.job', level: 'unknown', text: `What ${u.pin} is for cannot be read from the wiring, so no code is written for it.` }); }
   const boardNums = new Set(b.spec.pins.flatMap((p) => { const m = /^~?(?:GPIO|IO|GP|D)?\s?(\d+)(?!\w)/i.exec(p.name); return m && p.role === 'signal' ? [Number(m[1])] : []; })); const wired = new Set(defs.flatMap((d) => (d.gpio && /^\d+$/.test(d.gpio) ? [Number(d.gpio)] : [])));
-  const known = new Set(defs.map((d) => d.name)); const own = new Set<string>(); for (const f of src) if (!PINFILE.test(f.path)) for (const m of code(f.path, f.text).matchAll(/^\s*(?:#define\s+|(?:static\s+)?(?:const\s+)?(?:constexpr\s+)?\w+\s+)?(PIN_\w+)\s*(?:=|\s\d)/gm)) own.add(m[1]!);
+  const known = new Set(defs.map((d) => d.name)); const own = new Set<string>(); for (const f of src) if (!PINFILE.test(f.path)) for (const m of code(f.path, f.text).matchAll(/^[ \t]*(?:#define\s+|(?:static\s+)?(?:const\s+)?(?:constexpr\s+)?\w+\s+)?(PIN_\w+)\s*(?:=|\s\d)/gm)) own.add(m[1]!);
   const dirs = new Map<string, Set<string>>();
   for (const f of src) {
     const t = code(f.path, f.text); const mk = /wiring ([a-z0-9]{6,})/.exec(f.text.split('\n')[0] ?? ''); if (mk && mk[1] !== fwMark(doc, lookup)) out.push({ rule: 'fw.stale', level: 'warning', file: f.path, line: 1, text: `${f.path} was generated from an older wiring. The design changed since. Generate it again and compare, or correct it by hand.` });
     if (PINFILE.test(f.path)) {
-      const now = new Map(defs.map((d) => [d.name, d.gpio])); const there = new Map([...t.matchAll(/^\s*(?:#define\s+)?(PIN_\w+)\s*=?\s*(A?\d+)/gm)].map((m) => [m[1]!, m[2]!])); const diff: string[] = [];
+      const now = new Map(defs.map((d) => [d.name, d.gpio])); const there = new Map([...t.matchAll(/^[ \t]*(?:#define\s+)?(PIN_\w+)\s*=?\s*(A?\d+)/gm)].map((m) => [m[1]!, m[2]!])); const diff: string[] = [];
       for (const [k, v] of there) { if (!now.has(k)) diff.push(`${k} is no longer in the wiring`); else if (now.get(k) !== null && now.get(k) !== v) diff.push(`${k} is ${v} in the file and ${now.get(k)} in the wiring`); } for (const [k, v] of now) if (v !== null && !there.has(k)) diff.push(`${k} is missing`);
       if (diff.length) out.push({ rule: 'fw.pins.stale', level: 'warning', file: f.path, text: `The pin file is older than the wiring: ${diff.slice(0, 6).join(', ')}${diff.length > 6 ? `, and ${diff.length - 6} more` : ''}. Update the pins from the wiring.` });
       const twice = new Map<string, string[]>(); for (const [k, v] of there) twice.set(v, [...(twice.get(v) ?? []), k]); for (const [v, l] of twice) if (l.length > 1) out.push({ rule: 'fw.pin.twice', level: 'warning', file: f.path, text: `${l.join(' and ')} both stand for pin ${v}.` });
@@ -185,7 +186,7 @@ export function fwFindings(doc: ProjectDoc, files: { path: string; text: string 
     if (/(^|\/)platformio\.ini$/.test(f.path)) continue;
   }
   for (const [k, d] of dirs) if (d.size > 1) out.push({ rule: 'fw.pin.twice', level: 'warning', text: `${k} is set as an output in one place and as an input in another.` });
-  for (const f of files) if (/(^|\/)platformio\.ini$/.test(f.path) && /^\s*board\s*=\s*$/m.test(f.text)) out.push({ rule: 'fw.config', level: 'error', file: f.path, text: 'platformio.ini names no board, so PlatformIO cannot build. Look the board up with "pio boards" and fill it in.' });
+  for (const f of files) if (/(^|\/)platformio\.ini$/.test(f.path) && /^[ \t]*board\s*=\s*$/m.test(f.text)) out.push({ rule: 'fw.config', level: 'error', file: f.path, text: 'platformio.ini names no board, so PlatformIO cannot build. Look the board up with "pio boards" and fill it in.' });
   if (doc.firmware && !src.some((f) => !PINFILE.test(f.path))) out.push({ rule: 'fw.config', level: 'unknown', text: 'There is no source file yet.' });
   const once = new Set<string>(); return out.filter((x) => { const k = `${x.rule} ${x.text}`; return !once.has(k) && !!once.add(k); });
 }

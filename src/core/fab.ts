@@ -26,7 +26,7 @@ export const MadePart = z.object({
   id: Id, name: Short, piece: z.enum(Object.keys(PIECES) as [Piece, ...Piece[]]), method: z.enum(METHOD_IDS),
   /** What it is made of, in the owner's words. Absent means that nobody has decided. */ material: z.string().min(1).max(80).optional(),
   qty: z.number().int().min(1).max(999).default(1), tools: z.array(Short).max(20).default([]), consumables: z.array(Short).max(20).default([]),
-  /** The exported file it is made from, as the project stores it. */ from: z.string().min(1).max(300).optional(),
+  /** The exported file it is made from, as the project stores it. */ from: z.string().min(1).max(300).refine((s) => !/^[/\\~]|^[A-Za-z]:|\\|(?:^|\/)\.\.(?:\/|$)|\0/.test(s), 'A file is named by its place inside the project').optional(),
   /** Limits that the owner stated, such as the bed size of a printer. ALCHEMAX adds none. */ constraints: z.array(Line).max(12).default([]),
   /** What to look at on the finished piece. */ inspect: z.array(Line).max(12).default([]),
   note: z.string().max(2000).optional(), basis: Basis.default('unknown'),

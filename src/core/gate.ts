@@ -31,9 +31,9 @@ export class GateError extends Error { status: number; stops: Stop[]; constructo
 export interface Passed { doc: ProjectDoc; /** Confirmed incompatibilities that came in with this change. */ came: Stop[] }
 
 /** What the rules look at. Where a part is drawn, what it costs and what somebody wrote beside it changes no result. */
-const electrical = (d: ProjectDoc) => [d.rails.map(({ note: _n, ...r }) => r), d.connections.map(({ note: _n, status: _s, ...c }) => c), d.parts.map(({ x: _x, y: _y, note: _n, quotes: _q, unitCost: _u, costBasis: _c, role: _r, ...p }) => p)];
+const electrical = (d: ProjectDoc) => [d.rails.map(({ note: _n, ...r }) => r), d.connections.map(({ note: _n, status: _s, ...c }) => c), d.parts.map(({ x: _x, y: _y, note: _n, quotes: _q, unitCost: _u, costBasis: _c, role: _r, ...p }) => p), /* Where things sit counts as well: a part outside its housing is found by the same gate. */ d.mechanical, d.enclosure];
 /** What somebody decides, without what they only found out. The true limit of a supply is a fact: whoever enters it must not be asked to keep the wrong one. */
-const decided = (d: ProjectDoc) => [d.rails.map(({ maxMa: _m, limitBasis: _l, efficiencyPct: _e, basis: _b, note: _n, ...r }) => r), d.connections.map(({ note: _n, status: _s, basis: _b, ...c }) => c), d.parts.map((p) => [p.ref, p.componentId, p.railId, p.qty, p.ohms, p.farads, p.i2cAddress, p.status])];
+const decided = (d: ProjectDoc) => [d.rails.map(({ maxMa: _m, limitBasis: _l, efficiencyPct: _e, basis: _b, note: _n, ...r }) => r), d.connections.map(({ note: _n, status: _s, basis: _b, ...c }) => c), d.parts.map((p) => [p.ref, p.componentId, p.railId, p.qty, p.ohms, p.farads, p.i2cAddress, p.status]), d.mechanical, d.enclosure];
 const list = (l: Stop[]) => `${l.slice(0, 3).map((f) => f.title).join('. ')}.${l.length > 3 ? ` And ${l.length - 3} more.` : ''}`;
 
 /** What is wrong with a ticked check. `tick` says it to somebody who ticks it now, `says` to somebody who finds it open again. `old` means that nobody wrote down what it stands on. */

@@ -4,6 +4,7 @@ import type { Basis, Pin } from './catalog.ts';
 import { everyFinding, listedAs, runChecks, type CheckReport, type Finding, type Severity } from './checks.ts';
 import { settle } from './contradict.ts';
 import { loadsOf } from './load.ts';
+import { mechFindings, type MechFinding } from './mech.ts';
 import type { Connection, ProjectDoc } from './project.ts';
 import type { Op, ProposalItem } from './proposal.ts';
 import { doubtsOf, Flow, mayClear, opens, passes, stated } from './reach.ts';
@@ -90,6 +91,7 @@ export interface Stop { key: string; rule: string; title: string; explain: strin
 export function stops(before: ProjectDoc, after: ProjectDoc, lookup: Lookup): Stop[] {
   const [a, b] = [runChecks(before, lookup), runChecks(after, lookup)].map((r) => everyFinding(r).filter((f) => kindOf(f) === 'incompatible')) as [Finding[], Finding[]]; const num = new Numbered(); const [sa, sb] = [new Map<string, number>(), new Map<string, number>()]; const had = new Set<string>(); for (const f of a) for (const x of pieces(f, before, sa, num)) had.add(x); const full = (x: string) => x.split('|').map((n) => (n ? num.text(Number(n)) : '')).join('|');
   const all = b.flatMap((f): Stop[] => { const now = pieces(f, after, sb, num).filter((x) => !had.has(x)); return now.length ? [{ key: short([f.rule, [...f.refs].sort().join('+'), ...now.map(full).sort()].join('\n')), rule: f.rule, title: f.title, explain: f.explain, action: f.action, refs: f.refs, connections: f.connections }] : []; });
+  /* A part that would stick out of its housing or sit inside another one is as certain as a wrong voltage. It is put before the owner in the same way, also when the item was worked out for a design that has moved on since. */ const mk = (f: MechFinding) => `${f.rule}\n${f.title}`; const hadM = new Set(mechFindings(before).filter((f) => f.level === 'error').map(mk)); for (const f of mechFindings(after)) if (f.level === 'error' && !hadM.has(mk(f))) all.push({ key: short(`mech\n${mk(f)}`), rule: f.rule, title: f.title, explain: f.detail, action: 'Move or resize it first, or accept it knowing that the parts do not fit like this.', refs: [], connections: [] });
   /* So many cannot be read one by one. The last one stands for the rest, and its key changes with every one of them. */ if (all.length <= MOST_STOPS) return all; const rest = all.slice(MOST_STOPS); return [...all.slice(0, MOST_STOPS), { key: short(rest.map((x) => x.key).join()), rule: 'more', title: `${rest.length} more confirmed incompatibilities`, explain: 'There are too many to list one by one.', action: 'Do not accept this change. Make a smaller one.', refs: [...new Set(rest.flatMap((x) => x.refs))].slice(0, 200), connections: [...new Set(rest.flatMap((x) => x.connections))] }];
 }
 

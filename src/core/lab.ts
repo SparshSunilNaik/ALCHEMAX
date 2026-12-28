@@ -77,7 +77,7 @@ export function applyLab(d: ProjectDoc, o: LabOp, basis: 'ai' | 'calculated' | '
     case 'plan.add': { for (const s of o.plan.steps) known(d, s.on); const p = Plan.safeParse({ ...o.plan, id: free(l.plans, o.plan.id), findings: [], status: 'planned', basis }); if (!p.success) no(p.error.issues[0]!.message); if (l.plans.length >= 60) no('There are 60 plans already'); l.plans.push(p.data!); break; }
     case 'plan.step': { const p = plan(o.plan); if (p.status === 'closed') no('That plan is closed. Open a new one.'); known(d, o.step.on); if (p.steps.length >= 40) no('That plan has 40 steps already'); p.steps.push({ ...o.step, id: free(p.steps, o.step.id) }); break; }
     case 'plan.remove': { const p = plan(o.plan); if (p.steps.some((s) => s.reading) || p.findings.length) no('That plan has readings or findings. It stays, so that they keep their place. Close it instead.'); l.plans = l.plans.filter((x) => x !== p); break; }
-    case 'finding.add': { const p = plan(o.plan); if (p.findings.length >= 60) no('That plan has 60 findings already'); p.findings.push({ id: free(p.findings, id), text: o.text, at: new Date().toISOString(), basis }); break; }
+    case 'finding.add': { const p = plan(o.plan); if (p.status === 'closed') no('That plan is closed. Open a new one.'); if (p.findings.length >= 60) no('That plan has 60 findings already'); p.findings.push({ id: free(p.findings, id), text: o.text, at: new Date().toISOString(), basis }); break; }
     case 'value.add': { known(d, o.value.on); const v = Value.safeParse({ ...o.value, id: free(l.values, o.value.id), at: new Date().toISOString(), basis }); if (!v.success) no(v.error.issues[0]!.message); if (l.values.length >= 400) no('There are 400 values already'); l.values.push(v.data!); break; }
     case 'note': l.notes.push(o.text); break;
   }
@@ -105,7 +105,7 @@ export const touchesLab = (o: LabOp, doc: ProjectDoc): Record<string, unknown> =
 };
 /** The entries of this area by name, for the record of what an accepted item left behind. Findings and linked readings come later and take nothing away from what an item did. */
 export const entriesLab = (doc: ProjectDoc): [string, object][] => [
-  ...(doc.lab.plans ?? []).map((p): [string, object] => [`plan ${p.id}`, { title: p.title, objective: p.objective, steps: p.steps.map((s) => [s.id, s.text, s.expect ?? null]), stop: p.stop }]),
+  ...(doc.lab.plans ?? []).map((p): [string, object] => [`plan ${p.id}`, { title: p.title, objective: p.objective, steps: p.steps.map((s) => [s.id, s.text, s.expect ?? null]), stop: p.stop, /* A finding that was taken away again is no longer what the item left. */ findings: (p.findings ?? []).map((x) => [x.id, x.text]) }]),
   ...(doc.lab.values ?? []).map((v): [string, object] => [`value ${v.id}`, { what: v.what, value: v.value, unit: v.unit, origin: v.origin }]), ...(doc.lab.devices ?? []).map((v): [string, object] => [`device ${v.id}`, { name: v.name, kind: v.kind }]),
 ];
 /** The entry an operation speaks of, and the fields it sets there. */
@@ -125,3 +125,5 @@ export function compare(p: Plan, readings: Reading[]): { step: string; verdict: 
     return { step: s.id, verdict, value: v, unit: e.unit };
   });
 }
+/** The plans as they go into a copy or come out of a file of somebody else: nothing is running or closed, no step points at a reading, and no finding of the first bench comes along. */
+export const freshLab = (l: Lab): Lab => ({ ...l, plans: (l.plans ?? []).map((p) => ({ ...p, status: 'planned' as const, findings: [], steps: p.steps.map(({ reading: _r, ...s }) => s) })) });

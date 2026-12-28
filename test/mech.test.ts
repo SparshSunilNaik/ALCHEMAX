@@ -10,7 +10,7 @@ import { spots, stands, trace } from '../src/core/trace.ts';
 import { touches } from '../src/core/basis.ts';
 import { scadSource, solidInput, stl } from '../src/server/shapes.ts';
 import { COOKIE, startApp } from '../src/server/http.ts';
-import { engine, tmp } from './kit.ts';
+import { engine, insist, tmp } from './kit.ts';
 
 const run = (d: ProjectDoc, ...ops: Op[]) => { ops.forEach((o, i) => applyMech(d, MechOp.parse(o), 'user', `t${i}`)); return d; };
 const why = (d: ProjectDoc, o: Op) => { try { applyMech(structuredClone(d), MechOp.parse(o), 'user', 't'); return null; } catch (e) { return (e as Error).message; } };
@@ -122,8 +122,8 @@ describe('real solids', () => {
 
 describe('through the program', () => {
   it('a mechanical change is a proposal like any other: nothing moves until the owner accepts it, and it is refused once the design under it changed', () => {
-    const e = engine(); const s = e.store; const p = s.createProject(sensorBox(), { origin: 'test' }); const made = s.addProposal(p.id, { title: 'Wider', items: [{ id: 'm1', op: { op: 'mech.do', do: { do: 'case.resize', dw: 20 } } }, { id: 'm2', op: { op: 'mech.do', do: { do: 'case.resize', dl: 60 } } }] }, { source: 'client', author: 'test', actor: 'mcp' });
-    expect(s.project(p.id).doc.enclosure!.inner.w).toBe(56); const r = e.decide(p.id, made.id, s.project(p.id).version, ['m1'], []); expect(r.project.doc.enclosure!.inner.w).toBe(76); expect(r.project.doc.enclosure!.basis).toBe('ai');
+    const e = engine(); const s = e.store; const p = s.createProject(sensorBox(), { origin: 'test' }); const made = s.addProposal(p.id, { title: 'Wider', items: [{ id: 'm1', op: { op: 'mech.do', do: { do: 'case.resize', dw: 20 } } }, { id: 'm2', op: { op: 'mech.do', do: { do: 'case.resize', dl: 60 } } }] }, { source: 'rules', author: 'test', actor: 'owner' });
+    expect(s.project(p.id).doc.enclosure!.inner.w).toBe(56); const r = e.decide(p.id, made.id, s.project(p.id).version, ['m1'], []); expect(r.project.doc.enclosure!.inner.w).toBe(76); expect(r.project.doc.enclosure!.basis).toBe('calculated');
     // The second item would pass the limit of 120 mm. It is refused with the reason, and the design stays as it is.
     expect(() => e.decide(p.id, made.id, s.project(p.id).version, ['m2'], [])).toThrow(/limit is 120 mm|changed after this was worked out/); expect(s.project(p.id).doc.enclosure!.inner.l).toBe(90);
   });
@@ -137,7 +137,7 @@ describe('through the program', () => {
       expect(((await (await get('/data')).json()) as { format: string }).format).toBe('alchemax-mechanical'); expect((await get('/plate', { method: 'POST' })).status).toBe(400);
       const w = await (await get('/words', { method: 'POST', body: JSON.stringify({ text: 'Make the enclosure 20 mm wider' }) })).json() as { result: { ops: unknown[] } }; expect(w.result.ops).toEqual([{ do: 'case.resize', dw: 20 }]);
       // The export that was there before now builds the extras too, and refuses a design with a body outside.
-      const t = await e.enclosure(p.id); expect(t.status).toBe('succeeded'); e.store.updateDoc(p.id, null, (d) => { d.mechanical.bodies[0]!.at.x = 40; return d; }); expect((await e.enclosure(p.id)).status).toBe('failed');
+      const t = await e.enclosure(p.id); expect(t.status).toBe('succeeded'); /* A body outside is put before the owner first, like a wrong voltage. */ expect(() => e.store.updateDoc(p.id, null, (d) => { d.mechanical.bodies[0]!.at.x = 40; return d; })).toThrow(/sticks out of the enclosure/); insist(e.store, p.id, (d) => { d.mechanical.bodies[0]!.at.x = 40; return d; }); expect((await e.enclosure(p.id)).status).toBe('failed');
     } finally { await app.close(); }
   }, 60_000);
 });

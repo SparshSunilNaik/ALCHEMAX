@@ -27,7 +27,7 @@ export type Session = z.infer<typeof Session>;
 /** Reads the numbers that one line names: "temp=23.4C, hum=41 %", "v: 3.29 V" or a flat JSON object. A line without a named number gives null, and nothing is guessed from a bare number. */
 export function parseLine(text: string): Record<string, { v: number; unit: string }> | null {
   const line = text.trim(); if (!line || line.startsWith('#')) return null; const out: Record<string, { v: number; unit: string }> = {};
-  if (line.startsWith('{')) { try { const o = JSON.parse(line) as unknown; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (typeof v === 'number' && Number.isFinite(v) && Key.safeParse(k).success) out[k] = { v, unit: '' }; } catch { return null; } return Object.keys(out).length ? out : null; }
+  if (line.startsWith('{')) { try { const o = JSON.parse(line) as unknown; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (typeof v === 'number' && Number.isFinite(v) && Key.safeParse(k).success && /* A name that every object has would read what it inherits. */ !(k in {})) out[k] = { v, unit: '' }; } catch { return null; } return Object.keys(out).length ? out : null; }
   for (const tok of line.split(/[,;\t]+|\s+(?=[A-Za-z_][\w.-]*\s*[=:])/)) { const m = /^\s*([A-Za-z_][\w.-]{0,30})\s*[=:]\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*([A-Za-zµ°%Ω]{0,6})\s*$/.exec(tok); if (m && Number.isFinite(Number(m[2])) && !(m[1]! in {})) out[m[1]!] = { v: Number(m[2]), unit: m[3] ?? '' }; }
   return Object.keys(out).length ? out : null;
 }
@@ -57,7 +57,7 @@ const cell = (x: string) => (/[",\n\r]/.test(x) || /^[=+\-@]/.test(x) ? `"${x.re
 /** A table for a spreadsheet. Every row says where the numbers came from, so that a made-up row stays marked after it is copied elsewhere. */
 export function toCsv(s: Session): string {
   const head = ['t_ms', ...s.channels.map((c) => (c.unit ? `${c.key} (${c.unit})` : c.key)), 'origin', 'note'].map(cell).join(',');
-  const rows = s.samples.map((x) => [String(x.t), ...s.channels.map((c) => (x.v[c.key] === undefined ? '' : String(x.v[c.key]))), TELEMETRY_ORIGINS[s.origin].label, s.notes.filter((n) => n.t === x.t).map((n) => n.text).join(' | ')].map(cell).join(','));
+  /* A number is written as a number: "-3.5" is a value and no formula. Only text can be one. */ const rows = s.samples.map((x) => [String(x.t), ...s.channels.map((c) => (x.v[c.key] === undefined ? '' : String(x.v[c.key]))), cell(TELEMETRY_ORIGINS[s.origin].label), cell(s.notes.filter((n) => n.t === x.t).map((n) => n.text).join(' | '))].join(','));
   return `${[head, ...rows].join('\n')}\n`;
 }
 

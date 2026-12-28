@@ -295,6 +295,7 @@ export class Store {
   proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return readable(() => this.pr(r), 'This proposal'); }
   addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
     const v = ProposalInput.safeParse(raw); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`The proposal is not valid: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
+    /* Mechanics, bench and fabrication are proposed by the owner's words and by the rules of this program. No other program and no model has a way to them yet, and none is opened by accident. */ if ((o.source === 'client' || o.source === 'model' || o.actor === 'mcp') && v.data.items.some((i) => i.op.op === 'mech.do' || i.op.op === 'lab.do' || i.op.op === 'fab.do')) throw new UserError('Changes to mechanics, the bench and fabrication cannot be proposed by another program yet.', 403);
     if (o.source === 'client') { v.data.title = redact(v.data.title); v.data.reason = redact(v.data.reason); }
     return this.db.tx(() => {
       const p = this.project(id); const basis = JSON.stringify(basisOf(p.doc, v.data.items, this.lookup));
