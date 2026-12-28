@@ -20,7 +20,11 @@ export class SerialMonitor {
   /** Each device name keeps one random id, so an id can never come to mean another device. */
   private ids = new Map<string, string>(); private dir: string; private test: boolean; onClose: (port: string, lines: number, reason: string) => void = () => {};
   /** Another folder is only used by tests, which put a virtual port there. The state says so. */
-  constructor(dir = '/dev') { this.dir = dir; this.test = dir !== '/dev'; }
+  /** The monitor of the running program, so that the bench can keep what it heard. It is only read from there. */
+  static live: SerialMonitor | null = null;
+  constructor(dir = '/dev') { this.dir = dir; this.test = dir !== '/dev'; if (!this.test) SerialMonitor.live = this; }
+  /** What is known about the port that was heard last, with its lines. */
+  heard(): { lines: SerialLine[]; port: string | null; baud: number | null; test: boolean } { return { lines: [...this.lines], port: this.meta?.port ?? null, baud: this.meta?.baud ?? null, test: this.test }; }
   ports(): { id: string; label: string; board: boolean }[] {
     if (process.platform === 'win32' || !existsSync(this.dir)) return [];
     return readdirSync(this.dir).filter((n) => PORT.test(n)).sort().map((id, i) => { const kind = /usbmodem|ttyACM/.test(id) ? 'USB modem' : /usbserial|wchusb|SLAB|ttyUSB/i.test(id) ? 'USB serial' : 'Other'; if (!this.ids.has(id)) this.ids.set(id, randomBytes(6).toString('hex')); return { id: this.ids.get(id)!, label: `${kind} port ${i + 1}`, board: kind !== 'Other', name: id }; }).map(({ name: _n, ...x }) => x);
@@ -57,3 +61,5 @@ export class SerialMonitor {
   }
   close(reason = 'You closed it.') { const s = this.s; if (!s) return; this.s = null; if (this.rest) { this.lines.push({ n: ++this.n, at: new Date().toISOString(), text: cleanLine(this.rest) }); this.rest = ''; } this.ended = reason; this.onClose(this.meta!.port, this.n, reason); }
 }
+/** Sends text through the same path as bytes from a real port: the same decoding, line splitting and cleaning. No port exists and none is opened. The times are counted from `start`, so that the same text gives the same lines. */
+export function throughMonitor(text: string[], start: number, periodMs: number): SerialLine[] { const m = new SerialMonitor('/nonexistent/alchemax-virtual'); const out: SerialLine[] = []; text.forEach((t, i) => { m.take(Buffer.from(`${t}\r\n`)); for (const l of m.read(out.length).lines) out.push({ ...l, at: new Date(start + i * periodMs).toISOString() }); }); return out; }

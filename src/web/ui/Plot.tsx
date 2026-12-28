@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Series, SimResult } from '../../core/sim.ts';
 import { si } from '../../core/units.ts';
+import { TELEMETRY_ORIGINS, type Session } from '../../core/telemetry.ts';
 
 // Checked with a colour-blindness validator on this surface.
 const INKS = ['#1fa3b3', '#e07a3f', '#9a86e8', '#5aa65a'];
@@ -37,3 +38,11 @@ function Panel({ g, r, from }: { g: Series[]; r: SimResult; from: number }) {
       {hx !== null && <g pointerEvents="none"><path d={`M${X(hx)} ${T}V${H - B}`} stroke="#b4bcce" strokeDasharray="3 3" />{g.map((s, i) => { const p = at(s, hx); return p && <circle key={s.name} cx={s.step ? X(hx) : X(p[0])} cy={Y(p[1])} r="4.5" fill={INKS[(step ? from + i : i) % INKS.length]} stroke="#0e1119" strokeWidth="2" />; })}</g>}
     </svg></figure>;
 }
+
+/** A telemetry session as curves over time. The line above the plot says where the numbers came from, so a made-up curve cannot be taken for a recorded one. `until` shows only the beginning, for a replay. */
+export function SessionPlot({ s, until }: { s: Session; until?: number }) {
+  const shown = s.samples.filter((x) => until === undefined || x.t <= until); const series: Series[] = s.channels.map((c) => ({ name: c.key, unit: c.unit === 'C' ? '°C' : c.unit, points: shown.filter((x) => x.v[c.key] !== undefined).map((x): [number, number] => [x.t / 1000, x.v[c.key]!]) })).filter((x) => x.points.length > 0);
+  const o = TELEMETRY_ORIGINS[s.origin]; const marks = s.thresholds.map((t) => `${t.channel} ${t.lo !== undefined ? `not below ${t.lo}` : ''}${t.lo !== undefined && t.hi !== undefined ? ' and ' : ''}${t.hi !== undefined ? `not above ${t.hi}` : ''}`);
+  return <div className="stack tight"><div className={`note ${s.origin === 'synthetic' ? 'warn' : ''}`} role="note"><p><strong>{o.label}.</strong> {o.says} {s.source}</p></div>{series.length ? <Plot r={{ series, xLabel: 'Time since the first line', xUnit: 's', table: [], explain: '', assumptions: [] }} /> : <p className="soft">Nothing to draw yet.</p>}{marks.length > 0 && <p className="small soft">Thresholds: {marks.join('; ')}.</p>}</div>;
+}
+

@@ -112,6 +112,7 @@ describe('a file somebody changed is never replaced', () => {
     /* Only into a fresh temporary folder that is thrown away. */ 'server/engine.ts': { writeInside: 3 },
     /* Notes about a change that is under way, in a folder of their own. */ 'server/pending.ts': { openSync: 1, renameSync: 3, writeFileSync: 2 },
     /* The data folder as a whole, the database, the session, research, what is handed to a program, and a serial port. */ 'server/backup.ts': { copyFileSync: 1, renameSync: 5, writeFileSync: 2 }, 'server/db.ts': { renameSync: 1 }, 'server/http.ts': { writeFileSync: 1 }, 'server/research/desk.ts': { renameSync: 1, writeFileSync: 3 }, 'server/research/providers.ts': { renameSync: 1, writeFileSync: 1 }, 'server/handoff.ts': { writeFileSync: 2 }, 'server/serial.ts': { openSync: 1 },
+    /* Recorded telemetry sessions, each in a file of its own with a name that the server makes up, in lab/sessions of the project. No file of the owner stands there. */ 'server/virtuallab.ts': { writeInside: 1 },
   };
   it('no new place writes files past it', () => {
     const src = join(import.meta.dirname, '..', 'src'); const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(d, f.name)) : /\.tsx?$/.test(f.name) ? [join(d, f.name)] : [])); const found: typeof WRITERS = {};
