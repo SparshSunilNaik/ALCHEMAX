@@ -67,3 +67,15 @@ A supply that was entered with 5 V and a source part whose record says "at most 
 - Whether the lowest voltage is enough behind a resistor or a diode. That stays with the rules for supplies and regulators.
 
 It is connectivity and records, and no electrical simulation. Nothing here was built or measured.
+
+## After the last look
+
+- **A pin that gives a voltage out stands its own label and 5 %.** The supply range of a board speaks of the pins that take a voltage in.
+- **Every source is judged by what is on record about itself.** One without a voltage of its own is asked about, whatever else reaches the pin.
+- **A source that was found does not answer for a way that ends at something unknown.** The unknown end is named beside it, also when a diode or a resistor lies in between.
+- **Pins of one part with one name, such as 5V.1 and 5V.2, are one piece of metal.**
+- **A battery holder without any pin on record is still a battery.**
+- A plug on a wire is asked about only where the part has little room above what the wire is called by.
+
+Still not seen: a part that is a regulator only by its family is believed. A supply pin of a board that was assigned to a supply does not bring that supply onto its wire, so a part wired to the wrong pin of such a board can pass. Regulator input ranges and logic levels do their own sums. Where boards feed each other in circles, the answer could depend on the order of the wires in 4 of 6,000 random tangles, and the work stops with "nobody can say" after a fixed number of steps.
+

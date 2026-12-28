@@ -448,3 +448,29 @@ Still open after this:
 
 **These corrections were tested with the inputs of the reviewer and were not reviewed again.** Seven looks found this area open seven times, so nobody should take it as closed because an eighth has not happened.
 
+## The last look of the final ascent
+
+One more separate AI reviewer looked at the three corrections of this step in commits `742a82c`, `7d1804f` and `3692c29`. **Nothing critical. Four high findings, all in the supply-path model. The tools for other programs: nothing above low. The model that reads requests: one medium.** No person has audited anything.
+
+| Rated | Found | Now |
+| --- | --- | --- |
+| High | A pin that gives 3.3 V out was judged against what its board takes in, so a lithium cell on a 3.3 V output pin passed | Corrected: such a pin stands its label and 5 % |
+| High | A battery without a voltage on record passed when something else with a voltage reached the same pin, such as a pull-up from a signal pin | Corrected: every source is judged by its own record |
+| High | A way still ended without a word behind a part of unknown behaviour when a diode or a resistor lay in between, or when another source was found | Corrected: the unknown end is named beside whatever else was found |
+| High | Two pins of one board with the same name were not one node, so a part on the second passed | Corrected |
+| Medium | A battery holder without pins, assigned to a supply | Corrected |
+| Medium | The answer depended on the order of wires in 17 of 6,000 random tangles | **Partly.** 4 of 6,000 now, and in 3 of them an error is there in one order and not in the other. Only answers that no circle cut short are kept, and the work is bounded |
+| Medium | A button that a model's reading offered was read with less care when another message came in between | Corrected: it is recognised from the stored answers of the conversation, also after a restart (by the code; a restart was not run) |
+| Low | Remarks, conditions and findings that a program writes into an entry were not marked as its words | Corrected |
+| Low | Folders of this computer in the log of a build that a program reads | Corrected for the new tools |
+
+Open after this:
+
+- A part wired to the wrong pin of a board that was only assigned to its supply can pass: the supply pin of such a board does not bring the supply onto its wire. An attempt to add this made a made-up example ask a wrong question, and was taken out again.
+- The order of wires can still change the answer in rare tangles of boards that feed each other.
+- A regulator in family only is believed. Regulator input ranges and logic levels do their own sums.
+- A false question for a plug on a regulated bus, and for a jack before a regulator with room, was not looked at.
+- One button of a model's reading can say two orders, and an older fixed reader prepares a check from "The data sheet says: remove the display before soldering".
+
+**These corrections were tested with the inputs of the reviewer and were not reviewed again.** Eight looks found the supply area open eight times. It is far tighter than it was, every way through that was found is closed or named above, and nobody should take it as closed.
+
