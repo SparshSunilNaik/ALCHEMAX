@@ -39,7 +39,7 @@ None of these exist yet. The table says where each one would connect, so that it
 
 In this order. The first two cost the least and give the most.
 
-1. **Moving a wire in words:** "Move the button from IO19 to IO18." 25 of 150 unseen cases failed because of this one sentence. It touches how wishes are read, so it needs a review of its own
+1. Moving a wire in words is read since the work towards 2.0. It was added after the last security review, so it still needs a review of its own
 2. **A new set of unseen cases for conditions and old proposals.** The last one could not measure them, because of the sentence above
 3. A last security review that finds nothing high. The last round still found two, and their corrections were not reviewed again
 4. The two WebKit faults whose causes nobody knows
@@ -62,7 +62,7 @@ The [unread conversations](LANGUAGE_BENCHMARK.md) show where it is weakest. More
 - Wishes that contradict each other: 0 of 5 noticed
 - "Is there another way?" without naming a part: 0 of 6 right
 - Asking back when it matters, and not asking when it does not
-- Circuit words that are not read yet: "Turn the LED around", "Move the data line to another pin", "Change R1 to 1 kΩ"
+- Circuit words that are not read yet: "Turn the LED around", "Change R1 to 1 kΩ", and conditions that name pins beside a wire that moves
 
 ## Later
 

@@ -26,6 +26,10 @@ A change is never made at once. You get a proposal, look at it, and accept or re
 | Disconnect the button | Its wires go, and the part stays |
 | Replace R1 with a 1 kΩ resistor | The exchange, with a comparison of both parts |
 | Connect IO5 of U1 to SDA of S1 | One wire. Name the pin and the part at both ends |
+| Move the button from IO19 to IO18 | The old wire goes and the new one comes. Both can only be accepted together. "Move the button to IO18" works when the button has one signal wire, and "the warning light" also means the resistor in front of it |
+| Move the display data line from IO21 to IO32 and the clock line from IO22 to IO33 | Two wires move. Each pair can be decided by itself |
+| Move the button to another pin | Nothing. ALCHEMAX asks which pin, and never chooses one for you |
+| Disconnect the display but keep the power connection | Only its signal wires go. Power and ground stay |
 | Add another button, but no new wires | Nothing, because the button needs wires. The condition is named with its reason. A condition that no rule can judge is called "not proven" |
 
 ## When nothing is prepared
@@ -45,4 +49,4 @@ A change is never made at once. You get a proposal, look at it, and accept or re
 
 ## What it does not understand yet
 
-"Move the data line from GPIO21 to GPIO19", "Turn the LED around", "What happens if I press the button?" and "What needs 5 V?" are not read by the rules. The same goes for typing mistakes in the middle of a wire, "GPIO 10" for a pin that is printed as GP10, several wires in one sentence, and a second message that only corrects or completes the first. In a [test with 26 unseen requests](EVALUATION.md), half were right. Use the editor for wires, or write one full sentence for each. A local model can answer open questions, and what it says is marked as its opinion.
+"Turn the LED around", "Change R1 to 1 kΩ", "What happens if I press the button?" and "What needs 5 V?" are not read by the rules. The same goes for typing mistakes in the middle of a wire, "GPIO 10" for a pin that is printed as GP10, several wires in one sentence, and a second message that only corrects or completes the first. In a [test with 26 unseen requests](EVALUATION.md), half were right. A condition that names pins beside a wire that moves, such as "Move the button to IO18. The display must stay on IO21 and IO22", is not weighed yet: nothing is prepared, and you send the wish without it. Use the editor for wires, or write one full sentence for each. A local model can answer open questions, and what it says is marked as its opinion.

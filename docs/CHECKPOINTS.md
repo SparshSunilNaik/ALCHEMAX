@@ -6,7 +6,8 @@ One night of work from 1.3.0-dev.2 towards 2.0: mechanics, the bench, firmware, 
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | Start: both servers stopped, the owner's data copied and compared file by file, a new branch from `main`. Every design gets three new areas (mechanics, bench, fabrication), each with one operation that only a proposal can carry. The pages that said 1.3.0-dev.2 was not on `main` are corrected | NEXT | {units} unit tests | The three areas are empty so far |
+| 1 | Start: both servers stopped, the owner's data copied and compared file by file, a new branch from `main`. Every design gets three new areas (mechanics, bench, fabrication), each with one operation that only a proposal can carry. The pages that said 1.3.0-dev.2 was not on `main` are corrected | `5b3eef0` | 4,737 unit tests | The three areas are empty so far |
+| 2 | Wires that move, in words: "Move the button from IO19 to IO18", two moves in one sentence, a later sentence that corrects an earlier one, "Disconnect the display but keep the power connection", and "do not add any wires" as a condition. The old wire and the new one are accepted together or not at all, and the new place is judged by the same rules as a drawn wire | NEXT | 4,756 unit tests, 19 of them new. The 150 cases of the last evaluation, which are no longer unseen, as a check for losses: 115 right, after 103 | Conditions that name pins beside a wire that moves are not weighed: nothing is prepared then. These readers were not reviewed by anybody else |
 
 ## 1.3.0-dev.2, integrity
 
