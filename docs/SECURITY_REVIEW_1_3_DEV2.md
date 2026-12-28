@@ -137,10 +137,10 @@ Still open from this review:
 
 | Rated | Where | What |
 | --- | --- | --- |
-| Medium | Batteries | Some names are not recognised as a battery: "PP3", "6LR61", a pack with a wide range |
-| Medium | Crossed SPI lines | The rule only looks at wires that are labelled SPI, and not through a level shifter |
+| Medium | Batteries | A pack with a wide range between empty and full is not treated as a battery. "PP3", "6LR61" and pack numbers are recognised since |
+| Medium | Crossed SPI lines | Not seen through a level shifter. A data wire with another label is looked at since, when its device has any wire labelled SPI |
 | Medium | Contradictions in a data sheet | A usual value against a damage limit without its mark is not compared, and two lines of one document with overlapping conditions are not |
-| Medium | Sentences that move wires | No rule objects to a button on an I2C data line, or to one pin wired to two others in one sentence. The answer to a prepared move also lists the sentence once more as not understood |
+| Medium | Sentences that move wires | No rule objects to a button on an I2C data line, or to one pin wired to two others in one sentence. |
 | Low | Supply current from data sheets | "Average operating current" and a condition printed on the line below pass |
 
 Corrected afterwards, tested and **not reviewed again**: a part that is assigned to the supply of a battery without a wire. A full voltage that is a guess or not on record now leaves the check open, and the empty battery is compared with the lowest voltage of the part. These two were rated high, and they are in 1.3.0-dev.2 on `main` until this work is merged. Batteries that are not recognised by their name stay open.
