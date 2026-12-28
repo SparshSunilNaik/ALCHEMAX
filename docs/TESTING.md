@@ -53,6 +53,8 @@ The two WebKit faults from before, a click that chose nothing and typed text tha
 
 30 minutes without a pause passed as the last part of `npm run test:release`, with a server that was killed halfway. The program ends with a failure if anything unexpected happens, and it did not.
 
+That run did not keep its figures, so it was done a second time with the same code: 777 actions with made-up projects and without a language model. Among them were 36 wires that were proposed, approved and undone, 36 runs of the simulator, 36 data sheets, 210 messages and 35 tasks for another program. **0 problems.** The server was killed once halfway, and the open window went on working. Its memory was between 188 and 290 MB, with 221 MB early and 226 MB at the end, so it did not climb. The page stayed at 9.4 MB. All rules over the design took 10 ms or less in 95 of 100 cases, and a message was answered in 61 ms, at the longest in 136 ms.
+
 ## Results for 1.3.0-dev.1
 
 Run on 28 December 2026 on macOS, Apple M4, Node 26.15.1.

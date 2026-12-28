@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.3.0-dev.1, a development build and no release. Its last security review still found high problems in reading data sheets and sentences. They are corrected, but the corrections were not reviewed again, so compare every value from a data sheet with its page. The conversation is as good as in 1.2.0-rc.3, which is not approved as a final version either, because the conversation does not reach its goal. [What is open](docs/RELEASE_READINESS.md) The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.3.0-dev.2, a development build and no release. Its security review went through eight rounds, by AI agents and not by a person. All high findings are corrected, and the very last two corrections were not reviewed again. Compare every value from a data sheet with its page. The conversation is as good as in 1.2.0-rc.3, which is not approved as a final version either, because the conversation does not reach its goal. [What is open](docs/RELEASE_READINESS.md) The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
@@ -211,15 +211,16 @@ Everything is in the `data` folder, which git ignores. There is no account, no t
 
 ## Tests
 
-| Check | Result for 1.3.0-dev.1 |
+| Check | Result for 1.3.0-dev.2 |
 | --- | --- |
-| Unit and integration tests | 3,802 passed |
-| Browser tests | 170 passed in Chromium, 158 in Firefox, 156 in WebKit |
+| Unit and integration tests | 4,733 passed |
+| Browser tests | 168 passed in Chromium, 161 in Firefox, 159 in WebKit |
 | Automatic accessibility check (axe) | No violations on 22 pages and in the conversation |
 | 30 minutes of steady use with a killed server halfway | 777 actions, 36 wires and 36 simulator runs among them, 0 problems, memory level |
-| 152 questions about circuits, written by an AI agent that had not seen the program | 122 right. Of 26 short requests in words, half. [All of them](docs/EVALUATION.md) |
+| 150 questions about proof and safety, written by an AI agent that had not seen the program | 98 right. No wrong number from a data sheet and one dangerous wire missed. 25 failed because ALCHEMAX does not know the sentence "Move … from … to …". [All of them](docs/EVALUATION.md) |
+| 152 questions about circuits, measured with 1.3.0-dev.1 | 122 right. Another set, so the two numbers cannot be compared |
 | 170 whole conversations nobody had read before, measured with 1.2.0-rc.3 | 47 % right from start to end with a small local model, 31 % without. Not measured again, and not better since. [Method](docs/LANGUAGE_BENCHMARK.md) |
-| 24 demonstrations of this version and 24 of the last one, on made-up projects | 24 of 24, and 23 of 24 with one left out, because it needs a model. [What was real in each](docs/DEMONSTRATIONS.md) |
+| 20 demonstrations of this version, 24 of circuits and 24 of 1.2, on made-up projects | 20, 24 and 23, with one left out, because it needs a model. [What was real in each](docs/DEMONSTRATIONS.md) |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).

@@ -120,6 +120,16 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - Outside sources are on, because a search without them finds only the library. One switch under **Components, Sources** turns them off
 - A keyword search on the parts page also asks the search services that are set up. The tick box beside it names every one of them, and stops them
 
+Decided in 1.3.0-dev.2:
+
+- A number that cannot be proven is not filled in, even when it is probably right. You read the line and type it in
+- A supply current is only read when its own line says that the part is at work
+- A figure without an origin counts as a guess. It can warn and never clears
+- A program and a proposal can bring no confirmed incompatibility into a design without you having read it
+- An old result opens its check again when something it stands on has changed, also when you know that it does not matter. That costs one press
+- A battery counts with its full voltage in every rule about too much voltage
+- Tests were put together only where the same fault was still found afterwards
+
 ## Your first steps with real hardware
 
 1. Open the Cyberdeck, then **Requirements**. Accept, change or reject each one.
