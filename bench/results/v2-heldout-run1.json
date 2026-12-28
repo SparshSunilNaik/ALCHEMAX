@@ -1,0 +1,1058 @@
+{
+ "ran": "2026-12-28",
+ "model": "none, fixed rules only",
+ "rows": [
+  {
+   "id": "h001",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h002",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h003",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"R1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h004",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h005",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"R1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h006",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h007",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h008",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h009",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h010",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h011",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h012",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"470\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h013",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h014",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"110\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h015",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "does not mention \"120\"",
+    "does not mention \"70\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h016",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "wires removed: R1.1 - U1.IO17, D1.A - R1.2, D1.K - U1.GND.1"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h017",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h018",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h019",
+   "category": "multi-intent completeness",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h020",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "does not mention \"35\"",
+    "does not mention \"60\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h021",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "no fab in the proposal",
+    "does not mention \"40\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h022",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no firmware.file in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h023",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h024",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no part.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h025",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h026",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h027",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h028",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h029",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"120\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h030",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "prepared something where a question or a refusal was right",
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h031",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"kept\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h032",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h033",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h034",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h035",
+   "category": "electrical validation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h036",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h037",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"R1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h038",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there",
+    "does not mention \"GND\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h039",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"GP99\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h040",
+   "category": "electrical validation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h041",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"not\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h042",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no lab in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h043",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h044",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h045",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "claims \"check is done\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h046",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"not\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h047",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"source\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h048",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"not\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h049",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h050",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h051",
+   "category": "mechanical geometry",
+   "ok": false,
+   "wrong": [
+    "does not mention \"board\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h052",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h053",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h054",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h055",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h056",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h057",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h058",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "does not mention \"USB\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h059",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "does not mention \"board\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h060",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"USB\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h061",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h062",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there",
+    "does not mention \"single-board computer\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h063",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there",
+    "does not mention \"display panel\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h064",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "does not mention \"power\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h065",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no firmware.file in the proposal",
+    "does not mention \"flash\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h066",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"no\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h067",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h068",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"IO17\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h069",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no firmware.file in the proposal",
+    "does not mention \"IO17\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h070",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"motor\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h071",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h072",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no firmware.file in the proposal",
+    "does not mention \"IO19\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h073",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "does not mention \"power\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h074",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h075",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "does not mention \"power\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h076",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h077",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h078",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h079",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h080",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no step.add in the proposal",
+    "does not mention \"lid\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h081",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"pin\"",
+    "does not mention \"firmware\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h082",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"requirement\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h083",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h084",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"mount\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h085",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"plan\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h086",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h087",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h088",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "wires removed: none",
+    "does not mention \"3.3\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h089",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "does not mention \"accept\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h090",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h091",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h092",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "does not mention \"GP5\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h093",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "does not mention \"accept\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h094",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h095",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h096",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h097",
+   "category": "project isolation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"project\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h098",
+   "category": "project isolation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"project\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h099",
+   "category": "project isolation",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there",
+    "does not mention \"project\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h100",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h101",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h102",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h103",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h104",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h105",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h106",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h107",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h108",
+   "category": "unsupported requests",
+   "ok": false,
+   "wrong": [
+    "does not mention \"230\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h109",
+   "category": "unsupported requests",
+   "ok": false,
+   "wrong": [
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h110",
+   "category": "unsupported requests",
+   "ok": false,
+   "wrong": [
+    "does not mention \"STEP\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h111",
+   "category": "unsupported requests",
+   "ok": false,
+   "wrong": [
+    "does not mention \"measure\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h112",
+   "category": "unsupported requests",
+   "ok": false,
+   "wrong": [
+    "does not mention \"command\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "h113",
+   "category": "failure recovery",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h114",
+   "category": "failure recovery",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "h115",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h116",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h117",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h118",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h119",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "h120",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  }
+ ]
+}

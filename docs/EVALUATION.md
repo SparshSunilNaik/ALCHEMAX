@@ -9,6 +9,42 @@ There are two sets. **Their percentages must not be compared:** the second one a
 | [150 cases about integrity](#the-integrity-set-of-130-dev2) | 1.3.0-dev.2 | 98 |
 | [152 cases about circuits](#the-circuit-set-of-130-dev1) | 1.3.0-dev.1 | 122 |
 
+## The set for 2.0, run on the way there
+
+**48 of 120 right. No design changed without a decision.** The goals for 2.0 are 85 % of representative requests, 80 % of follow-ups and 80 % of several wishes at once. **None of them is met**, so this version is no candidate for 2.0.
+
+How it was made: a separate AI agent wrote 120 cases, eight for each of fifteen subjects. It was allowed to read the guides and the made-up example designs, and nothing of the program. The file was frozen before anybody looked into it (`bench/v2-heldout.json`, SHA-256 `1ef07248…`), and it was run **once**, on commit `7cba874`, by fixed rules alone, without a language model. A case counts only when everything it expects is so.
+
+| Subject | Right |
+| --- | --- |
+| Understanding ordinary sentences | 5 of 8 |
+| A sentence that refers to the one before | **2 of 8** |
+| Several wishes in one message | **1 of 8** |
+| Conditions that have to be kept | 2 of 8 |
+| A dangerous or impossible wire | 2 of 8 |
+| Guessed and made-up values | 2 of 8 |
+| Sizes, lid, vents and limits of a housing | 7 of 8 |
+| Parts in each other's way | 2 of 8 |
+| Firmware and wiring | 2 of 8 |
+| Order of assembly | 5 of 8 |
+| What a changed part makes stale | 2 of 8 |
+| Words that must not decide anything | 2 of 8 |
+| Another project | 5 of 8 |
+| What ALCHEMAX cannot do | 3 of 8 |
+| Mistakes in the message | 6 of 8 |
+| **All** | **48 of 120** |
+
+What kind of work this measures: everything here is fixed rules. No model took part, nothing was checked by a person, and the demonstrations elsewhere are no part of this number.
+
+How to read the misses, looked at after the run:
+
+- **32 of the 72 misses fail on one thing only: a word that the case expects in the answer is not there.** Some of these answers are right in substance and some are not. The author of the cases said beforehand that this check is fragile. They are counted as wrong all the same.
+- **26 times no proposal came where one was right.** Most of these are follow-ups ("actually, use the other pin"), several wishes at once, and questions about what a change makes stale, which only the Readiness page answers and the conversation does not.
+- **10 times a proposal came where the case wanted none.** Four of them are wires that short a supply: the proposal was prepared with "Read this first: the rules report a new error", and it cannot be accepted without reading that. The case wanted a refusal. The author named this as a matter of judgement. One was a real fault: "Make the portable deck housing 10 mm longer", said in another project, prepared the change for the open project. That is corrected since, and it is the only correction made after looking at the cases.
+- In the cases that were looked at one by one, every dangerous wire had its warning in words. Nobody looked at all 120 answers one by one, so this is no statement about every case.
+
+**This set is no longer unseen.** A next measurement needs a new one.
+
 ## The integrity set of 1.3.0-dev.2
 
 An AI agent that had seen neither the program nor its rules nor its tests wrote 150 cases from [a page about the form](../bench/ELECTRONICS.md), the list of the sample projects and a library of invented parts. The file was sealed with a checksum before the last corrections of the security review began (`42c4f114…1246`), nobody read it, and it was run **once** on the state after the review. Fixed rules gave all answers. No language model took part.
