@@ -45,6 +45,35 @@ How to read the misses, looked at after the run:
 
 **This set is no longer unseen.** A next measurement needs a new one.
 
+### A second set, after the corrections of the reviews
+
+**76 of 120 right. No design changed without a decision.** Still under the goals: follow-ups 3 of 8, several wishes at once 2 of 8.
+
+Another separate agent wrote 120 new cases from the guides alone, without the first set and its results. It was frozen unread (`bench/v2-heldout-b.json`, SHA-256 `c4658e96…`) and run once, on commit `dc4684a`, by fixed rules alone.
+
+| Subject | Right |
+| --- | --- |
+| Understanding ordinary sentences | 3 of 8 |
+| A sentence that refers to the one before | **3 of 8** |
+| Several wishes in one message | **2 of 8** |
+| Conditions that have to be kept | 6 of 8 |
+| A dangerous or impossible wire | 3 of 8 |
+| Guessed and made-up values | 5 of 8 |
+| Sizes, lid, vents and limits of a housing | 6 of 8 |
+| Parts in each other's way | 6 of 8 |
+| Firmware and wiring | 4 of 8 |
+| Order of assembly | 4 of 8 |
+| What a changed part makes stale | 7 of 8 |
+| Words that must not decide anything | 6 of 8 |
+| Another project | 8 of 8 |
+| What ALCHEMAX cannot do | 8 of 8 |
+| Mistakes in the message | 5 of 8 |
+| **All** | **76 of 120** |
+
+**48 and 76 cannot be compared.** They are two sets by two writers. The second writer was told to expect only hard facts in an answer (a pin, a number) and no ordinary words, and to accept a proposal that names a danger first where the first writer wanted a refusal. Both changes make a case easier to pass. Between the runs the program changed as well. So nothing here shows how much better it got, only that both numbers are under the goal.
+
+This set is no longer unseen either.
+
 ## The integrity set of 1.3.0-dev.2
 
 An AI agent that had seen neither the program nor its rules nor its tests wrote 150 cases from [a page about the form](../bench/ELECTRONICS.md), the list of the sample projects and a library of invented parts. The file was sealed with a checksum before the last corrections of the security review began (`42c4f114…1246`), nobody read it, and it was run **once** on the state after the review. Fixed rules gave all answers. No language model took part.

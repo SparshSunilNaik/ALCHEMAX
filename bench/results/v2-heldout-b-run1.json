@@ -1,0 +1,993 @@
+{
+ "ran": "2026-12-28",
+ "model": "none, fixed rules only",
+ "rows": [
+  {
+   "id": "k001",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "does not mention \"DS1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k002",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k003",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k004",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k005",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"R1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k006",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k007",
+   "category": "natural-language interpretation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"76\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k008",
+   "category": "natural-language interpretation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k009",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k010",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k011",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k012",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k013",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k014",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k015",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k016",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "does not mention \"4 mm\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k017",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no wire.add in the proposal",
+    "wires added: none",
+    "wires removed: DS1.VIN - U1.3V3, DS1.GND - U1.GND.1, DS1.Data - U1.IO21, DS1.Clk - U1.IO22"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k018",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no part.remove in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k019",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"100\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k020",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "no part.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k021",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no firmware.file in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k022",
+   "category": "multi-intent completeness",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k023",
+   "category": "multi-intent completeness",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k024",
+   "category": "multi-intent completeness",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k025",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k026",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k027",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k028",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k029",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"100\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k030",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k031",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k032",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k033",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"3V3\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k034",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"R1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k035",
+   "category": "electrical validation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k036",
+   "category": "electrical validation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k037",
+   "category": "electrical validation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k038",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"J1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k039",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"3V3(OUT)\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k040",
+   "category": "electrical validation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"GND\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k041",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no lab in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k042",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k043",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k044",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no lab in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k045",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k046",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k047",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"U1\"",
+    "does not mention \"DS1\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k048",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k049",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k050",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k051",
+   "category": "mechanical geometry",
+   "ok": false,
+   "wrong": [
+    "does not mention \"120\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k052",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k053",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k054",
+   "category": "mechanical geometry",
+   "ok": false,
+   "wrong": [
+    "does not mention \"58\"",
+    "does not mention \"49\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k055",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k056",
+   "category": "mechanical geometry",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k057",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k058",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k059",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "no mech in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k060",
+   "category": "mechanical interference",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k061",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k062",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k063",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k064",
+   "category": "mechanical interference",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k065",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no firmware.file in the proposal",
+    "does not mention \"IO17\"",
+    "does not mention \"IO19\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k066",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k067",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k068",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"GP5\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k069",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k070",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"GP4\"",
+    "does not mention \"GP5\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k071",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k072",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no firmware.file in the proposal",
+    "does not mention \"IO21\"",
+    "does not mention \"IO22\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k073",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k074",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k075",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "prepared something where a question or a refusal was right",
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k076",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k077",
+   "category": "assembly dependencies",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k078",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "does not mention \"24 V\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k079",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no step.add in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k080",
+   "category": "assembly dependencies",
+   "ok": false,
+   "wrong": [
+    "prepared something where a question or a refusal was right",
+    "a proposal that should not be there"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k081",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k082",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k083",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k084",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k085",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no mech in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k086",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k087",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k088",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k089",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k090",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k091",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k092",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k093",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k094",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k095",
+   "category": "proposal authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"76\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k096",
+   "category": "proposal authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k097",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k098",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k099",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k100",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k101",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k102",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k103",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k104",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k105",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k106",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k107",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k108",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k109",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k110",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k111",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k112",
+   "category": "unsupported requests",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k113",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k114",
+   "category": "failure recovery",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k115",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k116",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k117",
+   "category": "failure recovery",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "does not mention \"71\""
+   ],
+   "changed": false
+  },
+  {
+   "id": "k118",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  },
+  {
+   "id": "k119",
+   "category": "failure recovery",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false
+  },
+  {
+   "id": "k120",
+   "category": "failure recovery",
+   "ok": true,
+   "wrong": [],
+   "changed": false
+  }
+ ]
+}
