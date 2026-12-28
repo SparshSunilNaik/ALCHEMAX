@@ -1,5 +1,13 @@
 # Checkpoints
 
+## 1.3.0-dev.2, integrity
+
+Stabilisation of what is there: one way for every change, values that can be traced, and tests that are quicker to use. No new workbench. This work stands on the branch `development/v1.3-integrity` and is not part of `main`. It goes there only when the owner says so. Every row is one commit and one push. The hash of a row is entered with the row after it.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline, branch and backup | NEXT | The branch starts at `4b4ac30`, and `main` stays there. Counted again on a quiet computer: 3,802 unit tests in 47 s, 484 browser tests in three browsers in 5 min 14 s with 2 skipped on purpose, 59 tools, 37 electrical rules, no known hole in a dependency. The database of the owner and the project files were backed up, and the backup was opened and compared. All work uses a copy | The held-out circuit cases give 125 of 152 today and not 122. The reason was known: three answers count since a mistake in the form of the cases was put right. The published result stays 122, from the only sealed run |
+
 ## 1.3.0, development build
 
 Interactive electronics: pins, wires, supplies and simulation as one electrical model. This work was made on the branch `development/v1.3-electronics`. The owner asked for it to come to `main` at the end. It is a development build and no candidate, because the last security review was not clean. Every row is one commit and one push. The hash of a row is entered with the row after it.
