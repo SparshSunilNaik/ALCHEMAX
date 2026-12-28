@@ -1,4 +1,7 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { sensorBox } from '../src/core/mechexamples.ts';
+import { example } from '../starters/examples.ts';
 import { expect, insist, test, type Lab } from './kit.ts';
 
 const part = (p: Page, id: string) => p.locator(`.tpart[data-part=${id}]`); const label = (p: Page, id: string) => p.locator(`[data-call=${id}]`); const side = (p: Page) => p.getByRole('complementary', { name: 'Inspector' }); const view = (p: Page, n: string) => p.getByRole('tab', { name: n, exact: true });
@@ -35,3 +38,40 @@ test('a wiring mistake shows up in every perspective that should know', async ({
   await expect(page.locator('.counts')).toContainText('1 error'); await view(page, 'Diagnostics').click(); await expect(label(page, 'U2')).toContainText('error'); await expect(side(page)).toContainText('U2 IO25 is wired to 5 V'); await view(page, 'Electrical').click(); await page.locator('#wiring').getByRole('button', { name: /^GPIO: U1 5V.2 to U2 IO25/ }).focus(); await page.keyboard.press('Enter'); await expect(side(page)).toContainText('U2 IO25 is wired to 5 V');
 });
 test('Fabrication tells a design from exported geometry', async ({ page, lab }) => { const s = (await lab.get('/state')).projects[0]; await view(page, 'Fabrication').click(); await expect(page.getByText('Parametric design.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Exported model' })).toHaveCount(0); expect((await lab.post(`/projects/${s.id}/enclosure`)).status).toBe('succeeded'); await page.getByRole('button', { name: 'Exported model' }).click(); await expect(page.getByText('Exported CAD geometry.')).toBeVisible(); await expect(page.getByRole('img', { name: /3D preview/ })).toBeVisible(); });
+
+// The mechanical design on the table. Where a design says where things sit, the table draws that to scale. Everywhere else it keeps its illustration.
+const made = async (page: Page, lab: Lab, doc: unknown) => { const id = (await lab.post('/projects', { name: 'Box' })).result.projectId as string; const v = (await lab.get(`/projects/${id}`)).project as { version: number }; const r = await insist(lab, id, v.version, doc); expect(r.status).toBe(200); await page.evaluate((x) => localStorage.setItem('alchemax.project', x), id); await page.goto(lab.url + '/'); return id; };
+const boxes = (p: Page) => p.locator('.tpart[data-box]'); const stage = (p: Page) => p.locator('.stage');
+test('the Cyberdeck has no mechanical places, so its table is the illustration as before', async ({ page }) => {
+  await expect(page.getByText('Conceptual illustration.')).toBeVisible(); await expect(stage(page)).toContainText('outlines follow published sizes. Positions are not a mechanical design.'); await expect(page.locator('.tpart[data-part]')).toHaveCount(13); await expect(page.locator('[data-call]')).toHaveCount(14); await expect(boxes(page)).toHaveCount(0); await expect(page.locator('[data-lid]')).toHaveCount(0); await expect(page.getByRole('group', { name: 'What the table draws' })).toHaveCount(0); await expect(page.getByTestId('mech-note')).toHaveCount(0);
+  await view(page, 'Assembly').click(); await expect(page.getByText('Conceptual illustration.')).toBeVisible(); await expect(boxes(page)).toHaveCount(0); await expect(page.getByRole('button', { name: 'Arrange' })).toBeVisible();
+});
+test('a design with placed bodies is drawn from its numbers, and the table says what kind of picture that is', async ({ page, lab }) => {
+  await made(page, lab, sensorBox());
+  await expect(stage(page)).toContainText('Drawn from the mechanical design. 0 of 2 sizes documented. It shows where things are meant to be, and proves no fit.'); await expect(page.getByText('Conceptual illustration.')).toHaveCount(0); await expect(boxes(page)).toHaveCount(2);
+  await expect(page.locator('.tpart[data-box="entered by you"]')).toHaveAccessibleName(/Controller board, a body of the mechanical design, size entered by you/); await expect(page.locator('.tpart[data-box="estimated"]')).toHaveAccessibleName(/Small display, .*size estimated/); await expect(page.getByLabel('What the colours of the boxes mean')).toContainText('documented'); await expect(page.locator('[data-call="body:board"]')).toContainText('60 × 40 × 14 mm, entered by you');
+  // To scale: the board is 60 mm long and the display 30 mm, and both are drawn with one measure.
+  await view(page, 'Assembly').click(); await expect(page.locator('[data-lid="closed"]')).toHaveCount(1); const w = async (k: string) => (await page.locator(`.tpart[data-box="${k}"] .hit`).boundingBox())!.width; expect((await w('entered by you')) / (await w('estimated'))).toBeGreaterThan(1.5);
+  await view(page, 'Exploded').click(); await expect(page.locator('[data-lid="lifted"]')).toHaveCount(1); await expect(page.locator('[data-shell="inside"] circle').first()).toBeAttached();
+  // The enclosure can be hidden, the sizes can be asked for, and the illustration is one press away.
+  const shell = page.getByRole('button', { name: 'Enclosure', exact: true }); await shell.focus(); await page.keyboard.press('Enter'); await expect(shell).toHaveAttribute('aria-pressed', 'false'); await expect(page.locator('[data-lid]')).toHaveCount(0); await page.keyboard.press('Enter'); await expect(page.locator('[data-lid]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Sizes and places', exact: true }).click(); await expect(page.getByTestId('mech-dims')).toContainText('Outside 94.8 by 60.8 by 34.8 mm'); await expect(page.getByRole('button', { name: 'Clearance' })).toBeDisabled();
+  const which = page.getByRole('group', { name: 'What the table draws' }); await which.getByRole('button', { name: 'Illustration' }).click(); await expect(page.getByText('Conceptual illustration.')).toBeVisible(); await expect(boxes(page)).toHaveCount(0);
+  await which.getByRole('button', { name: 'Mechanical' }).click(); await expect(boxes(page)).toHaveCount(2); await expect(page.getByRole('group', { name: 'Engineers' }).getByRole('button')).toHaveCount(6);
+});
+test('a body that belongs to a part is picked like the part, by keyboard, and a body in the wrong place carries what the checks say', async ({ page, lab }) => {
+  const parts = (await lab.get('/catalog')).parts; const d = example('temperature', parts); const box = sensorBox(); d.enclosure = { ...box.enclosure!, boards: [], cutouts: [] };
+  d.mechanical = { ...box.mechanical, zones: [{ id: 'plug', name: 'Room for a plug', kind: 'keepout', at: { x: 70, y: 40, z: 0 }, size: { l: 12, w: 10, h: 10 }, basis: 'user' }], bodies: [{ ...box.mechanical.bodies[0]!, id: 'b-u1', ref: 'U1', name: 'Controller', connectors: [], holes: [] }, { ...box.mechanical.bodies[1]!, id: 'b-ds1', ref: 'DS1', name: 'Display', at: { x: 80, y: 0, z: 0 } }, { id: 'b-s1', ref: 'S1', name: 'Sensor', size: { l: 25, w: 18 }, basis: 'reported', source: 'https://example.com/sensor.pdf', at: { x: 4, y: 48, z: 0 }, turn: 0, mount: 'floor', connectors: [], holes: [], holesBasis: 'unknown' }] };
+  await made(page, lab, d); await expect(stage(page)).toContainText('1 of 3 sizes documented'); await expect(stage(page)).toContainText('1 without a height on record lies flat'); await expect(page.getByTestId('mech-note')).toContainText('Not placed yet:'); await expect(page.getByTestId('mech-note').getByRole('button', { name: /^SW1 / })).toBeVisible();
+  // A finding of the mechanical checks marks the body, and its sentence can be heard.
+  await expect(part(page, 'DS1')).toHaveAttribute('data-level', 'error'); await expect(part(page, 'DS1')).toHaveAccessibleName(/error: .*sticks out of the enclosure/); await expect(label(page, 'DS1').locator('.sr')).toContainText('sticks out of the enclosure');
+  // No height on record: it lies flat and says so. Nothing is made up.
+  await expect(part(page, 'S1').locator('[data-flat]')).toBeAttached(); await expect(part(page, 'S1')).toHaveAccessibleName(/size documented, height not on record/);
+  // Picked by keyboard on its label, it is the part everywhere.
+  await label(page, 'U1').focus(); await page.keyboard.press('Enter'); await expect(side(page)).toContainText('ESP32-DevKitC'); await expect(part(page, 'U1')).toHaveAttribute('aria-pressed', 'true'); await page.getByRole('button', { name: 'Sizes and places', exact: true }).click(); await expect(page.getByTestId('mech-dims')).toContainText('60 by 40 by 14 mm, entered by you, at 4, 6, 5 mm');
+  await page.getByRole('button', { name: 'Clearance', exact: true }).click(); await expect(page.locator('[data-zone=keepout]')).toHaveCount(1);
+  await page.getByTestId('mech-note').getByRole('button', { name: /^SW1 / }).click(); await expect(side(page)).toContainText('B3F-1000');
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(r.violations.map((v) => `${v.id} ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  await page.setViewportSize({ width: 1024, height: 720 }); await expect(boxes(page)).toHaveCount(3); await expect(page.getByRole('group', { name: 'What the table draws' })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test('a made-up design without placed bodies keeps the illustration', async ({ page, lab }) => { await sample(page, lab, 'climate'); await expect(page.getByText('Conceptual illustration.')).toBeVisible(); await expect(boxes(page)).toHaveCount(0); await expect(page.getByRole('group', { name: 'What the table draws' })).toHaveCount(0); });

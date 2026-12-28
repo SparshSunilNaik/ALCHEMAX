@@ -66,7 +66,7 @@ Two made-up examples come with the tests: a small sensor box and a portable hous
 ## Not there yet
 
 - Mounting holes and connectors are typed in by hand. The library has no hole patterns
-- The outline on the table is still the illustration, and not this geometry
+- The Invention Table draws this arrangement in its Assembly and Exploded views: boxes of the recorded sizes at the recorded places, with the enclosure around them. It is a drawing from the same numbers and not the exported solid. [What it shows](WORKBENCH.md#the-mechanical-design-on-the-table)
 - A lid that slides or hinges, walls that lean, and bodies that are no boxes
 - Comparing two revisions of the mechanical design side by side
 - The record of a built model names the enclosure. It does not yet say which lid kind and corner radius it was built with
