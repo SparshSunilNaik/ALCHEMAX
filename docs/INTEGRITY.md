@@ -97,3 +97,11 @@ One careful mistake stays: a title in the middle of a table, without a header be
 - Nothing is chosen. Both statements stay, and the answer names what cannot be concluded.
 - In a library part that contradicts itself, both values count as assumptions, for the rules, the budget and the simulation at once. They still warn, and nothing passes because of them. The first version made them unknown, and the tests showed that this silenced warnings. This is done in one place, where a design asks for a part. It added the 38th rule.
 - Programs that connect over MCP saw only contradictions between lines of tables. Now they see all of them.
+
+### R5, what a change does, and what limits a light
+
+The rule about LEDs asked for a resistor in every case. It now asks what limits the current. Three things count: a resistor in the path, a resistor that the record of the light names inside it, and an output whose documented record says how much it lets through. The last two are compared with what the light can take. An output whose record is silent gives a warning that says so, and a plain supply or a controller pin stays an error. What is assumed, or what a project writes about its own pins, does not count, so nobody can talk the error away.
+
+The warning about leaving a part out looked for a resistor beside a light. `core/consequence.ts` now builds the circuit with a wire in place of the part, runs all rules over it and tells what is new, whatever the part is called. It finds two resistors in a row that must not both go, and a pull-up that would become a short. "No new finding" is told together with the sentence that this proves nothing.
+
+All 38 rules were read again, and each is named by a test. The power sum could say "every rail stays within its limit" beside an error of the same supply, and the stored result was no failure. Both are repaired.

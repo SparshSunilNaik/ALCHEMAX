@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { openLoads, partCurrent, peakText, railBudgets, railFit, typText } from './budget.ts';
 import { FAMILIES, isController, type CatalogPart, type Family, type Pin } from './catalog.ts';
 import { runChecks } from './checks.ts';
+import { holds } from './consequence.ts';
 import { alive, brief } from './explain.ts';
 import { names } from './identity.ts';
 import { draftInvention, pinRail, PinPool } from './invention.ts';
@@ -14,7 +15,7 @@ import { and, count, type Block, type Button } from './talk.ts';
 import { showMa, type MicroA } from './units.ts';
 import { drawWire } from './connect.ts';
 import type { PinPoint } from './project.ts';
-import { pinsOf, type Lookup, buildNets } from './wiring.ts';
+import { pinsOf, type Lookup } from './wiring.ts';
 
 const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const Id = z.string().min(1).max(64);
 export const PinAt = z.object({ ref: Ref, pin: z.string().min(1).max(40) }).strict();
@@ -234,7 +235,7 @@ export function impact(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, o
   row('Requirements', String(doc.requirements.filter((r) => r.status !== 'rejected').length), String(next.requirements.filter((r) => r.status !== 'rejected').length)); const inner = (d: ProjectDoc) => (d.enclosure ? `${d.enclosure.inner.l} × ${d.enclosure.inner.w} × ${d.enclosure.inner.h} mm inside, ${count(d.enclosure.boards.length, 'mount')}` : 'none'); row('Enclosure', inner(doc), inner(next));
   const board = doc.firmware && doc.parts.find((p) => p.componentId === doc.firmware!.board); if (doc.firmware) { const pins = (d: ProjectDoc) => d.connections.filter((w) => board && [w.from.ref, w.to.ref].includes(board.ref) && !['power', 'ground'].includes(w.signal)).map((w) => (w.from.ref === board!.ref ? w.from.pin : w.to.pin)).sort().join(', '); if (pins(doc) !== pins(next) || doc.firmware.board !== next.firmware?.board) row('Pin map of the firmware', 'fits the wiring', 'has to be written again', 'worse'); }
   const again = next.steps.filter((s) => { const w = doc.steps.find((q) => q.id === s.id); return w && (w.done !== s.done || w.note !== s.note); }); if (again.length) row('Assembly steps to read again', '0', String(again.length)); const chk = next.checks.filter((q) => q.status === 'pending' && doc.checks.some((w) => w.id === q.id && w.status !== 'pending')); if (chk.length) row('Checks that are open again', '0', String(chk.length)); if (o.evidence?.length) row(count(o.evidence.length, 'stored result'), 'about the design as it is', 'kept, but about an earlier design'); row('Open questions', String(doc.unknowns.length), String(next.unknowns.length));
-  /* A resistor in front of a light is there for a reason. */ const nets = left.some((p) => (p.ohms ?? lookup(p.componentId)?.ratings.resistanceOhm?.typ) !== undefined) ? buildNets(doc, lookup) : []; const bare = left.flatMap((p) => { const lit = [...new Set(nets.filter((n) => n.kind !== 'ground' && n.pins.some((q) => q.ref === p.ref)).flatMap((n) => n.pins.filter((q) => lookup(q.part.componentId)?.family === 'led' && b.some((k) => k.ref === q.ref)).map((q) => q.ref)))]; return (p.ohms ?? lookup(p.componentId)?.ratings.resistanceOhm?.typ) !== undefined && lit.length ? [`${p.ref} limits the current through ${lit.join(' and ')}. Without a resistor, ${lit.length > 1 ? 'they' : lit[0]} and the pin or supply in front can burn out. Never wire ${lit.length > 1 ? 'them' : 'it'} directly.`] : []; });
+  /* What a part keeps from happening shows when its two sides are joined. That is worked out in the circuit, whatever the part is called. */ const bare = holds(doc, left.filter((p) => ['passive', undefined].includes(lookup(p.componentId)?.family)).map((p) => p.ref), lookup);
   return { rows, open: [...bare, ...next.unknowns.filter((u) => !doc.unknowns.some((w) => w.id === u.id)).map((u) => u.text)] };
 }
 export function impactBlocks(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, o: Parameters<typeof impact>[3] = {}): Block[] {

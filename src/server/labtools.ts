@@ -2,7 +2,7 @@
 import { hazards, HAZARD_SAYS, STANDING } from '../core/hazard.ts';
 import { z } from 'zod';
 import { TOPICS, type Topic } from '../core/advise.ts';
-import { partCurrent, budgetSays, railBudgets } from '../core/budget.ts';
+import { partCurrent, budgetSays, supplyErrors, railBudgets } from '../core/budget.ts';
 import { FAMILIES, ratingText, type RatingKey } from '../core/catalog.ts';
 import { everyFinding, runChecks, type Finding } from '../core/checks.ts';
 import { brief, connectionsBlocks, currentRow, diagnoseBlocks, explainFinding, explainPart, explainTopic, findingsBlock, fitBlocks, goTogether, label, railBlock, RATING_NAMES, sizeBlocks, type Fit } from '../core/explain.ts';
@@ -85,7 +85,7 @@ const LAB: Entry[] = [
   show('trouble_look', 'Look for a cause', 'Goes through the findings and an order of checks for the described sign.', { project: project.optional(), text: z.string().max(2000), refs }, (c, a) => diagnoseBlocks(a.text, a.project ? doc(c, a.project) : null, a.refs, a.project ? findings(c, a.project) : []), { class: 'calculation', job: 'look.rules' }),
   show('power_look', 'Read the power budget', 'Adds up the documented currents on every rail. Unknown currents stay unknown.', { project, refs }, (c, a) => {
     const d = known(c, a.project, a.refs); const l = c.engine.store.lookup; const b = railBudgets(d, l); const keep: Button = { label: 'Store it as evidence', do: { act: 'job', job: 'budget' } }; const open: Button = { label: 'Open the power budget', do: { act: 'open', place: 'power' }, main: true }; if (!b.length) return [say('This design has no supply rail yet, so there is nothing to add up.')];
-    if (!a.refs.length) return [say(budgetSays(b)), railBlock(d, l), { t: 'do', buttons: [open, keep, Q('What would lower it?', 'Reduce the power consumption')] }];
+    if (!a.refs.length) return [say(budgetSays(b, supplyErrors(everyFinding(runChecks(d, l))))), railBlock(d, l), { t: 'do', buttons: [open, keep, Q('What would lower it?', 'Reduce the power consumption')] }];
     const p = d.parts.filter((x) => a.refs.includes(x.ref)); const rails = new Set(p.map((x) => x.railId).filter((x): x is string => !!x)); const gap = p.filter((x) => { const i = partCurrent(x, l); return i.peak === null || !i.peakKnown; }); return [say(`${gap.length ? `The peak current of ${and(gap.map((x) => x.ref))} is not documented, so nobody can say yet how much ${gap.length > 1 ? 'they need' : 'it needs'}.` : `${and(p.map((x) => x.ref))} ${p.length > 1 ? 'have' : 'has'} a documented current.`}${rails.size ? '' : ' No rail is planned for it.'}`), { t: 'facts', title: 'Current', rows: p.map((x) => currentRow(x, l)) }, ...(rails.size ? [railBlock(d, l, rails)] : []), { t: 'do', buttons: [open] }];
   }, { class: 'calculation', job: 'look.power' }),
   show('connections_look', 'Read the wiring', 'Lists the planned connections of the design or of single parts.', { project, refs, /** The design as it would be with this proposal. */ with: z.string().max(60).optional() }, (c, a) => { if (!a.with) return connectionsBlocks(known(c, a.project, a.refs), a.refs, c.engine.store.lookup); const { next, pr } = after(c, a.project, a.with); return [say(`This is the wiring as it would be with "${pr.title}". Nothing has been changed yet.`), ...connectionsBlocks(next, a.refs.filter((r) => next.parts.some((p) => p.ref === r)), c.engine.store.lookup)]; }),

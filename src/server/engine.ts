@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { budgetRows, budgetSays, railBudgets, bomTotal } from '../core/budget.ts';
+import { budgetRows, budgetSays, supplyErrors, railBudgets, bomTotal } from '../core/budget.ts';
 import { effects } from '../core/effects.ts';
 import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
@@ -251,10 +251,10 @@ export class Engine {
     return this.task('power.budget', { projectId: p.id, title: `Power budget for ${p.name}`, actor }, async (ctx) => {
       if (!p.doc.rails.length) { this.store.emit('calculation.failed', { what: 'Power budget', reason: 'No supply rails are defined.' }, { projectId: p.id, actor }); throw new UserError('Add a supply rail first'); }
       const b = railBudgets(p.doc, this.store.lookup); const over = b.filter((x) => x.error || (x.headroom !== null && x.headroom < 0));
-      const rows = budgetRows(b);
-      const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows } });
+      const wrong = supplyErrors(everyFinding(runChecks(p.doc, this.store.lookup))); const rows = budgetRows(b);
+      const ev = this.proof(p, ctx, { kind: 'power-budget', level: 'analytical', title: 'Power budget', outcome: over.length || wrong.length ? 'fail' : 'info', tool: 'ALCHEMAX budget', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { rows, ...(wrong.length ? { errors: wrong.slice(0, 20) } : {}) } });
       this.store.emit('calculation.completed', { what: 'Power budget', evidenceId: ev }, { projectId: p.id, actor });
-      return { ok: over.length === 0, evidenceId: ev, summary: budgetSays(b), result: { rows } };
+      return { ok: !over.length && !wrong.length, evidenceId: ev, summary: budgetSays(b, wrong), result: { rows } };
     });
   }
   exportDesign(id: string, actor: Actor = 'owner') {

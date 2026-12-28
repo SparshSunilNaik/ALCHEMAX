@@ -45,7 +45,7 @@ A line that you draw says nothing about whether two pins fit together. It is com
 | Regulator headroom | Input minus output must exceed the dropout voltage of a linear regulator. | It uses the worst documented dropout, not the one at your load. |
 | Regulator heat | Loss power times thermal resistance gives the temperature rise at the junction. | It assumes 40 °C air and the test board of the datasheet. |
 | GPIO load | Motors, fans and other loads must not hang directly off a GPIO pin. What resistors and lights take from one pin is added up. | It does not add up the current of all pins together. |
-| LED series resistor | An LED on a GPIO or a rail needs a resistor in its path. | It does not know LED drivers, which limit the current themselves. |
+| What limits the current of an LED | Three things count: a resistor in the path of the LED, a resistor that the record of the LED names inside it, and an output whose record says that it sets the current. Straight between voltages that are known, an LED is an error. Where nobody knows what stands in front of it, that is a warning. | A driver counts only when the record of its pin names the current. What the driver is set to by other parts is not worked out. |
 | Common ground | Parts that exchange signals need a shared ground net. | It cannot see grounds that are joined by a USB cable or a shared supply. |
 | Power pins connected | A wired part needs its supply pins connected. | It cannot see power that arrives through a connector without documented pins. |
 | One source per supply net | A supply net needs exactly one source, and the rail set for a part should be the one it is wired to. | It cannot see a USB cable that feeds the same net. |

@@ -235,11 +235,14 @@ export const railFit = (b: RailBudget): Fit => (b.error || (b.headroom !== null 
 const atLeast = (sum: MicroA, gaps: boolean) => (!gaps ? showMa(sum) : sum > 0 ? `at least ${showMa(sum)}` : 'unknown');
 export const typText = (b: RailBudget) => atLeast(b.typ, b.unknown.length > 0);
 export const peakText = (b: RailBudget) => atLeast(b.peak, openLoads(b).length > 0);
-/** One sentence about all rails, for messages. */
-export function budgetSays(all: RailBudget[]): string {
+/** Errors about supplies that a sum over a rail does not show: a joined output, a wrong voltage, too much from one pin. */
+export const supplyErrors = (l: { rule: string; severity: string; title: string }[]): string[] => [...new Set(l.filter((f) => f.severity === 'error' && /^(?:power\.|regulator\.|output\.path|voltage\.path|supply\.range|net\.short)/.test(f.rule)).map((f) => f.title))];
+/** One sentence about all rails, for messages. A sum that fits is never said without an error that stands beside it. */
+export function budgetSays(all: RailBudget[], errors: string[] = []): string {
   const over = all.filter((b) => railFit(b) === 'over'); if (over.length) return `Overloaded: ${over.map((b) => b.rail.name).join(', ')}.`;
   const open = all.filter((b) => railFit(b) === 'open'); const peaks = [...new Set(open.flatMap(openLoads))]; const limits = open.filter((b) => b.capacity === null).map((b) => b.rail.name);
   if (open.length) return `Cannot be judged yet. ${[peaks.length ? `the peak current of ${peaks.join(', ')}` : '', limits.length ? `the limit of ${limits.join(', ')}` : ''].filter(Boolean).join(' and ').replace(/^t/, 'T')} ${peaks.length + limits.length > 1 && (limits.length > 0 && peaks.length > 0) ? 'are' : 'is'} unknown.`;
+  if (errors.length) return `The sums alone fit, and the supply is still wrong. The rules report: ${errors.slice(0, 3).join('; ')}${errors.length > 3 ? ` and ${errors.length - 3} more` : ''}.`;
   return all.some((b) => railFit(b) === 'fits') ? 'By these figures, every rail stays within its limit.' : 'Nothing draws current yet.';
 }
 
