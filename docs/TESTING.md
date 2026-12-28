@@ -13,11 +13,43 @@
 | `npm run local-model` | Gives a model in Ollama three small tasks on a fictional project |
 | `npm run tools -- pico openscad` | Fetches optional tools, so that their tests run too |
 | `npm audit` | Looks for known vulnerabilities |
+| `npm run demonstrate-circuit` | Goes through 24 demonstrations with circuits, in about five seconds |
+| `node bench/electronics.ts bench/electronics-dev.json` | Asks questions about circuits that have one right answer. [Results](EVALUATION.md) |
 | `node bench/run.ts bench/dev.json` | Holds the conversations of the language benchmark and scores them. `--model qwen3:4b` adds a local model. [Method and results](LANGUAGE_BENCHMARK.md) |
 | `node bench/workflows.ts` | Runs 24 whole workflows with a real local model on made-up projects |
 | `node bench/research.ts` | Asks real sources for 25 parts. This one uses the network |
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
+
+## Results for 1.3.0-dev.1
+
+Run on 28 December 2026 on macOS, Apple M4, Node 26.15.1.
+
+| Check | Result |
+| --- | --- |
+| Types | No errors |
+| Unit and integration | 3,802 passed, 0 failed |
+| Chromium | 170 passed, 0 failed |
+| Firefox | 158 passed, 0 failed |
+| WebKit | 156 passed, 0 failed, 2 not run |
+| Random circuits against separate solvers | Run again on the final state. No circuit from complete records that would damage a part passed without a word, with the exceptions that [Security](SECURITY.md#review-of-130) names |
+| Demonstrations | 24 of 24 for circuits, 23 of the 24 from 1.2 |
+| Questions about circuits that nobody had seen | 122 of 152 right. [All of them](EVALUATION.md) |
+| Catalogue | 67 parts, 0 problems |
+| Fresh clone | Installed, types correct, 3,795 tests passed and 7 skipped, because they need the Pico SDK or OpenSCAD on the computer |
+| Backup, restore and upgrade | A backup of real data was read back and restored, and every record is the same. Five copies, from database versions 2, 3, 5, 6 and 11, were opened with a forced stop in between, and the projects and revisions are unchanged |
+| `npm audit` | 0 known vulnerabilities |
+| Scan for private data, all commits | Nothing found |
+
+The WebKit fault from 1.2, where typed text was gone, did not come back in this version. That does not prove that it is solved.
+
+One other WebKit test failed once during the work: a click on the Invention Table chose nothing. It passed in 124 repeats and in the final run. The cause is not known, so it counts as open.
+
+A test with a time limit of 8 seconds took 8.3 once, while three browsers had just finished. Alone it takes 3.3 seconds, and the whole set passed when it was run again.
+
+### Steady use
+
+`node scripts/endurance.ts 30` used the program for 30 minutes without a pause, with made-up projects and without a language model. 777 actions, among them 36 wires that were proposed, approved and undone, 36 runs of the simulator, 36 data sheets, 210 messages and 35 tasks for another program. The server was killed once halfway, and the open window went on working. **0 problems.** The memory of the server was between 162 and 266 MB, with 176 MB early and 202 MB at the end, and did not climb steadily. Half of the messages were answered within 36 ms, the slowest took 138 ms.
 
 ## Results for 1.2.0-rc.3
 

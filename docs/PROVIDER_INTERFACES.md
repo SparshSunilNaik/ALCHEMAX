@@ -23,7 +23,7 @@ Versions on the test computer: Claude Code 2.1.358, Codex 0.167.1, OpenCode 2.5.
 | May you use it yourself? | You may sign in to the unmodified program with your own subscription | [Legal](https://code.claude.com/docs/en/legal-and-compliance) |
 | Tools of other programs | MCP servers from `.mcp.json`, after you approve them. `${NAME}` is filled in from the environment | [MCP](https://code.claude.com/docs/en/mcp) |
 | Only one server and only certain tools | `--strict-mcp-config`, `--mcp-config`, `--tools`, `--allowedTools` | [Command line](https://code.claude.com/docs/en/cli-reference) |
-| Many tools at once | Tool search is on by default, so 54 tools do not fill the context | [MCP](https://code.claude.com/docs/en/mcp) |
+| Many tools at once | Tool search is on by default, so 59 tools do not fill the context | [MCP](https://code.claude.com/docs/en/mcp) |
 | Scripts | `claude -p` with JSON output, a turn limit and resumable sessions. How it counts towards a plan is not said on the pages that were read | [Headless](https://code.claude.com/docs/en/headless) |
 | Search on the web | `WebSearch` and `WebFetch` are built in and can be denied | [Tools](https://code.claude.com/docs/en/tools-reference) |
 
@@ -44,7 +44,7 @@ Versions on the test computer: Claude Code 2.1.358, Codex 0.167.1, OpenCode 2.5.
 
 1. With its normal instructions the request did not fit. It needed 4,130 of the 4,096 tokens that Ollama reads by default.
 2. With short instructions and most features switched off, it found the tools and solved both small tasks: it named the two projects in 100 s, and read the highest supply voltage of a sensor in 43 s.
-3. Connecting, finding all 54 tools and running one also works without any model (`npm run clients`).
+3. Connecting, finding all 59 tools and running one also works without any model (`npm run clients`).
 
 A run with an OpenAI model was **not tried**, because it would use your plan.
 

@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.3.0-dev.1, 28 December 2026
+
+A development build of the next step: circuits you can draw, ask about, check and simulate. It was made on the branch `development/v1.3-electronics` and came to `main` at the owner's request. It is **not a release candidate**, because the last security review still found high problems, and their corrections were not reviewed again. **1.2.0 is not approved as a final version either:** the conversation reaches 47 % of whole unseen conversations, and nothing in this version changes that. [What is open](docs/RELEASE_READINESS.md)
+
+New:
+
+- **The Electronics page is a workbench.** Diagram, connection table, interfaces, power, simulation, comparison of revisions and assembly steps show the same circuit. [How it works](docs/ELECTRONICS.md)
+- **Draw wires,** with the mouse or with the keyboard alone. Before a wire is made you read what speaks for it and against it. A line never means that two pins fit. [Drawing wires](docs/WIRING.md)
+- **Five answers in place of "ok":** confirmed incompatibility, potential incompatibility, missing evidence, information, and "no detected issue within the implemented checks". The last one is no promise of safety. [All rules](docs/ELECTRICAL_RULES.md)
+- **Pins with a source.** What a pin can do, what is not known about it, and which document says so. [Pins](docs/PINS.md)
+- **Data sheets give pin tables** and tell a damage limit from a working range. You approve every line. [From a data sheet to a checked value](docs/DATASHEETS.md)
+- **Power as a tree,** from the source to each part, with usual and highest current, losses and gaps. [Power](docs/POWER.md)
+- **Simulate the circuit you have drawn.** Real ngspice, for steady values and over time. Parts that cannot be calculated are listed and never dropped in silence. [Simulation](docs/SIMULATION.md)
+- **Talk about the circuit.** "Why does the LED need a resistor?", "Connect SDA of the sensor to IO21 of the ESP32", "Which pins are free?" Changes still end in a proposal. [Sentences to try](docs/CIRCUIT_SENTENCES.md)
+- **Proposals understand circuits.** They show what happens on every net, stop when a confirmed incompatibility would come in, and warn when a choice would leave the circuit half finished
+- **Six small practice circuits,** from a resistor network to a temperature monitor, and explanations of 16 basic subjects from the circuit in front of you. A guide for the first one: [Your first circuit with ALCHEMAX.](docs/FIRST_CIRCUIT.md)
+- Five new tools for AI clients, 59 in all. The 54 from before keep their names and inputs. [All tools](docs/TOOLS.md)
+- `npm run demonstrate-circuit` goes through 24 demonstrations of this version. [What came out](docs/DEMONSTRATIONS.md)
+
+Changed:
+
+- **Voltages are compared with the values on record,** and no longer mainly by looking for words. "Put 12 V on the sensor" is answered from the record of the sensor. [What it can and cannot see](docs/SAFETY.md)
+- Currents through resistors, lights, buttons and fuses are calculated as one circuit, for every position of the buttons
+- "Reviewed" on a wire goes away when the wire, its net or one of its parts changes
+- An absolute maximum rating never counts as a working value
+
+Fixed:
+
+- The gaps in the warnings about dangerous wishes that were named in 1.2.0-rc.3
+- Critical and high problems that separate AI agents found in 23 rounds of review, several of them in the fixes of the round before. No person has audited the program. [What they were](docs/SECURITY.md#review-of-130)
+
 ## 1.2.0-rc.3, 27 December 2026
 
 The third candidate. You choose who helps with your project: fixed rules, a model on your computer, or a program such as Claude Code, Codex or OpenCode. Everything still works with none of them. The 48 tools from before keep their names and inputs.

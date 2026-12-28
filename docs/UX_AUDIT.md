@@ -191,6 +191,7 @@ This review was done from real screenshots of every view of the Electronics page
 | The lesson about voltage areas said that it is open whether a display fits, while its wires were fully compared. | The lesson uses the documented limit of the pins. A test keeps both in agreement. |
 | "12 V input, 12 V" and "Heat: at least 0 W" said nothing. | The voltage is not repeated, and unknown heat is called unknown. |
 | Two empty views led nowhere. | "Simulate" leads to the small circuits and the examples, "Compare revisions" to the history. |
+| While the effect of a proposal was still worked out, the page grew and moved the buttons below it. A click on "Reject" could miss. | "Reject" waits like "Accept" until the effect is shown. When it cannot be worked out, rejecting stays possible. The browser test that showed it passed 120 times in a row afterwards. |
 | The way of an example filled the whole first screen of a phone. | It takes one line per step there. |
 
 Still open: on the Invention Table, the thin lines from labels to parts can cross when many small parts stand close together. The diagram does not avoid that two wires share the same line for a short piece. Picking one of them tells them apart.

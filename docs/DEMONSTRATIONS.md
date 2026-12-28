@@ -1,4 +1,41 @@
-# Twenty-four demonstrations of 1.2.0-rc.3
+# Demonstrations
+
+## Twenty-four demonstrations of 1.3.0-dev.1
+
+`npm run demonstrate-circuit` starts a real ALCHEMAX with an empty data folder of its own, makes invented projects and goes through all of this in about five seconds. Your own data is not opened, nothing leaves this computer, and no language model takes part.
+
+It was run on 28 December 2026. All 24 worked. The last column says what was real. **Stand-in** means a small program that connects through the real MCP server process as Claude Code, Codex or OpenCode would, but has no intelligence behind it.
+
+| | Demonstration | What came out | What did the work |
+| --- | --- | --- | --- |
+| A | A documented pin list | GP4 of the Pico 2 is at place 6, from the maker's document | Fixed rules, **real document** |
+| B | Place on the connector and GPIO number | "GPIO 4" is place 6, and "pin 4" is GPIO 2 | Fixed rules |
+| C | A wire as a proposal | It waits. The design is unchanged | Fixed rules |
+| D | Rejecting it | No revision | Interface |
+| E | Approving it | Version 1 became 2 | Interface |
+| F | Undo | Letter for letter as before | Interface |
+| G | A 5 V output on a 3.3 V pin | Confirmed incompatibility, before anything is decided | Fixed rules |
+| H | A part with unknown pins | It says so, asks for the data sheet and prepares nothing | Fixed rules |
+| I | A part with unknown current | The part is named, and nobody is told that the supply is enough | Calculation |
+| J | Three supplies in a row | Two sums that are only a lower limit, and one that is known. None is called enough, because figures are missing | Calculation, stand-in |
+| K | Do two parts understand each other? | I2C lines matched, and one thing that could not be compared | Fixed rules, stand-in |
+| L | Pins from a data sheet | Six pins. A row without a kind stayed out, and 6.5 V stayed a damage limit | **Real PDF reading**, invented data sheet |
+| M | Two pages that contradict each other | Both shown, and not saved | Fixed rules, invented data sheet |
+| N | A steady voltage | 1.6667 V. By hand: 1.6667 V | **Real ngspice 45.2** |
+| O | A capacitor that charges | 3.1606 V after one second. By hand: 3.161 V | **Real ngspice 45.2** |
+| P | Parts that cannot be simulated | Left out by name, and a circuit without a source is refused | Fixed rules, stand-in |
+| Q | What the simulation assumes | Every part with its value and its simplification | Fixed rules, stand-in |
+| R | "Add a knob" in everyday words | It asked which of two knobs, then prepared eight items | Fixed rules |
+| S | Explaining a warning | A boot pin, why it matters and what to do | Fixed rules |
+| T | The circuit for another program | 43 pins with limits and sources | Stand-in, real MCP process |
+| U | A program that wants to decide | None of 59 tools decides. Without the owner's key: refused. Another project: refused | Stand-in, real MCP process |
+| V | The simulator is killed while it works | An error, nothing kept, and the next run worked | **Real processes, real ngspice** |
+| W | A proposal that has become old | Refused, with the old and with the new version | Fixed rules, interface |
+| X | The Cyberdeck | All 13 parts, 18 wires and notes unchanged. This is the design that comes with ALCHEMAX, not your copy | Fixed rules |
+
+**Simulated or calculated, never built.** None of these circuits exists as hardware.
+
+## Twenty-four demonstrations of 1.2.0-rc.3
 
 `npm run demonstrate` starts a real ALCHEMAX with an empty data folder of its own, makes two made-up projects and goes through all of this in about ten seconds. With `npm run demonstrate -- --model` the local model takes part, which takes about a minute and a half. Your own data is not opened, and nothing leaves this computer.
 
@@ -35,11 +72,11 @@ The last column says what was real. **Stand-in** means a small program that conn
 
 No demonstration used outside research. What real sources give is in the [guide to your own words](NATURAL_LANGUAGE.md#the-demonstrations) and in [RESEARCH_PROVIDERS.md](RESEARCH_PROVIDERS.md).
 
-## What only you can do
+### What only you can do
 
 Claude Code and Codex with their own models count towards your plans, so they were not started. [AI_INTEGRATIONS.md](AI_INTEGRATIONS.md) has the steps, about five minutes for each.
 
-## Real programs, with the small model of this computer
+### Real programs, with the small model of this computer
 
 | Program | Task | What came out |
 | --- | --- | --- |

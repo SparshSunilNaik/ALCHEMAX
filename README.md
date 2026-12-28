@@ -20,6 +20,9 @@ npm install
 npm start
 ```
 
+> [!NOTE]
+> This is version 1.3.0-dev.1, a development build and no release. Its last security review still found high problems in reading data sheets and sentences. They are corrected, but the corrections were not reviewed again, so compare every value from a data sheet with its page. The conversation is as good as in 1.2.0-rc.3, which is not approved as a final version either, because the conversation does not reach its goal. [What is open](docs/RELEASE_READINESS.md) The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
 | Task | Command |
@@ -63,6 +66,21 @@ Sixteen instruments sit below the table. Each says whether its values are calcul
 ![Diagnostics with the power budget open below the table](docs/images/instruments.png)
 
 Every project gets its own table, not only the Cyberdeck. [How it works](docs/WORKBENCH.md).
+
+## Circuits you can draw, ask about and simulate
+
+![A controller with a sensor, a display, a button and an LED on the Electronics page](docs/images/electronics.png)
+
+Draw a wire, or write "Connect SDA of S1 to IO21 of U1". Before it becomes part of the design you read what the records say about it. **A line never means that two pins fit together.** Each wire gets one of five answers, from "confirmed incompatibility" to "no detected issue within the implemented checks". When a value is not on record, the answer is "missing evidence".
+
+- **[Your first circuit with ALCHEMAX.](docs/FIRST_CIRCUIT.md)** Ten minutes, no hardware, no knowledge needed
+- [The Electronics page](docs/ELECTRONICS.md), [drawing wires](docs/WIRING.md), [pins](docs/PINS.md), [power](docs/POWER.md) and [sentences to try](docs/CIRCUIT_SENTENCES.md)
+- [From a data sheet to a checked value](docs/DATASHEETS.md): pin tables and limits are read from a PDF, and you approve each line
+- [What ALCHEMAX can and cannot say about safety](docs/SAFETY.md)
+
+**Simulate what you have drawn.** Real ngspice calculates steady values and values over time. What it cannot calculate is listed by name.
+
+![A capacitor that charges, simulated from the wiring](docs/images/simulate.png)
 
 ## Any part, not only the ones listed
 
@@ -127,7 +145,7 @@ Six engineers live on the invention. An engineer goes to work only when a real j
 
 ![A sample reading within its tolerance](docs/images/readings.png)
 
-**Try a circuit first.** Small circuits run in ngspice, a real circuit simulator.
+**Try a circuit by itself.** Under Experiments you can build a small one by hand, without a project.
 
 ![An RC filter solved over time](docs/images/circuit.png)
 
@@ -143,8 +161,8 @@ A complete starter project: requirements, three concepts, 13 parts, wiring, encl
 
 | Tool | State | What was proven |
 | --- | --- | --- |
-| Electrical rules, power budget | Included | Compared with a second model on 8,000 random designs |
-| ngspice 45.2 | Included | Real runs, compared with hand calculations |
+| Electrical rules, power budget | Included | Compared with a second model on 8,000 random designs, and the currents with separate solvers on more than 30,000 random circuits |
+| ngspice 45.2 | Included | Real runs, compared with hand calculations. [Evaluation](docs/EVALUATION.md) |
 | Search and reading of product pages | Included | Real pages of Raspberry Pi, Espressif, SparkFun, Bosch Sensortec and Seeed Studio. 28 statements for a Raspberry Pi 3 Model B |
 | Manifold (enclosures) | Included | Real STL files, closed and of the expected size |
 | clang logic tests and Cortex-M objects | Real tool | Compiled and run |
@@ -175,38 +193,42 @@ Everything works without a model. Whatever an AI writes is a suggestion until yo
 Everything is in the `data` folder, which git ignores. There is no account, no telemetry and no cloud. The server accepts connections from your own computer only.
 
 - `npm run backup` copies everything and reads it back. A project can also travel as one file. [Backup, restore and moving](docs/PORTABILITY.md)
-- Separate AI agents reviewed the security before 1.0, 1.1 and 1.2. Every problem they reported is fixed or written down. **No person has audited it.** [Security](docs/SECURITY.md)
+- Separate AI agents reviewed the security before 1.0, 1.1, 1.2 and this version. Every problem they reported is fixed or written down. **No person has audited it.** [Security](docs/SECURITY.md)
 
 ## Limits
 
 - It cannot flash a board or control hardware. That is on purpose.
 - No design made with ALCHEMAX has been built yet, and no reading has come from real hardware.
-- No electrical engineer has reviewed the rules or the catalogue.
+- No electrical engineer has reviewed the rules, the calculation of currents or the catalogue.
 - The table is an illustration. Only the enclosure is drawn to scale.
 - The conversation understands English. It gets a little less than half of longer, unseen conversations fully right with the small local model, and a third without one. It says what it did not understand in most cases. [Measured results](docs/LANGUAGE_BENCHMARK.md)
 - Keyword search of the whole web is not dependable without a key of your own. Discussions and open projects are found without one.
-- Pins are not read from datasheets. You take them over from a similar part or type them in.
+- Pin tables are read from a data sheet only when they are text. A table that is a picture has to be typed in.
+- A simulation uses ideal parts. Chips, heat, noise and the layout of a board are not in it.
+- Circuit sentences follow fixed rules. Many ordinary ones are not understood yet, and then ALCHEMAX asks or says so.
 - The catalogue has no prices, because none were checked.
 - It cannot read an oscilloscope.
 
 ## Tests
 
-| Check | Result for 1.2.0-rc.3 |
+| Check | Result for 1.3.0-dev.1 |
 | --- | --- |
-| Unit and integration tests | 2,239 passed |
-| Browser tests | 155 passed in Chromium, 143 in Firefox, 141 in WebKit |
+| Unit and integration tests | 3,802 passed |
+| Browser tests | 170 passed in Chromium, 158 in Firefox, 156 in WebKit |
 | Automatic accessibility check (axe) | No violations on 22 pages and in the conversation |
-| 31 minutes of steady use with a local model and a crash halfway | 794 actions, 53 of them tasks for another program, 0 problems, memory level |
-| 170 conversations nobody had read before | 47 % right from start to end with a small local model, 31 % without. rc.2 had 46 % and 31 % on the same set. [Method](docs/LANGUAGE_BENCHMARK.md) |
-| 24 demonstrations on made-up projects | All shown. [What was real in each](docs/DEMONSTRATIONS.md) |
+| 30 minutes of steady use with a killed server halfway | 777 actions, 36 wires and 36 simulator runs among them, 0 problems, memory level |
+| 152 questions about circuits, written by an AI agent that had not seen the program | 122 right. Of 26 short requests in words, half. [All of them](docs/EVALUATION.md) |
+| 170 whole conversations nobody had read before, measured with 1.2.0-rc.3 | 47 % right from start to end with a small local model, 31 % without. Not measured again, and not better since. [Method](docs/LANGUAGE_BENCHMARK.md) |
+| 24 demonstrations of this version and 24 of the last one, on made-up projects | 24 of 24, and 23 of 24 with one left out, because it needs a model. [What was real in each](docs/DEMONSTRATIONS.md) |
 | Known vulnerabilities (`npm audit`) | 0 |
 
 Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready and what is not: [Release readiness](docs/RELEASE_READINESS.md).
 
 ## Documentation
 
+- **Circuits:** [Your first circuit](docs/FIRST_CIRCUIT.md), [The Electronics page](docs/ELECTRONICS.md), [Drawing wires](docs/WIRING.md), [Pins](docs/PINS.md), [Data sheets](docs/DATASHEETS.md), [Rules](docs/ELECTRICAL_RULES.md), [Power](docs/POWER.md), [Simulation](docs/SIMULATION.md), [Sentences](docs/CIRCUIT_SENTENCES.md), [Safety](docs/SAFETY.md), [Evaluation](docs/EVALUATION.md)
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
-- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md), [Simulation](docs/SIMULATION.md)
+- **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md)
 - **Program:** [Architecture](docs/ARCHITECTURE.md), [Workflows](docs/WORKFLOWS.md), [AI programs, the short guide](docs/AI_PROGRAMS_GUIDE.md), [Setting them up](docs/AI_INTEGRATIONS.md), [What each can do](docs/PROVIDER_MATRIX.md), [Handing over a task](docs/AGENT_TASKS.md), [Demonstrations](docs/DEMONSTRATIONS.md), [Tools and limits](docs/TOOLS.md), [Other agent systems](docs/HARNESS_INTEGRATIONS.md), [Security](docs/SECURITY.md), [Testing](docs/TESTING.md), [Language measurements](docs/LANGUAGE_BENCHMARK.md), [Third-party software](docs/THIRD_PARTY.md)
 - **State:** [Usability audit](docs/UX_AUDIT.md), [Release readiness](docs/RELEASE_READINESS.md), [Roadmap](docs/ROADMAP.md), [Checkpoints](docs/CHECKPOINTS.md), [Changelog](CHANGELOG.md)
 

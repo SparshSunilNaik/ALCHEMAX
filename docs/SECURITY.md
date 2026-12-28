@@ -456,6 +456,15 @@ So this holds for the version that these corrections are in:
 
 - No critical problem is known to be open. The high ones that were found are corrected, with tests for them.
 - The corrections of round 23 were checked by tests and by repeating the probes of the reviewers. They were not reviewed by a new agent.
+- Medium and low problems stay. Those that touch safety are listed in [Safety](SAFETY.md#known-mistakes-that-are-still-in-it). The others:
+  - A sentence with a remark behind it can be read wrongly: "Remove the display for now" prepares nothing, "Replace X with Y, it works better" takes the remark for a name, and "Without the display, unplug the sensor" also takes the display away.
+  - "Remove the green LED" takes the only LED there is, whatever its colour.
+  - Many ordinary words after a part number turn a value into text to check. Lines about another part number sometimes get only a note.
+  - Lights in series with a quantity get a current that is too high, and a resistor without a value before two lights is reported as no resistor at all.
+  - A linear regulator behind a diode is reported as having no input.
+  - The older tool `wiring_connect` accepts a wire between two pins that are joined already, and `requirements_update` sets kind and priority back when a program leaves them out.
+  - A program may write the build script of a firmware project as long as there is no project file. Nothing is built without your permission for that project.
+  - The look at a proposal does not say that an older problem got worse in its numbers.
 - More problems of the same kind are likely. A value from a data sheet is therefore a suggestion with its page and its line, and nothing counts before you approve it.
 - The reviewers were AI agents of the same kind as the author. No person has audited the program, and no electrical engineer has looked at the rules.
 

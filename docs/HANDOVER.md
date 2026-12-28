@@ -19,7 +19,8 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 6. Under **Components, What you own**, write down the parts you have. Leave the exact model open if you do not know it.
 7. Write **Replace this Raspberry Pi 5 with my Raspberry Pi 3**. It asks which exact model you have. Follow the steps up to the comparison. Nothing changes until you accept a proposal.
 8. Open **Intelligence**. It shows which AI programs are on this computer and what each may do. Hand over a small task to the local model and watch it. [The short guide](AI_PROGRAMS_GUIDE.md).
-9. Write **I want to build a small box with a button that lights an LED**. You get a draft. It becomes a project when you press the button.
+9. Open **Projects, Learn with an example** and add the LED indicator. [Your first circuit with ALCHEMAX.](FIRST_CIRCUIT.md) leads you through it in ten minutes.
+10. Write **I want to build a small box with a button that lights an LED**. You get a draft. It becomes a project when you press the button.
 
 ## Where things are
 
@@ -31,7 +32,11 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 | Parts you added, research, what you own | `data/alchemax.db` |
 | Copied product lists and read documents | `data/cache/` (can be deleted) |
 | Keys for search services | `data/provider-keys.json` |
-| Electrical rules | `src/core/checks.ts` |
+| Electrical rules | `src/core/checks.ts`. Paths and currents: `reach.ts`, `load.ts`. Verdicts: `verdict.ts` |
+| The model of a circuit that every view reads | `src/core/electrical.ts` |
+| From the wiring to the simulator | `src/core/lift.ts`, `src/core/circuit.ts` |
+| Practice circuits | `starters/examples.ts` |
+| Evaluation of the electronics | `bench/electronics.ts` |
 | Tools for AI clients | `src/mcp/tools.ts` |
 | Cyberdeck starter | `starters/cyberdeck.ts` |
 | Drawing of the table | `src/core/scene.ts`, `src/web/table/` |
@@ -105,6 +110,11 @@ Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHE
 - New installations and existing ones start in the Guided level. One click shows everything
 - The Cyberdeck keeps its Raspberry Pi 5 until you accept something else
 - The serial monitor can only listen
+- A wire that you draw is a wish until you accept it. It never counts as "these pins fit"
+- A confirmed incompatibility has to be read and ticked before a change that brings it in can be accepted
+- "Reviewed" on a wire goes away as soon as something around it changes
+- A damage limit from a data sheet is kept as a note, and never used as a working value
+- Chips are not simulated. You choose what one of their pins does, or it is left out by name
 - AI clients propose changes, and cannot write files that steer a build
 - Restoring a backup never overwrites anything by itself
 - Outside sources are on, because a search without them finds only the library. One switch under **Components, Sources** turns them off

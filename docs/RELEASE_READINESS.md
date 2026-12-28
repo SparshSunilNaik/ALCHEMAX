@@ -1,8 +1,60 @@
-# Release readiness, 1.2.0-rc.3
+# Release readiness, 1.3.0-dev.1
+
+This is a **development build** of the electronics part, and no release candidate. It was made on the branch `development/v1.3-electronics` and came to `main` at the owner's request. Nobody has approved it as a final version. It does not mean that a circuit made with it has been built.
+
+> [!WARNING]
+> **Why it is no candidate.** A candidate needs a last security review without a critical or high finding, and none was reached. The last round, number 23, found nothing critical and eight high problems: five in reading data sheets and three in understanding sentences. All eight are corrected and tested, but **nobody has reviewed these last corrections**. Every round so far found new ones of this kind, so the next one probably would as well. [What they were](SECURITY.md#review-of-130)
+>
+> What this means for you: compare every value from a data sheet with the page that ALCHEMAX names before you approve it, and read every proposal before you accept it. Suggestions of other programs can stand in a design with a mark, and nothing counts as approved without you.
+
+> [!IMPORTANT]
+> **Version 1.2.0 is still open, and 1.3 does not change that.** Its goal was 85 % of whole unseen conversations right. The last measurement gave **47 % with the small local model and 31 % with fixed rules alone.** The electronics tools were not made to improve this, and nothing here says that they do.
+
+## Requirements for a candidate
+
+| Requirement | State | Basis |
+| --- | --- | --- |
+| Data of the owner is kept, and the Cyberdeck is unchanged | Met | Records compared by checksum before and after, and a test on the design that comes with ALCHEMAX |
+| What worked before still works | Met | All earlier tests run with it. The benchmark files of 1.2.0-rc.3 are unchanged |
+| The 54 tools from before are compatible | Met | Their names, inputs and answers are frozen in a test. Five new ones, 59 in all |
+| One electrical model behind every view | Met | [How it is built](ELECTRONICS.md#one-model-behind-every-view) |
+| Drawing wires, also with the keyboard alone | Met | Browser tests in three engines |
+| Pins with a source, and unknown stays unknown | Met | [Pins](PINS.md), tests |
+| Checks by fixed rules, with five answers | Met | [37 rules](ELECTRICAL_RULES.md), random circuits compared with separate solvers |
+| Supplies as a tree, with gaps named | Met | [Power](POWER.md) |
+| At least one steady and one timed simulation with a real simulator | Met | [Demonstrations N and O](DEMONSTRATIONS.md) |
+| Changes to a circuit by words, as proposals | Met | [Sentences](CIRCUIT_SENTENCES.md), demonstrations C and R |
+| Only the owner decides, and never about something outdated | Met | Tests, demonstrations U and W, attacks in the reviews |
+| The gaps in the warnings of 1.2.0-rc.3 | Met | [What was done](SECURITY.md#review-of-130) |
+| No critical or high security finding is known to be open | Met, with a doubt. None is known to be open, but the last round still found eight | Separate AI agents. **No person has audited it** |
+| The last corrections were reviewed again | **Not met** | The eight corrections of round 23 were tested, and nobody reviewed them. This alone makes it a development build |
+| All tests, a fresh clone, a backup and an upgrade | Met | [Testing](TESTING.md) |
+| Cases that nobody had seen | 122 of 152 right | [Evaluation](EVALUATION.md) |
+| Every step committed and pushed by itself | Met | [Checkpoints](CHECKPOINTS.md) |
+| No paid service, no GitHub Actions run, no hardware | Met | None was used |
+
+## Not proven
+
+| Subject | State |
+| --- | --- |
+| Any circuit on real hardware | Never built, never measured |
+| The electrical rules and the calculation of currents | Compared with separate solvers by programs, not reviewed by an electrical engineer |
+| Simulation | Ideal parts. It says nothing about heat, tolerance, noise or parts it has no model for |
+| Values from data sheets | In unusual layouts a value can still be read under the wrong part or without its mark as a limit. The reviews found such cases until the end |
+| Pin tables from data sheets | Tried with invented sheets in several layouts and a few real ones. A table that is a picture cannot be read |
+| Understanding of sentences about circuits | Fixed rules for the sentences in the [guide](CIRCUIT_SENTENCES.md). Many ordinary ones are not understood, and are answered with a question. Half of 26 unseen requests were right |
+| Claude Code | Configured, never run here |
+| Codex | Found all 59 tools. No model took part |
+| OpenCode | Connected. No task was run with this version |
+| Usability | Looked at by the AI that wrote it. No person who is new to hardware has tried it |
+
+## What was said about 1.2.0-rc.3
+
+This part is unchanged since that version. All of its open points are still open.
 
 This is a candidate. The program is complete for this step and tested as software, and the owner has not approved it as 1.2.0 yet. It does not mean that a design made with it has been built.
 
-## Requirements for the release
+### Requirements for the release
 
 | Requirement | State | Basis |
 | --- | --- | --- |
@@ -37,7 +89,7 @@ This is a candidate. The program is complete for this step and tested as softwar
 | A fresh clone installs and starts | Met | Tried from the public repository |
 | No private data in the repository | Met | Scan of all commits |
 
-## Words used for results
+### Words used for results
 
 | Word | Meaning |
 | --- | --- |
@@ -49,7 +101,7 @@ This is a candidate. The program is complete for this step and tested as softwar
 | Simulated | A model with ideal parts ran |
 | Physically unverified | Nobody has built or measured it |
 
-## Not proven
+### Not proven
 
 | Subject | State |
 | --- | --- |
@@ -70,7 +122,7 @@ This is a candidate. The program is complete for this step and tested as softwar
 | Screen readers | Automatic checks only. No person has tried one |
 | Rules, catalogue and security | Not reviewed by a person |
 
-## Proposed conditions for 1.2.0
+### Proposed conditions for 1.2.0
 
 These are proposals. You decide whether 1.2.0 is released.
 
