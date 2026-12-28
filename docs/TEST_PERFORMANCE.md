@@ -100,4 +100,20 @@ What was learned:
 
 So the time is saved by choosing what to run, and not by a faster whole.
 
+### What each choice takes
+
+Measured on battery, one after the other. In the same state all unit tests of the baseline take 60 to 73 s.
+
+| Choice | Unit tests | Browser tests | Time | Against everything as before |
+| --- | --- | --- | --- | --- |
+| `test:quick` | 2,594 | none | **26 s** | 93 % less |
+| `test:engineering` | 2,204, and the catalogue and 24 demonstrations | none | **32 s** | 91 % less |
+| `test:security` | 1,322, and the scan | none | **48 s** | 87 % less |
+| `test:standard` | 3,916, and the scan | 166 in Chromium | **168 s** | 53 % less |
+| Before, everything each time | 3,802 | 484 in three browsers | 361 s with the charger | |
+
+The last column compares with a run that had the charger connected, so it is on the careful side. **It compares different amounts of checks.** Less is run, and that is the reason. What each choice leaves out is printed at its end.
+
+A test that was broken on purpose and a type that was broken on purpose both end with "Failed" and with an exit code that is not zero.
+
 One test had been wrong since checkpoint 4 and was found here: it gave a sensor for 5 V the supply with 5.1 V and expected no question. Since that checkpoint the program asks, and it is right to. The test now expects the question and then takes the right supply. **All of Chromium had not been run between checkpoints 4 and 13**, which is why it was found so late.

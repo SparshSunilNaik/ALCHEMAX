@@ -4,6 +4,9 @@
 
 | Command | What it does |
 | --- | --- |
+| `npm run test:quick` | Types and the fast tests. For after every small change |
+| `npm run test:engineering`, `npm run test:security` | Everything about one side of the program |
+| `npm run test:standard`, `npm run test:full`, `npm run test:release` | Everything in one browser, in three browsers, and with a fresh copy and steady use. [Which one, and when](DEVELOPER_GUIDE.md) |
 | `npm run check` | Types, unit and integration tests, build, scan for private data |
 | `npm run e2e` | Browser tests in Chromium, Firefox and WebKit |
 | `npx playwright install` | Downloads the test browsers. Needed once |
