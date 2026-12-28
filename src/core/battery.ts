@@ -21,3 +21,5 @@ export const cell = (name: string, s: CatalogPart | undefined): 'yes' | 'no' | '
   if (s.family === 'power') { /* What the owner calls it can be anything. The record has to say it. */ const of = s.name; if (!MAINS.test(of)) return 'open'; const known = new Set(`${s.manufacturer} ${s.mpn} ${s.id}`.toLowerCase().split(/[^a-z0-9/-]+/)); return of.toLowerCase().split(/[^a-z0-9/.-]+/).every((w) => !w || BESIDE.has(w) || known.has(w) || /^[\d.]+(?:v|a|w|ma)?$/.test(w) || /^(?:v|a|w|ma|raspberry|pi)$/.test(w)) ? 'no' : 'open'; }
   return ['other', 'usb'].includes(s.family) && (!s.pins.length || s.pins.some((p) => p.role === 'power-out')) ? 'open' : 'no';
 };
+/** A mains supply by its record, as the library has it for the official supply of a board: family power, and a name that says supply, adapter or charger and does not say that it is unregulated, a transformer or a solar panel. With a documented usual voltage, that voltage is taken as what it holds. */
+export const mainsRecord = (s: Pick<CatalogPart, 'family' | 'name'>): boolean => s.family === 'power' && MAINS.test(s.name) && !batteryWord(s.name) && !/\bun-?regulated\b|\btransformers?\b|\bsolar\b/i.test(s.name);

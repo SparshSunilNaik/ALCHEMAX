@@ -422,3 +422,29 @@ Still open: "Not read" goes by pieces between commas and "and", and by a short l
 
 **These corrections were tested with the reviewer's inputs and not reviewed again.** No person has audited anything.
 
+## The supply-path model, reviewed and completed
+
+A separate AI reviewer looked at the new function that answers "how high can the voltage at this pin get" (commit `336828f`), with the real library and with made-up parts. **Nothing critical, two high findings, six medium.** The three findings of the sixth look were closed only in part. No person has audited anything.
+
+| Rated | What was found | What was done |
+| --- | --- | --- |
+| High | **A part that is fed through a pin recorded as an output was never judged.** Four NiMH cells with a documented 5.8 V on the 5V pin of a Raspberry Pi, or a cell on the 3V3 pin of an ESP32 board: nothing was said | Every pin that gives a supply is judged like one that takes it, as soon as another source stands on its wire, against its label and what the board stands |
+| High | **The way back ended without a word** at a switch without a record whose contacts the owner had entered, at a transistor or relay whose contacts are recorded as signals, and at a battery whose terminals are recorded as plain contacts | Such a switch hands the voltage on. A battery is a source at any contact. Where a way ends at anything but a source, ground, a capacitor or a load, and no source was found, the answer is "unknown" and names the place |
+| Medium | A wrong error on a regulated pin of a board that is fed by a documented battery | A pin at about the voltage of its feed is a question where what may be handed on is too much, and never an error |
+| Medium | The walk stopped silently after 60 wires, and took minutes on a tangle of boards | Every wire is looked at once and every output is worked out once. 40 boards on one wire take a millisecond |
+| Medium | A battery pin of a board on USB, and a board whose feed has no voltage, were taken as regulated | Only a feed with a voltage on record counts, and never for a pin called BAT, VBAT or LIPO |
+| Medium | A file from elsewhere could bring "regulated" and a documented highest voltage | Only a document or the owner makes these firm. A reported highest voltage can show that a part gets too much, and never that it is safe |
+| Medium | "USB" with 3.7 V passed | A name of USB equipment is accepted only with about 5 V |
+| Low | The official supply of a Raspberry Pi as the maker of a supply did not answer the question. A connector on a wire asked every part on it. A part's own question could hide behind another part's finding | All three corrected |
+
+Still open after this:
+
+- A second source that hides behind a part of unknown behaviour is not seen when another source was already found for the same pin.
+- A signal pin that is recorded as an input ends a way back for good, also when something is fed through it.
+- A regulator in its family only, such as a charger that is recorded as a fixed regulator, is believed.
+- "Bench supply" and "Wall adapter" are accepted at any single voltage, although some of them can be set or are unregulated.
+- Regulator input ranges and logic levels still do their own sums and do not use this function.
+- **The owner's Cyberdeck now shows five open questions** (the Pi, the cooler, the display, the fan and the ESP32), because its supply "5.1 V main" names no part that makes it. Naming the power supply PS1 as that part answers all five. Nothing was changed in the Cyberdeck.
+
+**These corrections were tested with the inputs of the reviewer and were not reviewed again.** Seven looks found this area open seven times, so nobody should take it as closed because an eighth has not happened.
+
