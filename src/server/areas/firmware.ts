@@ -27,6 +27,7 @@ export function fwOffer(e: Engine, id: string, want: FwExample[], actor: 'owner'
   const p = e.store.project(id); if (!p.doc.firmware) throw new UserError('Set up the firmware first: choose how to write it on the Firmware page.', 409);
   const g = fwGenerate(p.doc, e.store.lookup, p.doc.firmware.framework, want); if ('no' in g) throw new UserError(g.no, 409);
   const pr = e.fwPropose(id, { title: `A program from the wiring of ${p.doc.name}`.slice(0, 200), reason: ['Written from the wiring as it is now. Nothing is compiled or run by accepting it.', ...g.says].join(' ').slice(0, 4000), items: fwItems(g) }, actor);
+  e.store.emit('bench.work', { what: 'program', n: Object.keys(g.files).length }, { projectId: p.id, actor: actor === 'mcp' ? 'mcp' : 'owner' });
   return { proposalId: pr.id, files: Object.keys(g.files), made: g.made, says: g.says };
 }
 export function routes({ e, on, job }: AreaCtx): void {

@@ -43,6 +43,7 @@ function sentence(e: LabEvent, projects: Pick<ProjectCard, 'id' | 'name'>[]): st
     case 'design.clash': return `Confirmed incompatibility${on}: ${e.payload.titles.join('. ')}${e.payload.more ? `, and ${e.payload.more} more` : ''}`;
     case 'check.marked': return `Check${on} ${e.payload.state}: ${e.payload.text}`;
     case 'design.undone': return `${e.payload.redo ? 'Did again' : 'Undid'}${on}: ${e.payload.label}`;
+    case 'bench.work': return e.payload.what === 'solid' ? `A solid was computed${on}` : e.payload.what === 'bom' ? `The bill of materials was written out${on}` : e.payload.what === 'program' ? `A program was written for review${on}` : `A telemetry session was recorded${on}${e.payload.synthetic ? ', with made-up data' : ''}`;
     case 'proposal.created': return `Proposal${on}: ${e.payload.title}, ${e.payload.items} item${e.payload.items === 1 ? '' : 's'}${by}`;
     case 'proposal.decided': return `Decided${on}: ${e.payload.title}. ${e.payload.accepted.length} accepted, ${e.payload.rejected.length} rejected`;
     case 'assembly.step': return `Assembly${on}: ${e.payload.title}, ${({ started: 'started', done: 'done', reopened: 'opened again', failed: 'went wrong', observation: 'observation', paused: 'paused', resumed: 'continued' })[e.payload.action]}`;

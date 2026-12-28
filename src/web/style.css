@@ -34,13 +34,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 6px; height: var(--bar); padding: 0 14px; background: var(--hall); border-bottom: 1px solid var(--line-soft); }
 .brand { display: flex; align-items: center; gap: 9px; margin-right: 10px; font: 500 20px/1 var(--pixel); color: var(--ink); text-decoration: none; }
 .brand svg { width: 26px; height: 26px; }
-.nav { display: flex; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex: 1; min-width: 0; height: 100%; align-items: center; }
-.nav a { position: relative; padding: 7px 10px; color: var(--soft); text-decoration: none; font-weight: 500; font-size: 13.5px; border-radius: 3px; white-space: nowrap; }
+.nav { display: flex; gap: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex: 1; min-width: 0; height: 100%; align-items: center; }
+.nav a { position: relative; padding: 7px 8px; color: var(--soft); text-decoration: none; font-weight: 500; font-size: 13.5px; border-radius: 3px; white-space: nowrap; }
 .nav a:hover { color: var(--ink); background: var(--panel); }
-.nav a[aria-current] { color: var(--ink); } .nav a[aria-current]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -7px; height: 2px; background: var(--cyan); }
+.nav a[aria-current] { color: var(--ink); } .nav a[aria-current]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -7px; height: 2px; background: var(--cyan); }
 .nav a:focus-visible, .brand:focus-visible { outline-offset: -3px; }
 /* The faded edge says that the row goes on. */
-@media (max-width: 1320px) { .nav { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 36px; } } .only-wide { display: none; } @media (min-width: 1500px) { .only-wide { display: inline; } }
+@media (max-width: 1400px) { .nav { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 36px; } } .only-wide { display: none; } @media (min-width: 1500px) { .only-wide { display: inline; } }
 @media (max-width: 640px) { .bar { flex-wrap: wrap; height: auto; min-height: var(--bar); padding-block: 6px; } .bar .nav { height: 36px; } .which-project { order: 9; width: 100% !important; } }
 .note.guide { min-height: 54px; align-items: center; } h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus { outline: 2px solid var(--line); outline-offset: 4px; }
 
