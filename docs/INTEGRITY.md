@@ -66,3 +66,15 @@ Each row is a root cause and not a single mistake. "Seen in" names the rounds in
 What the owner only found out, such as the true limit of a supply, is stored without a question, and what follows from it is said. Otherwise the program would push somebody to keep a wrong number.
 
 New for the owner: a change by hand that does not go together opens a question. Before, it was stored, and only the findings showed it. New for programs: `wiring_connect` refuses such a wire. No form of a tool has changed.
+
+### R3, one place that says how far a value has come
+
+`core/evidence.ts` works out the state of a value from the review and stores it nowhere. It holds the table of all steps from one state to the next, with who can cause each. 300 random reviews with owner edits are run through, and every change has to be a step of that table. "Verified" is given in two files and nowhere else, and a test reads the source for that.
+
+Three ways to get more trust than was earned are closed:
+
+- The form for a part of your own accepted "verified" from whoever sent it. Now it can only say what the owner says. What was verified before stays so only while it is unchanged.
+- A quote could be typed that does not stand in the document it names. Now it is looked up there.
+- An approval survived when the part number, the version or the board revision was changed. Now it waits again.
+
+One label was wrong as well: a pull-up resistor from the library was always called "verified" in a finding, whatever its record said.

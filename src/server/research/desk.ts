@@ -8,6 +8,7 @@ import { mergeSheet, underId, type Sheet } from '../../core/datasheet.ts';
 import { type Extracted, type ExtractInput, factText, FACT_NAMES, isRating, needed, readQuantity, type DocBlock, type Fact, type Origin } from '../../core/extract.ts';
 import { quoted } from '../../core/finding.ts';
 import { ambiguity, exactVariant, names, searchLibrary, words, VARIANT_FAMILIES, type VariantFamily } from '../../core/identity.ts';
+import { quoteIn } from '../../core/evidence.ts';
 import { differences, editDossier, partIdOf, review, toPart, type DocMeta, type Dossier, type DossierEdit, type DossierRow } from '../../core/research.ts';
 import type { Engine } from '../engine.ts';
 import { sha256, UserError } from '../files.ts';
@@ -182,7 +183,7 @@ export class Desk {
   async reread(id: string, signal: AbortSignal = AbortSignal.timeout(90_000)): Promise<DossierRow> { const row = this.e.store.dossier(id); const again = await this.readFor(row, row.doc.identity.name, signal); return this.e.store.updateDossier(id, row.version, (d) => mergeFacts(d, again, null)); }
   /** What the owner changed in a review. A new name is stored together with what the documents say about it, or not at all: old values under a new name would be wrong without anybody noticing. */
   async edit(id: string, version: number, e: DossierEdit, signal: AbortSignal = AbortSignal.timeout(90_000)): Promise<DossierRow> {
-    const row = this.e.store.dossier(id); const name = e.identity?.name; const again = name !== undefined && name !== row.doc.identity.name && row.version === version ? await this.readFor(row, name, signal) : null;
+    const row = this.e.store.dossier(id); if (e.add?.docId && e.add.original?.trim()) { /* A quote is only a quote when it stands there. */ const m = row.doc.documents.find((x) => x.id === e.add!.docId); const t = m && this.text(m.sha256); if (t) { const at = quoteIn(t.blocks, e.add.original); if (at === null) throw new UserError('These words do not stand in that document. Copy the line as it is printed, or leave the quote empty. The value then counts as your own word.'); if (!e.add.where?.trim()) e = { ...e, add: { ...e.add, where: at.slice(0, 200) } }; } } const name = e.identity?.name; const again = name !== undefined && name !== row.doc.identity.name && row.version === version ? await this.readFor(row, name, signal) : null;
     return this.e.store.db.tx(() => this.withdraw(this.e.store.updateDossier(id, version, (d) => { /* What the owner has worked on is theirs, and no task reads it any more. */ const { by: _by, ...own } = d; const n = editDossier(own, e, this.e.store.lookup); if (!again) return n; /* What was read again came with the old word on who wrote each document. The review has the last one. */ const by = new Map(n.documents.map((m) => [m.id, m.origin])); const m = mergeFacts(n, again, row.doc.identity.name); if (e.pins !== undefined || e.table) m.pins = n.pins; const fix = <T extends { docId: string; origin: DocMeta['origin'] }>(l: T[]) => { for (const f of l) if (f.origin !== 'you') f.origin = by.get(f.docId) ?? f.origin; }; fix(m.facts); fix(m.sheet?.facts ?? []); fix(m.sheet?.tables ?? []); return m; })));
   }
   /** Fetches the same pages again. Approved values stay as they are, and whatever differs is shown. */

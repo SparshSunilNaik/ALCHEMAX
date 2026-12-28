@@ -493,7 +493,7 @@ function checkAll(doc: ProjectDoc, lookup: Lookup): CheckReport {
       if (p.info?.role === 'passive' && p.spec?.family === 'passive') {
         const other = nets.find((n) => n !== net && n.kind === 'power' && n.pins.some((q) => q.ref === p.ref));
         const ohm = p.part.ohms ?? p.spec.ratings.resistanceOhm?.typ;
-        if (other && ohm) pulls.push({ ref: p.ref, ohm: ohm / Math.max(1, p.part.qty), basis: p.part.ohms ? 'user' : 'verified' });
+        if (other && ohm) pulls.push({ ref: p.ref, ohm: ohm / Math.max(1, p.part.qty), basis: p.part.ohms ? 'user' : p.spec.ratings.resistanceOhm!.basis });
       }
     }
     if (!pulls.length) {

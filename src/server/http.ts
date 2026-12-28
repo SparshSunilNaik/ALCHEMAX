@@ -34,7 +34,8 @@ import { Gateway } from './gateway.ts';
 import { Harnesses } from './harness.ts';
 import { Desk, FILE_MAX } from './research/desk.ts';
 import { FactSchema, Identity, OriginName, review } from '../core/research.ts';
-import { Pin } from '../core/catalog.ts';
+import { CatalogPart, Pin } from '../core/catalog.ts';
+import { byHand } from '../core/evidence.ts';
 import type { Act } from '../core/talk.ts';
 import { labRegistry } from './labtools.ts';
 import { Minds } from './minds.ts';
@@ -82,7 +83,7 @@ export async function startApp(o: AppOptions): Promise<App> {
 
   on('GET', '/api/state', async () => ({ version: VERSION, seq: s.lastSeq(), askable: desk.askable, engineers: s.engineers(), active: s.tasks({ active: true }).map(({ result: _r, ...t }) => t), projects: s.projects().map(({ doc, ...p }) => ({ ...p, summary: doc.summary, parts: doc.parts.length, connections: doc.connections.length, checks: { total: doc.checks.length, passed: doc.checks.filter((c) => c.status === 'pass').length }, measured: s.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length })), archived: s.projects(true).map(({ doc: _d, ...p }) => p), settings: { level: s.setting('level', 'beginner'), mcpWrite: s.setting('mcp.write', 'on'), mcpRun: s.setting('mcp.run', 'off'), mcpFree: s.setting('mcp.free', 'on'), reader: s.setting('talk.model', 'auto'), welcomed: s.setting('welcomed', 'no'), research: s.setting('research.outside', 'on'), sound: 'off' } }));
   on('GET', '/api/catalog', () => ({ parts: s.parts(), own: s.userParts().map((p) => p.id) }));
-  on('POST', '/api/catalog', async (c) => { const p = s.saveUserPart(await c.body()); return p; });
+  on('POST', '/api/catalog', async (c) => { const p = CatalogPart.parse(await c.body()); return s.saveUserPart(byHand(p, s.isUserPart(p.id) ? s.lookup(p.id) : undefined)); });
   on('POST', '/api/projects', async (c) => { const b = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000).default('') }).strict().parse(await c.body()); return e.createProject(b.name, b.summary); });
   on('POST', '/api/draft', async (c) => { const S = z.string().trim(); const b = z.object({ idea: S.max(2000), name: S.max(120).optional(), board: S.max(80).optional(), place: S.max(200).optional(), power: S.max(200).optional(), limits: z.array(S.max(400)).max(10).default([]), budget: z.object({ amount: z.number().finite().min(0).max(1e9).optional(), currency: z.string().regex(/^[A-Z]{3}$/) }).strict().optional(), own: z.array(S.max(40)).max(40).default([]) }).strict().parse(await c.body()); const own = b.own.map((id) => s.ownedItem(id).doc).map((d) => ({ name: d.name, ...(d.componentId ? { componentId: d.componentId } : {}) })); if (b.idea.length < 8 && !own.length) throw new UserError('Say in a few words what it should do, or choose a part you own.'); const { idea, own: _o, ...rest } = b; return job(() => e.draft(idea, { ...rest, own } as Guide)); });
   // A copy keeps the design and forgets what was proven, built or decided about the first one.

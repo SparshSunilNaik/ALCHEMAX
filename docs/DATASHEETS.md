@@ -46,6 +46,23 @@ When you give a part under review another name, what you approved for the old na
 
 A value that you changed stays your word, whatever you decide later. When a document is replaced by a newer one, or turns out to come from somebody else, nothing that came from it is called verified any more. That also holds for parts that are in your library already.
 
+## How far a value has come
+
+Every statement in a review shows its state. The state is worked out from the review each time and stored nowhere, so nothing can claim one.
+
+| State | What it means |
+| --- | --- |
+| Not clear, needs you | A line speaks of it, but it could not be read with certainty. It holds no number |
+| Read, without its line | A value whose wording is not on record |
+| Read, with its line | A value with the wording, the place and the document. Nobody has looked at it yet |
+| Two sources say the same | Another document from somewhere else and from another kind of author gives the same value. **That is no review** |
+| Reviewed by you | You approved it, or entered it |
+| Contradicted | Another statement excludes it. This comes before a review |
+| No longer counts | It was rejected, or its document was replaced |
+| Unknown | No document says anything |
+
+Only you can bring a value to "Reviewed". A program or a model can point at a line, and the same fixed rules read that line again. A quote that you type has to stand in the document that you name. When you enter another part number, version or board revision, what you approved for the old one waits for you again.
+
 ## When two documents disagree
 
 Both are shown with page and conditions. Until you reject one of them, the part cannot be saved.
