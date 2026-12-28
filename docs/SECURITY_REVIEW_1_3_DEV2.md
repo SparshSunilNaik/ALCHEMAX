@@ -176,3 +176,46 @@ Still open:
 | Low | A sentence with "when", "once" or "if" is refused by the workbenches also where the condition is harmless |
 | Not looked at | The pages themselves in a browser, the readers of sentences for fabrication, laboratory and firmware one by one, backup and restore of recorded sessions, and a live MCP connection |
 
+## Second look at the corrections
+
+A third separate AI reviewer, on 29 December 2026, read-only. It looked again at every correction of the two sections above, and at three parts that nobody had reviewed: the model across the workbenches, the export of an invention, and the plan for a drafted invention. **No person has audited anything.**
+
+**Nothing critical. One finding was rated high.** No probe changed a design without an accepted item, and no probe brought another program or a model into mechanics, the bench or fabrication through a way that exists.
+
+What became of the earlier findings:
+
+| Earlier finding | Verdict of the second look | What was done now |
+| --- | --- | --- |
+| A question, a condition or a refusal prepares something at a workbench | Closed only for the sentences that had been reported. About 35 others still prepared a proposal: "Maybe make…", "Assuming it fits, make…", "It would be a mistake to make…", an order with a second line that takes it back | The cause is corrected, not the list. A workbench now prepares something only from **one plain order**: a verb from a short list at the start, and only words that the workbenches know or that name something in the design. Everything else prepares nothing. [The rule](../src/core/order.ts) |
+| Ordinary orders were refused after the first correction | New: "Please make the enclosure 10 mm wider when you can" and "…, no rush" | These are orders again. A few polite words before and after are known |
+| Two sizes or directions paired wrongly | Closed | |
+| A mechanical item brings an error in unread | Closed, with one low variant | A second body of the same name that goes outside counts as new |
+| An item says for itself how far to trust it | Closed on every way that exists, with gaps that no way reaches | Another program can write nothing into mechanics, bench and fabrication of a design, and a proposal for them is taken from the owner alone |
+| An imported design keeps "entered by you" | Partly, and one thing was made worse: an estimate arrived as "documented", and a price as "quoted" | Nothing in these three areas arrives with more trust than an estimate, unless it names a document. A price never does |
+| A slow pattern in the comparison of programs | Partly: other inputs took up to 24 seconds | Line numbers come from one pass, findings of one file are counted after 40, and the routes of the Readiness page run in the queue for slow work |
+| The limit of 2 MB | Worked, and hid that sources were out of date | The pin file is read first, a file that is too large leaves only itself out, and what was not compared counts as out of date |
+| Telemetry without bounds, and pasted made-up output | Closed, with low leftovers | A session that can no longer be read can be removed. The mark of the made-up device is found also when spaces or capitals changed |
+| A battery on a supply with a guessed full voltage | **Partly, rated high:** closed only for a battery with a record in the library | A battery is known by its own name and by the name of its supply, also without a record. Several of them, of which nothing says how they are joined, leave the check open. A sensor called HC-SR04 and a solar cell are no batteries |
+| The sentences that move wires | Closed | A wire to a supply or ground pin gets a remark, also when no rule objects |
+
+New in the three parts that had not been reviewed:
+
+| Rated | What | What was done now |
+| --- | --- | --- |
+| Medium | "Physical validation recorded" was called done with a reading of an older state of the design, and with a measurement check that had failed | A reading counts only for the design as it is now. Whether it does is decided as for every stored result, by what it was taken on. A failed check is a conflict |
+| Medium | "A solid was computed" for a computation that had failed | A failed try computed nothing |
+| Medium | The export read only files with known endings for keys, and did not clean the texts it writes itself | Every file that is text is read, and the texts are cleaned of keys and of more kinds of folders of a computer |
+| Low | A solid of unknown state stood among the present ones in the export | It has a folder of its own |
+| Low | The reader of packages took a file name with a drive letter | Refused |
+
+Still open after this:
+
+- "Is there a test plan for…?" and thoughts about a test plan are answered now. Other thoughts that an **older** reader takes as an order were not looked for: the plain-order rule holds for the new workbenches only.
+- A battery pack with a wide range between empty and full, and brands that are not on the short list, are not recognised by name.
+- A session file that is damaged does not show in the list. It can be removed by its name only.
+- A valid `from` of a made piece can name a file that a copied or imported project does not have.
+- Crossed SPI lines through a level shifter.
+- The plain-order rule refuses orders with a word that it does not know. That is intended, and it will refuse too much before it refuses too little.
+
+**These corrections were tested, and have again not been reviewed by anybody else.**
+

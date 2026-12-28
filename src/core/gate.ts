@@ -98,6 +98,7 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.milestones = mark(before.milestones, d.milestones, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
   d.circuits = mark(before.circuits, d.circuits, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.placement = before.placement; // how the table looks is the owner's business
+  /* Mechanics, bench and fabrication hold sizes "entered by you", prices, closed plans and links to readings. No other program has a way to write them yet, so what one sends there is not taken. */ d.mechanical = before.mechanical; d.lab = before.lab; d.fab = before.fab;
   d.concepts = mark(before.concepts, d.concepts, (x) => x.id, (x, p) => ({ ...x, status: p?.status ?? 'candidate', parts: x.parts.map((q) => (p?.parts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })), facts: x.facts.map((q) => (p?.facts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })) }));
   if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: before.enclosure && d.enclosure.fitGap === before.enclosure.fitGap ? before.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
   return d;

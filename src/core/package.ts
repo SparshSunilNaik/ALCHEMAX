@@ -26,6 +26,7 @@ export interface Proof { id: string; kind: string; level: Level; title: string; 
 export interface PackageInput {
   project: { id: string; slug: string; name: string; version: number }; /** The newest stored revision, or null when none was stored yet. */ revision: number | null; alchemax: string; created: string;
   doc: ProjectDoc; lookup: Lookup; owned: OwnedRow[]; all?: CatalogPart[];
+  /** Takes keys out of a text. The server hands in its own, so that what the pages hide is hidden here as well. */ clean?: (t: string) => string;
   evidence: Proof[]; /** Readings that a person stands behind. Made-up telemetry is never handed in here. */ readings: Reading[]; beside: Beside[]; /** What the server could not or would not read. */ left: Left[];
 }
 export interface ManifestFile { path: string; bytes: number; sha256: string; origin: Origin; docVersion?: number | null; note?: string }
@@ -35,7 +36,8 @@ export interface Entry { path: string; data: Uint8Array }
 export const sha = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
 const enc = (s: string) => new TextEncoder().encode(s);
 /** A folder of somebody's computer has no place in a file that travels. */
-const HOME = /(?:\/(?:Users|home)\/|[A-Za-z]:\\Users\\)[^\s"'<>)\]},;]*/g;
+/** A folder of a computer: a home folder, or any path that begins at the root of a disk and names a place where programs and private files live. */
+const HOME = /(?:(?<![\w.:\/-])\/(?:Users|home|private|tmp|var|opt|etc|usr|Volumes|mnt|root|Library|Applications)\/|[A-Za-z]:\\Users\\)[^\s"'<>)\]},;]*/g;
 export const hasPath = (t: string): boolean => { HOME.lastIndex = 0; return HOME.test(t); };
 const scrub = (t: string) => t.replace(HOME, '(a folder on a computer)');
 const md = (s: string) => s.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim();
@@ -44,7 +46,7 @@ const num = (n: number, d = 2) => String(Math.round(n * 10 ** d) / 10 ** d);
 
 /** The texts that are written now, each only when the design has something to say there. */
 export function generated(i: PackageInput): { path: string; text: string }[] {
-  const d = i.doc; const out: { path: string; text: string }[] = []; const put = (path: string, text: string) => out.push({ path, text: scrub(text) }); const live = d.parts.filter((p) => p.status !== 'rejected'); const open = unverified(d, i.lookup);
+  const d = i.doc; const out: { path: string; text: string }[] = []; const put = (path: string, text: string) => out.push({ path, text: scrub(i.clean ? i.clean(text) : text) }); const live = d.parts.filter((p) => p.status !== 'rejected'); const open = unverified(d, i.lookup);
   const stand = `Revision ${i.revision ?? 'none stored yet'}, design version ${i.project.version}, written by ALCHEMAX ${i.alchemax} on ${i.created.slice(0, 10)}.`;
   if (d.requirements.length) put('requirements.md', `# Requirements of ${d.name}\n\n| Requirement | Kind | Priority | State | Who says so |\n| --- | --- | --- | --- | --- |\n${d.requirements.map((r) => `| ${md(r.text)} | ${r.kind} | ${r.priority} | ${r.status} | ${r.basis} |`).join('\n')}\n`);
   const claims = (['electrical', 'software', 'mechanical'] as const).flatMap((k) => d.architecture[k].map((c) => `| ${k} | ${md(c.text)} | ${c.status} | ${c.basis} |`));
@@ -67,7 +69,7 @@ export function generated(i: PackageInput): { path: string; text: string }[] {
   return out;
 }
 
-const okName = (p: string) => p.length <= LIMITS.name && !p.startsWith('/') && !p.includes('\\') && !p.includes('\0') && p.split('/').every((s) => s && s !== '.' && s !== '..') && new TextEncoder().encode(p).length === p.length;
+const okName = (p: string) => p.length <= LIMITS.name && !p.startsWith('/') && !/^[A-Za-z]:/.test(p) && !p.includes('\\') && !p.includes('\0') && p.split('/').every((s) => s && s !== '.' && s !== '..') && new TextEncoder().encode(p).length === p.length;
 /** Decides what goes in, in a fixed order, within the limits. Needs no file system. */
 export function contents(i: PackageInput): { root: string; files: (ManifestFile & { data: Uint8Array })[]; left: Left[] } {
   const root = `${i.project.slug.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'invention'}-design-${i.project.version}`; const left = [...i.left]; const files: (ManifestFile & { data: Uint8Array })[] = []; let sum = 0; const seen = new Set<string>();
@@ -109,7 +111,7 @@ export function untar(bytes: Uint8Array): Entry[] {
 /** Builds the package in memory. */
 export function buildPackage(i: PackageInput): { name: string; bytes: Uint8Array; manifest: Manifest } {
   const c = contents(i); const manifest: Manifest = { format: FORMAT, formatVersion: 1, alchemax: i.alchemax, created: i.created, project: { id: i.project.id, name: i.doc.name }, revision: i.revision, designVersion: i.project.version, files: c.files.map(({ data: _d, ...f }) => f), left: c.left, says: 'Every file of this package is listed with its SHA-256 checksum. A file that is not listed does not belong to it. Nothing in it was built or measured by ALCHEMAX.' };
-  const all: Entry[] = [{ path: `${c.root}/manifest.json`, data: enc(scrub(JSON.stringify(manifest, null, 1))) }, ...c.files.map((f) => ({ path: `${c.root}/${f.path}`, data: f.data }))]; const t = Date.parse(i.created);
+  const all: Entry[] = [{ path: `${c.root}/manifest.json`, data: enc(scrub(i.clean ? i.clean(JSON.stringify(manifest, null, 1)) : JSON.stringify(manifest, null, 1))) }, ...c.files.map((f) => ({ path: `${c.root}/${f.path}`, data: f.data }))]; const t = Date.parse(i.created);
   return { name: `${c.root}.tar`, bytes: tar(all, Number.isFinite(t) ? t / 1000 : 0), manifest };
 }
 
