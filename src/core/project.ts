@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { Basis, HttpUrl, Pin } from './catalog.ts';
 import { Circuit } from './circuit.ts';
 import { MeasureGoal } from './measure.ts';
+import { emptyMechanical, Mechanical } from './mech.ts';
+import { emptyLab, Lab } from './lab.ts';
+import { emptyFab, Fab } from './fab.ts';
 
 export const DOC_VERSION = 1;
 
@@ -211,6 +214,8 @@ export const ProjectDoc = z
     placement: z.array(Placement).max(200).default([]), annotations: z.array(Annotation).max(300).default([]), circuits: z.array(Circuit).max(30).default([]), milestones: z.array(Milestone).max(30).default([]),
     // Added in 1.1.
     replacements: z.array(Replacement).max(100).default([]),
+    // Added in 1.4 to 1.7: where things sit, what is planned on the bench, and how it is made.
+    mechanical: Mechanical.default(emptyMechanical), lab: Lab.default(emptyLab), fab: Fab.default(emptyFab),
   })
   .strict()
   .superRefine((d, ctx) => {
@@ -242,13 +247,13 @@ export function emptyDoc(name: string, summary = ''): ProjectDoc {
     schema: DOC_VERSION, name, summary, intendedUse: '', targetHardware: '', budget: { currency: 'INR' },
     requirements: [], architecture: { electrical: [], software: [], mechanical: [] }, unknowns: [], concepts: [],
     blocks: [], links: [], parts: [], rails: [], connections: [], envelope: [], enclosure: null, firmware: null,
-    risks: [], checks: [], steps: [], references: [], placement: [], annotations: [], circuits: [], milestones: [], replacements: [],
+    risks: [], checks: [], steps: [], references: [], placement: [], annotations: [], circuits: [], milestones: [], replacements: [], mechanical: emptyMechanical(), lab: emptyLab(), fab: emptyFab(),
   };
 }
 /** Gives documents written by an older version the fields that were added since. Nothing else about them changes. */
 /** Stops at a design that no page could show: a list that is missing, or an entry in it that is nothing. What a value means is looked at when it is stored. */
 export function whole(d: ProjectDoc): void { if (!d || typeof d !== 'object' || typeof d.name !== 'string') throw new Error('This design has no name'); for (const [k, v] of Object.entries(emptyDoc('x'))) { const l = (d as unknown as Record<string, unknown>)[k]; if (Array.isArray(v) && (!Array.isArray(l) || l.some((x) => x === null || x === undefined))) throw new Error(`The list ${k} is damaged`); } if (d.connections.some((c) => !c.from?.ref || !c.to?.ref)) throw new Error('A wire is damaged'); }
-export function upgradeDoc(raw: unknown): ProjectDoc { const d = raw as ProjectDoc; return { ...d, placement: d.placement ?? [], annotations: d.annotations ?? [], circuits: d.circuits ?? [], milestones: d.milestones ?? [], replacements: d.replacements ?? [] }; }
+export function upgradeDoc(raw: unknown): ProjectDoc { const d = raw as ProjectDoc; return { ...d, placement: d.placement ?? [], annotations: d.annotations ?? [], circuits: d.circuits ?? [], milestones: d.milestones ?? [], replacements: d.replacements ?? [], mechanical: d.mechanical ?? emptyMechanical(), lab: d.lab ?? emptyLab(), fab: d.fab ?? emptyFab() }; }
 
 /** What kind of proof a piece of evidence is. Ordered from weakest to strongest claim about the physical world. */
 export const LEVELS = {

@@ -1,6 +1,6 @@
 # Release readiness, 1.3.0-dev.2
 
-This is a **development build** and no release candidate. It is on the branch `development/v1.3-integrity`, and it is not on `main`. The owner decides whether it goes there. Nothing in it says that a circuit made with it has been built.
+This is a **development build** and no release candidate. It was made on the branch `development/v1.3-integrity` and came to `main` through pull request 1, after the owner had reviewed it. Nothing in it says that a circuit made with it has been built.
 
 > [!WARNING]
 > **Why it is no candidate.** The security review went through eight rounds and a last look. No critical finding is known to be open, and everything that was rated high is corrected. But the last look still found two high problems, and their corrections were tested and **not reviewed again**. The reviewers were AI agents. No person has audited it.

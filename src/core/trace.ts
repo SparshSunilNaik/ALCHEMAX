@@ -2,8 +2,11 @@
 import { mark } from './basis.ts';
 import type { ProjectDoc } from './project.ts';
 import type { Op } from './proposal.ts';
+import { entriesMech, onMech, setsMech } from './mech.ts';
+import { entriesLab, onLab, setsLab } from './lab.ts';
+import { entriesFab, onFab, setsFab } from './fab.ts';
 
-type Leaves = Record<string, unknown>; type Area = 'parts' | 'connections' | 'rails' | 'requirements' | 'envelope' | 'enclosure' | 'blocks' | 'links' | 'checks' | 'steps' | 'firmware' | 'milestones' | 'risks' | 'unknowns' | 'architecture' | 'references' | 'annotations';
+type Leaves = Record<string, unknown>; type Area = 'parts' | 'connections' | 'rails' | 'requirements' | 'envelope' | 'enclosure' | 'blocks' | 'links' | 'checks' | 'steps' | 'firmware' | 'milestones' | 'risks' | 'unknowns' | 'architecture' | 'references' | 'annotations' | 'mechanical' | 'lab' | 'fab';
 /** Where an operation works, which entry it speaks of, and which of its fields it sets. What it sets counts, also when it was so before. An operation that is missing here does not compile. */
 const SETS: { [K in Op['op']]: { in: Area[]; on?: (o: Extract<Op, { op: K }>, doc: ProjectDoc) => string | null; sets?: (o: Extract<Op, { op: K }>) => string[] } } = {
   'part.add': { in: ['parts'] }, 'part.set': { in: ['parts'], on: (o) => o.ref, sets: (o) => [...(o.componentId ? ['componentId'] : []), ...(o.railId !== undefined ? ['railId'] : []), ...(o.qty ? ['qty'] : [])] }, 'part.reject': { in: ['parts'], on: (o) => o.ref, sets: () => ['status'] }, 'part.replace': { in: ['parts', 'connections'], on: (o) => o.ref, sets: () => ['componentId'] },
@@ -14,6 +17,7 @@ const SETS: { [K in Op['op']]: { in: Area[]; on?: (o: Extract<Op, { op: K }>, do
   'block.set': { in: ['blocks'], on: (o) => o.id, sets: () => ['label'] }, 'link.remove': { in: ['links'] }, 'check.add': { in: ['checks'] }, 'check.reopen': { in: ['checks'], on: (o) => o.id, sets: () => ['status'] }, 'step.add': { in: ['steps'] }, 'step.reopen': { in: ['steps'], on: (o) => o.id, sets: () => ['done'] },
   'firmware.set': { in: ['firmware'], on: () => 'settings', sets: () => ['board'] }, 'stage.add': { in: ['milestones'] }, 'risk.add': { in: ['risks'] }, 'question.add': { in: ['unknowns'] }, 'assumption.add': { in: ['architecture'] }, 'reference.add': { in: ['references'] }, 'note.add': { in: ['annotations'] },
   /* A file stands beside the design, and there its text is compared. */ 'firmware.file': { in: [] },
+  'mech.do': { in: ['mechanical'], on: (o, doc) => onMech(o.do, doc), sets: (o) => setsMech(o.do) }, 'lab.do': { in: ['lab'], on: (o, doc) => onLab(o.do, doc), sets: (o) => setsLab(o.do) }, 'fab.do': { in: ['fab'], on: (o, doc) => onFab(o.do, doc), sets: (o) => setsFab(o.do) },
 };
 /** A wire is the joint between two pins. Its number is another one when somebody draws it again. */
 const ends = (c: ProjectDoc['connections'][number]) => [`${c.from.ref}.${c.from.pin}`, `${c.to.ref}.${c.to.pin}`].sort().join(' to ');
@@ -27,6 +31,7 @@ function entries(doc: ProjectDoc, area: Area): Map<string, Leaves> {
   if (area === 'architecture') for (const [k, l] of Object.entries(doc.architecture)) for (const x of l) put(`${k} ${x.id}`, x);
   else if (area === 'enclosure') { if (doc.enclosure) { const { boards, cutouts, ...e } = doc.enclosure; put('case', e); for (const b of boards) put(`boards ${b.id}`, b); for (const c of cutouts) put(`cutouts ${c.id}`, c); } }
   else if (area === 'firmware') { if (doc.firmware) put('settings', doc.firmware); }
+  else if (area === 'mechanical' || area === 'lab' || area === 'fab') { for (const [k, v] of area === 'mechanical' ? entriesMech(doc) : area === 'lab' ? entriesLab(doc) : entriesFab(doc)) put(k, v); }
   else if (area === 'parts') for (const p of doc.parts) put(p.ref, p); else if (area === 'connections') for (const c of doc.connections) put(ends(c), c); else for (const x of doc[area] as { id: string }[]) put(x.id, x);
   return out;
 }

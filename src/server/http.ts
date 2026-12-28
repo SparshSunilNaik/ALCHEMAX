@@ -39,6 +39,10 @@ import { CatalogPart, Pin } from '../core/catalog.ts';
 import { byHand } from '../core/evidence.ts';
 import type { Act } from '../core/talk.ts';
 import { labRegistry } from './labtools.ts';
+import { routes as mechRoutes } from './areas/mech.ts';
+import { routes as labRoutes } from './areas/lab.ts';
+import { routes as fabRoutes } from './areas/fab.ts';
+import { routes as firmwareRoutes } from './areas/firmware.ts';
 import { Minds } from './minds.ts';
 import { ask, Ollama, propose } from './ollama.ts';
 import { Orchestrator } from './orchestrator.ts';
@@ -152,6 +156,8 @@ export async function startApp(o: AppOptions): Promise<App> {
   on('POST', '/api/projects/:id/firmware/create', async (c) => { const b = z.object({ framework: z.string() }).strict().parse(await c.body()); return job(() => e.fwCreate(c.p[0]!, b.framework as never)); });
   on('POST', '/api/projects/:id/firmware/pins', (c) => e.fwPins(c.p[0]!));
   on('POST', '/api/projects/:id/firmware/build', async (c) => { const b = z.object({ tool: z.string(), allowDownloads: z.boolean().optional(), fqbn: z.string().max(100).optional() }).strict().parse(await c.body()); return job(() => e.build(c.p[0]!, b.tool as ToolId, { ...(b.allowDownloads ? { allowDownloads: true } : {}), fqbn: b.fqbn })); });
+  // The workbenches of 1.4 to 1.7 bring their own routes.
+  for (const r of [mechRoutes, labRoutes, fabRoutes, firmwareRoutes]) r({ e, on: on as never, job });
   // PCB and mechanical
   on('GET', '/api/projects/:id/pcb', (c) => ({ files: e.pcbFiles(c.p[0]!) }));
   on('POST', '/api/projects/:id/pcb/generate', (c) => job(() => e.pcbGenerate(c.p[0]!)));

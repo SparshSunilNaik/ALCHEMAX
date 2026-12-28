@@ -7,7 +7,6 @@
 - Have someone with electronics experience review the rules, the current calculation and the catalogue
 - Have a person review the security
 - Decide about 1.2.0 and 1.3.0. Neither is approved. [What is open](RELEASE_READINESS.md)
-- Decide whether 1.3.0-dev.2 comes to `main`. It is on `development/v1.3-integrity`
 - Watch somebody who is new to hardware follow [Your first circuit with ALCHEMAX](FIRST_CIRCUIT.md), and write down where they stop
 - Complete a task through Claude Code. [Five minutes, step by step](AI_INTEGRATIONS.md#try-claude-code-yourself)
 - Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck

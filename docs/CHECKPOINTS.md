@@ -1,8 +1,16 @@
 # Checkpoints
 
+## The road to 2.0, branch `development/v2-olympus`
+
+One night of work from 1.3.0-dev.2 towards 2.0: mechanics, the bench, firmware, fabrication, and one model that joins them. Every row is one commit that was pushed by itself. "Checked" says what ran on that state, and no more.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Start: both servers stopped, the owner's data copied and compared file by file, a new branch from `main`. Every design gets three new areas (mechanics, bench, fabrication), each with one operation that only a proposal can carry. The pages that said 1.3.0-dev.2 was not on `main` are corrected | NEXT | {units} unit tests | The three areas are empty so far |
+
 ## 1.3.0-dev.2, integrity
 
-Stabilisation of what is there: one way for every change, values that can be traced, and tests that are quicker to use. No new workbench. This work stands on the branch `development/v1.3-integrity` and is not part of `main`. It goes there only when the owner says so. Every row is one commit and one push. The hash of a row is entered with the row after it.
+Stabilisation of what is there: one way for every change, values that can be traced, and tests that are quicker to use. No new workbench. This work was done on the branch `development/v1.3-integrity` and came to `main` through pull request 1 (merge commit `88ba760`), after the owner had reviewed it.
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
@@ -25,7 +33,7 @@ Stabilisation of what is there: one way for every change, values that can be tra
 | 17 | Security corrections by cause: titles above a value have to be known, results belong to the part they were made with, conditions are kept only when all of them is judged, no edited schematic is ever replaced, every started program has limits. A local model no longer fills in numbers. Version of the rules is 2.6.0 | `313672b` | 4,054 unit tests, the probes of all four reviewers repeated, 4,000 made-up data sheets without a wrong number, 6,000 random circuits against an independent solver | Not reviewed again yet. About half of the dangerous wishes of one reviewer get no word of danger |
 | 18 | Final independent security review, in rounds until no critical finding was left. File ownership is proven at the one place that writes files. A failed check cannot turn green again through the history. Data sheets: closed lists of understood conditions and footnotes, and a supply current is only read when its own line says that the part is at work. Batteries are judged full and empty | `5bcdaf5` | 4,732 unit tests, 168 in Chromium, 67 demonstrations, 6,000 random circuits without a missed danger, 1,503 made-up data sheets without a wrong number. Rounds, findings and corrections: [review](SECURITY_REVIEW_1_3_DEV2.md) | The last two corrections were tested with the reviewer's probes and not reviewed again. No person has audited it. Firefox and WebKit run in checkpoint 19 |
 | 19 | Evaluation with 150 cases that nobody had seen, run once, and the complete regression. Two gaps it showed are closed: SPI lines that are crossed, and a usual value in one line of a data sheet against the range in another. One command goes through 20 demonstrations of proof and permission | `d74d7a6` | 4,733 unit tests, 168 in Chromium, 161 in Firefox, 159 in WebKit, 67 demonstrations, fresh copy, 0 known vulnerabilities, 30 minutes of steady use, upgrades from database versions 1 to 11, backup and restore. [Testing](TESTING.md) | **98 of 150 cases right**, 25 of the others because of one sentence that is not understood. So conditions and old proposals were not measured. [Evaluation](EVALUATION.md) |
-| 20 | The guides, what is ready and what is not, the road to a candidate, and version 1.3.0-dev.2 as a **development build**. It is not on `main`, has no tag and no release | `a41fe24` | 4,733 unit tests, a second run of 30 minutes with 777 actions and 0 problems, all links in the documents. The owner's data was compared by checksum and is unchanged | The owner decides about `main`. [What is open](RELEASE_READINESS.md) |
+| 20 | The guides, what is ready and what is not, the road to a candidate, and version 1.3.0-dev.2 as a **development build**. It had no tag and no release, and came to `main` afterwards | `a41fe24` | 4,733 unit tests, a second run of 30 minutes with 777 actions and 0 problems, all links in the documents. The owner's data was compared by checksum and is unchanged | The owner decides about `main`. [What is open](RELEASE_READINESS.md) |
 
 ## 1.3.0, development build
 

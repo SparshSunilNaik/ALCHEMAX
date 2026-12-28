@@ -2,7 +2,7 @@
 
 ## 1.3.0-dev.2, 28 December 2026
 
-A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It is on the branch `development/v1.3-integrity` and not on `main`. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
+A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It came to `main` on 28 December 2026 through pull request 1. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
 
 Changed:
 
