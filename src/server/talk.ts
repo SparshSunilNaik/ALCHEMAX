@@ -28,6 +28,7 @@ import { fwWords } from '../core/fwwords.ts';
 import { fabWords } from '../core/fabwords.ts';
 import { labWords } from '../core/labwords.ts';
 import { mechWords } from '../core/mechwords.ts';
+import { packageWords } from '../core/package.ts';
 import { fwOffer } from './areas/firmware.ts';
 import type { ProposalItem } from '../core/proposal.ts';
 import { publicTerms } from './research/providers.ts';
@@ -132,6 +133,7 @@ export class Talk {
     const out = (says: string[], pr?: { id: string; title: string } | null, more: Block[] = []) => { this.reply(id, '', [...says.filter(Boolean).slice(0, 12).map((s): Block => ({ t: 'say', text: s.slice(0, 2000) })), ...(pr ? [{ t: 'proposal' as const, id: pr.id, title: pr.title, again: text.slice(0, 600) }, { t: 'say' as const, text: 'Nothing has been changed. Look at the proposal, and accept or reject each item.' }] : []), ...more]); return true; };
     const offer = (title: string, items: ProposalItem[]) => { const pr = this.e.fwPropose(projectId, { title: title.slice(0, 200), reason: `Worked out from your words: "${text.slice(0, 300)}".`, items }, 'owner'); return { id: pr.id, title: pr.title }; };
     try {
+      const pack = packageWords(text); if (pack) return out(pack.says, null, [{ t: 'do', buttons: [{ label: 'Open the export', do: { act: 'go', to: '/fabrication' } }] }]);
       const mech = mechWords(text, doc); if (mech) { if ('ask' in mech) return out([mech.ask], null, [{ t: 'do', buttons: [{ label: 'Open the Mechanical page', do: { act: 'go', to: '/mechanical' } }] }]); const items = mech.ops.map((o, i): ProposalItem => ({ id: `mech-${i + 1}`, op: { op: 'mech.do', do: o }, why: 'You asked for it.' })); return out(mech.says, items.length ? offer(`Mechanical change to ${doc.name}`, items) : null, [{ t: 'do', buttons: [{ label: 'Open the Mechanical page', do: { act: 'go', to: '/mechanical' } }] }]); }
       /* The older readers answer questions about the list of parts, prices and steps. These take only what was not understood before. */ const FAB = /\b(?:assembly (?:guide|order|plan|sequence)|(?:still )?need to buy|shopping list|procurement|(?:3d[- ]?)?print (?:the|an?|my) |laser[- ]?cut|hand[- ]?cut|without sacrificing)\b/i; const LAB = /\b(?:plan (?:a|the|an) (?:test|experiment)|test plan|what (?:should|do|can) i measure|measure first|^record \d)/i;
       const fab = !FAB.test(text) ? null : fabWords(text, doc, lookup, this.e.store.owned(), { projectId, all: this.e.store.parts() }); if (fab) { if ('ask' in fab) return out([fab.ask]); const items: ProposalItem[] = [...fab.ops.map((o, i): ProposalItem => ({ id: `fab-${i + 1}`, op: { op: 'fab.do', do: o }, why: 'You asked for it.' })), ...(fab.items ?? [])]; return out(fab.says, items.length ? offer(`Fabrication and assembly of ${doc.name}`, items) : null, [{ t: 'do', buttons: [{ label: 'Open the Fabrication page', do: { act: 'open', place: 'fabrication' } }] }]); }
