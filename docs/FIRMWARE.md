@@ -86,7 +86,7 @@ A build counts as outdated when the sources changed, and also when they describe
 
 It reads calls it knows, such as `gpio_init(15)` or `pinMode(PIN_LED, OUTPUT)`. Pins that are computed, hidden in a macro or set in a library are not seen.
 
-### What is proven, by kind of board
+### How far each kind of board has been taken
 
 One table with six columns: template available, toolchain configured, source generated, compilation verified, firmware image produced, hardware execution verified. A cell says yes only for something that is there: a tool that answered on this computer, files of this project, a build that ran and is not outdated. The last column never says yes, because ALCHEMAX puts no program on a board.
 
