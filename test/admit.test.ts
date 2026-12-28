@@ -3,20 +3,20 @@ import { admit, type Read, type Seen } from '../src/core/admit.ts';
 import { extract, type DocBlock, type Fact } from '../src/core/extract.ts';
 
 const line = (text: string, where = 'page 2'): DocBlock => ({ kind: 'text', text, where }); const row = (...cells: string[]): DocBlock => ({ kind: 'row', text: cells.join(' | '), cells, where: 'page 2' });
-const at = (block: DocBlock, o: Partial<Seen> = {}): Seen => ({ block, columns: false, titled: true, valued: false, conditions: -1, model: 'QX90', ours: (t) => t.trim() === 'QX90', ...o });
+const at = (block: DocBlock, o: Partial<Seen> = {}): Seen => ({ block, columns: false, above: ['Operating conditions'], valued: false, conditions: -1, model: 'QX90', ours: (t) => t.trim() === 'QX90', ...o });
 const ask = (r: Read, block: DocBlock, o: Partial<Seen> = {}) => admit(r, at(block, o)).why; const V = (x: Partial<Read>): Read => ({ key: 'supplyV', ...x });
 
 describe('The door between a line and a number', () => {
   it('opens for a line that is understood', () => {
     for (const b of [line('Supply voltage: 3.0 V to 3.6 V'), line('Supply voltage 3.0 V to 3.6 V'), line('• Input Voltage Range: 3.0V to 3.6V'), row('Supply voltage (VDD)', '3.0 to 3.6', 'V'), row('QX90', 'Supply voltage', '3.0 V to 3.6 V'), row('VCC', 'DC supply voltage', '3.0–3.6 V')]) expect(ask(V({ min: 3, max: 3.6 }), b), b.text).toBeNull();
     expect(ask(V({ min: 3, typ: 3.3, max: 3.6 }), row('Supply voltage', 'VDD', '3.0', '3.3', '3.6', 'V'), { columns: true })).toBeNull();
-    expect(admit({ key: 'supplyMa', max: 4 }, at(row('Supply current', 'ICC', 'VIN = 5 V, TA = 25 °C', '4', 'mA'), { columns: true }))).toEqual({ why: null, conditions: 'VIN = 5 V, TA = 25 °C' });
+    expect(admit({ key: 'supplyMa', max: 4 }, at(row('Supply current', 'ICC', 'VIN = 5 V, TA = 25 °C', '4', 'mA'), { columns: true }))).toEqual({ why: null, conditions: 'VIN = 5 V, TA = 25 °C', nums: { max: 4 } });
   });
   it.each<[string, Read, DocBlock, RegExp, Partial<Seen>?]>([
     ['a sentence', V({ min: 2.3, max: 6 }), line('With a low load the part goes on to work from an input of 2.3 V to 6.0 V'), /number|sentence|says/], ['an equation', V({ typ: 1 }), line('The input voltage VIN = VR + 1.0V; IOUT = 100 μA.'), /sentence/],
-    ['another current', { key: 'supplyMa', typ: 0.01 }, row('Reverse current', 'IR', '10', 'μA'), /"Reverse"/], ['a peak', { key: 'supplyMa', typ: 160 }, row('Peak current', '160', 'mA'), /"Peak"/], ['a reading at one temperature', { key: 'tempC', typ: 25 }, line('Ta = 25 °C'), /sentence|names what/],
+    ['another current', { key: 'supplyMa', typ: 0.01 }, row('Reverse current', 'IR', '10', 'μA'), /"Reverse IR"/], ['a peak', { key: 'supplyMa', typ: 160 }, row('Peak current', '160', 'mA'), /"Peak"/], ['a reading at one temperature', { key: 'tempC', typ: 25 }, line('Ta = 25 °C'), /sentence|names what/],
     ['a second number', V({ typ: 3.3 }), row('Supply voltage', '3.3 V', '5 V'), /2 numbers/], ['a remark with a number', V({ typ: 3.3 }), row('Supply voltage', '3.3 V', '5 V tolerant inputs'), /holds a number/], ['a version', { key: 'forwardV', typ: 1.9 }, row('Forward voltage', 'High efficiency red', '1.9', 'V'), /High efficiency red/],
-    ['no unit', V({ typ: 3.3 }), row('Supply voltage', '3.3'), /no unit/], ['a single value with conditions and no heading', { key: 'supplyMa', typ: 3.1 }, row('Supply current', 'ICC', 'VIN = 5 V', '3.1', 'mA'), /lowest, the usual or the highest/], ['nothing says whether to work with it', V({ typ: 7 }), row('Supply voltage', '7', 'V'), /damage starts/, { titled: false }],
+    ['no unit', V({ typ: 3.3 }), row('Supply voltage', '3.3'), /no unit/], ['a single value with conditions and no heading', { key: 'supplyMa', typ: 3.1 }, row('Supply current', 'ICC', 'VIN = 5 V', '3.1', 'mA'), /lowest, the usual or the highest/], ['nothing says whether to work with it', V({ typ: 7 }), row('Supply voltage', '7', 'V'), /damage starts/, { above: [] }],
     ['numbers in the wrong order', V({ min: 5, typ: 3.3, max: 3.6 }), row('Supply voltage', '5', '3.3', '3.6', 'V'), /exclude each other/, { columns: true }], ['a battery', V({ typ: 3 }), row('Battery supply voltage', '3 V'), /"Battery"/], ['a cell that is missing', V({ min: 3, max: 3.6 }), row('Supply voltage', '3.0', '3.3', '3.6', 'V'), /3 numbers/, { columns: true }],
   ])('stays shut for %s, and says why', (_, r, b, why, o) => { expect(ask(r, b, o ?? {})).toMatch(why); });
 });

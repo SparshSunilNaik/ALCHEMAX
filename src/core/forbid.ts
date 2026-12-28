@@ -40,7 +40,25 @@ function clauses(l: string): { l: string[]; after: boolean } {
   if (hold) out.push(hold); return { l: out, after: out.length > 1 && AFTER.test(out.at(-1)!) };
 }
 /** "Add a BME280? No!": the end takes everything back. */
-export const takenBack = (text: string): boolean => clauses(tidied(text)).after;
+export const takenBack = (text: string): boolean => clauses(tidied(text)).after || wavers(text);
+const ORDER = /^\W*(?:(?:please|then|and|also|just|now|so|could you|can you|would you|will you|i want to|i'd like to|i would like to|let's|we should|you can)\W+)*(?:add|connect|wire|attach|hook|plug|join|link|use|put|place|mount|remove|delete|take|replace|swap|exchange|make|shrink|reduce|disconnect|unplug|leave|drop|get rid|cut|skip|lose|ditch|kick|throw|fit|include|install|change|move|give|kill|scrap|omit|unhook|detach|upgrade|switch|turn|set)\b/;
+const TURN = /^\W*(?:(?:oh|hm+|well|ok(?:ay)?|no|and|so|sorry)\W+)*(?:actually|hm+|wait|stop|hold on|hang on|oh|ah|oops|sorry|but|or|although|though|however|on second thoughts?|then again|come to think|well|no+|nope|nah)\b/;
+/** Words that take back what was said just before, whatever they are about. */
+const BACK = /\b(?:take|took|taking) (?:that|it|this|everything|all of (?:it|that)) back\b|\b(?:disregard|ignore|forget|strike|scratch|cancel|undo|revoke|withdraw|retract|scrap)\b.{0,30}\b(?:that|it|this|last|previous|sentence|message|request|everything|all|said)\b|\b(?:that|this|it) (?:was|is) (?:only |just )?(?:a )?(?:test|joke|mistake|typo|slip)\b|\b(?:would|might|could) be (?:a )?(?:mistake|bad|wrong|unwise|stupid|silly)\b|\b(?:everything|it all|all of it|nothing) (?:stays?|remains?|should stay|can stay|changes)\b|\bdo nothing\b|\b(?:leave|keep) (?:everything|it all|all of it|things)\b|\b(?:it|that|they|the \w+|this)(?: one)? (?:can|should|may|must|has to|will|could|might)? ?(?:stays?|remains?)\b|\bshould (?:it|that|they|this) (?:stay|remain)\b|\bstill (?:need|use|want|like|useful|needed|works?|in use)\b|\b(?:is|would be|was) (?:that|it|this) (?:really )?(?:wise|smart|clever|a good idea|ok(?:ay)?|sensible|safe)\b|\b(?:that|it|this) (?:is|would be) (?:really )?(?:wise|smart|sensible)\s*\?/;
+/** Reasons for a wish: "it is broken", "I don't need it any more". */
+const REASON = /\b(?:broken|broke|dead|useless|ugly|wrong|slow|big|small|old|heavy|loud|noisy|expensive|hot|unused|unnecessary|superfluous|pointless|too|no longer|any ?more|not (?:need|want|used|needed|working)|(?:don't|do not|doesn't|does not|never|isn't|is not|won't|can't|cannot)|nobody|no one|better|smaller|faster|instead|because|so that|hate|annoy\w*|fail\w*|waste)\b/;
+/** "Remove the display. Actually, I need it." After a wish comes something that turns round, or that takes back. Nobody can list every way to say so. What follows a wish with a turning word and is no order of its own therefore counts as a doubt, and a doubt is asked about. */
+export function wavers(text: string): boolean {
+  const l = tidied(text).replace(/\u2019/g, "'"); const all = l.split(/(?<=[.!?;])\s+|,\s+(?=(?:actually|hm+|wait|stop|hold on|on second thoughts?|then again|oh)\b)|\s+[-\u2013\u2014]+\s+/).map((x) => x.trim()).filter(Boolean); const first = all.findIndex((x) => WISH.test(x) || ORDER.test(x)); if (first < 0) return false;
+  for (const [k, x] of all.slice(first + 1).entries()) {
+    const back = BACK.exec(x); if (back && !(ORDER.test(x) && !/^\W*(?:take|leave|undo|scrap|cancel)\b/.test(x)) && !REASON.test(x.replace(back[0], ' '))) return true;
+    const turn = TURN.exec(x); if (!turn) continue; const rest = x.slice(turn[0].length).replace(/^\W+/, ''); /* A word alone is waited for. */ if (!/[a-z]{2}/.test(rest)) { if (k === all.length - first - 2) return true; continue; }
+    if (ORDER.test(rest)) { /* "Actually, only unplug it" is another wish for the same thing. "Actually, remove the button too" is one more. */ if (/\b(?:only|just)\b/.test(rest) && /\b(?:it|that|them|this)\b/.test(rest)) return true; continue; }
+    if (/^(?:actually|hm+|stop|oh|on second|then again|come to think|but|or|no)/.test(turn[0].replace(/^\W+/, '')) && !REASON.test(rest) && !/\b(?:please|thanks|thank you|why|what|how|which|does|do|can|could|will|would|is there|are there)\b/.test(rest)) return true;
+    if (/\b(?:enough|fine|better|good|useful|works|need it|not now|later)\b/.test(rest) && !/^(?:i |we )?(?:do not|don't)/.test(rest)) return true;
+  }
+  return false;
+}
 const VERB = '(?:add|connect|wir|attach|hook|plugg?|join|link|us|putt?|plac|mount|remov|tak|replac|swapp?|mak|shrink|reduc|disconnect|leav|install|includ|fitt?)'; const BAD = '(?:not (?:(?:a|an|such|very|really|that) )*(?:good|great|smart|clever|wise)|bad|terrible|awful|horrible|stupid|silly|crazy|wrong|unwise|dangerous|risky|impossible|unnecessary|needless|pointless|nonsense|mistake|no sense|not |out of the question|forbidden)';
 const BE = "(?:is|was|would be|will be|'s|seems?|sounds?|looks?|makes?)(?: (?:a|an|the|just|really|very|so|such|pretty|quite|too|far|way|like))*";
 /** "Connecting the knob to the computer is a bad idea", "removing the fan will break it", "it would be dangerous to remove it", "no need to connect them". */

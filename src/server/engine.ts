@@ -14,6 +14,7 @@ import type { CatalogPart } from '../core/catalog.ts';
 import { lift, stillSame } from '../core/lift.ts';
 import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, secondLook, whyFailed } from '../core/circuit.ts';
 import { everyFinding, checkOnce, runChecks, type CheckReport } from '../core/checks.ts';
+import type { Proposal } from './store.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
 import { diffDocs, diffFindings, shortDiff } from '../core/diff.ts';
 import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
@@ -26,7 +27,7 @@ import { impact, isElectrical, torn } from '../core/impact.ts';
 import { applyItems, originOf, previewItems, type ProposalItem } from '../core/proposal.ts';
 import { needs } from '../core/owned.ts';
 import { readiness } from '../core/readiness.ts';
-import { olderThan, replaceReport } from '../core/replace.ts';
+import { outlived, replaceReport, standing } from '../core/replace.ts';
 import { checkParams, ENGINE_LEVEL, simModel, type SimEngine, type SimResult } from '../core/sim.ts';
 import { showMa, showV, showW, UnitError } from '../core/units.ts';
 import { assemblySteps, bomCsv, connectionCsv } from '../core/wiring.ts';
@@ -34,7 +35,7 @@ import { Sessions } from './sessions.ts';
 import { cleanRel, inside, listFiles, readInside, sha256, UserError, writeInside } from './files.ts';
 import { inspectImage, PICO_BOARDS } from '../core/image.ts';
 import { inspectStl, type MeshReport } from '../core/mesh.ts';
-import { describeEnd, run, sandboxAvailable, scrub, type RunResult } from './runner.ts';
+import { describeEnd, readMade, run, sandboxAvailable, scrub, type RunResult } from './runner.ts';
 import { scadSource, stl } from './shapes.ts';
 import { Store, type Evidence, type ProjectRow, type TaskRow, newId } from './store.ts';
 import { LOCAL_TOOLS, PICO, Toolbox, type ToolId } from './tools.ts';
@@ -81,17 +82,21 @@ export class Engine {
   readonly dataDir: string;
   /** Conditions that came with a wish. They reach every change that is worked out for it, however deep. */
   private terms = new AsyncLocalStorage<{ list: Condition[]; found: Outcome[] }>();
+  /** The conditions that the request being worked on was made with, word for word. */
+  saidWith(): string[] { return (this.terms.getStore()?.list ?? []).map((c) => c.text); }
   async under<T>(list: Condition[], work: () => Promise<T>): Promise<{ r: T; found: Outcome[] }> { if (!list.length) return { r: await work(), found: [] }; const box = { list, found: [] as Outcome[] }; return { r: await this.terms.run(box, work), found: box.found }; }
   /** Stores a proposal that rules worked out. One that breaks a condition of the wish is not stored, and what cannot be judged is written into it. */
   private put(p: ProjectRow, v: { title: string; reason: string; items: ProposalItem[] }, o: Parameters<Store['addProposal']>[2]) {
-    const box = this.terms.getStore(); if (!box) return this.store.addProposal(p.id, v, o); const now = this.store.project(p.id).doc; const next = applyItems(now, v.items, this.store.lookup, originOf(o.source), new Date().toISOString()).doc; const got = box.list.map((c) => weigh(c, now, next, this.store.lookup, new Set(this.store.owned().flatMap((r) => (r.doc.componentId ? [r.doc.componentId] : []))))); box.found.push(...got);
+    /* An AI program chose it, and the rules only did the sums. */ if (o.actor === 'mcp' && o.source === 'rules') { o = { ...o, author: 'An AI program. The rules worked it out' }; }
+    /* Whatever the rules prepare says itself what the rules have against it. */ if (o.source === 'rules' || o.source === 'owner') { const fresh = previewItems(this.store.project(p.id).doc, v.items, this.store.lookup, originOf(o.source, o.actor), new Date().toISOString()).findings.added.filter((f) => f.severity === 'error'); if (fresh.length) v = { ...v, reason: `Read this first: the rules report ${fresh.length === 1 ? 'a new error' : `${fresh.length} new errors`} with this change. ${fresh.slice(0, 4).map((f) => `${f.title}.`).join(' ')} ${v.reason}`.slice(0, 2000) }; }
+    const box = this.terms.getStore(); if (!box) return this.store.addProposal(p.id, v, o); const now = this.store.project(p.id).doc; const next = applyItems(now, v.items, this.store.lookup, originOf(o.source, o.actor), new Date().toISOString()).doc; const got = box.list.map((c) => weigh(c, now, next, this.store.lookup, new Set(this.store.owned().flatMap((r) => (r.doc.componentId ? [r.doc.componentId] : []))))); box.found.push(...got);
     const bad = got.filter((x) => x.state === 'broken'); if (bad.length) throw new UserError(`This would break what you asked for. ${bad.map((x) => `"${x.text}": ${x.says}`).join(' ')} Nothing was prepared.`);
     return this.store.addProposal(p.id, { ...v, reason: `${v.reason.slice(0, 1200)} You also said: ${got.map((x) => `"${x.text.slice(0, 160)}" (${x.state === 'kept' ? 'kept' : 'not proven'})`).join(', ')}.`.slice(0, 2000) }, o);
   }
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
     this.dataDir = dataDir;
     this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog')); this.sessions = new Sessions(this.store);
-    /* What a program that is gone was about to write is finished or taken back before anybody reads it. */ for (const x of settlePending(dataDir, { root: (id) => { try { return this.fwRoot(this.store.project(id)); } catch { return null; } }, accepted: (id, pid, items) => { try { const pr = this.store.proposal(id, pid); return items.every((i) => pr.decisions[i] === 'accepted'); } catch { return false; } } })) { if (x.how === 'left alone') console.error(`A change was interrupted, and ${x.path} was changed since. It was left as it is.`); this.store.emit('firmware.files.changed', { path: x.path }, { projectId: x.project, actor: 'system' }); }
+    /* What a program that is gone was about to write is finished or taken back before anybody reads it. */ for (const x of settlePending(dataDir, { root: (id) => { try { return this.fwRoot(this.store.project(id)); } catch { return null; } }, accepted: (slip) => { let pr: Proposal; try { pr = this.store.proposal(slip.project, slip.proposal); } catch { return null; } /* A slip speaks only for files that this very proposal asked for. */ const ops = slip.items.map((i) => pr.items.find((x) => x.id === i)?.op); if (ops.length !== slip.files.length || !slip.files.every((f) => ops.some((o) => o?.op === 'firmware.file' && o.path === f.path && o.text === f.text))) return null; return slip.items.every((i) => pr.decisions[i] === 'accepted'); } })) { if (x.how === 'left alone') console.error(`A change was interrupted, and ${x.path} was changed since. It was left as it is.`); if (x.how === 'set aside') { console.error(`What is left of an interrupted change to ${x.path} could not be settled. It is kept in the folder "pending" of your data, and no file was touched for it any more.`); continue; } this.store.emit('firmware.files.changed', { path: x.path }, { projectId: x.project, actor: 'system' }); }
     this.tools = new Toolbox({ 'ngspice-wasm': `45.2 (eecircuit-engine ${depVersion('eecircuit-engine')})`, manifold: depVersion('manifold-3d') }, o.toolPath);
   }
   close() { for (const a of this.aborts.values()) a.abort(); if (this.poll) clearInterval(this.poll); this.store.close(); }
@@ -137,7 +142,7 @@ export class Engine {
   cancel(taskId: string) { const t = this.store.task(taskId); if (!['queued', 'running'].includes(t.status)) return t; this.store.db.run('UPDATE tasks SET cancel_requested=1 WHERE id=?', taskId); this.aborts.get(taskId)?.abort(); return this.store.task(taskId); }
   private watchCancels() { this.poll ??= setInterval(() => { for (const r of this.store.db.all<{ id: string }>("SELECT id FROM tasks WHERE cancel_requested=1 AND status IN ('queued','running')")) this.aborts.get(r.id)?.abort(); }, 400); }
 
-  private proof(p: ProjectRow | null, ctx: TaskCtx, e: { kind: string; level: Level; title: string; outcome: Evidence['outcome']; tool: string; toolVersion: string; inputs: unknown; outputs: unknown }) { return this.store.addEvidence({ projectId: p?.id ?? null, taskId: ctx.id, docVersion: p?.version ?? null, ...e }); }
+  private proof(p: ProjectRow | null, ctx: TaskCtx, e: { kind: string; level: Level; title: string; outcome: Evidence['outcome']; tool: string; toolVersion: string; inputs: unknown; outputs: unknown }) { return this.store.addEvidence({ projectId: p?.id ?? null, taskId: ctx.id, docVersion: p?.version ?? null, ...e }, p ? standing(p.doc) : undefined); }
   private requireTrust(p: ProjectRow) { if (!p.trusted) throw new UserError('This project was imported. Building it can run code that came with it. Look through its files, then mark it as trusted.', 403); }
 
   // ---- Projects ----------------------------------------------------------
@@ -146,7 +151,7 @@ export class Engine {
     if (idea.trim().length < 8) throw new UserError('Describe the idea in a sentence or two');
     return this.task('invention.draft', { title: 'Draft an invention', actor }, async () => { const d = draftInvention(idea, this.store.parts(), typeof name === 'string' ? { name } : name ?? {}); return { ok: true, summary: `Drafted ${d.doc.requirements.length} requirements and ${d.doc.parts.length} parts for you to review.`, result: d }; });
   }
-  revision(id: string, label: string, note: string, actor: Actor = 'owner') { const p = this.store.project(id); return this.task('revision.create', { projectId: p.id, title: `Seal revision: ${label}`, actor }, async () => { const n = this.store.createRevision(p.id, label, note, actor); return { ok: true, summary: `Revision ${n} is stored.`, result: { number: n } }; }); }
+  revision(id: string, label: string, note: string, actor: Actor = 'owner') { const p = this.store.project(id); return this.task('revision.create', { projectId: p.id, title: `Seal revision: ${label}`, actor }, async () => { /* A label such as "Approved by the owner" says who approved. So it says first who wrote that. */ const n = actor === 'mcp' ? this.store.createRevision(p.id, `By an AI program: ${label}`, `An AI program sealed this and wrote the label. ${note}`.trim(), actor) : this.store.createRevision(p.id, label, note, actor); return { ok: true, summary: `Revision ${n} is stored.`, result: { number: n } }; }); }
 
   /** Compares two stored designs. "now" is the current state. */
   compare(id: string, from: number | 'now', to: number | 'now') {
@@ -161,7 +166,7 @@ export class Engine {
     if (e.kind !== 'validation') return null; const old = (e.outputs as Partial<CheckReport>).findings; if (!old) return null; const d = diffFindings(old, runChecks(doc, this.store.lookup).findings); return d.added.length || d.gone.length || d.still.length ? 'changed' : 'same';
   }
   /** Evidence with its standing today: made for a part that is gone, or a calculation that would now give something else. */
-  evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: olderThan(p.doc, x)?.to.name ?? null, now: (newest || x.kind === 'simulation') && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
+  evidenceRows(p: ProjectRow) { const seen = new Set<string>(); return this.store.evidenceList(p.id, { limit: 60 }).map((x) => { const newest = !seen.has(x.kind); seen.add(x.kind); return { ...x, older: outlived(p.doc, x)?.now ?? null, now: (newest || x.kind === 'simulation') && x.docVersion !== p.version ? this.recheck(p.doc, x) : null }; }); }
   /** What is settled, what is open and what to do next. */
   readiness(id: string) { return readiness(this.standing(this.store.project(id))); }
   /** What readiness is worked out from. Without "own", nothing about the parts of the owner is in it. */
@@ -185,7 +190,7 @@ export class Engine {
   /** Compares and traces. Stores nothing. */
   replacement(id: string, ref: string, componentId: string) {
     const p = this.store.project(id); const has = p.doc.parts.find((x) => x.ref === ref); if (!has) throw new UserError(`${ref.slice(0, 8)} is not in this project`, 404); if (!this.store.lookup(componentId)) throw new UserError('That part is not in your library', 404); if (has.componentId === componentId) throw new UserError(`${ref} already is that part`);
-    const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => ({ id: e.id, title: e.title, kind: e.kind, created: e.created })); return { version: p.version, ...replaceReport(p.doc, ref, componentId, this.store.lookup, { evidence }, new Date().toISOString()) };
+    const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !outlived(p.doc, e)).map((e) => ({ id: e.id, title: e.title, kind: e.kind, created: e.created })); return { version: p.version, ...replaceReport(p.doc, ref, componentId, this.store.lookup, { evidence }, new Date().toISOString()) };
   }
   /** Turns the comparison into a proposal. The part changes only when the owner accepts it. */
   proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner', read = false, /** The version that an AI program has read. */ seen?: number) {
@@ -196,7 +201,7 @@ export class Engine {
   }
   /** Works out a change that somebody asked for in words, and what it does to the design. Stores nothing. */
   change(id: string, wish: ChangeWish) {
-    const p = this.store.project(id); try { const w = workOut(p.doc, wish, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence: wish.do === 'requirement' || wish.do === 'requirements' ? [] : evidence, basis: originOf(w.source) }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
+    const p = this.store.project(id); try { const w = workOut(p.doc, wish, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !outlived(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence: wish.do === 'requirement' || wish.do === 'requirements' ? [] : evidence, basis: originOf(w.source) }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
   }
   proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner', read = false) {
     const p = this.store.project(id); const w = this.change(id, wish);
@@ -205,7 +210,7 @@ export class Engine {
   }
   /** Several wishes of one message, worked out one on top of the other. Stores nothing. */
   together(id: string, l: OneOf[]) {
-    const p = this.store.project(id); try { const w = together(p.doc, l, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !olderThan(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
+    const p = this.store.project(id); try { const w = together(p.doc, l, this.store.parts(), this.store.lookup); const evidence = this.store.evidenceList(p.id, { limit: 60 }).filter((e) => !outlived(p.doc, e)).map((e) => e.title); return { version: p.version, ...w, blocks: impactBlocks(p.doc, w.items, this.store.lookup, { evidence }) }; } catch (e) { if (e instanceof CannotChange) throw new UserError(e.message); throw e; }
   }
   proposeTogether(id: string, l: OneOf[], actor: Actor = 'owner', read = false) {
     const p = this.store.project(id); this.together(id, l);
@@ -215,20 +220,20 @@ export class Engine {
   preview(id: string, pid: string, only?: string[]) { return checkOnce(() => this.previewNow(id, pid, only)); }
   private previewNow(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));
-    const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source), new Date().toISOString());
+    const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source, pr.actor), new Date().toISOString());
     const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } }
     const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const problem = this.fileProblem(p, i.op); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text }]; });
-    const at = new Date().toISOString(); const next = applyItems(p.doc, items.filter((i) => v.results.find((r) => r.id === i.id)?.ok), this.store.lookup, originOf(pr.source), at).doc; const wired = items.some(isElectrical); const at2 = (l: ProjectDoc) => ({ parts: l.parts.filter((x) => x.status !== 'rejected'), connections: l.connections });
+    const at = new Date().toISOString(); const next = applyItems(p.doc, items.filter((i) => v.results.find((r) => r.id === i.id)?.ok), this.store.lookup, originOf(pr.source, pr.actor), at).doc; const wired = items.some(isElectrical); const at2 = (l: ProjectDoc) => ({ parts: l.parts.filter((x) => x.status !== 'rejected'), connections: l.connections });
     const effect = wired ? impact(p.doc, next, this.store.lookup) : null; const lapses = this.lapses(p, next); const sealed = this.store.db.get<{ n: number }>('SELECT MAX(number) n FROM revisions WHERE project_id=? AND created<=?', p.id, pr.created)?.n ?? null;
     /** Everything somebody has to know to decide, in one place: what it is for, what it touches, what is open, and who may say yes. */
     const card = { project: { id: p.id, name: p.name }, madeFor: { designVersion: pr.baseVersion, revision: sealed }, designNow: p.version, valid: v.results.every((r) => r.ok), operations: [...new Set(items.map((i) => i.op.op))], touches: { parts: effect?.parts.map((x) => x.ref) ?? [...new Set(items.flatMap((i) => ('ref' in i.op && typeof i.op.ref === 'string' ? [i.op.ref] : [])))], pins: effect?.pins.map((x) => x.pin) ?? [], nets: effect?.nets.map((x) => x.name) ?? [], files: files.map((f) => f.path) }, findings: v.findings.added.map((f) => ({ severity: f.severity, title: f.title })), needsEvidence: effect?.asks.filter((x) => x.fresh).map((x) => x.title) ?? [], unknown: effect?.unknowns.filter((x) => x.fresh).map((x) => x.title) ?? [], noLongerHolds: lapses.map((x) => x.title), decision: { by: 'The owner, inside ALCHEMAX. No program can accept a proposal.', mustConfirm: v.stops.map((f) => f.title) } };
-    return { version: p.version, card, ...v, files, impact: effect, torn: wired ? torn(p.doc, pr, items.map((i) => i.id), this.store.lookup, originOf(pr.source), at) : null, lapses, then: wired ? at2(next) : null };
+    return { version: p.version, card, ...v, files, impact: effect, torn: wired ? torn(p.doc, pr, items.map((i) => i.id), this.store.lookup, originOf(pr.source, pr.actor), at) : null, lapses, then: wired ? at2(next) : null };
   }
   /** Results on record that would no longer describe the design. They are kept, and marked as outdated once the change is made. */
   lapses(p: ProjectRow, next: ProjectDoc) {
     const swapped = new Set(p.doc.parts.filter((x) => { const y = next.parts.find((q) => q.ref === x.ref); return !y || y.componentId !== x.componentId || (y.status === 'rejected') !== (x.status === 'rejected'); }).map((x) => x.ref));
     return this.evidenceRows(p).flatMap((e): { id: string; title: string; created: string; why: string }[] => {
-      if (e.older || e.now === 'changed') return []; const say = (why: string) => [{ id: e.id, title: e.title, created: e.created, why }]; const then = this.recheck(next, e); if (then === 'changed') return say(e.kind === 'simulation' ? 'The wiring it was taken from would be another one.' : 'Worked out again, it would give something else.');
+      if (e.older || e.now === 'changed') return []; const say = (why: string) => [{ id: e.id, title: e.title, created: e.created, why }]; const gone = swapped.size ? outlived(next, e, p.doc) : null; if (gone) return say(`It was made with another part as ${gone.ref}. Then ${gone.now} would be there.`); const then = this.recheck(next, e); if (then === 'changed') return say(e.kind === 'simulation' ? 'The wiring it was taken from would be another one.' : 'Worked out again, it would give something else.');
       return then === null && swapped.size && /^(?:firmware|fw|host|build|image|twin)/.test(e.kind) && p.doc.parts.some((x) => swapped.has(x.ref) && x.componentId && x.componentId === p.doc.firmware?.board) ? say('It was made for the board that would change.') : [];
     });
   }
@@ -244,8 +249,8 @@ export class Engine {
         const files = items.flatMap((i) => (i.op.op === 'firmware.file' ? [i.op] : [])); for (const f of files) { const bad = this.fileProblem(p, f); if (bad) throw new UserError(`${f.path}: ${bad}. Nothing was changed.`); }
         const root = this.fwRoot(p); if (files.length) forget = note(this.dataDir, { project: p.id, proposal: pid, items: items.filter((i) => i.op.op === 'firmware.file').map((i) => i.id), files: files.map((f) => { const full = inside(root, f.path); return { path: f.path, before: existsSync(full) ? readFileSync(full).toString('base64') : null, text: f.text }; }) });
         for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
-      })); forget(); return r;
-    } catch (e) { for (const u of undo.reverse()) u(); forget(); throw e; }
+      })); /* From here on it is accepted. A slip that cannot be removed takes nothing back: the next start finds both sides in agreement. */ try { forget(); } catch { /* settled at the next start */ } return r;
+    } catch (e) { for (const u of undo.reverse()) u(); try { forget(); } catch { /* the first error is the one that says what happened */ } throw e; }
   }
 
   // ---- Electrical --------------------------------------------------------
@@ -343,7 +348,7 @@ export class Engine {
         } else if (tool === 'clang-cortexm') {
           if (!src.portable.length) fail('No board-independent source files were found.');
           ok = true;
-          for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(copy, f), '-o', o1], tmp, 60_000, boxed); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readFileSync(o1), kind: 'object' }); }
+          for (const f of src.portable) { const o1 = join(tmp, `${basename(f)}.o`); const r = await go(bin!, ['--target=thumbv6m-none-eabi', '-mcpu=cortex-m0plus', '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-Os', '-Wall', '-c', inside(copy, f), '-o', o1], tmp, 60_000, boxed); if (r.ended !== 'exit' || r.code !== 0) { ok = false; break; } outputs.push({ name: `cortex-m0plus/${basename(f)}.o`, data: readMade(o1), kind: 'object' }); }
         } else if (tool === 'pico-sdk') {
           const part = p.doc.parts.find((x) => x.status !== 'rejected' && PICO_BOARDS[x.componentId ?? '']); const board = part && PICO_BOARDS[part.componentId!]; if (!board) fail('This project has no Raspberry Pi Pico board. Add the board you use, so that the image is built for the right chip.');
           const cc = [...src.portable, ...src.boardOnly].filter((f) => f.startsWith('src/')); if (!cc.length) fail('There are no source files in src.'); const odd = cc.find((f) => !/^[\w./-]+$/.test(f)); if (odd) fail(`Rename ${odd}. File names for this build may only use letters, digits, dots, dashes and underscores.`);
@@ -351,7 +356,7 @@ export class Engine {
           writeInside(tmp, 'CMakeLists.txt', picoCmake(cc));
           const env = { TMPDIR: tmp, HOME: tmp, PICO_SDK_PATH: PICO.sdk, SOURCE_DATE_EPOCH: '946684800' }; const box = { sandboxDir: tmp, env, readable: [LOCAL_TOOLS] }; const [a, b] = [join(tmp, 'build-1'), join(tmp, 'build-2')];
           const one = async (d: string) => { const c = await go(bin!, ['-G', 'Ninja', '-S', tmp, '-B', d, `-DPICO_BOARD=${board!.id}`, `-DPICO_TOOLCHAIN_PATH=${PICO.bin}`, '-DPICO_NO_PICOTOOL=1', '-DCMAKE_BUILD_TYPE=Release'], tmp, 120_000, box); if (c.ended !== 'exit' || c.code !== 0) return false; const m = await go(bin!, ['--build', d], tmp, 300_000, box); if (m.ended !== 'exit' || m.code !== 0) return false; const u = await go(PICO.picotool, ['uf2', 'convert', join(d, 'firmware.elf'), join(d, 'firmware.uf2')], tmp, 60_000, box); return u.ended === 'exit' && u.code === 0; };
-          ok = await one(a); const at = (d: string, x: string) => readFileSync(join(d, `firmware.${x}`));
+          ok = await one(a); const at = (d: string, x: string) => readMade(join(d, `firmware.${x}`));
           if (ok) {
             const made = { elf: at(a, 'elf'), bin: at(a, 'bin'), uf2: at(a, 'uf2') }; const report = inspectImage(board!, made); ok = report.ok; for (const m of report.problems) logs.push(`ALCHEMAX: ${m}.`);
             // The same source is built again in another folder. Only identical files count as reproducible.
@@ -366,15 +371,15 @@ export class Engine {
           if (!files.some((f) => f.path === 'platformio.ini')) fail('There is no platformio.ini. Set up a PlatformIO project first.');
           if (!o.allowDownloads) fail('PlatformIO may download several hundred MB of toolchains. Allow downloads for this build to continue.');
           const r = await go(bin!, ['run', '-d', root], root, 900_000); ok = r.ended === 'exit' && r.code === 0;
-          if (ok) for (const f of listFiles(join(root, '.pio', 'build')).filter((x) => /firmware\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `platformio/${f.path.replaceAll('/', '-')}`, data: readFileSync(join(root, '.pio', 'build', f.path)), kind: 'firmware' });
+          if (ok) for (const f of listFiles(join(root, '.pio', 'build')).filter((x) => /firmware\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `platformio/${f.path.replaceAll('/', '-')}`, data: readMade(join(root, '.pio', 'build', f.path)), kind: 'firmware' });
         } else if (tool === 'arduino-cli') {
           if (!o.fqbn || !/^[\w.-]+:[\w.-]+:[\w.-]+$/.test(o.fqbn)) fail('Give the board as vendor:arch:board, for example arduino:avr:uno.');
           const sk = files.find((f) => f.path.endsWith('.ino')); if (!sk) fail('There is no .ino sketch.');
           const r = await go(bin!, ['compile', '--fqbn', o.fqbn!, '--output-dir', tmp, dirname(inside(root, sk!.path))], tmp, 600_000); ok = r.ended === 'exit' && r.code === 0;
-          if (ok) for (const f of listFiles(tmp).filter((x) => /\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `arduino/${basename(f.path)}`, data: readFileSync(join(tmp, f.path)), kind: 'firmware' });
+          if (ok) for (const f of listFiles(tmp).filter((x) => /\.(bin|elf|hex|uf2)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `arduino/${basename(f.path)}`, data: readMade(join(tmp, f.path)), kind: 'firmware' });
         } else {
           const r = await go(bin!, ['-C', root, '-B', join(root, 'build'), 'build'], root, 900_000, process.env.IDF_PATH ? { env: { IDF_PATH: process.env.IDF_PATH } } : {}); ok = r.ended === 'exit' && r.code === 0;
-          if (ok) for (const f of listFiles(join(root, 'build')).filter((x) => /^[^/]+\.(bin|elf)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `esp-idf/${f.path}`, data: readFileSync(join(root, 'build', f.path)), kind: 'firmware' });
+          if (ok) for (const f of listFiles(join(root, 'build')).filter((x) => /^[^/]+\.(bin|elf)$/.test(x.path) && x.bytes < 20e6)) outputs.push({ name: `esp-idf/${f.path}`, data: readMade(join(root, 'build', f.path)), kind: 'firmware' });
         }
         if (ctx.signal.aborted) { this.store.emit('firmware.build.failed', { tool: st.name, reason: 'Cancelled' }, { projectId: p.id, actor }); return { ok: false, summary: 'Cancelled' }; }
         // A tool that claims success without producing its artifact has not succeeded.
@@ -407,13 +412,12 @@ export class Engine {
       if (!p.doc.parts.length) throw new UserError('Add parts first');
       const base = fileName(p.name); const sch = kicadSchematic(p.doc, this.store.lookup); const net = kicadNetlist(p.doc, this.store.lookup); parseSexp(sch); parseSexp(net);
       const root = this.pcbRoot(p);
-      const existing = existsSync(join(root, `${base}.kicad_sch`)) ? readFileSync(join(root, `${base}.kicad_sch`), 'utf8') : null;
-      // Hand-edited schematics are never overwritten.
-      const target = existing && !existing.includes('(generator "alchemax")') ? `${base}-generated` : base;
+      // A file is only replaced when it is, to the last byte, one that was written here before. Everything else belongs to the owner, whatever it says about itself, and gets company under a new name.
+      const ours = (name: string) => { const f = join(root, name); if (!existsSync(f)) return true; try { return this.store.wrote(p.id, `kicad/${name}`, sha256(readFileSync(f))); } catch { return false; } }; const free = (b: string) => ours(`${b}.kicad_sch`) && ours(`${b}.net`); let target = base; for (let n = 1; !free(target); n++) { if (n > 200) throw new UserError('There are too many schematics with this name. Tidy up the folder "pcb" of this project first.'); target = n === 1 ? `${base}-generated` : `${base}-generated-${n}`; }
       writeInside(root, `${target}.kicad_sch`, sch); writeInside(root, `${target}.net`, net);
       if (!existsSync(join(root, `${target}.kicad_pro`))) writeInside(root, `${target}.kicad_pro`, JSON.stringify({ meta: { filename: `${target}.kicad_pro`, version: 1 } }, null, 2));
       const ev = this.proof(p, ctx, { kind: 'pcb-files', level: 'static', title: 'KiCad schematic written', outcome: 'info', tool: 'ALCHEMAX KiCad writer', toolVersion: VERSION, inputs: { docVersion: p.version }, outputs: { files: [`${target}.kicad_sch`, `${target}.net`], sha256: sha256(sch), openedInKicad: false } });
-      this.store.saveArtifact(p, `kicad/${target}.kicad_sch`, sch, 'schematic', ev, actor);
+      this.store.saveArtifact(p, `kicad/${target}.kicad_sch`, sch, 'schematic', ev, actor); this.store.saveArtifact(p, `kicad/${target}.net`, net, 'netlist', ev, actor);
       return { ok: true, evidenceId: ev, summary: 'Schematic and netlist written. KiCad has not opened or checked them yet.', result: { schematic: `${target}.kicad_sch` } };
     });
   }
@@ -436,7 +440,7 @@ export class Engine {
         const r = await run(bin, [...(erc ? ['sch', 'erc'] : ['pcb', 'drc']), '--format', 'json', '--severity-all', '--output', out, f], { cwd: tmp, timeoutMs: 180_000, signal: ctx.signal });
         if (r.ended !== 'exit' || r.code !== 0 || !existsSync(out)) throw new UserError(`KiCad gave no report. ${describeEnd(r, 180_000)}. ${scrub(r.stderr, [dirname(f), tmp]).slice(0, 300)}`);
         const V = z.object({ type: z.string(), severity: z.string(), description: z.string() }); const R = z.object({ kicad_version: z.string().optional(), violations: z.array(V).optional(), unconnected_items: z.array(V).optional(), sheets: z.array(z.object({ violations: z.array(V) })).optional() });
-        let rep; try { rep = R.parse(JSON.parse(readFileSync(out, 'utf8'))); } catch { throw new UserError('KiCad wrote a report that could not be read, so there is no result.'); }
+        let rep; try { rep = R.parse(JSON.parse(readMade(out).toString('utf8'))); } catch { throw new UserError('KiCad wrote a report that could not be read, so there is no result.'); }
         if (erc ? !rep.sheets : !rep.violations) throw new UserError('KiCad wrote a report without the expected sections, so there is no result.');
         const v = [...(rep.sheets?.flatMap((s) => s.violations) ?? []), ...(rep.violations ?? []), ...(rep.unconnected_items ?? [])]; const errors = v.filter((x) => x.severity === 'error').length;
         const ev = this.proof(p, ctx, { kind: erc ? 'erc' : 'drc', level: 'toolrun', title: erc ? 'KiCad ERC' : 'KiCad DRC', outcome: errors ? 'fail' : v.length ? 'info' : 'pass', tool: 'KiCad', toolVersion: st.version ?? 'unknown', inputs: { file, sha256: sha256(readFileSync(f)) }, outputs: { errors, total: v.length, violations: v.slice(0, 200) } });
@@ -454,7 +458,7 @@ export class Engine {
         const r = await run(bin, ['pcb', 'export', 'gerbers', '--output', tmp + '/', f], { cwd: tmp, timeoutMs: 180_000, signal: ctx.signal }); const made = listFiles(tmp).filter((x) => x.bytes > 0 && x.bytes < 30e6);
         if (r.ended !== 'exit' || r.code !== 0 || !made.length) throw new UserError(`KiCad did not export Gerbers. ${describeEnd(r, 180_000)}.`);
         const ev = this.proof(p, ctx, { kind: 'gerber', level: 'toolrun', title: 'Gerber export', outcome: 'info', tool: 'KiCad', toolVersion: st.version ?? 'unknown', inputs: { file, sha256: sha256(readFileSync(f)) }, outputs: { files: made } });
-        for (const m of made) this.store.saveArtifact(p, `gerber/${m.path}`, readFileSync(join(tmp, m.path)), 'gerber', ev, actor);
+        for (const m of made) this.store.saveArtifact(p, `gerber/${m.path}`, readMade(join(tmp, m.path)), 'gerber', ev, actor);
         return { ok: true, evidenceId: ev, summary: `Exported ${made.length} files. Inspect them in a Gerber viewer before ordering anything.` };
       } finally { rmSync(tmp, { recursive: true, force: true }); }
     });
@@ -511,7 +515,7 @@ export class Engine {
         for (const k of ['base', 'lid'] as const) {
           const f = join(tmp, `${k}.stl`); const r = await run(bin, ['-o', f, '--export-format', 'binstl', '-D', `part="${k}"`, join(tmp, 'model.scad')], box); logs.push(scrub(r.stderr, [tmp, realpathSync(tmp)]).slice(0, 10_000));
           if (r.ended !== 'exit' || r.code !== 0 || !existsSync(f)) throw new UserError(`OpenSCAD did not produce the ${k}. ${describeEnd(r, 120_000)}. ${logs.at(-1)!.slice(0, 300)}`);
-          const data = readFileSync(f); const m = inspectStl(data); if (m.problems.length) throw new UserError(`OpenSCAD wrote a ${k} that is not a closed solid. ${m.problems[0]}.`);
+          const data = readMade(f); const m = inspectStl(data); if (m.problems.length) throw new UserError(`OpenSCAD wrote a ${k} that is not a closed solid. ${m.problems[0]}.`);
           // Two separate geometry programs have to arrive at the same part. Round holes are cut into the same number of facets in both.
           const agrees = m.sizeMm.every((x, a) => Math.abs(x - own[k].size[a]!) <= 0.01) && Math.abs(m.volumeMm3 - own[k].volumeMm3) <= own[k].volumeMm3 * 0.001; out[k] = { ...m, ours: { sizeMm: own[k].size.map((x) => Math.round(x * 1000) / 1000), volumeMm3: Math.round(own[k].volumeMm3 * 100) / 100 }, agrees }; files.push([k, data]);
         }

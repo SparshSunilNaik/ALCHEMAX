@@ -137,7 +137,7 @@ export const Risk = z
 export type Risk = z.infer<typeof Risk>;
 
 export const CheckItem = z
-  .object({ id: Id, text: Text.min(1), method: z.enum(['inspection', 'calculation', 'simulation', 'tool', 'measurement']), expected: Text.optional(), status: z.enum(['pending', 'pass', 'fail', 'skipped']), evidenceId: z.string().max(60).optional(), note: Text.optional() })
+  .object({ id: Id, text: Text.min(1), method: z.enum(['inspection', 'calculation', 'simulation', 'tool', 'measurement']), expected: Text.optional(), status: z.enum(['pending', 'pass', 'fail', 'skipped']), evidenceId: z.string().max(60).optional(), note: Text.optional(), /** Written by an AI program. */ by: z.literal('ai').optional() })
   .strict()
   // A physical check cannot be ticked without pointing at the evidence for it.
   .refine((c) => c.status !== 'pass' || c.method === 'inspection' || !!c.evidenceId, { message: 'A passed check needs linked evidence', path: ['evidenceId'] });

@@ -186,6 +186,14 @@ export function alternatives(doc: ProjectDoc, ref: string, parts: CatalogPart[],
     .sort((a, b) => (a.counts.lost * 5 + a.counts.modify * 2 + a.counts.unknown) - (b.counts.lost * 5 + b.counts.modify * 2 + b.counts.unknown) || a.name.localeCompare(b.name)).slice(0, max);
 }
 
+/** Which part stood where when a result was made. It is written into the result, because the design goes back and forth and the clock does not. */
+export const standing = (doc: Pick<ProjectDoc, 'parts'>): Record<string, string> => Object.fromEntries(doc.parts.filter((p) => p.status !== 'rejected' && p.componentId).map((p) => [p.ref, `${p.componentId}${p.ohms === undefined ? '' : `|${p.ohms}`}`]));
+const CODE = /^(firmware|fw|host|test|build|image|twin|syntax|object)/;
+/** The part that is another one now than when a result was made, or null when the result still speaks of this design. `was` is the design it held for, when the result itself does not say. A result without both is judged by the replacements on record. */
+export function outlived(doc: Pick<ProjectDoc, 'parts' | 'replacements' | 'firmware'>, e: { created: string; kind: string; inputs?: unknown }, was?: Pick<ProjectDoc, 'parts'> | null): { ref: string; now: string } | null {
+  const said = (e.inputs as { design?: unknown } | null | undefined)?.design; const then = said && typeof said === 'object' && !Array.isArray(said) ? (said as Record<string, unknown>) : was ? standing(was) : null; if (!then) { const r = olderThan(doc, e); return r && { ref: r.ref, now: r.to.name }; }
+  const now = standing(doc); const board = doc.firmware?.board; for (const [ref, x] of Object.entries(then)) { if (!Object.hasOwn(now, ref) || now[ref] === x) continue; const id = (s: unknown) => String(s).split('|')[0]; /* Code runs on the board. What hangs beside it changes no test of the code. */ if (CODE.test(e.kind) && id(x) !== board && id(now[ref]) !== board) continue; return { ref, now: doc.parts.find((p) => p.ref === ref)!.name }; } return null;
+}
 /** Results from before a replacement describe another design. Host tests of code are only touched when the board under the code changed. */
 export function olderThan(doc: { replacements: Replacement[]; firmware: ProjectDoc['firmware'] }, e: { created: string; kind: string }): Replacement | null {
   const code = /^(firmware|fw|host|test|build|image|twin)/.test(e.kind); return [...doc.replacements].reverse().find((r) => e.created < r.at && (!code || r.from.componentId === doc.firmware?.board || r.to.componentId === doc.firmware?.board)) ?? null;

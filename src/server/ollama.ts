@@ -1,4 +1,5 @@
 // Local model access. Only ever talks to Ollama on this computer, never pulls a model, and treats every reply as untrusted text.
+import { unmark } from '../core/marks.ts';
 import { Agent, request, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
 import type { CheckReport } from '../core/checks.ts';
@@ -81,7 +82,7 @@ export const ANSWER_RULES = 'You assist a hobbyist who is learning electronics. 
 export function projectBrief(d: ProjectDoc, checks?: CheckReport): string {
   const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
   const t = [`Name: ${d.name}`, `Summary: ${cut(d.summary, 500)}`, 'Requirements:', ...d.requirements.filter((r) => r.status !== 'rejected').slice(0, 30).map((r) => `- ${cut(r.text, 160)} (${r.basis})`), 'Parts:', ...d.parts.slice(0, 40).map((p) => `- ${p.ref}: ${cut(p.name, 80)}, rail ${p.railId ?? 'none'}`), 'Rails:', ...d.rails.map((r) => `- ${r.name}: ${r.volts} V, max ${r.maxMa ?? 'unknown'} mA`), 'Known risks:', ...d.risks.slice(0, 15).map((r) => `- ${cut(r.title, 120)}`), 'Open questions:', ...d.unknowns.slice(0, 15).map((u) => `- ${cut(u.text, 140)}`), ...(checks ? ['Rule check findings:', ...checks.findings.slice(0, 12).map((f) => `- ${f.severity}: ${cut(f.title, 140)}`)] : [])].join('\n');
-  return cut(t, 9000).replaceAll('<<<', '').replaceAll('>>>', '');
+  return cut(unmark(t), 9000);
 }
 
 export function propose(e: Engine, o: Pick<Ollama, 'chat'>, p: ProjectRow, model: string, focus: string) {

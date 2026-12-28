@@ -14,7 +14,7 @@ import { engine } from './kit.ts';
 
 const e = engine(); const s = e.store; const parts = s.parts(); const PART = { currentBasis: 'unknown', costBasis: 'unknown', basis: 'user', status: 'accepted', qty: 1, role: '', x: 0, y: 0 };
 const doc = (o: object) => ProjectDoc.parse({ ...emptyDoc('Test'), ...o }); const rail = { id: 'v5', name: '5 V', volts: 5, source: 'external', conversion: 'none', basis: 'user' };
-const load = (o: object, limit?: number) => railBudgets(doc({ rails: [{ ...rail, ...(limit ? { maxMa: limit } : {}) }], parts: [{ ...PART, ref: 'U1', name: 'Board', railId: 'v5', ...o }] }), s.lookup);
+const load = (o: object, limit?: number) => railBudgets(doc({ rails: [{ ...rail, ...(limit ? { maxMa: limit } : {}) }], parts: [{ ...PART, ref: 'U1', name: 'Board', railId: 'v5', currentBasis: 'user', ...o }] }), s.lookup);
 
 describe('the power budget', () => {
   it('says "fits" only when the limit and every peak are known', () => {

@@ -85,7 +85,7 @@ The reader used to fill a number in unless one of some twenty checks objected. E
 
 What it replaced: three passes over documents about several parts are now one rule, and reading limits out of sentences is gone.
 
-Measured on the 35 real documents and pages that were collected for 1.1.0: 42 numbers of 65 lines before, 7 of 69 now. The 7 were compared with the page by hand and are right. In the test, 400 clean and 1,500 messy made-up sheets are read, whose true values are known. Clean ones are read by more than 99 %, and no messy one gives a wrong number. 24,500 more were run once, with the same result. These sheets come from the same author as the reader, so this is no independent proof.
+Measured on the 35 real documents and pages that were collected for 1.1.0: 42 numbers of 65 lines before, 7 of 69 after this step and 5 of 70 after [the review](#what-the-review-of-this-phase-changed). They were compared with the page by hand and are right. In the test, 400 clean and 1,500 messy made-up sheets are read, whose true values are known. Clean ones are read by more than 99 %, and no messy one gives a wrong number. 24,500 more were run once, with the same result. These sheets come from the same author as the reader, so this is no independent proof.
 
 One careful mistake stays: a title in the middle of a table, without a header below it, can leave working values marked as damage limits.
 
@@ -135,3 +135,31 @@ The reader of wishes itself did not grow, except for one line of [other words fo
 "Connected" could mean a settings file, a program that was found, a connection, a tool that ran, a model that understood, or a finished task. `core/capabilities.ts` now keeps six lines, each with its own proof, and a test takes every single one away and checks that the others do not bring it back. A connection is written down when it opens, also when no tool follows.
 
 Whether a model understands enough is only shown after the owner ran [24 frozen questions](PROVIDER_CHECK.md). Nobody has done that yet, and no program of the owner was started for this work.
+
+## What the review of this phase changed
+
+Four AI reviewers attacked the result ([what they found](SECURITY_REVIEW_1_3_DEV2.md)). Their findings had eleven causes, and each cause was closed in one place where that was possible.
+
+| | Cause | What closes it | Kept by |
+| --- | --- | --- | --- |
+| C1 | A number was not compared with its text | The reader marks raised and lowered figures as such. A lowest value above the highest one, or a value that would count as "usual" without the word, stays text | `test/admit.test.ts` |
+| C2 | What stands around a value counted as fine | `core/above.ts` turns this round as well: every word in the titles, groups and column heads above a line has to be known. An unknown word is the reason to show the line and fill in nothing | 4,000 made-up sheets with 20 kinds of traps, no wrong number |
+| C3 | A second way around the check | A local model may point at a line. It never fills in a number any more, not even one that stands there. **This ability was taken away** | `test/research.test.ts` |
+| C4 | Equal spelling decided what is compared | Pins, packages and signs are brought to one form first. What may differ is said to be uncertain | `test/contradict.test.ts` |
+| C5 | A result was not tied to its part | Every result stores which part stood at each place when it was made. A check that was passed opens again when that part changes, whoever changes it and however. After going back, the old result counts again and the new one does not | `test/authority.test.ts` |
+| C6 | A comparison could pass on a guess | A value that somebody or an AI only supposed may show a mistake and never the absence of one | `test/electrical.test.ts` |
+| C7 | An exemption instead of a calculation | An output that limits its own current is taken out of the circuit, and the lights are calculated again. If they still get current, it comes from somewhere else | `test/electrical.test.ts` |
+| C8 | A lost condition | A condition is "kept" only when every word of it was judged. One unknown word makes it "not proven". Conditions survive a question, an answer and a button. "What if there is a wire instead of R1?" is worked out in the circuit | `test/authority.test.ts`, `test/suppose.test.ts` |
+| C9 | A file was written without proof | A schematic or a netlist is replaced only when it is, to the last byte, one that ALCHEMAX wrote. Everything else gets company under a new name | `test/authority.test.ts` |
+| C10 | The unknown fell through to "all right" | The question "is this still in the design?" has an answer for every one of the operations, and a new one without an answer does not compile. A note of an interrupted change that makes no sense is set aside and named, and never stops a start | `test/authority.test.ts` |
+| C11 | Limits were chosen at each call | Every program that is started has a limit for memory, together with all that it starts. What a confined one writes is limited as well, and its files are measured before they are read | `test/authority.test.ts` |
+
+Smaller things from the same review: what a program chose is marked as its suggestion, also when the rules did the sums, and counts towards the places for programs. Checks and revisions made by a program say so. Many small changes by a program no longer push the owner's own steps out of undo. Undo names the files that stay. A project from a file was accepted by nobody here. A source does not vouch for words that a program changed. The result of the [24 questions](PROVIDER_CHECK.md) is worked out from the answers at every reading, so no file can claim it.
+
+### Left open on purpose
+
+- A resistor value that an AI suggested and **you accepted** is a design choice, like any other part in the list. It is not a claim about the world, so the calculations use it.
+- A pin that can be input and output counts as an input behind a button. If your program drives it, a short circuit there is not reported ([why](ELECTRICAL_RULES.md#how-currents-are-calculated)).
+- A closed worker process ends with its task or its time limit. If the main program is killed from outside at that very moment, a calculation can go on until it is finished.
+- A confined compiler can read the folders of the system, such as `/usr` and `/Library`. It cannot reach your files or the network.
+- About half of 115 dangerous wishes that a reviewer made up get no word of danger. Nearly all of them prepare nothing. See [Safety](SAFETY.md#dangerous-wishes-in-ordinary-words).

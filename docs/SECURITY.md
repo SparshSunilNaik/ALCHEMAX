@@ -468,6 +468,14 @@ So this holds for the version that these corrections are in:
 - More problems of the same kind are likely. A value from a data sheet is therefore a suggestion with its page and its line, and nothing counts before you approve it.
 - The reviewers were AI agents of the same kind as the author. No person has audited the program, and no electrical engineer has looked at the rules.
 
+## Review of 1.3.0-dev.2
+
+The phase after 1.3.0-dev.1 looked for the causes behind 23 rounds of findings, and rebuilt the boundaries where they came from ([Architectural integrity](INTEGRITY.md)). Four new AI reviewers then attacked the result: one critical, 18 high, 28 medium and 19 low problems, with [eleven causes](SECURITY_REVIEW_1_3_DEV2.md). [What closes each cause](INTEGRITY.md#what-the-review-of-this-phase-changed) and what stays open is written down there.
+
+The critical one: generating a schematic a second time could overwrite one that you had edited by hand. **If you generated a schematic with 1.3.0-dev.1 or older and edited it, look at your copy before you generate again with that version.**
+
+One ability was taken away instead of repaired: a local model can no longer fill in a number from a data sheet.
+
 ## Checks
 
 ```

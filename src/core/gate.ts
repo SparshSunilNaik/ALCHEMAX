@@ -1,6 +1,7 @@
 // The one door to a design. Whoever changes a project, by hand, by a proposal, through another program, by undo, from an old revision or from a file, passes here, and every check runs every time.
 // What differs between the ways is written down in one table and nowhere else: a new way has to say what it does about each check, or it does not compile.
 import { isDeepStrictEqual } from 'node:util';
+import { standing } from './replace.ts';
 import { emptyDoc, ProjectDoc, type CheckItem } from './project.ts';
 import { settleReviews, stops, type Stop } from './verdict.ts';
 import type { Lookup } from './wiring.ts';
@@ -37,9 +38,10 @@ const decided = (d: ProjectDoc) => [d.rails.map(({ maxMa: _m, limitBasis: _l, ef
 const list = (l: Stop[]) => `${l.slice(0, 3).map((f) => f.title).join('. ')}.${l.length > 3 ? ` And ${l.length - 3} more.` : ''}`;
 
 /** Checks one change and gives the design that may be stored. `proof` says what is wrong with the evidence of a ticked check, and null when it holds. */
-export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; proof: (c: CheckItem, after: ProjectDoc) => string | null; /** Incompatibilities that the owner has read. */ seen?: string[] }): Passed {
+export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; proof: (c: CheckItem, after: ProjectDoc, /** The design it held for until now. */ was?: ProjectDoc | null) => string | null; /** Incompatibilities that the owner has read. */ seen?: string[] }): Passed {
   const rule = WAYS[way]; let doc = ProjectDoc.parse(raw); if (rule.suggest) doc = ProjectDoc.parse(restrainAgent(before ?? emptyDoc(doc.name), doc));
-  doc = { ...doc, checks: doc.checks.map((c) => { if (c.status !== 'pass' || !c.evidenceId || (rule.proofs === 'ask' && isDeepStrictEqual(before?.checks.find((x) => x.id === c.id), c))) return c; const no = o.proof(c, doc); if (!no) return c; if (rule.proofs === 'ask') throw new GateError(no, 400); const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) };
+  const kept = (c: CheckItem) => !!before && isDeepStrictEqual(before.checks.find((x) => x.id === c.id), c); const swapped = !!before && !isDeepStrictEqual(standing(before), standing(doc));
+  doc = { ...doc, checks: doc.checks.map((c) => { if (c.status !== 'pass' || !c.evidenceId || (rule.proofs === 'ask' && kept(c) && !swapped)) return c; /* A check that was passed with another part in place is open again, whoever changed the part and however. */ const old = rule.proofs === 'ask' && kept(c); const no = o.proof(c, doc, kept(c) ? before : null); if (!no || old && o.proof(c, before!, before) !== null) return c; if (rule.proofs === 'ask' && !old) throw new GateError(no, 400); const { evidenceId: _e, ...x } = c; return { ...x, status: 'pending' as const }; }) };
   const no = settleReviews(rule.marks === 'drop' ? null : before, doc, o.lookup); if (no) throw new GateError(no);
   if (before && isDeepStrictEqual(electrical(before), electrical(doc))) return { doc, came: [] };
   const came = stops(before ?? { ...doc, parts: [], connections: [], rails: [] }, doc, o.lookup); const fresh = came.filter((f) => !o.seen?.includes(f.key));
@@ -53,7 +55,7 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   const d = structuredClone(after);
   const mark = <T extends object>(old: T[], list: T[], idOf: (x: T) => string, demote: (x: T, prev: T | undefined) => T): T[] =>
     list.map((x) => { const prev = old.find((o) => idOf(o) === idOf(x)); return prev && isDeepStrictEqual(prev, x) ? x : demote(x, prev); });
-  const claim = <T extends { id: string; basis: string; status: string; source?: string | undefined }>(o: T[], l: T[]) => mark(o, l, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'proposed' }));
+  const claim = <T extends { id: string; basis: string; status: string; source?: string | undefined }>(o: T[], l: T[]) => mark(o, l, (x) => x.id, (x, p) => { /* A source stood for the old words. It does not vouch for new ones. */ const { source: _s, ...rest } = x; return { ...(p && 'text' in x && 'text' in p && x.text !== p.text && x.source === p.source ? rest : x), basis: 'ai', status: 'proposed' } as typeof x; });
   d.requirements = claim(before.requirements, d.requirements);
   d.unknowns = claim(before.unknowns, d.unknowns);
   for (const k of ['electrical', 'software', 'mechanical'] as const) d.architecture[k] = claim(before.architecture[k], d.architecture[k]);
@@ -63,7 +65,7 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
   d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
-  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
+  d.checks = mark(before.checks, d.checks, (x) => x.id, (x, p) => { const { evidenceId: _e, ...rest } = x; return { ...rest, by: 'ai' as const, status: p?.status ?? 'pending', ...(p?.evidenceId ? { evidenceId: p.evidenceId } : {}) }; });
   d.steps = mark(before.steps, d.steps, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', done: p?.done ?? false }));
   d.annotations = mark(before.annotations, d.annotations, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
   d.milestones = mark(before.milestones, d.milestones, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));

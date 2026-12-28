@@ -46,8 +46,9 @@ export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
 /** Same rule, same parts, same headline: the same finding, whatever its running number. */
 const same = (f: Finding) => `${f.rule}|${f.severity}|${[...f.refs].sort().join()}|${f.title}`;
 export interface FindingDiff { added: Finding[]; /** Not reported any more. That can also mean that nothing is left to check. */ gone: Finding[]; /** The same rule still speaks about the same thing, with other parts or another severity. */ still: { was: Finding; now: Finding }[]; kept: number }
-/** The findings of the second list that the first one does not have, whatever else changed about them. */
-export const notIn = (all: Finding[], l: Finding[]): Finding[] => { const [had, about] = [new Set(all.map(same)), new Set(all.flatMap((f) => [`${f.rule}|t|${f.title}`, ...(f.refs.length ? [`${f.rule}|r|${[...f.refs].sort().join()}`] : [])]))]; return l.filter((f) => !had.has(same(f)) && !about.has(`${f.rule}|t|${f.title}`) && !(f.refs.length && about.has(`${f.rule}|r|${[...f.refs].sort().join()}`))); };
+/** The headline without its figures. "12 mA" and "14 mA" on one pin are the same problem, and the same rule at another pin is another one. */ const kind = (f: Finding) => `${f.rule}|${[...f.refs].sort().join()}|${f.title.replace(/[-−]?\d+(?:[.,]\d+)?(?= ?(?:[mµuk]?[VAWΩF]|°C|%|ohm|pieces?)(?![A-Za-z0-9]))/g, '#')}`; const RANK = { error: 3, warning: 2, unknown: 1, info: 0 } as const;
+/** The findings of the second list that the first one does not have. The same rule about the same parts is not enough: another pin of them can have a mistake of its own. One that became worse is new as well. */
+export const notIn = (all: Finding[], l: Finding[]): Finding[] => { const had = new Map<string, number>(); for (const f of all) had.set(kind(f), Math.max(had.get(kind(f)) ?? -1, RANK[f.severity])); return l.filter((f) => (had.get(kind(f)) ?? -1) < RANK[f.severity]); };
 /** A comparison made of all findings, shortened for showing. */
 export const shortDiff = (d: FindingDiff): FindingDiff => ({ ...d, added: gather(d.added).list, gone: gather(d.gone).list, still: d.still.slice(0, 600) });
 export function diffFindings(a: Finding[], b: Finding[]): FindingDiff {

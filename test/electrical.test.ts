@@ -48,7 +48,7 @@ describe('What leaving a part out does', () => {
 });
 
 describe('Other words for a wire', () => {
-  it.each(['Bridge R1', 'Short R1', 'Can I short out the resistor?', 'What if I bypass the resistor?', 'Can I replace R1 with a wire?'])('"%s" asks what a wire would do', (s) => { const i = readRules(s).intents[0]!; expect([i.kind, isWire(i.to ?? '')]).toEqual(['replace', true]); });
+  it.each(['Bridge R1', 'Short R1', 'Can I short out the resistor?', 'What if I bypass the resistor?', 'Can I replace R1 with a wire?', 'Can I put a wire in place of R1?', 'Use a jumper wire instead of the resistor', 'What happens if I put a wire across R1?', 'Is it safe to put a wire between the legs of R1?'])('"%s" asks what a wire would do', (s) => { const i = readRules(s).intents[0]!; expect([i.kind, isWire(i.to ?? '')]).toEqual(['replace', true]); });
   it.each(['Short answer please', 'Give me the short version'])('"%s" does not', (s) => expect(readRules(s).intents.some((i) => i.kind === 'replace')).toBe(false));
 });
 

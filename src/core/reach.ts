@@ -5,6 +5,8 @@ import type { ProjectDoc } from './project.ts';
 import { along, key, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
 /** Values that somebody stated or that follow from stated ones. A guess of ours or of a model is no fact. */
+/** Somebody or an AI supposed it, and nobody stands behind it. It may show that something is wrong, and never that something is right. */
+export const guess = (b: Basis | undefined): boolean => b === 'assumption' || b === 'ai';
 export const stated = (b: Basis | undefined) => b === 'verified' || b === 'user' || b === 'reported' || b === 'calculated';
 const JOINS = /\b(?:fuse|ferrite|inductor|coil|jumper|switch|relay|choke|bead|reed)\b/i;
 /** What a name says. A part with a thousand wires is asked a million times, and its name is read once. */

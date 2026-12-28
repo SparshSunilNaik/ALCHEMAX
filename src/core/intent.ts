@@ -1,6 +1,7 @@
 // What somebody wants, read from their own words. Fixed rules come first. A local model may only fill in the same small form,
 // and it can name nothing but words that are in the sentence. An intent never contains an identifier, a tool or a command.
 import { z } from 'zod';
+import { isWire } from './consequence.ts';
 import { TOPICS } from './learn.ts';
 import { PICKED } from './refer.ts';
 import { readSwap, spelled, tidy } from './wish.ts';
@@ -124,6 +125,7 @@ const RULES: Rule[] = [
   (t) => { const m = /\b(?:replace|swap out|exchange|find (?:a|an) (?:alternative|replacement) (?:for|to)|what (?:could|can) (?:replace|take the place of))\s+(.+)$/i.exec(t.replace(/[.?!]+$/, '')); return m ? make({ kind: 'replace', about: [name(m[1]!)] }) : null; },
   (t) => { const m = /^(?:disconnect|unplug|unwire)\s+(.+?)(?:\s+(?:from|and)\s+(.+))?$/i.exec(t.replace(/[.?!]+$/, '')) ?? /^(?:remove|delete|drop) (?:the )?(?:connections?|wires?) (?:between|from|of)\s+(.+?)(?:\s+(?:and|to)\s+(.+))?$/i.exec(t.replace(/[.?!]+$/, '')); return m ? make({ kind: 'disconnect', about: [name(m[1]!)], ...(m[2] ? { to: name(m[2]) } : {}) }) : null; },
   /* Joining the two sides of a part is the same question in other words: what would a wire do there? */ (t) => { const m = /^(?:(?:can|could|may|should) (?:i|we|you) |what (?:happens |would happen )?if (?:i|we) |please )?(?:just |simply )?(?:bridge|short(?:[- ]circuit)?(?: out)?|bypass|jumper)(?: over| across)? ((?:the |my )?[\w-]+(?: [\w-]+){0,3})$/i.exec(t.trim().replace(/[.?!]+$/, '')); return m && !/\b(?:list|answer|version|explanation|summary|description)s?\b/i.test(m[1]!) ? make({ kind: 'replace', about: [name(m[1]!)], to: 'a wire', text: t }) : null; },
+  (t) => { const m = /^(?:(?:can|could|may|should) (?:i|we|you) |what (?:happens |would happen )?if (?:i|we) |is it (?:ok|okay|fine|safe) (?:to|if i) |please )?(?:just |simply )?(?:put|use|solder|place|fit|install|insert|connect|run|lay) ([\w -]{2,40}?) (?:in (?:the )?(?:place|position) of|instead of|across|over|in parallel (?:to|with)|between the (?:legs|ends|sides|pins) of) ((?:the |my )?[\w-]+(?: [\w-]+){0,3})$/i.exec(t.trim().replace(/[.?!]+$/, '')); return m && isWire(m[1]!) ? make({ kind: 'replace', about: [name(m[2]!)], to: 'a wire', text: t }) : null; },
   (t) => { const m = /^(?:remove|delete|drop|leave out|omit|take (?:out|off|away)|get rid of|do without|i don't need)\s+(.+?)(?:\s+(?:from (?:the|this|my) (?:design|project|table|deck|cyberdeck)))?$/i.exec(t.replace(/[.?!]+$/, '')); return m ? make({ kind: 'remove', about: list(m[1]!.replace(/\s+(?:from)\s+.*$/i, '')).length > 1 && !POINTING.test(m[1]!) ? list(m[1]!).map(spelled) : [name(m[1]!)] }) : null; },
   // A question about safety is never read as a question about two names. With a voltage in it, the voltage is what is compared.
   (t, l) => {

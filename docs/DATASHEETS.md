@@ -90,9 +90,11 @@ A line passes only when every part of it is understood:
 5. A title or its own name says whether to work with it or whether damage starts there.
 6. It surely belongs to your part. In a document about several parts, your part's name has to stand at the line, the column or the chapter.
 
+7. Every word in the titles above it is known. Under "Sleep mode", "Included adapter" or a word that ALCHEMAX does not know, a value may be about something else.
+
 If one of these is missing, you see the line as it is printed, the reason, and no number. Type the value in yourself: it keeps the wording, the page and the document, and is marked as your word.
 
-This reads fewer numbers than before, on purpose. In 35 real documents and pages, the reader of the build before this one offered 42 numbers, and many of them were something else, for example a reverse current as the current of the part. Now it offers 7 and shows 62 lines for you to read. On well-made tables nothing is lost.
+This reads fewer numbers than before, on purpose. In 35 real documents and pages, the reader of the build before this one offered 42 numbers, and many of them were something else, for example a reverse current as the current of the part. Now it offers 5 and shows 65 lines for you to read. On well-made tables nothing is lost.
 
 ## What it cannot read
 
@@ -101,6 +103,8 @@ This reads fewer numbers than before, on purpose. In 35 real documents and pages
 - Unusual layouts, for example three tables side by side, or a line with fewer numbers than columns
 
 Then it says that nothing was found. It never fills a gap with a likely value. Type in what you read, with the page.
+
+A local model can point at lines that look useful. It shows them to you and never fills in a number.
 
 ## How far it can be trusted
 

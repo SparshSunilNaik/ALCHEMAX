@@ -10,7 +10,7 @@ import { electrical } from '../core/electrical.ts';
 import { effects, headline } from '../core/effects.ts';
 import type { Guide } from '../core/invention.ts';
 import { needs, readList, standIns, toCsv } from '../core/owned.ts';
-import { alternatives, olderThan } from '../core/replace.ts';
+import { alternatives } from '../core/replace.ts';
 import { parseReadings } from '../core/measure.ts';
 import { ProjectDoc, Stage } from '../core/project.ts';
 import { buildNets } from '../core/wiring.ts';

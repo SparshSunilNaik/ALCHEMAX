@@ -77,7 +77,7 @@ export class Sessions {
     if (!r.changes) { const y = this.get(id); const k = keys.find((q) => y.used[q] + use[q]! > y.budget[q]); if (y.state === 'active' && k) throw new UserError(`The limit is reached: ${BUDGETS[k].label.toLowerCase()}, ${y.budget[k].toLocaleString('en')} in all. Finish with what you have.`, 429); throw new UserError('This session does not run any more.', 409); } return this.get(id);
   }
   /** The day on which this provider last finished a task here. The program must also have called itself by that name. */
-  lastDone(provider: string): string | null { return this.s.db.all<{ finished: string; client: string | null }>("SELECT finished, client FROM sessions WHERE provider=? AND state='done' ORDER BY finished DESC LIMIT 20", provider).find((r) => r.client && clientOf(r.client) === provider)?.finished.slice(0, 10) ?? null; }
+  lastDone(provider: string): string | null { return this.s.db.all<{ finished: string; client: string | null }>("SELECT finished, client FROM sessions s WHERE provider=? AND state='done' AND EXISTS(SELECT 1 FROM session_log g WHERE g.session_id=s.id AND g.ok=1 AND g.tool IS NOT NULL AND g.tool NOT IN ('task_finish','task_ask')) ORDER BY finished DESC LIMIT 20", provider).find((r) => r.client && clientOf(r.client) === provider)?.finished.slice(0, 10) ?? null; }
   /** Did this session make that record? */
   owns(id: string, ref: string): boolean { return !!this.s.db.get('SELECT 1 FROM session_log WHERE session_id=? AND ref=? AND ok=1', id, ref); }
   /** The provider has read the design as it is now. */

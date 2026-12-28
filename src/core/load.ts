@@ -19,9 +19,9 @@ const WORK = 60_000_000;
 const most = (s: Source) => (s.top !== undefined && Math.abs(s.top) > Math.abs(s.v) && Math.abs(s.top) <= Math.abs(s.v) * 1.5 ? s.top : s.v);
 
 /** The resistor that a light has inside, where its record names one. */
-export const builtIn = (s: CatalogPart | undefined): number | undefined => { const r = s?.family === 'led' ? s.ratings.resistanceOhm : undefined; return r && r.basis !== 'unknown' ? r.min ?? r.typ : undefined; };
+export const builtIn = (s: CatalogPart | undefined): number | undefined => { const r = s?.family === 'led' ? s.ratings.resistanceOhm : undefined; return r && stated(r.basis) ? r.min ?? r.typ : undefined; };
 /** The most that an output lets through because it sets the current itself, in mA. Only a documented record counts. What a project says about its own pins, or what is assumed, proves nothing. */
-export const setsCurrent = (p: NetPin): number | undefined => (p.info?.limitMa !== undefined && p.info.role === 'signal' && p.info.dir !== 'in' && !p.part.pins?.length && p.spec && stated(p.spec.pinsBasis) ? p.info.limitMa : undefined);
+export const setsCurrent = (p: NetPin): number | undefined => (p.info?.limitMa !== undefined && p.info.role === 'signal' && p.info.dir === 'out' && /* A pin for every purpose drives a voltage, whatever is written beside it. */ !p.info.fns.includes('gpio') && !p.part.pins?.length && p.spec && stated(p.spec.pinsBasis) ? p.info.limitMa : undefined);
 const known = new WeakMap<Flow, Loads>();
 /** The same circuit is asked about by the rules and by the budget, and calculated once. */
 export function loadsOf(flow: Flow): Loads { let l = known.get(flow); if (!l) known.set(flow, (l = work(flow))); return l; }
@@ -37,7 +37,7 @@ function work(flow: Flow): Loads {
     for (const w of ways) {
       const to = index.get(w.m)!; const k = Math.min(at, to) * count + Math.max(at, to); if (pairs.has(k)) continue; pairs.add(k); const led = p.spec!.family === 'led'; const one = { ref: p.ref, a: n, b: w.m };
       if (led) { const f = p.spec!.ratings.forwardV; const drop = f && f.basis !== 'unknown' ? f.min ?? f.typ : undefined; const x = ANODE.test(p.pin); if (drop === undefined || !(x ? CATHODE.test(w.x.pin) : CATHODE.test(p.pin) && ANODE.test(w.x.pin)) || ways.length > 1) blank.push(one); else edges.push({ ref: p.ref, a: x ? n : w.m, b: x ? w.m : n, ohm: LIGHT_OHM / Math.max(1, p.part.qty), ...(builtIn(p.spec) ? { own: builtIn(p.spec)! / Math.max(1, p.part.qty) } : {}), drop, led, button: false, qty: Math.max(1, p.part.qty), ends: x ? [key(p), key(w.x)] : [key(w.x), key(p)] }); continue; }
-      const r = w.how === 'full' ? 0.001 : p.part.ohms ?? p.spec!.ratings.resistanceOhm?.typ; if (w.how === 'unknown' || r === undefined || !(r > 0) || (w.how === 'part' && ways.length > 1)) blank.push(one); else edges.push({ ...one, ohm: r / (w.how === 'part' ? Math.max(1, p.part.qty) : 1), drop: 0, led, button: opens(p), qty: w.how === 'part' ? Math.max(1, p.part.qty) : 1, ends: [key(p), key(w.x)] });
+      const r = w.how === 'full' ? 0.001 : p.part.ohms ?? (stated(p.spec!.ratings.resistanceOhm?.basis) ? p.spec!.ratings.resistanceOhm!.typ : undefined); if (w.how === 'unknown' || r === undefined || !(r > 0) || (w.how === 'part' && ways.length > 1)) blank.push(one); else edges.push({ ...one, ohm: r / (w.how === 'part' ? Math.max(1, p.part.qty) : 1), drop: 0, led, button: opens(p), qty: w.how === 'part' ? Math.max(1, p.part.qty) : 1, ends: [key(p), key(w.x)] });
     }
   }
   if (!edges.length && !blank.length) return out;

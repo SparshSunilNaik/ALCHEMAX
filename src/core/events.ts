@@ -89,7 +89,7 @@ export const EVENT_PAYLOADS = {
   'simulation.completed': z.object({ model: z.string(), engine: z.string(), evidenceId: id }).strict(),
   'artifact.generated': z.object({ artifactId: id, path: z.string() }).strict(),
   'diagnostic.recorded': z.object({ title: z.string() }).strict(),
-  'measurement.recorded': z.object({ measurementId: id, name: z.string(), verdict: z.enum(['pass', 'fail', 'unclear', 'recorded']) }).strict(),
+  'measurement.recorded': z.object({ measurementId: id, name: z.string(), verdict: z.enum(['pass', 'fail', 'unclear', 'recorded']), /** Which part stood where, so that a later confirmation speaks of the right one. */ design: z.record(z.string().max(40), z.string().max(200)).optional() }).strict(),
   'validation.warning': z.object({ errors: n, warnings: n, unknowns: n, evidenceId: id }).strict(),
   'revision.created': z.object({ number: n, label: z.string() }).strict(),
   'revision.restored': z.object({ number: n }).strict(),

@@ -1,17 +1,17 @@
 // Power budget. All sums are integer micro-units; every figure keeps track of what it is based on.
 import { isController, type Basis } from './catalog.ts';
 import type { ProjectDoc, ProjectPart, Rail } from './project.ts';
-import { add, currentFor, milliamps, mulDiv, power, scale, volts, type MicroA, type MicroV, type MicroW, showMa, showV, showW } from './units.ts';
+import { add, currentFor, milliamps, mulDiv, power, scale, UnitError, volts, type MicroA, type MicroV, type MicroW, showMa, showV, showW } from './units.ts';
 import { loadsOf } from './load.ts';
-import { Flow, passes } from './reach.ts';
+import { Flow, guess, passes, stated } from './reach.ts';
 import { buildNets, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export interface Load { /** Every part that this line stands for, where it is more than one. */ parts?: string[]; ref: string; name: string; qty: number; typ: MicroA | null; peak: MicroA | null; basis: Basis; from: string }
+export const TOO_LARGE = 'The figures are too large to be added up'; export interface Load { /** Every part that this line stands for, where it is more than one. */ parts?: string[]; ref: string; name: string; qty: number; typ: MicroA | null; peak: MicroA | null; basis: Basis; from: string }
 export interface RailBudget {
   rail: Rail; volts: MicroV; loads: Load[];
   /** Totals over the loads whose current is known. */
   typ: MicroA; peak: MicroA; powerTyp: MicroW; powerPeak: MicroW;
-  unknown: string[]; /** Only a typical figure is known, so the peak total is too low by an unknown amount. */ typOnly: string[]; /** Among the unknown: parts that hang on this supply by their wires, and whose current is in no sum. A figure for them may be on record. */ missed?: string[]; capacity: MicroA | null; headroom: MicroA | null;
+  unknown: string[]; /** Only a typical figure is known, so the peak total is too low by an unknown amount. */ typOnly: string[]; /** Among the unknown: parts that hang on this supply by their wires, and whose current is in no sum. A figure for them may be on record. */ missed?: string[]; capacity: MicroA | null; /** What it can deliver is a guess. */ vague?: boolean; headroom: MicroA | null;
   /** Heat in the converter that feeds this rail, at typical and peak load. */
   lossTyp: MicroW | null; lossPeak: MicroW | null;
   error?: string;
@@ -21,15 +21,16 @@ export interface RailBudget {
 export const DERATE_PCT = 80;
 export const DEFAULT_EFFICIENCY_PCT = 85;
 
-export function partCurrent(p: ProjectPart, lookup: Lookup): { typ: MicroA | null; peak: MicroA | null; peakKnown: boolean; basis: Basis; from: string } {
+/** What one part takes. A figure that somebody or an AI only guessed is added up, and never counts as known. So it can show that a supply is too weak, and it can never show that one is strong enough. */
+export function partCurrent(p: ProjectPart, lookup: Lookup): { typ: MicroA | null; peak: MicroA | null; peakKnown: boolean; /** The figure is a guess. */ guess?: boolean; basis: Basis; from: string } {
   if (p.typMa !== undefined || p.peakMa !== undefined) {
     const typ = p.typMa ?? p.peakMa!;
     const peak = p.peakMa ?? p.typMa!;
-    return { typ: milliamps(typ), peak: milliamps(peak), peakKnown: p.peakMa !== undefined, basis: p.currentBasis, from: 'project part' };
+    return { typ: milliamps(typ), peak: milliamps(peak), peakKnown: p.peakMa !== undefined && stated(p.currentBasis), guess: !stated(p.currentBasis), basis: p.currentBasis, from: 'project part' };
   }
   const r = lookup(p.componentId)?.ratings.supplyMa;
   if (r && r.basis !== 'unknown' && (r.typ !== undefined || r.max !== undefined)) {
-    return { typ: milliamps(r.typ ?? r.max!), peak: milliamps(r.max ?? r.typ!), peakKnown: r.max !== undefined, basis: r.basis, from: r.note ? `catalogue (${r.note})` : 'catalogue' };
+    return { typ: milliamps(r.typ ?? r.max!), peak: milliamps(r.max ?? r.typ!), peakKnown: r.max !== undefined && !guess(r.basis), guess: guess(r.basis), basis: r.basis, from: r.note ? `catalogue (${r.note})` : 'catalogue' };
   }
   return { typ: null, peak: null, peakKnown: false, basis: 'unknown', from: 'no figure available' };
 }
@@ -141,7 +142,9 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
     return [...out];
   };
 
-  const visit = (rail: Rail): RailBudget => {
+  /** Figures that no real supply has. They are an error in the design and no reason to stop. */
+  const visit = (rail: Rail): RailBudget => { try { return sum(rail); } catch (e) { if (!(e instanceof UnitError)) throw e; visiting.delete(rail.id); const b: RailBudget = { rail, volts: volts(Math.max(-1e6, Math.min(1e6, Number(rail.volts)))), loads: [], typ: 0 as MicroA, peak: 0 as MicroA, powerTyp: 0 as MicroW, powerPeak: 0 as MicroW, unknown: [], typOnly: [], capacity: null, headroom: null, lossTyp: null, lossPeak: null, error: TOO_LARGE }; done.set(rail.id, b); return b; } };
+  const sum = (rail: Rail): RailBudget => {
     const hit = done.get(rail.id);
     if (hit) return hit;
     const v = volts(rail.volts);
@@ -190,7 +193,7 @@ export function railBudgets(doc: ProjectDoc, lookup: Lookup): RailBudget[] {
     b.powerTyp = power(v, b.typ);
     b.powerPeak = power(v, b.peak);
     const cap = railCapacity(rail, doc, lookup);
-    if (cap !== null) { b.capacity = milliamps(cap); b.headroom = (b.capacity - b.peak) as MicroA; }
+    if (cap !== null) { b.capacity = milliamps(cap); if (vagueLimit(rail, doc, lookup)) b.vague = true; b.headroom = (b.capacity - b.peak) as MicroA; }
     if (rail.source === 'regulator') {
       const input = rail.inputRailId ? byId.get(rail.inputRailId) : undefined;
       const how = madeHow(rail, doc, lookup); if (how === 'linear' && input) {
@@ -231,7 +234,7 @@ export const outsideSays = (l: string[]) => (l.length ? `${l.join(', ')} ${l.len
 export const openLoads = (b: RailBudget): string[] => [...new Set([...b.unknown, ...b.typOnly])];
 /** What may be said about a rail. It "fits" only when its limit and the peak of everything on it are known. */
 export type Fit = 'over' | 'open' | 'fits' | 'empty';
-export const railFit = (b: RailBudget): Fit => (b.error || (b.headroom !== null && b.headroom < 0) ? 'over' : !b.loads.length && !openLoads(b).length ? 'empty' : b.capacity === null || openLoads(b).length ? 'open' : 'fits');
+export const railFit = (b: RailBudget): Fit => (b.error || (b.headroom !== null && b.headroom < 0) ? 'over' : !b.loads.length && !openLoads(b).length ? 'empty' : b.capacity === null || b.vague || openLoads(b).length ? 'open' : 'fits');
 const atLeast = (sum: MicroA, gaps: boolean) => (!gaps ? showMa(sum) : sum > 0 ? `at least ${showMa(sum)}` : 'unknown');
 export const typText = (b: RailBudget) => atLeast(b.typ, b.unknown.length > 0);
 export const peakText = (b: RailBudget) => atLeast(b.peak, openLoads(b).length > 0);
@@ -240,7 +243,7 @@ export const supplyErrors = (l: { rule: string; severity: string; title: string 
 /** One sentence about all rails, for messages. A sum that fits is never said without an error that stands beside it. */
 export function budgetSays(all: RailBudget[], errors: string[] = []): string {
   const over = all.filter((b) => railFit(b) === 'over'); if (over.length) return `Overloaded: ${over.map((b) => b.rail.name).join(', ')}.`;
-  const open = all.filter((b) => railFit(b) === 'open'); const peaks = [...new Set(open.flatMap(openLoads))]; const limits = open.filter((b) => b.capacity === null).map((b) => b.rail.name);
+  const open = all.filter((b) => railFit(b) === 'open'); const peaks = [...new Set(open.flatMap(openLoads))]; const limits = open.filter((b) => b.capacity === null || b.vague).map((b) => b.rail.name);
   if (open.length) return `Cannot be judged yet. ${[peaks.length ? `the peak current of ${peaks.join(', ')}` : '', limits.length ? `the limit of ${limits.join(', ')}` : ''].filter(Boolean).join(' and ').replace(/^t/, 'T')} ${peaks.length + limits.length > 1 && (limits.length > 0 && peaks.length > 0) ? 'are' : 'is'} unknown.`;
   if (errors.length) return `The sums alone fit, and the supply is still wrong. The rules report: ${errors.slice(0, 3).join('; ')}${errors.length > 3 ? ` and ${errors.length - 3} more` : ''}.`;
   return all.some((b) => railFit(b) === 'fits') ? 'By these figures, every rail stays within its limit.' : 'Nothing draws current yet.';
@@ -249,6 +252,8 @@ export function budgetSays(all: RailBudget[], errors: string[] = []): string {
 /** The budget in words, as it is stored with the evidence. */
 export const budgetRows = (b: RailBudget[]) => b.map((x) => ({ rail: x.rail.name, volts: showV(x.volts), typical: showMa(x.typ), peak: showMa(x.peak), powerPeak: showW(x.powerPeak), capacity: x.capacity === null ? 'unknown' : showMa(x.capacity), headroom: x.headroom === null ? 'unknown' : showMa(x.headroom), converterHeat: x.lossPeak === null ? null : showW(x.lossPeak), missing: x.unknown, typicalOnly: x.typOnly }));
 
+/** Nobody stands behind the limit of this supply: neither its entry nor the record of the part that makes it. */
+export function vagueLimit(rail: Rail, doc: ProjectDoc, lookup: Lookup): boolean { const rated = lookup(doc.parts.find((p) => p.ref === rail.partRef)?.componentId)?.ratings.outputMaxMa; const l = [...(rail.maxMa !== undefined ? [rail.limitBasis ?? rail.basis] : []), ...(rated && rated.basis !== 'unknown' && (rated.max ?? rated.typ) !== undefined ? [rated.basis] : [])]; return l.length > 0 && l.every(guess); }
 /** The smaller of what the rail entry says and what the regulator is rated for. */
 export function railCapacity(rail: Rail, doc: ProjectDoc, lookup: Lookup): number | null {
   const part = doc.parts.find((p) => p.ref === rail.partRef);

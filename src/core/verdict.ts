@@ -5,7 +5,7 @@ import { everyFinding, listedAs, runChecks, type CheckReport, type Finding, type
 import { settle } from './contradict.ts';
 import type { Connection, ProjectDoc } from './project.ts';
 import type { Op, ProposalItem } from './proposal.ts';
-import { Flow, stated } from './reach.ts';
+import { Flow, opens, passes, stated } from './reach.ts';
 import { buildNets, key, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
 export const VERDICTS = {
@@ -37,6 +37,8 @@ function missing(net: Net, c: Connection, own: Map<Net, string[]>, gaps: Map<Net
   for (const n of far) { if (out.size > 400) break; for (const x of of(n)) out.add(x); for (const x of apart(n)) out.add(x); }
   return few(out);
 }
+/** Whether this pin, as an output, would have to give more than it can into a supply or into ground. A button in between is judged by a rule of its own. */
+const tied = (net: Net, p: NetPin, flow: Flow): boolean => { const most = p.spec?.ratings.gpioMaxMa; const cap = (most && most.basis !== 'unknown' ? most.max ?? most.typ : undefined) ?? 20; const l = p.spec?.ratings.logicV; const v = (l && l.basis !== 'unknown' ? l.typ ?? l.max : undefined) ?? 3.3; return flow.spread(net).some((t) => t.net !== net && (t.net.kind === 'ground' || flow.supplies(t.net).some((s) => s.real)) && !t.path.some((x) => opens(x) || x.spec?.family === 'led' || x.ref === p.ref) && (v / Math.max(1e-3, t.path.reduce((sum, x) => sum + (passes(x) === 'part' ? (x.part.ohms ?? x.spec?.ratings.resistanceOhm?.typ ?? Infinity) / Math.max(1, x.part.qty) : 0), 0))) * 1000 > cap) || net.kind === 'signal' && net.pins.some((x) => x.ref !== p.ref && x.info?.role === 'ground'); };
 /** The facts a net needs before anybody may call its wires compared. Every pin on it counts, not only the two ends of one wire. */
 function lacking(net: Net, doc: ProjectDoc, lookup: Lookup, flow: Flow): string[] {
   const out = new Set<string>(); const rail = (p: NetPin) => doc.rails.find((r) => r.id === p.part.railId);
@@ -52,6 +54,7 @@ function lacking(net: Net, doc: ProjectDoc, lookup: Lookup, flow: Flow): string[
   }
   const bus = net.connections.every((x) => x.signal === 'i2c'); const alone = sigs.length < 2 && net.kind !== 'power' && flow.spread(net).length < 2;
   for (const p of sigs) {
+    /* Tied to a supply or to ground with next to nothing in between: fine for an input, and a short circuit for an output. */ if (p.info!.dir === 'io' && tied(net, p, flow)) out.add(`What the program does with ${p.ref} ${p.pin} is not on record. As an output it would be shorted here.`);
     if (!p.info!.dir) out.add(`Whether ${p.ref} ${p.pin} is an input or an output is not on record.`); if (p.info!.dir !== 'out' && !alone) { const l = flow.limit(p); if (!l) out.add(`What voltage ${p.ref} ${p.pin} takes is not on record.`); else if (!l.sure || (p.spec?.ratings.ioMaxV && !stated(p.spec.ratings.ioMaxV.basis) && p.spec.ratings.ioMaxV.basis !== 'unknown' && p.info!.maxV === undefined && !p.info!.toSupply)) out.add(`What voltage ${p.ref} ${p.pin} takes is an assumption.`); }
     if (p.info!.dir === 'in' || alone) continue; const l = p.spec?.ratings.logicV; const fed = flow.supplyOf(p.ref) !== undefined; if (l && l.basis !== 'unknown' && !stated(l.basis)) out.add(`What voltage ${p.ref} ${p.pin} puts out is an assumption.`); else if (!(l && l.basis !== 'unknown') && !(fed && (p.spec?.family === 'level-shifter' || (bus && stated(p.spec?.ratings.busPullupOhm?.basis)) || p.info!.fns.includes('analog-out') || net.connections.some((x) => x.signal === 'analog')))) out.add(`What voltage ${p.ref} ${p.pin} puts out is not on record.`);
   }

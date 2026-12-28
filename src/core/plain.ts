@@ -3,7 +3,7 @@
 // The result is the same small form as before. It holds no tool and no command, and a change still ends in a proposal.
 import { circuitAsk } from './circuitask.ts';
 import { BUSES } from './interfaces.ts';
-import { foreign, fromList, libraryAsk } from './listed.ts';
+import { foreign, fromList, remark, libraryAsk } from './listed.ts';
 import { hazard } from './hazard.ts';
 import { isController } from './catalog.ts';
 import { findPart } from './find.ts';
@@ -389,6 +389,7 @@ const assent = (l: Intent[], text: string, w: World, spoken: string[] = []): Int
     if (small && !SMALL_NOT.test(text.slice(0, small.index))) {
       const before = named.filter((s) => s.end <= small.index); const front = [...before].reverse().reduce((t, s) => `${t.slice(0, s.at)}#p0${t.slice(s.end)}`, text.slice(0, small.index)).toLowerCase(); const all = [...new Set(before.flatMap((s) => s.refs))]; const after = named.filter((s) => s.at > small.index).flatMap((s) => s.refs).filter((r) => next.includes(r));
       if (strange(front)) return ask('unsure', before.length ? [...next, ...all] : next);
+      /* "The LED is enough. Unplug it." can hardly mean the LED, and it does not say what else. */ if (all.length && all.every((r) => praised.has(r)) && next.every((r) => praised.has(r) || !isRef(r))) return ask('unsure', [...spoken.slice(0, 1), ...all]);
       if (all.length && !/^(?:them|these|those|both)$/i.test(small[4]!)) {
         /* One part is named: it is that one. Of several, the one that is neither praised nor dealt with already, when there is only one. In every other case nobody can tell. */ const own = all.filter((r) => orders.get(r)?.has(k)); const left = all.filter((r) => !praised.has(r) && !orders.has(r)); /* "Unplug the encoder and throw it away" */ const close = before.at(-1)!; const right = /^\s*,?\s*(?:(?:and|then|now|please|just)\s*)+$/i.test(text.slice(close.end, small.index)) && close.refs.length === 1; const it = all.length === 1 ? all : right ? close.refs : left.length === 1 && before.some((s) => s.refs.includes(left[0]!) && before.every((x) => x.at <= s.at || x.refs.every((r) => praised.has(r)))) ? left : []; if (it.length !== 1) return ask('either', left.length ? left : all);
         meant.add(it[0]!); next = [...new Set([...own, it[0]!, ...after])];
@@ -486,6 +487,7 @@ function readAll(input: string, w: World, said: Said, known: Set<string>): Plain
   // "How big is the Waveshare 7inch HDMI LCD?" is about that part, whatever display is on the table.
   const spots = w.doc ? spot(text, w, said.spoken).filter((x) => x.kind === 'part') : []; const other = foreign(text, w); if (other.length === 1 && !spots.length && w.doc && text.split(/\s+/).length < 18 && /\b(?:how (?:big|large|wide|tall|heavy|much)|size|dimensions?|draws?|current|consum\w+|pins?|fits?)\b/i.test(text) && !/\b(?:add|replace|use|connect|swap|instead|with|together)\b/i.test(text)) return done([make({ kind: 'explain', about: [other[0]!.name] })], true);
   const shelf = libraryAsk(text); if (shelf) return done([make({ kind: 'research', about: [shelf] })], true);
+  if (!spots.length && remark(text, said)) return done([make({ kind: 'drop', topic: 'doubt', about: [], text })], true);
   const listed = fromList(text, w, said, spots.length > 0); if (listed) return done([make(listed)], true);
   // "And what about the second one?" right after a list means the list.
   const pick = said.options.length ? /^(?:(?:and|ok(?:ay)?|hm+|so|then|but|well|oh)[,.\s]+)*(?:what|how) about (?:the )?((?:first|second|third|fourth|fifth|last|cheapest|smallest) (?:one|option)|(?:option|number) [1-5])\s*(?:then|instead)?[\s?.!]*$/i.exec(text)?.[1] : undefined; if (pick) return done([make({ kind: 'replace', about: [], to: `the ${pick.toLowerCase()}` })], true);

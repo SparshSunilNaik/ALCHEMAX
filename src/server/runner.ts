@@ -1,15 +1,24 @@
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { UserError } from './files.ts';
 
-export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'memory' | 'spawn-error' }
-export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it holds more memory than this. Looked at five times a second, not on Windows. */ maxMemMb?: number; /** The program may not start others, so nothing of it can outlive its time. Only with a sandbox. */ alone?: boolean; signal?: AbortSignal | undefined; /** Hears the number of the process as soon as it runs. */ started?: (pid: number) => void; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
+export interface RunResult { code: number | null; stdout: string; stderr: string; ms: number; ended: 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'memory' | 'disk' | 'spawn-error' }
+export interface RunOptions { cwd: string; timeoutMs: number; maxOutput?: number; /** Stop the program when it and everything it started hold more memory than this together. Every run has a limit. Looked at several times a second, not on Windows. */ maxMemMb?: number; /** The same for what a confined program writes into its folder. */ maxDiskMb?: number; /** The program may not start others, so nothing of it can outlive its time. Only with a sandbox. */ alone?: boolean; signal?: AbortSignal | undefined; /** Hears the number of the process as soon as it runs. */ started?: (pid: number) => void; stdin?: string | Buffer; env?: Record<string, string>; /** More folders a confined program may read, for example a compiler inside the home folder. */ readable?: string[]; /** Confine on macOS: only system folders and this one can be read, only this one can be written, no network, no other programs' processes. */ sandboxDir?: string }
 
 const SANDBOX = '/usr/bin/sandbox-exec';
 /** Where macOS, Xcode and Homebrew keep programs and libraries. */
 const SYSTEM = ['/usr', '/bin', '/sbin', '/System', '/Library', '/opt', '/Applications', '/private/etc', '/private/var/db', '/private/var/select'];
 export const sandboxAvailable = () => process.platform === 'darwin' && existsSync(SANDBOX);
 const quote = (s: string) => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+
+/** What a program may hold when its caller names no limit, in MB. A build with several compilers side by side stays far below. */
+const MEMORY = 6000; const DISK = 2000;
+/** Bytes in a folder. Links are not followed. */
+function weight(dir: string): number { let sum = 0; let left = 20_000; const walk = (d: string) => { let l; try { l = readdirSync(d, { withFileTypes: true }); } catch { return; } for (const x of l) { if (left-- <= 0) return; const f = join(d, x.name); if (x.isDirectory()) walk(f); else if (x.isFile()) try { sum += lstatSync(f).size; } catch { /* it is gone again */ } } }; walk(dir); return sum; }
+/** Reads what a program wrote. Its size is looked at first, and a link is not followed. */
+export function readMade(file: string, max = 60_000_000): Buffer { const s = lstatSync(file); if (!s.isFile()) throw new UserError(`${basename(file)} is not an ordinary file, so it was not read.`); if (s.size > max) throw new UserError(`${basename(file)} is larger than ${Math.round(max / 1e6)} MB, so it was not read.`); return readFileSync(file); }
 
 /** Runs one program without a shell. Callers pass an absolute path from the tool registry and arguments they built themselves. */
 export function run(file: string, args: string[], o: RunOptions): Promise<RunResult> {
@@ -35,7 +44,12 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
       try { if (posix && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { /* already gone */ }
     };
     const timer = setTimeout(() => kill('timeout'), o.timeoutMs); try { if (child.pid) o.started?.(child.pid); } catch (e) { err.push(Buffer.from((e instanceof Error && e.message) || 'The start could not be noted')); kill('spawn-error'); } let asking = false;
-    const scale = o.maxMemMb && posix && child.pid ? setInterval(() => { if (asking || done) return; asking = true; execFile('/bin/ps', ['-o', 'rss=', '-p', String(child.pid)], { timeout: 2000 }, (e, text) => { asking = false; if (!e && !done && Number(text) / 1024 > o.maxMemMb!) kill('memory'); }); }, 80) : null;
+    const most = o.maxMemMb ?? MEMORY; let looks = 0;
+    const scale = posix && child.pid ? setInterval(() => {
+      if (asking || done) return; asking = true; /* The program leads a group of its own, and what it starts belongs to that group. */
+      execFile('/bin/ps', ['-axo', 'pgid=,rss='], { timeout: 2000, maxBuffer: 4_000_000 }, (e, text) => { asking = false; if (e || done) return; let kb = 0; for (const l of text.split('\n')) { const [g, r] = l.trim().split(/\s+/); if (Number(g) === child.pid) kb += Number(r) || 0; } if (kb / 1024 > most) kill('memory'); });
+      if (o.sandboxDir && looks++ % 4 === 0 && weight(o.sandboxDir) > (o.maxDiskMb ?? DISK) * 1e6) kill('disk');
+    }, o.maxMemMb ? 80 : 250) : null;
     const abort = () => kill('cancelled');
     o.signal?.addEventListener('abort', abort, { once: true });
     const take = (to: Buffer[]) => (b: Buffer) => { const room = max - size; if (room > 0) to.push(b.length > room ? b.subarray(0, room) : b); size += b.length; if (size > max) kill('output-limit'); };
@@ -56,6 +70,7 @@ export function describeEnd(r: RunResult, timeoutMs: number): string {
     case 'cancelled': return 'Cancelled';
     case 'output-limit': return 'Stopped because it printed too much output';
     case 'memory': return 'Stopped because it needed too much memory';
+    case 'disk': return 'Stopped because it wrote too much to the disk';
     case 'spawn-error': return `Could not start: ${r.stderr.slice(0, 200)}`;
     default: return `Exit code ${r.code}`;
   }
