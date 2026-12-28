@@ -88,3 +88,12 @@ What it replaced: three passes over documents about several parts are now one ru
 Measured on the 35 real documents and pages that were collected for 1.1.0: 42 numbers of 65 lines before, 7 of 69 now. The 7 were compared with the page by hand and are right. In the test, 400 clean and 1,500 messy made-up sheets are read, whose true values are known. Clean ones are read by more than 99 %, and no messy one gives a wrong number. 24,500 more were run once, with the same result. These sheets come from the same author as the reader, so this is no independent proof.
 
 One careful mistake stays: a title in the middle of a table, without a header below it, can leave working values marked as damage limits.
+
+### R4, contradictions by meaning
+
+`core/contradict.ts` holds every comparison between values of one part. Before, only two values of the same kind were compared, so a working range beyond the damage limit went through, and 0.15 A against 250 mA was not seen.
+
+- Only pairs that mean the same or depend on each other are compared. The list is short and written down in the code.
+- Nothing is chosen. Both statements stay, and the answer names what cannot be concluded.
+- In a library part that contradicts itself, both values count as assumptions, for the rules, the budget and the simulation at once. They still warn, and nothing passes because of them. The first version made them unknown, and the tests showed that this silenced warnings. This is done in one place, where a design asks for a part. It added the 38th rule.
+- Programs that connect over MCP saw only contradictions between lines of tables. Now they see all of them.

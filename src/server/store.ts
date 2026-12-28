@@ -1,4 +1,5 @@
 import { torn } from '../core/impact.ts';
+import { settle } from '../core/contradict.ts';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -74,7 +75,7 @@ export class Store {
   private reindex() { this.byId = new Map(this.catalog.map((p) => [p.id, p])); for (const u of this.userParts()) this.byId.set(u.id, u); }
   userParts(): CatalogPart[] { return this.db.all<{ doc: string }>('SELECT doc FROM user_parts ORDER BY id').map((r) => JSON.parse(r.doc) as CatalogPart); }
   parts(): CatalogPart[] { this.reindex(); return [...this.byId.values()]; }
-  lookup: Lookup = (id) => (id ? this.byId.get(id) : undefined);
+  /** What a design is judged with. Values that contradict each other are assumptions here, for the checks, the budget and the simulation alike. parts() shows them as they are stored. */ lookup: Lookup = (id) => { const p = id ? this.byId.get(id) : undefined; return p && settle(p); };
   isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
   saveUserPart(raw: unknown, reason = 'Edited', link = true): CatalogPart {
     const p = CatalogPart.parse(raw);

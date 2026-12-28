@@ -1,6 +1,6 @@
 # What ALCHEMAX can and cannot say about safety
 
-**ALCHEMAX cannot tell you that a circuit is safe.** It compares a design with documented values and with 37 rules. It has never seen your parts, your wires or your soldering.
+**ALCHEMAX cannot tell you that a circuit is safe.** It compares a design with documented values and with 38 rules. It has never seen your parts, your wires or your soldering.
 
 ## What the words mean
 
@@ -33,7 +33,6 @@ The reviews found these, and they are not repaired:
 - A supply without a part of its own can be said to "stay within its limit" next to a finding that reports an error. Believe the finding.
 - "Can I skip the resistor?" and "Can I replace R1 with a wire?" get a button or a question back, and no warning. **A resistor before an LED must stay.**
 - "Remove the display and the button. Put the button back." prepares the removal of both.
-- A recommended voltage above the damage limit of the same pin is not reported as a contradiction, and neither is 0.15 A beside 250 mA for the same current. Compare such lines yourself.
 
 ## What it does not help with
 

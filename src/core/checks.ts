@@ -1,4 +1,5 @@
 // Deterministic electrical checks. Each finding says what it looked at, how it decided, what it assumed and what to do.
+import { settle, type Settled } from './contradict.ts';
 import { loadsOf, type Lit } from './load.ts';
 import { Flow, ANODE, CATHODE } from './reach.ts';
 import { isController, type Basis, type CatalogPart, type Pin, type Rating, type RatingKey } from './catalog.ts';
@@ -8,7 +9,7 @@ import type { Connection, ProjectDoc } from './project.ts';
 import { asMa, asW, mulDiv, showMa, showV, showW, si, volts, type MicroV } from './units.ts';
 import { buildNets, key, netVolts, pinsOf, type Lookup, type Net, type NetPin } from './wiring.ts';
 
-export const ENGINE_VERSION = '2.3.0';
+export const ENGINE_VERSION = '2.4.0';
 export type Severity = 'error' | 'warning' | 'unknown' | 'info';
 export interface Input { label: string; value: string; basis: Basis }
 export interface Finding {
@@ -25,6 +26,7 @@ export interface CheckReport { engine: string; findings: Finding[]; counts: Reco
 /** "why" is for somebody who has never met the problem. */
 export const RULES: Record<string, { name: string; why: string; how: string; blind: string }> = {
   'part.identity': { name: 'Exact part chosen', why: 'Two boards with the same name can have different pins and different limits.', how: 'Every part should name an exact catalogue variant, because ratings belong to variants.', blind: 'It cannot tell whether the board in your hand is that variant.' },
+  'part.record': { name: 'The record of a part contradicts itself', why: 'When two values on record cannot both be true, nobody knows which one is wrong. Whatever is worked out with either of them looks certain and is not.', how: 'The values of each part are compared with each other: a usual value outside its own range, a signal level above what its own pins survive, a current above what its recommended supply gives, a temperature above what its chip may reach. Both values then count as assumptions: they can still warn, and nothing passes because of them.', blind: 'It compares only quantities that depend on each other. Two wrong values that fit together are not noticed.' },
   'supply.range': { name: 'Supply voltage range', why: 'Too much voltage destroys a part at once. Too little makes it fail now and then, which is harder to find.', how: 'Rail voltage must lie within the documented supply range of each part on it.', blind: 'It uses nominal voltages. Real supplies drift, and long wires drop some of it.' },
   'voltage.path': { name: 'Voltage along the whole path', why: 'A fuse, a button or a resistor does not end a circuit. What stands behind it can still get the full voltage.', how: 'Every supply and every output is followed through the parts that conduct, to each pin that has a limit on record.', blind: 'It follows steady voltage only. A network of resistors is calculated when every value in it is on record, and stays open when one is missing.' },
   'output.path': { name: 'Outputs joined through a switch', why: 'Two outputs that meet when a button is pressed push against each other.', how: 'Outputs on both sides of a button or another part that lets everything through are reported.', blind: 'It cannot see whether the firmware ever drives them against each other.' },
@@ -110,7 +112,8 @@ export function checkOnce<T>(work: () => T): T { if (shared) return work(); shar
 export function runChecks(doc: ProjectDoc, lookup: Lookup): CheckReport {
   if (!shared) return checkAll(doc, lookup); let l = shared.get(lookup); if (!l) shared.set(lookup, (l = new Map())); const k = JSON.stringify(doc); let r = l.get(k); if (!r) l.set(k, (r = checkAll(doc, lookup))); return r;
 }
-function checkAll(doc: ProjectDoc, lookup: Lookup): CheckReport {
+function checkAll(doc: ProjectDoc, raw: Lookup): CheckReport {
+  /* What contradicts itself is an assumption for every rule below. */ const lookup: Lookup = (id) => { const p = raw(id); return p && settle(p); };
   const out: Finding[] = [];
   const seen = new Map<string, number>();
   const push = (f: Omit<Finding, 'id' | 'assumptions' | 'connections' | 'refs' | 'inputs'> & Partial<Finding>) => {
@@ -195,6 +198,7 @@ function checkAll(doc: ProjectDoc, lookup: Lookup): CheckReport {
     look('part.identity');
     if (!p.componentId) push({ rule: 'part.identity', severity: 'unknown', refs: [p.ref], title: `${p.ref} has no exact part yet`, explain: `${p.name} is a placeholder, so its voltage, current and pin ratings are unknown.`, action: 'Pick the exact board or part number in Parts.' });
     else if (!lookup(p.componentId)) push({ rule: 'part.identity', severity: 'unknown', refs: [p.ref], title: `${p.ref} points to a missing catalogue part`, explain: `"${p.componentId}" is not in this catalogue. A similar variant is never substituted.`, action: 'Choose a part that exists, or add this one to the catalogue.' });
+    if (p.componentId && lookup(p.componentId)) look('part.record'); for (const c of (lookup(p.componentId) as Settled | undefined)?.clash ?? []) push({ rule: 'part.record', severity: 'unknown', refs: [p.ref], title: `The record of ${p.ref} contradicts itself`, explain: `${c.says}. Until one of them is corrected, both count as assumptions. Open is ${c.hits}.`, action: 'Open the document of the part, find out which value is wrong, and correct the record.' });
   }
 
   // Supply range by rail assignment

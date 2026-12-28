@@ -129,7 +129,7 @@ Six engineers live on the invention. An engineer goes to work only when a real j
 
 ![A draft for measuring how damp the soil is, with the owner's Raspberry Pi left open](docs/images/draft.png)
 
-**Check the design.** 37 electrical rules say what they found, why it matters, what to do and what they cannot see. A missing figure is an open question, never a pass.
+**Check the design.** 38 electrical rules say what they found, why it matters, what to do and what they cannot see. A missing figure is an open question, never a pass.
 
 ![An open question about the current of a supply rail, explained](docs/images/checks.png)
 

@@ -379,20 +379,7 @@ export function extract(inp: ExtractInput): Extracted {
   return { scope, facts, notes };
 }
 
-export interface Conflict { key: FactKey; facts: string[]; says: string }
 const show = (f: Fact) => f.text ?? [f.min !== undefined ? `min ${f.min}` : '', f.typ !== undefined ? `${f.typ}` : '', f.max !== undefined ? `max ${f.max}` : ''].filter(Boolean).join(', ') + (f.unit ? ` ${f.unit}` : '');
 export const factText = (f: Fact): string => (f.text !== undefined ? `${f.text}${f.key === 'dims' ? ' mm' : ''}` : f.min !== undefined && f.max !== undefined ? `${f.min} to ${f.max} ${f.unit}${f.typ !== undefined ? `, typical ${f.typ} ${f.unit}` : ''}` : f.min !== undefined ? `at least ${f.min} ${f.unit}` : f.max !== undefined ? `at most ${f.max} ${f.unit}${f.typ !== undefined ? `, typical ${f.typ} ${f.unit}` : ''}` : `${f.typ} ${f.unit}`);
-/** Statements that cannot both hold. They are shown side by side, and nothing is chosen for the owner. */
-export function conflicts(facts: Fact[]): Conflict[] {
-  const out: Conflict[] = []; const open = facts.filter((f) => f.status !== 'rejected' && (isRating(f.key) || f.key === 'dims'));
-  for (const key of new Set(open.map((f) => f.key))) for (const limit of ['absolute', 'other'] as const) {
-    const all = open.filter((f) => f.key === key && (f.limit === 'absolute') === (limit === 'absolute') && (f.text === undefined || key === 'dims')); for (const pin of new Set(all.map((f) => /^Pin /.test(f.conditions) ? f.conditions : ''))) {
-    const list = all.filter((f) => (/^Pin /.test(f.conditions) ? f.conditions : '') === pin); if (list.length < 2) continue;
-    const vals = (['min', 'typ', 'max'] as const).map((k) => new Set(list.map((f) => f[k]).filter((v) => v !== undefined))); const dims = key === 'dims' ? list.map((f) => (f.text ?? '').split(' x ').map(Number)) : [];
-    const far = dims.some((a) => dims.some((b) => [0, 1].some((i) => Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 0.6))); const cross = list.some((a) => a.typ !== undefined && list.some((b) => (b.max !== undefined && a.typ! > b.max) || (b.min !== undefined && a.typ! < b.min)));
-    if (key === 'dims' ? far : vals.some((v) => v.size > 1) || cross) out.push({ key, facts: list.map((f) => f.id), says: `${FACT_NAMES[key]}: ${[...new Set(list.map(show))].join(' against ')}` });
-  } }
-  return out;
-}
 /** What has to be known before a part of this kind can be judged. Whatever is missing stays unknown in the project too. */
 export function needed(family: string): FactKey[] { return ['passive', 'button', 'encoder', 'connector', 'mechanical'].includes(family) ? ['dims'] : family === 'led' ? ['forwardV', 'forwardMa'] : family === 'power' ? ['outputV', 'outputMaxMa', 'dims'] : family === 'regulator' ? ['supplyV', 'outputV', 'outputMaxMa'] : family === 'fan' || family === 'motor' ? ['supplyV', 'supplyMa', 'dims'] : ['raspberry-pi', 'computer'].includes(family) ? ['supplyV', 'supplyMa', 'recommendedSupplyMa', 'logicV', 'powerInput', 'dims', 'tempC'] : ['supplyV', 'logicV', 'supplyMa', 'dims', 'tempC']; }

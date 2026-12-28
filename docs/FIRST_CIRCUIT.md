@@ -42,7 +42,7 @@ The document of this LED allows 30 mA.
 
 ## 4. Check the design
 
-Press **Check the design**. ALCHEMAX compares the circuit with 37 rules. Each result is one of five kinds:
+Press **Check the design**. ALCHEMAX compares the circuit with 38 rules. Each result is one of five kinds:
 
 | Words | Meaning |
 | --- | --- |

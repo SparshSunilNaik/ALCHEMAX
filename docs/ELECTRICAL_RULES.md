@@ -1,6 +1,6 @@
 # Electrical rules
 
-ALCHEMAX has 37 rules for circuits. They are plain calculations in `src/core/checks.ts` and the files next to it. No language model takes part, so the same design always gives the same answer.
+ALCHEMAX has 38 rules for circuits. They are plain calculations in `src/core/checks.ts` and the files next to it. No language model takes part, so the same design always gives the same answer.
 
 ## What the five answers mean
 
@@ -21,6 +21,7 @@ A line that you draw says nothing about whether two pins fit together. It is com
 | Rule | What it compares | What it cannot see |
 | --- | --- | --- |
 | Exact part chosen | Every part should name an exact catalogue variant, because ratings belong to variants. | It cannot tell whether the board in your hand is that variant. |
+| The record of a part contradicts itself | The values of each part are compared with each other: a usual value outside its own range, a signal level above what its own pins survive, a current above what its recommended supply gives, a temperature above what its chip may reach. Both values then count as assumptions: they can still warn, and nothing passes because of them. | It compares only quantities that depend on each other. Two wrong values that fit together are not noticed. |
 | Supply voltage range | Rail voltage must lie within the documented supply range of each part on it. | It uses nominal voltages. Real supplies drift, and long wires drop some of it. |
 | Voltage along the whole path | Every supply and every output is followed through the parts that conduct, to each pin that has a limit on record. | It follows steady voltage only. A network of resistors is calculated when every value in it is on record, and stays open when one is missing. |
 | Outputs joined through a switch | Outputs on both sides of a button or another part that lets everything through are reported. | It cannot see whether the firmware ever drives them against each other. |

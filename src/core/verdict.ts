@@ -2,6 +2,7 @@
 // A fact that is missing leaves the wire open, whether or not a rule noticed. So a danger that nobody recognised can never look like a pass.
 import type { Basis, Pin } from './catalog.ts';
 import { everyFinding, listedAs, runChecks, type CheckReport, type Finding, type Severity } from './checks.ts';
+import { settle } from './contradict.ts';
 import type { Connection, ProjectDoc } from './project.ts';
 import type { Op, ProposalItem } from './proposal.ts';
 import { Flow, stated } from './reach.ts';
@@ -23,7 +24,7 @@ export const VERDICT_ORDER: VerdictKind[] = ['incompatible', 'possible', 'missin
 export interface Verdict { kind: VerdictKind; /** What the rules found on this wire. */ findings: Finding[]; /** Facts without which it cannot be compared, one short sentence each. */ open: string[] }
 
 /** Rules that speak about a whole part. A part that gets the wrong supply makes every wire at it doubtful. */
-const WIDE: Record<string, Connection['signal'][] | 'all'> = { 'part.identity': 'all', 'pin.exists': 'all', 'ground.common': 'all', 'supply.range': 'all', 'power.connected': 'all', 'power.sources': ['power'], 'power.budget': ['power'], 'regulator.output': ['power'], 'regulator.headroom': ['power'], 'regulator.heat': ['power'] };
+const WIDE: Record<string, Connection['signal'][] | 'all'> = { 'part.identity': 'all', 'part.record': 'all', 'pin.exists': 'all', 'ground.common': 'all', 'supply.range': 'all', 'power.connected': 'all', 'power.sources': ['power'], 'power.budget': ['power'], 'regulator.output': ['power'], 'regulator.headroom': ['power'], 'regulator.heat': ['power'] };
 
 /** So many missing facts are named one by one. The rest is counted, so that a wire never looks complete because of it. */
 const NAMED = 40; const few = (s: Set<string>): string[] => (s.size <= NAMED ? [...s] : [...[...s].slice(0, NAMED), `${s.size > 400 ? 'Hundreds of' : s.size - NAMED} more facts are missing.`]);
@@ -58,7 +59,8 @@ function lacking(net: Net, doc: ProjectDoc, lookup: Lookup, flow: Flow): string[
 }
 
 /** One verdict for every wire. "clear" needs both: no rule speaks against it, and nothing was missing to compare it. */
-export function judge(doc: ProjectDoc, lookup: Lookup, report: CheckReport = runChecks(doc, lookup), only?: string): Map<string, Verdict> {
+export function judge(doc: ProjectDoc, raw: Lookup, report: CheckReport = runChecks(doc, raw), only?: string): Map<string, Verdict> {
+  const lookup: Lookup = (id) => { const p = raw(id); return p && settle(p); };
   const out = new Map<string, Verdict>(); const nets = buildNets(doc, lookup); const flow = new Flow(doc, lookup, nets);
   const own = new Map<Net, string[]>(); const gaps = new Map<Net, string[]>(); const at = new Map<string, Finding[]>(); const wide: Finding[] = []; const all = everyFinding(report); const place = new Map(all.map((f, i) => [f, i])); for (const f of all) if (!f.connections.length) wide.push(f); else for (const w of new Set(f.connections)) { const l = at.get(w); if (l) l.push(f); else at.set(w, [f]); }
   for (const net of nets) {
@@ -97,8 +99,8 @@ export function settleReviews(before: ProjectDoc | null, next: ProjectDoc, looku
   if (!next.connections.some((c) => c.status === 'reviewed')) return null; const fresh: Connection[] = []; const nets = buildNets(next, lookup); const old = before && buildNets(before, lookup); const now = new Flow(next, lookup, nets); const then = before && old && new Flow(before, lookup, old);
   if (before && old && then) for (const c of next.connections.filter((x) => x.status === 'reviewed')) { const was = before.connections.find((x) => x.id === c.id); if (was?.status !== 'reviewed') fresh.push(c); else if (surroundings(was, before, lookup, old, then) !== surroundings(c, next, lookup, nets, now)) c.status = 'provisional'; }
   const v = judge(next, lookup); for (const c of next.connections.filter((x) => x.status === 'reviewed')) {
-    const x = v.get(c.id)!; const blind = [c.from, c.to].find((e) => { const p = next.parts.find((q) => q.ref === e.ref)!; return !lookup(p.componentId) && !p.pins?.length || !pinsOf(p, lookup).pins.some((q) => q.name === e.pin); }); if (x.kind !== 'incompatible' && !blind) continue; if (!fresh.includes(c)) { c.status = 'provisional'; continue; }
-    return `${c.from.ref} ${c.from.pin} to ${c.to.ref} ${c.to.pin} cannot be marked as reviewed. ${blind ? `Nothing is on record about ${blind.ref} ${blind.pin}, so there is nothing to compare` : x.findings.find((f) => kindOf(f) === 'incompatible')!.title}.`;
+    const x = v.get(c.id)!; const blind = [c.from, c.to].find((e) => { const p = next.parts.find((q) => q.ref === e.ref)!; return !lookup(p.componentId) && !p.pins?.length || !pinsOf(p, lookup).pins.some((q) => q.name === e.pin); }); /* A record that contradicts itself is nothing to review against. */ const torn = x.findings.find((f) => f.rule === 'part.record'); if (x.kind !== 'incompatible' && !blind && !torn) continue; if (!fresh.includes(c)) { c.status = 'provisional'; continue; }
+    return `${c.from.ref} ${c.from.pin} to ${c.to.ref} ${c.to.pin} cannot be marked as reviewed. ${blind ? `Nothing is on record about ${blind.ref} ${blind.pin}, so there is nothing to compare` : (x.findings.find((f) => kindOf(f) === 'incompatible') ?? torn)!.title}.`;
   }
   return null;
 }

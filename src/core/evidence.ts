@@ -1,5 +1,6 @@
 // How far a value has come, from a page that a stranger wrote to a number the checks may use. The state is worked out here, from the review, and is stored nowhere, so nothing can claim one.
-import { conflicts, factText, isRating, type Fact, type FactKey } from './extract.ts';
+import { conflicts } from './contradict.ts';
+import { factText, isRating, type Fact, type FactKey } from './extract.ts';
 import type { Basis, CatalogPart } from './catalog.ts';
 import type { DocMeta, Dossier } from './research.ts';
 
@@ -31,13 +32,13 @@ const site = (m: DocMeta | undefined) => { try { return m?.url ? new URL(m.url).
 /** Two documents are independent when neither the file nor the site nor the kind of author is the same. Ten shops that copied one page would otherwise count as ten witnesses. */
 const apart = (a: DocMeta | undefined, b: DocMeta | undefined) => !!a && !!b && a.sha256 !== b.sha256 && a.origin !== b.origin && (site(a) !== site(b) || !site(a));
 /** What a statement has come to, seen from the whole review. */
-export function stateOf(d: Dossier, f: Fact, clash = new Set(conflicts(d.facts.filter((x) => !d.documents.some((m) => m.id === x.docId && m.replacedBy))).flatMap((c) => c.facts))): State {
+export function stateOf(d: Dossier, f: Fact, clash = new Set(conflicts(d.facts.filter((x) => !d.documents.some((m) => m.id === x.docId && m.replacedBy))).flatMap((c) => (c.kind === 'conditions' ? [] : c.facts)))): State {
   const doc = (x: Fact) => d.documents.find((m) => m.id === x.docId); if (f.status === 'rejected' || doc(f)?.replacedBy) return 'invalid'; if (clash.has(f.id)) return 'conflicting'; if (f.status === 'approved' || f.status === 'corrected') return 'reviewed';
   if (isRating(f.key) && f.text !== undefined) return 'candidate'; if (!f.original.trim() || !f.where.trim() || !doc(f)) return 'parsed';
   return d.facts.some((x) => x !== f && x.key === f.key && x.limit === f.limit && x.conditions === f.conditions && x.status !== 'rejected' && x.method !== 'by-hand' && !doc(x)?.replacedBy && factText(x) === factText(f) && apart(doc(x), doc(f))) ? 'checked' : 'linked';
 }
 /** The state of a property: the best statement about it that holds, and a contradiction before everything else. */
-export function standing(d: Dossier, key: FactKey): State { const clash = new Set(conflicts(d.facts.filter((x) => !d.documents.some((m) => m.id === x.docId && m.replacedBy))).flatMap((c) => c.facts)); const l = d.facts.filter((f) => f.key === key).map((f) => stateOf(d, f, clash)); return (['conflicting', 'reviewed', 'checked', 'linked', 'parsed', 'candidate', 'invalid'] as const).find((s) => l.includes(s)) ?? 'unknown'; }
+export function standing(d: Dossier, key: FactKey): State { const clash = new Set(conflicts(d.facts.filter((x) => !d.documents.some((m) => m.id === x.docId && m.replacedBy))).flatMap((c) => (c.kind === 'conditions' ? [] : c.facts))); const l = d.facts.filter((f) => f.key === key).map((f) => stateOf(d, f, clash)); return (['conflicting', 'reviewed', 'checked', 'linked', 'parsed', 'candidate', 'invalid'] as const).find((s) => l.includes(s)) ?? 'unknown'; }
 
 /** What an approved statement is worth in the library. "Verified" is only what the maker says at an address that anybody can open again, unchanged by hand. This is the one place that gives it. */
 export const worth = (f: { origin: string; own?: boolean | undefined; status?: string | undefined; method?: string | undefined }, m: { origin: string; url?: string | undefined } | undefined): 'verified' | 'user' | 'reported' => (f.status === 'corrected' || f.own || f.method === 'by-hand' || f.origin === 'you' ? 'user' : f.origin === 'maker' && (!m || m.origin === 'maker') && m?.url ? 'verified' : f.origin === 'your-file' || f.origin === 'maker' ? 'user' : 'reported');

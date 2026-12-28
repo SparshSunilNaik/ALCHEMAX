@@ -65,7 +65,19 @@ Only you can bring a value to "Reviewed". A program or a model can point at a li
 
 ## When two documents disagree
 
-Both are shown with page and conditions. Until you reject one of them, the part cannot be saved.
+Both are shown with page and conditions, and with what cannot be concluded while it is open. Nothing is chosen for you. While both are approved, the part cannot be saved.
+
+| What is compared | Example |
+| --- | --- |
+| The same value in two places | 3.6 V on one page, 5.5 V on another |
+| The range to work in with the limit | Up to 7 V to work with, damage from 6.5 V |
+| A value with itself | A usual value outside its own range |
+| Two values that depend on each other | Signals of 5 V from pins that survive 3.6 V |
+| Pin tables of two documents, for the same package | Pin 1 is ground here and the supply there |
+
+Printed units are converted first, so 0.15 A and 250 mA disagree. Values that only share a unit are not compared: an output voltage says nothing against a supply voltage. Two readings under different conditions can both be right. You see them side by side and choose the one that fits.
+
+A part in your library can contradict itself too, for example after a change by hand. Then both values count as assumptions in every design: they can still warn, and nothing passes because of them. No wire at that part can be marked as reviewed, and the rule "The record of a part contradicts itself" says so. Your record is not changed.
 
 ## When a number is shown as a number
 

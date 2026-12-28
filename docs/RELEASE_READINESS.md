@@ -20,7 +20,7 @@ This is a **development build** of the electronics part, and no release candidat
 | One electrical model behind every view | Met | [How it is built](ELECTRONICS.md#one-model-behind-every-view) |
 | Drawing wires, also with the keyboard alone | Met | Browser tests in three engines |
 | Pins with a source, and unknown stays unknown | Met | [Pins](PINS.md), tests |
-| Checks by fixed rules, with five answers | Met | [37 rules](ELECTRICAL_RULES.md), random circuits compared with separate solvers |
+| Checks by fixed rules, with five answers | Met | [38 rules](ELECTRICAL_RULES.md), random circuits compared with separate solvers |
 | Supplies as a tree, with gaps named | Met | [Power](POWER.md) |
 | At least one steady and one timed simulation with a real simulator | Met | [Demonstrations N and O](DEMONSTRATIONS.md) |
 | Changes to a circuit by words, as proposals | Met | [Sentences](CIRCUIT_SENTENCES.md), demonstrations C and R |
