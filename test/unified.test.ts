@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { example } from '../starters/examples.ts';
 import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
 import { identity, ripple, STAGE_IDS, stages, unifiedWords, unverifiedReport, type UFacts } from '../src/core/unified.ts';
-import { unifiedFacts } from '../src/server/areas/unified.ts';
+import { across, unifiedFacts } from '../src/server/areas/unified.ts';
+import { originOf } from '../src/core/proposal.ts';
 import { engine, insist } from './kit.ts';
 
 const SRC = 'https://www.adafruit.com/product/5027';
@@ -42,6 +43,12 @@ describe('one identity for a part', () => {
 });
 
 describe('what a change reaches', () => {
+  it('a replacement that still waits shows what it would touch on the other workbenches, and stores nothing', async () => {
+    const { e, s, id } = await bench(); const v = s.project(id).version; const before = JSON.stringify(s.project(id).doc); await e.proposeReplacement(id, 'S1', 'adafruit-2652'); const pr = s.proposals(id).find((x) => x.status === 'open')!;
+    const a = await across(e, id, pr.items, originOf(pr.source, pr.actor)); const titles = a.groups.map((g) => g.title); expect(titles).toEqual(expect.arrayContaining(['Firmware', 'Mechanical placement', 'Bill of materials'])); expect(a.says).toMatch(/would have to be looked at again\. This is worked out from the records, on a copy/); expect(a.groups.flatMap((g) => g.entries).every((x) => x.state === 'stale' || x.state === 'look')).toBe(true);
+    expect(s.project(id).version).toBe(v); expect(JSON.stringify(s.project(id).doc)).toBe(before); expect(s.proposal(id, pr.id).decisions).toEqual({});
+    /* Nothing ticked: nothing is touched. */ expect((await across(e, id, [], 'calculated')).groups).toEqual([]);
+  });
   it('a part replaced through a real proposal: the pin file, the body, the solid, the line of the bill and the passed check are each reported', async () => {
     const { e, s, id } = await bench(); const before = s.project(id).doc; const facts = await unifiedFacts(e, id); const v = s.project(id).version;
     const t = await e.proposeReplacement(id, 'S1', 'adafruit-2652'); expect(t.status).toBe('succeeded'); expect(s.project(id).version).toBe(v); const pr = s.proposals(id).find((x) => x.status === 'open')!; const all = pr.items.map((i) => i.id); const r0 = (() => { try { return e.decide(id, pr.id, v, all, []); } catch (x) { const l = (x as { data?: { stops?: { key: string }[] } }).data?.stops; if (!l) throw x; return e.decide(id, pr.id, v, all, [], l.map((k) => k.key)); } })();

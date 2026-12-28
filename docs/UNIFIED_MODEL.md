@@ -73,3 +73,14 @@ Each stage shows what is there, what is missing, what is in the way, what it res
 ## For developers
 
 `src/core/unified.ts` holds `identity`, `ripple`, `stages`, `unverifiedReport` and `unifiedWords`. It asks `impact.ts`, `effects.ts`, `fwplan.ts`, `mech.ts`, `bom.ts`, `fabassembly.ts` and `readiness.ts`, and works nothing out a second time. `src/server/areas/unified.ts` reads the facts from the store and has four routes under `/api/projects/:id/unified/`. Tests: `npx vitest run test/unified.test.ts`.
+
+## Before a proposal is accepted
+
+Under "What accepting would do", a proposal shows **Across the workbenches**: what the ticked items would touch in the housing, the firmware, the bill of materials, the steps, the test plans and the stored results. It is worked out by applying the items to a copy that is thrown away (`POST /api/projects/:id/unified/across`). Nothing is stored and nothing is decided by looking.
+
+In the conversation, "What changes if I use another display?" gives the same list for the part that is there today, and then the parts of your library that could take its place.
+
+## An open question about a supply
+
+How high a supply can get is the question that destroys parts, so it is never folded into a count. It stands by name in the list of what is not verified, first among what the checks leave open in the thirteen stages, in the warning of the step that switches the power on, on the first page and the limitations page of the export, and in the preview of a proposal that brings it in. One test for each of these places is in `test/supply-seen.test.ts`.
+

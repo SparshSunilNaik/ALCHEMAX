@@ -11,15 +11,17 @@ Write them on the Workbench, in the line at the bottom.
 | # | Write | What happens | How well it works |
 | --- | --- | --- | --- |
 | 1 | I have an ESP32, an OLED display and two buttons. What can I build? | Five ideas. Nothing is created | Works |
-| 2 | I have an ESP32, a small OLED display and two buttons. I want to build a desk gadget for under ₹2,000. | A draft with parts, wires, rule findings and a plan for every workbench. Press **Create this project** | Works. **"Design a small desk gadget using those components" does not**, because it does not carry over the parts of the message before. Say the whole idea in one message |
-| 3 | Show me the wiring and calculate the power requirements. | The table of wires, and the power of each supply with what is unknown | Works |
-| 4 | Create an enclosure with a removable lid. | A proposal with a box around the parts whose size is on record, and a screwed lid. It says which sizes are unknown | Works. The placement is rows on the floor: a start, not a layout |
-| 5 | Generate firmware for the design. | It asks you to set the firmware up once on the Firmware page. After that: a small program as files to review | Works after that one step |
-| 6 | Prepare a bill of materials and assembly guide. | What it needs, "at least X, with N prices unknown" against your budget, and assembly steps as a proposal | Works |
-| 7 | Make the enclosure smaller without changing the display. | A proposal, and your condition answered | Works when the project has an enclosure |
-| 8 | Tell me which parts of this invention are not yet verified. | A list by workbench | Works |
-| 9 | Export the complete invention. | A pointer to **Fabrication, Export**, where one file with everything is saved | Works |
-| 10 | What should I do next? | The next step, and what is open | Works |
+| 2 | Design a small desk gadget using those components. | "Those components" are the parts of the message before. A draft with parts, wires, rule findings and a plan for every workbench. Press **Create this project** | Works, right after sentence 1 |
+| 3 | Show me the wiring. | The table of wires | Works |
+| 4 | Make an enclosure with a removable lid. | A mechanical proposal. With an enclosure in the draft, the lid gets four screws. Without one, a box around the parts whose size is on record | Works. A screw post can run into a part, and then accepting needs a tick |
+| 5 | Generate firmware for it. | A small program from the wiring, as files to review. Where the firmware is not set up yet, one button sets it up and goes on | Works. It says when no compiler for the board is on this computer |
+| 6 | Make the enclosure smaller without changing the display. | A proposal, and your condition answered | Works when the project has an enclosure |
+| 7 | What changes if I use another display? | What rests on the present display on every workbench, worked out on a copy, and then the displays of your library that could take its place | Works. It answers for any other display, because none is named |
+| 8 | Prepare the bill of materials and assembly guide. | What it needs, "at least X, with N prices unknown", and assembly steps as a proposal | Works |
+| 9 | Tell me which engineering assumptions remain unverified. | A list by workbench. A supply whose highest voltage is not on record is named there, part by part | Works |
+| 10 | Export the complete invention. | A pointer to **Fabrication, Export**, where one file with everything is saved | Works |
+
+These ten are run as a test with every change, word for word, in one conversation and without a language model (`test/ten.test.ts`). None of them changes the design.
 
 ## Five more things
 

@@ -5,6 +5,8 @@ import { runChecks } from '../../core/checks.ts';
 import { needs } from '../../core/owned.ts';
 import { identity, ripple, stages, unverifiedReport, type UFacts } from '../../core/unified.ts';
 import type { Engine } from '../engine.ts';
+import { applyItems, originOf } from '../../core/proposal.ts';
+import { RIPPLE_BENCHES } from '../../core/unified.ts';
 import { fwFindings } from '../../core/fwplan.ts';
 import { fwSources } from './firmware.ts';
 export interface AreaCtx { e: Engine; /** Registers a route. ":id" stands for one path part, which arrives in c.p. */ on: (method: string, path: string, h: (c: { p: string[]; body: () => Promise<unknown>; url: URL; res: import('node:http').ServerResponse }) => unknown) => void; /** Wraps slow work, so that not too much runs at once. */ job: <T>(f: () => T) => T }
@@ -23,5 +25,13 @@ export function routes({ e, on, job }: AreaCtx): void {
   on('GET', '/api/projects/:id/unified/stages', (c) => job(async () => { const p = s.project(c.p[0]!); const { readiness: _r, ...x } = stages(p.doc, await unifiedFacts(e, p.id), s.lookup); return x; }));
   on('GET', '/api/projects/:id/unified/unverified', (c) => job(async () => { const p = s.project(c.p[0]!); return unverifiedReport(p.doc, s.lookup, await unifiedFacts(e, p.id)); }));
   // Two revisions of one project, or one revision against the design as it stands. What stood beside the design then is taken from what stands beside it now: results, files and readings are kept, and never deleted by a change.
+  /* What the ticked items of a waiting proposal would touch on every workbench. They are applied to a copy that is thrown away: nothing is stored and nothing is decided. */
+  on('POST', '/api/projects/:id/unified/across', async (c) => { const b = z.object({ proposal: z.string().max(60), only: z.array(z.string().max(60)).max(200).optional() }).strict().parse(await c.body()); const p = s.project(c.p[0]!); const pr = s.proposal(p.id, b.proposal); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!b.only || b.only.includes(i.id))); return across(e, p.id, items, originOf(pr.source, pr.actor)); });
   on('POST', '/api/projects/:id/unified/ripple', async (c) => { const b = z.object({ from: z.number().int().min(0), to: z.number().int().min(0).nullable().default(null) }).strict().parse(await c.body()); const p = s.project(c.p[0]!); const f = await job(() => unifiedFacts(e, p.id)); return ripple(s.revisionDoc(p.id, b.from), b.to === null ? p.doc : s.revisionDoc(p.id, b.to), s.lookup, f); });
+}
+/** The same question for any list of items: what would have to be looked at again, grouped by workbench. Items that cannot be applied are left out and counted. */
+export async function across(e: Engine, id: string, items: Parameters<typeof applyItems>[1], origin: Parameters<typeof applyItems>[3]): Promise<{ groups: { bench: string; title: string; entries: { state: 'stale' | 'look'; what: string; why: string }[] }[]; changed: { ref: string; how: string }[]; skipped: number; says: string }> {
+  const s = e.store; const p = s.project(id); const r = applyItems(p.doc, items, s.lookup, origin, new Date().toISOString()); const f = await unifiedFacts(e, p.id, true); const x = ripple(p.doc, r.doc, s.lookup, f); const hits = x.entries.filter((y) => y.state !== 'unaffected'); const skipped = r.results.filter((y) => !y.ok).length;
+  const groups = [...new Set(hits.map((y) => y.bench))].map((b) => ({ bench: b as string, title: RIPPLE_BENCHES[b], entries: hits.filter((y) => y.bench === b).slice(0, 20).map((y) => ({ state: y.state as 'stale' | 'look', what: y.what, why: y.why })) }));
+  return { groups, changed: x.changed, skipped, says: hits.length ? `${hits.length} ${hits.length === 1 ? 'thing' : 'things'} on ${groups.length} ${groups.length === 1 ? 'workbench' : 'workbenches'} would have to be looked at again. This is worked out from the records, on a copy.` : 'Nothing on another workbench rests on what these items change, as far as the records show.' };
 }

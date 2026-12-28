@@ -20,6 +20,20 @@ Fixed rules, no model. The message right before is said again with one thing cha
 | the display too | Disconnect the sensor | Disconnect the display |
 | Design a small desk gadget using those components. | I have an ESP32, an OLED display and two buttons. What can I build? | Both sentences together |
 
+Also by fixed rules:
+
+| You write | What happens |
+| --- | --- |
+| Actually, don't change the enclosure | The proposal that waits is prepared again without what touches the enclosure (or the wiring, or the firmware). The first one still waits, and is neither changed nor decided |
+| …, keep everything else the same | Answered with what a proposal is: it lists every change, and nothing outside the list is touched. The wish beside it is carried out as usual |
+| Show me what changed | The changes of the proposal that waits, one by one |
+| Use the second one, the smaller one | A choice from the list that was shown right before |
+| What changes if I use another display? | What rests on the present one on every workbench, then what could take its place |
+
+**A message with wishes for different readers** is taken apart. "Move the button from IO19 to IO18 and plan a test of the 3.3 V rail" gives the test plan as a proposal, says "The rest of your message is read by itself", and then carries out the wire. A program is never prepared among other wishes: it is named with a button to say it on its own. A part that is no order of its own ("Assuming the board fits, …", "… is what Bob wants, …") makes the whole message no list of wishes, and then no workbench takes its part.
+
+**When the design has changed** since the answer that a short sentence leans on, nothing is put together: "make that 20" is answered with a request to say the whole wish again.
+
 It is only done when exactly one thing fits: one number in the sentence before, one part named before and one part named now. Otherwise nothing is put together, and the message is read by itself. It never reaches further back than one message, and never into another conversation or project. A question mark makes it a question and no correction. "Not the light, I meant the button" is a correction that the older readers know, and they say "Taken as a correction".
 
 ## The local model as a reader
