@@ -151,9 +151,18 @@ export function fwItems(g: FwProgram): ProposalItem[] { return Object.entries(g.
 /** Characters of source that one comparison reads. */ export const FW_READ = 2_000_000;
 export interface FwFinding { rule: string; level: 'error' | 'warning' | 'unknown'; text: string; file?: string; line?: number }
 /** Comments say nothing about what the program does. They are blanked, and the line numbers stay. */
-/** Block comments are blanked in one pass over the text. A pattern that looks for the end from every beginning took seconds on a file full of beginnings. An open comment without an end runs to the end of the file, as a compiler reads it. */
-const blank = (t: string): string => { let out = ''; let i = 0; for (;;) { const a = t.indexOf('/*', i); if (a < 0) return out + t.slice(i); const b = t.indexOf('*/', a + 2); const end = b < 0 ? t.length : b + 2; out += t.slice(i, a) + t.slice(a, end).replace(/[^\n]/g, ' '); i = end; if (b < 0) return out; } };
-const code = (path: string, t: string) => (/\.py$/i.test(path) ? t.replace(/#.*$/gm, '') : blank(t).replace(/\/\/.*$/gm, ''));
+/** Comments are blanked in one pass over the text. A pattern that looks for the end from every beginning took seconds on a file full of beginnings. An open block comment without an end runs to the end of the file, as a compiler reads it. */
+const blank = (t: string): string => {
+  /* One pass, sign by sign, as a compiler reads it: a string or a character can hold the two signs that begin a comment, and a line comment can hold the beginning of a block comment. Neither begins one. Line breaks stay, so line numbers stay. */
+  const out: string[] = []; let i = 0; let from = 0; const n = t.length; const spaces = (a: number, b: number) => { out.push(t.slice(from, a), t.slice(a, b).replace(/[^\n]/g, ' ')); from = b; };
+  while (i < n) { const c = t.charCodeAt(i);
+    if (c === 34 || c === 39) { /* " or ': to its end on this line, with \ taking the next sign along. */ let k = i + 1; while (k < n) { const d = t.charCodeAt(k); if (d === 92) { k += 2; continue; } if (d === c || d === 10) break; k++; } i = Math.min(n, k + 1); continue; }
+    if (c === 47 && t.charCodeAt(i + 1) === 47) { let k = t.indexOf('\n', i); if (k < 0) k = n; spaces(i, k); i = k; continue; }
+    if (c === 47 && t.charCodeAt(i + 1) === 42) { const b = t.indexOf('*/', i + 2); const end = b < 0 ? n : b + 2; spaces(i, end); i = end; continue; }
+    i++; }
+  out.push(t.slice(from)); return out.join('');
+};
+const code = (path: string, t: string) => (/\.py$/i.test(path) ? t.replace(/#.*$/gm, '') : blank(t));
 /** Line numbers from one pass over the text. Counting the lines again for every finding made a long file take minutes. */ const lines = (t: string) => { const at: number[] = [0]; for (let i = t.indexOf('\n'); i >= 0; i = t.indexOf('\n', i + 1)) at.push(i + 1); return (i: number) => { let a = 0; let b = at.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m]! <= i) a = m; else b = m - 1; } return a + 1; }; }; /** Findings that one file may add. The rest is counted. */ const PER_FILE = 40; const SRC = /\.(c|cc|cpp|cxx|h|hpp|ino|py)$/i; const PINFILE = /(^|\/)pins\.(h|py)$/;
 const CALLS = /\b(gpio_init|gpio_set_dir|gpio_put|gpio_get|gpio_pull_up|gpio_set_function|adc_gpio_init|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|Pin)\s*\(\s*(\d{1,3})\s*[,)]/g;
 const BUSES: { id: 'i2c' | 'spi' | 'uart'; name: string; re: RegExp; roles: FwRole[] }[] = [

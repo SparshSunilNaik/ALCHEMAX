@@ -7,8 +7,10 @@ export const CELL = /\bbatter(?:y|ies)\b|\bakku\w*|\baccumulators?\b|\bli-?po(?:
 export const MAINS = /\b(?:wall|mains|adapt[eo]rs?|bench|desktop|power supply|psu|ac[ /-]dc)\b/i; const BESIDE = new Set('usb usb-c c a type power supply supplies adapter adaptor adapters wall mains plug bench desktop lab laboratory psu ac dc ac/dc ac-dc in out to the for with and official unit output outputs input pd delivery eu us uk fixed variable regulated linear switching switched isolated'.split(' '));
 /** Words that have "cell" or "battery" in them and are none. They are taken out before anything is looked for. */
 const bare = (t: string) => t.replace(/\b(?:batter(?:y|ies)|cells?)[- ](?:free|less)\b|\b(?:solar|load|photo|peltier|fuel gauge|fuel) cells?\b|\bcell ?phones?\b|\bcr\d{4} (?:dividers?|resistors?|capacitors?|chips?)\b|\bwithout (?:a )?batter(?:y|ies)\b/gi, ' ');
-/** Names of supplies that hold their voltage by themselves, whatever is inside: a USB port, and a power bank behind its own converter. */
-export const HELD = /\busb\b|\bpower ?banks?\b/i;
+/** Names that say in ordinary speech that a supply is regulated equipment of a fixed voltage: something on the mains, a USB port under any of its names, a power bank behind its own converter, a phone charger, a laboratory supply, a PoE splitter. A jack, a connector or "5 V" says no such thing. This is the only place where a name lets a supply pass, and a word for a battery beside it takes that away again. */
+export const REGULATED = new RegExp(`${MAINS.source}|\\busb\\b|\\bv ?(?:bus|usb)\\b|\\btype[- ]?c\\b|\\bpower ?banks?\\b|\\b(?:phone|usb) chargers?\\b|\\blab(?:oratory)? (?:power )?suppl(?:y|ies)\\b|\\bpoe splitters?\\b`, 'i');
+/** Whether a battery is in play for the highest voltage of a supply. A power bank and a power pack give out what their converter makes, so these words alone are none here. "Power bank cell output" still is one. */
+export const batteryWord = (...names: (string | undefined)[]): boolean => CELL.test(bare(names.filter(Boolean).join(' ')).replace(/\bpower ?(?:banks?|packs?|cores?)\b|\bportable (?:chargers?|power)\b/gi, ' '));
 /** Whether a name speaks of a battery at all, with the same exceptions as below. A charger or a holder is named so too: this only says that a battery is in play. */
 export const namesCell = (...names: (string | undefined)[]): boolean => CELL.test(bare(names.filter(Boolean).join(' ')));
 export const cell = (name: string, s: CatalogPart | undefined): 'yes' | 'no' | 'open' => {

@@ -261,3 +261,47 @@ Still open:
 
 **These last corrections were tested and not reviewed again. So this review is not complete, and no round so far has ended without a finding.**
 
+## Fourth look
+
+A fourth separate AI reviewer looked at the corrections of the third look and at the suggestions from a local model, on 29 December 2026, read-only. **Critical: none. High: three, all in the rule about how high a supply can get.** No sentence changed a design, and no suggestion was carried out without a press. No person has audited anything.
+
+What it said about the third look:
+
+| Finding of the third look | Verdict of the fourth |
+| --- | --- |
+| A battery under an everyday name passes (high) | Partly, and one thing made worse: see the three high findings below |
+| Names in a design switch off the refusal | Partly: any word that is not on the list of turning words still came through |
+| "Make it 20?", "make that N" reaching back | Closed |
+| Copied lines, comparisons, ranges, two materials | Partly: "10 x 20 mm wider" |
+| Taking out comments is slow | Closed for speed, made worse for correctness |
+| A large source file is passed over | Closed |
+| A failed solid called computed | Closed |
+| A key with a zero byte goes into the export | Partly: above 200 kB it still went in |
+| An imported bench value keeps its origin, any address is a document | Partly |
+| The program could write into the three workbenches | Closed |
+
+New, and what was done:
+
+| Rated | What happened | Now |
+| --- | --- | --- |
+| **High**, made by the third correction | A battery passed when "USB" or "power bank" stood anywhere in the names: "USB LiPo battery", "LiPo with USB-C charging" | A word for a battery wins over every other word |
+| **High** | A supply called "VBAT" with a connector or a jack as its part passed, because a part that is no battery counted as holding its voltage | Only the name of regulated equipment lets a supply pass. What the part is not says nothing |
+| **High**, older | A documented highest output above the limit of a part passed for a source that is no battery | It is always compared: an error for a battery, an open question for a source that can be set |
+| Medium, made by the third correction | `//` with `/*` in it, or a string with these signs, hid the rest of a program from the comparison | Comments are found as a compiler finds them, in one pass |
+| Medium | "Remove the removable lid" and "Give up on the removable lid" prepared a screwed lid, and "Delete the bill of materials" prepared steps | "Remove" and "delete" are orders only for ventilation slots. A small word behind the verb ("give up", "move on") is no order. Every part of a message with several wishes has to be a plain order by itself |
+| Medium | A body of an imported design could supply the words that made a sentence pass | A name gives its reference, its pieces with a digit, and a word only when the library record of its part has the same word. Never a verb |
+| Medium | A key behind a zero byte in a file over 200 kB went into the export | Every file is read to its end in three encodings, whatever its size |
+| Low | The embedding model that was checked was not the one that was asked | The exact name is asked, and only when Ollama says that it runs on this computer |
+| Low | An address of numbers or of the local network counted as a document. An imported value kept "simulated" | Refused. Simulated and calculated become estimated on import |
+| Low | A supply called "VBUS", "Type-C", "Phone charger", "Lab supply" or "PoE splitter" asked for its highest voltage | These names say regulated equipment. "5 V", "VCC" and "Barrel jack" still ask, on purpose |
+
+Still open after this look:
+
+- An invented address with a dot in it, such as `https://made.up/sheet.pdf`, counts as a document. Nothing here can look whether it exists
+- A supply called "5 V", "VCC" or "5 V from the Pi" asks for its highest voltage when a part has little room. That is more questions than before, and it is meant
+- A source that can be set higher than a part stands is an open question, and no error
+- Some ordinary orders are refused, and a question mark still prepares through one older reader, as listed under the third look
+- A pressed suggestion is read with three guards relaxed that only concern what is shown. It still only prepares a proposal
+
+**These corrections were tested and not reviewed again.** Four looks found something each time, the last three in the same rule. So this review is not complete, and the rule about supplies in particular should be read by a person.
+

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { Basis } from './catalog.ts';
 /** A document is named by a web address that could be one: http or https, a host with a dot, and nothing that a page could take for markup. "trust me" and "https://x" name none. */
-export const realUrl = (s: unknown): s is string => typeof s === 'string' && s.length <= 600 && /^https?:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#][^\s"'<>]*)?$/i.test(s) && !/^https?:\/\/(?:localhost|127\.|0\.0\.0\.0|\[)/i.test(s);
+export const realUrl = (s: unknown): s is string => { if (typeof s !== 'string' || s.length > 600 || !/^https?:\/\/[^\s"'<>]+$/i.test(s) || /* Signs that cannot be seen or that turn the reading direction. */ /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(s)) return false; const host = /^https?:\/\/([^/?#:@]+)(?::\d+)?(?:[/?#]|$)/i.exec(s)?.[1]?.toLowerCase(); if (!host) return false; const l = host.split('.'); /* A name with a dot, every piece of it letters, digits and hyphens inside, and an ending made of letters. An address of numbers, this computer and the names of a local network are no place where a document is published. */ return l.length >= 2 && l.every((x) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(x)) && /^[a-z]{2,}$/.test(l.at(-1)!) && !['local', 'localhost', 'lan', 'internal', 'home', 'invalid', 'test', 'example'].includes(l.at(-1)!) && host !== 'localhost'; };
 import type { Enclosure, ProjectDoc } from './project.ts';
 
 const Id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/); const Name = z.string().min(1).max(200); const Mm = z.number().finite().min(0).max(5000); const At = z.number().finite().min(-5000).max(5000);

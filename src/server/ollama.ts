@@ -39,7 +39,7 @@ export class Ollama {
     try { return JSON.parse(t); } catch { throw new ProviderError('broken', 'Ollama sent an answer that could not be read.'); }
   }
   /** Vectors for texts, from an embedding model on this computer. The answer is checked by whoever asked. */
-  async embed(model: string, input: string[], signal?: AbortSignal): Promise<unknown> { return this.call('/api/embed', { model, input: input.slice(0, 200).map((x) => x.slice(0, 2000)) }, signal, 4000); }
+  async embed(model: string, input: string[], signal?: AbortSignal): Promise<unknown> { /* As for a conversation: a model that Ollama passes on to another computer is never asked, and neither is one of which nobody can say where it runs. */ await this.mustBeHere(model, signal ?? AbortSignal.timeout(6000)); return this.call('/api/embed', { model, input: input.slice(0, 200).map((x) => x.slice(0, 2000)) }, signal, 4000); }
   async models(): Promise<{ running: boolean; models: LocalModel[] }> {
     try {
 const t = Tags.parse(await this.call('/api/tags', null, undefined, 2500)); this.keep(t.models);
