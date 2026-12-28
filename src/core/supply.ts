@@ -30,7 +30,8 @@ export const ROOM = 1.2; /** What a part with only a usual voltage on record is 
 export class Supply {
   private doc: ProjectDoc; private lookup: Lookup; readonly nets: Net[]; private byPart = new Map<string, Net[]>(); private parts: Map<string, ProjectPart>;
   constructor(doc: ProjectDoc, lookup: Lookup, nets?: Net[]) {
-    this.doc = doc; this.lookup = lookup; this.nets = nets ?? buildNets(doc, lookup); this.parts = new Map(doc.parts.filter((p) => p.status !== 'rejected').map((p) => [p.ref, p]));
+    /* The walk goes through wires and parts in one fixed order, whatever order they were entered in. So the same design always gets the same answer. */ const at = (p: { ref: string; pin: string }) => `${p.ref}\u0000${p.pin}`; const sorted = (nets ?? buildNets(doc, lookup)).map((n) => ({ ...n, pins: [...n.pins].sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0)) })).sort((a, b) => { const [x, y] = [a.pins[0] ? at(a.pins[0]) : '', b.pins[0] ? at(b.pins[0]) : '']; return x < y ? -1 : x > y ? 1 : 0; });
+    this.doc = doc; this.lookup = lookup; this.nets = sorted; this.parts = new Map(doc.parts.filter((p) => p.status !== 'rejected').sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0)).map((p) => [p.ref, p]));
     for (const n of this.nets) for (const p of n.pins) { const l = this.byPart.get(p.ref) ?? []; if (!l.includes(n)) l.push(n); this.byPart.set(p.ref, l); }
   }
   private rail(id: string | undefined): Rail | undefined { return id ? this.doc.rails.find((r) => r.id === id) : undefined; }

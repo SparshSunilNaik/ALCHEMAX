@@ -474,3 +474,4 @@ Open after this:
 
 **These corrections were tested with the inputs of the reviewer and were not reviewed again.** Eight looks found the supply area open eight times. It is far tighter than it was, every way through that was found is closed or named above, and nobody should take it as closed.
 
+Added right after: the walk now goes through wires and parts in one fixed order, whatever order they were entered in. The reviewer's own test with 6,000 random tangles, each in two orders, shows no difference any more (it showed 17, then 4 with 3 errors that appeared in one order only). The same design now always gets the same answer. That does not make the answer for a tangle with circles more right, only the same every time.
