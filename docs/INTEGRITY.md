@@ -115,3 +115,16 @@ What was already sound stays: the text of a proposal cannot be changed, not even
 - **Old proposals.** One from before 1.2.0 has no fingerprint. It now holds only for the very version it was made for.
 - **A card.** `proposal_inspect` tells, under `about`, the project, the design version and revision it was made for, the operations, the parts, pins, nets and files it touches, new findings, evidence that is needed, what is unknown, stored results that no longer hold, and who decides. Input forms are unchanged.
 - **Wires that go along.** A proposal that took out a part did not show which wires, pins and nets go with it. Now it does.
+
+### R7, a condition stays with its wish
+
+"Add another button, but do not increase the enclosure size." used to prepare the button and answer the second half with a table of sizes. Now `core/conditions.ts` cuts every sentence into wishes and conditions before anything else is read. Whatever was said is in one of the two, which a test checks with 2,700 combinations.
+
+- A condition travels with the wish to the one place where rules store a proposal. There the design is compared as it is and as it would be. Numbers are read and judged by the code that was there for requirements.
+- What clearly breaks a condition is not prepared, and the reason is named.
+- "Kept" is only said when records show it. The enclosure keeps its size, but whether the button fits has not been worked out, so the answer is "not proven".
+- What no rule can judge, such as "it must be waterproof", is named as such and written into the proposal.
+- After a question in between, the condition still counts.
+- "Remove the display and the button. Put the button back." prepares nothing and asks.
+
+The reader of wishes itself did not grow, except for one line of [other words for a wire](#r5-what-a-change-does-and-what-limits-a-light). Without a change in the message, everything is read as before.

@@ -28,7 +28,6 @@ The reviews found these, and they are not repaired:
 - A light with far too much current can leave the power sum of its rail open, although the sum is already too high. The findings report the error all the same.
 - A controller without a ground wire is reported as having no ground, also where a USB cable or a planned rail would give it one. This one is meant to be careful.
 - What a driver is set to by a resistor or by its program is not worked out. Only the highest current that its record names is compared with the light.
-- "Remove the display and the button. Put the button back." prepares the removal of both.
 
 Repaired in 1.3.0-dev.2, and kept as tests: a light on a documented current driver no longer counts as an error, "Can I replace R1 with a wire?" is worked out in the circuit and answered, and a power sum that fits is no longer told, or stored as passed, beside an error of the same supply. Datasheet columns such as "Min [V]" and figures for a measuring range now give no number instead of a wrong one.
 

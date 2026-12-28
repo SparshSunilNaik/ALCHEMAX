@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { weigh, type Condition, type Outcome } from '../core/conditions.ts';
 import { note, settlePending } from './pending.ts';
 import { budgetRows, budgetSays, supplyErrors, railBudgets, bomTotal } from '../core/budget.ts';
 import { effects } from '../core/effects.ts';
@@ -78,6 +79,15 @@ export class Engine {
   private running = 0; private waiting: (() => void)[] = []; private aborts = new Map<string, AbortController>(); private poll: NodeJS.Timeout | null = null;
   private scope = new AsyncLocalStorage<Scope>();
   readonly dataDir: string;
+  /** Conditions that came with a wish. They reach every change that is worked out for it, however deep. */
+  private terms = new AsyncLocalStorage<{ list: Condition[]; found: Outcome[] }>();
+  async under<T>(list: Condition[], work: () => Promise<T>): Promise<{ r: T; found: Outcome[] }> { if (!list.length) return { r: await work(), found: [] }; const box = { list, found: [] as Outcome[] }; return { r: await this.terms.run(box, work), found: box.found }; }
+  /** Stores a proposal that rules worked out. One that breaks a condition of the wish is not stored, and what cannot be judged is written into it. */
+  private put(p: ProjectRow, v: { title: string; reason: string; items: ProposalItem[] }, o: Parameters<Store['addProposal']>[2]) {
+    const box = this.terms.getStore(); if (!box) return this.store.addProposal(p.id, v, o); const now = this.store.project(p.id).doc; const next = applyItems(now, v.items, this.store.lookup, originOf(o.source), new Date().toISOString()).doc; const got = box.list.map((c) => weigh(c, now, next, this.store.lookup, new Set(this.store.owned().flatMap((r) => (r.doc.componentId ? [r.doc.componentId] : []))))); box.found.push(...got);
+    const bad = got.filter((x) => x.state === 'broken'); if (bad.length) throw new UserError(`This would break what you asked for. ${bad.map((x) => `"${x.text}": ${x.says}`).join(' ')} Nothing was prepared.`);
+    return this.store.addProposal(p.id, { ...v, reason: `${v.reason.slice(0, 1200)} You also said: ${got.map((x) => `"${x.text.slice(0, 160)}" (${x.state === 'kept' ? 'kept' : 'not proven'})`).join(', ')}.`.slice(0, 2000) }, o);
+  }
   constructor(dataDir: string, o: { catalogDir?: string; toolPath?: string } = {}) {
     this.dataDir = dataDir;
     this.store = new Store(dataDir, o.catalogDir ?? join(ROOT, 'catalog')); this.sessions = new Sessions(this.store);
@@ -169,7 +179,7 @@ export class Engine {
     return this.task(({ fixes: 'change.electrical', tests: 'change.tests', assembly: 'change.mechanical', stages: 'proposal.make', firmware: 'change.firmware' } as const)[topic], { projectId: p.id, title: TOPICS[topic].name, actor }, async () => {
       /* The job may have waited. */ const p = this.store.project(id); const v = advise(p.doc, this.store.lookup, topic); if (!v) return { ok: true, summary: topic === 'fixes' ? 'The rules see nothing they could repair by themselves.' : topic === 'assembly' ? 'There is nothing to plan: no new steps, no parts, or more than 24 V.' : 'There is nothing to add.' };
       for (const i of v.items) if (i.op.op === 'firmware.file') { try { i.op.replaces = this.fwRead(p.id, i.op.path).sha256; } catch { i.op.replaces = null; } }
-      const pr = this.store.addProposal(p.id, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+      const pr = this.put(p, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
   /** Compares and traces. Stores nothing. */
@@ -181,7 +191,7 @@ export class Engine {
   proposeReplacement(id: string, ref: string, componentId: string, actor: Actor = 'owner', read = false, /** The version that an AI program has read. */ seen?: number) {
     const p = this.store.project(id); const r = this.replacement(id, ref, componentId);
     return this.task('proposal.make', { projectId: p.id, title: `Work out ${ref} as ${r.to.name}`, actor }, async () => {
-      /* The job may have waited. What is proposed always belongs to the design as it is now. */ const r = this.replacement(id, ref, componentId); if (seen !== undefined && r.version !== seen) throw new UserError(`The design has changed since you read it (version ${seen}, now ${r.version}). Read it again before you propose anything.`, 409); const n = r.counts; const pr = this.store.addProposal(p.id, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.${read ? ` ${READ}` : ''}`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
+      /* The job may have waited. What is proposed always belongs to the design as it is now. */ const r = this.replacement(id, ref, componentId); if (seen !== undefined && r.version !== seen) throw new UserError(`The design has changed since you read it (version ${seen}, now ${r.version}). Read it again before you propose anything.`, 409); const n = r.counts; const pr = this.put(p, { title: `Replace ${ref} with ${r.to.name}`.slice(0, 200), reason: `${r.from.name} makes room for ${r.to.name}. ${n.lost} cannot come along, ${n.modify} have to be changed, ${n.unknown} are unknown and ${n.verify} need a look at the real part.${read ? ` ${READ}` : ''}`, items: r.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
   /** Works out a change that somebody asked for in words, and what it does to the design. Stores nothing. */
@@ -191,7 +201,7 @@ export class Engine {
   proposeChange(id: string, wish: ChangeWish, actor: Actor = 'owner', read = false) {
     const p = this.store.project(id); const w = this.change(id, wish);
     const kind = wish.do === 'shrink' ? 'change.mechanical' : w.items.some((i) => i.op.op === 'connection.add' || i.op.op === 'connection.remove') ? 'change.wiring' : 'proposal.make';
-    return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const w = this.change(id, wish); const pr = this.store.addProposal(p.id, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
+    return this.task(kind, { projectId: p.id, title: CHANGE_NAMES[wish.do], actor }, async () => { const w = this.change(id, wish); const pr = this.put(p, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: w.source, author: w.source === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} ${pr.items.length === 1 ? 'change' : 'changes'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } }; });
   }
   /** Several wishes of one message, worked out one on top of the other. Stores nothing. */
   together(id: string, l: OneOf[]) {
@@ -199,7 +209,7 @@ export class Engine {
   }
   proposeTogether(id: string, l: OneOf[], actor: Actor = 'owner', read = false) {
     const p = this.store.project(id); this.together(id, l);
-    return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const w = this.together(id, l); const pr = this.store.addProposal(p.id, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
+    return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const w = this.together(id, l); const pr = this.put(p, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
   }
   /** The same two designs are looked at from many sides here, so each is checked once. */
   preview(id: string, pid: string, only?: string[]) { return checkOnce(() => this.previewNow(id, pid, only)); }
