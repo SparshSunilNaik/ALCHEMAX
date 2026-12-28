@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { clientOf } from '../server/clients.ts';
 import { Engine, ROOT, VERSION } from '../server/engine.ts';
 import { redact } from '../server/context.ts';
 import { UserError } from '../server/files.ts';
@@ -28,6 +29,7 @@ export function buildMcp(engine: Engine, o: { limits?: { all: Bucket; write: Buc
   let session: string | null = null; const closed = o.task !== undefined && o.task !== null; const first = closed ? (() => { try { return engine.sessions.byCode(o.task!); } catch { return null; } })() : null;
   const server = new McpServer({ name: 'alchemax', version: VERSION }, { instructions: closed ? TASK_INSTRUCTIONS : INSTRUCTIONS });
   const name = () => (server.server.getClientVersion()?.name ?? 'unknown client').slice(0, 60); const bind = (code: string) => { session = engine.sessions.open(code, name()).id; return session; };
+  /* That a program connected is a fact of its own. It says nothing about its model or its work. The name is what the program says about itself. */ server.server.oninitialized = () => { const who = clientOf(name()); if (who) try { s.setSetting(`seen.${who}`, new Date().toISOString(), true); } catch { /* the data is busy */ } };
   server.server.onclose = () => { if (session) try { engine.sessions.left(session); } catch { /* the data is closed already */ } };
   /** With a task from the start, only its tools are shown. A small model could not read all of them. */
   const offered = closed ? new Set<string>([...TASK_TOOLS, ...(first ? allowedIn(first.scope) : [])].filter((n) => !o.small || SMALL.includes(n))) : null;

@@ -47,6 +47,25 @@ export function stateOf(p: ProviderSpec, f: Facts): State {
   if (p.ways.includes('direct')) return f.tested === null ? 'untested' : f.tested ? 'tested' : 'failed';
   return f.finished ? 'worked' : f.usedTool ? 'used' : f.prepared ? 'prepared' : 'absent';
 }
+/** Six different things that people call "connected". None of them follows from the one before it, and each has a proof of its own. */
+export const LADDER = {
+  configured: ['Set up', 'A settings file for it is in the ALCHEMAX folder. That says nothing about the program.'],
+  discovered: ['Found', 'The program is on this computer and told its version. It was not started for that.'],
+  connected: ['Connection', 'It has opened a connection to ALCHEMAX on this computer.'],
+  tool: ['Tool', 'It has used a tool of ALCHEMAX here, and the tool worked. A person can cause that as well as a model.'],
+  reasoning: ['Understanding', 'You ran the 24 fixed questions with it, and it reached the mark.'],
+  workflow: ['Whole task', 'It has finished a task that you gave it here.'],
+} as const satisfies Record<string, readonly [string, string]>;
+export type Rung = keyof typeof LADDER; export interface Stand { rung: Rung; is: 'shown' | 'not shown' | 'failed'; says: string }
+export interface Seen { file: string | null; version: string | null; found: boolean; connected: string | null; tool: { on: string; name: string } | null; checked: { on: string; right: number; of: number; passed: boolean; model: string | null } | null; finished: string | null }
+export function ladder(s: Seen): Stand[] {
+  const at = (rung: Rung, is: Stand['is'], says: string): Stand => ({ rung, is, says }); const no = 'not shown' as const;
+  return [
+    s.file ? at('configured', 'shown', `By ${s.file}.`) : at('configured', no, 'No settings file for it is there.'), s.found ? at('discovered', 'shown', `Version ${s.version ?? 'unknown'}.`) : at('discovered', no, 'It was not found on this computer.'),
+    s.connected ? at('connected', 'shown', `Last on ${s.connected}.`) : at('connected', no, 'No connection is on record.'), s.tool ? at('tool', 'shown', `${s.tool.name}, on ${s.tool.on}.`) : at('tool', no, 'It has not used a tool here.'),
+    !s.checked ? at('reasoning', no, 'Nobody has run the questions with it here.') : at('reasoning', s.checked.passed ? 'shown' : 'failed', `${s.checked.right} of ${s.checked.of} right${s.checked.model ? ` with ${s.checked.model}` : ''}, on ${s.checked.on}. Written down by you.`), s.finished ? at('workflow', 'shown', `On ${s.finished}.`) : at('workflow', no, 'It has not finished a task here.'),
+  ];
+}
 /** Can this provider be used in this way at all? Asked before anything is offered. */
 export const can = (id: string, cap: Cap): Has => CLAIMS[id]?.[cap].has ?? 'unknown'; export const goes = (id: string, way: Way): boolean => providerOf(id)?.ways.includes(way) ?? false;
 

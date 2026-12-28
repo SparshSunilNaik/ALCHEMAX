@@ -128,3 +128,9 @@ What was already sound stays: the text of a proposal cannot be changed, not even
 - "Remove the display and the button. Put the button back." prepares nothing and asks.
 
 The reader of wishes itself did not grow, except for one line of [other words for a wire](#r5-what-a-change-does-and-what-limits-a-light). Without a change in the message, everything is read as before.
+
+### R8, six facts instead of one word
+
+"Connected" could mean a settings file, a program that was found, a connection, a tool that ran, a model that understood, or a finished task. `core/capabilities.ts` now keeps six lines, each with its own proof, and a test takes every single one away and checks that the others do not bring it back. A connection is written down when it opens, also when no tool follows.
+
+Whether a model understands enough is only shown after the owner ran [24 frozen questions](PROVIDER_CHECK.md). Nobody has done that yet, and no program of the owner was started for this work.
