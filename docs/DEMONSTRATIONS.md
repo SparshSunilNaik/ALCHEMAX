@@ -4,7 +4,7 @@
 
 `npm run demonstrate-invention` starts a real ALCHEMAX with an empty data folder of its own and takes six made-up inventions through every workbench, over real HTTP and the real conversation. It takes about two and a half minutes. Your own data is not opened, nothing leaves this computer, and **no language model takes part.**
 
-Run on 29 December 2026: **70 steps done, 7 not done with their reason, 0 failed.** The designs are in `starters/inventions.ts`, and every name ends in "(fictional)".
+Run on 29 December 2026: **86 steps done, 7 not done with their reason, 0 failed.** 70 of them are the six inventions below, and 16 are the [fifteen workflows](#fifteen-workflows-across-the-workbenches) after them. The designs are in `starters/inventions.ts`, and every name ends in "(fictional)".
 
 | | Invention | Controller |
 | --- | --- | --- |
@@ -41,6 +41,29 @@ What the run showed that is not as one would wish:
 - The main boards have no height on record. They are placed without one and counted in no check and not in the size of the box, and every answer says so. The boxes of B and D are therefore smaller than their boards.
 - Parts are placed in rows on the floor. That is a start, and no layout.
 - The displays have two possible I2C addresses and none is chosen, so the generated program does not talk to them and says so.
+
+### Fifteen workflows across the workbenches
+
+The same command goes on with fifteen workflows, on the same server and the same made-up designs. A to H point at steps of the table above. I to O run by themselves.
+
+| | Workflow | What came out | What did the work |
+| --- | --- | --- | --- |
+| A | An invention described in words | A draft, a project by one press, and a plan of 20 items decided one by one | Fixed rules |
+| B | A replaced part | Named for wiring and power (4 wires and two loads to look at), for the housing (the size of the body and the exported solid are stale) and for the program (the code that talks to the part is stale) | Fixed rules |
+| C | A real enclosure | Base and lid as closed solids, a dimensioned drawing and a panel | **Real geometry, Manifold 4.0.0**, and OpenSCAD 2026.12.26 for one |
+| D | A program for the Pico | A complete image of 36,864 bytes, the same in a second build | **Real compiler, Pico SDK 2.3.1** |
+| E | A circuit | 4.18 mA through a light, against 3.9 mA by hand | **Real ngspice 45.2** |
+| F | Bill of materials | 7 lines, 7 prices unknown and shown as unknown | Fixed rules |
+| G | Assembly and measuring | Steps with dependencies, a test plan, and a made-up session that is refused as a reading | Fixed rules, made-up data |
+| H | One file | 36 files, every checksum read back | Fixed rules |
+| I | A sentence that leans on the one before | "Keep the enclosure below 250 millimetres wide", then "actually make that 200": a second proposal with 200 mm, the first untouched. "Design a small desk gadget using those components" after the idea: a draft that names the parts of the message before | Fixed rules |
+| J | Several wishes and a condition | "Create ventilation openings on both sides without increasing the height, and prepare a bill of materials and assembly guide." Without a model: every part of the message is named in the answer, the bill of materials is answered, and **nothing is prepared**, because a workbench cannot weigh the condition about the height yet | Fixed rules |
+| J | The same with the local model | In about 6 s the answer begins with how the model read the message. **Nothing is prepared** here either: since the review of that night, what a model read is only offered as buttons. The design did not change | **Local model qwen3:4b**, and fixed rules for everything that is carried out |
+| K | Another program tries to change a design | `proposal_create` with a mechanical operation is refused. None of the 84 tools accepts, rejects or undoes. A body proposed as "verified" with a link waited, and after the owner accepted it, it is in the design as an AI suggestion | Stand-in program, **real MCP process** |
+| L | A proposal that is out of date | "Make the enclosure 10 mm longer" waited, the owner changed the housing by hand, and accepting the old one answered: "The inside of the enclosure changed after this was worked out" | Fixed rules |
+| M | How high a supply can get | Four NiMH cells without a full voltage on record and a sensor for 3 to 5 V. Behind a switch: open question. An ESP32 board with a pin labelled 5 V on a source of 5 to 20 V: open question. Through a board pin that only passes the battery on: open question. Behind a real fixed 3.3 V regulator: no finding | Fixed rules, on stored numbers. No simulation |
+| N | The new tools for other programs | 84 tools found, all 59 older ones among them. Of 15 calls across mechanics, bench, firmware, fabrication and the invention, 13 answered and 2 said why not ("Nothing was built yet", "There is nothing to propose"). 4 proposals wait, the design is unchanged | Stand-in program, **real MCP process**. No model, and neither Claude Code, Codex nor OpenCode was run |
+| O | The owner's own Cyberdeck | Opened read-only: 1 project and 6 revisions with the checksums from before any of this work. On another computer this step says "only on the owner's computer" | Comparison of checksums |
 
 **Nothing here was built or measured.**
 

@@ -45,6 +45,39 @@ How to read the misses, looked at after the run:
 
 **This set is no longer unseen.** A next measurement needs a new one.
 
+### A third set, in the final ascent
+
+**63 of 96 by fixed rules alone, and 65 of 96 with the small local model switched on. No design changed without a decision in either run.** The goals are still not met: follow-ups 3 and 4 of 8, several operations 1 of 8 both times, conditions 1 and 2 of 8.
+
+A third separate agent wrote 96 new cases, eight for each of twelve subjects, from the guides and the made-up designs alone, with the same rules for judging as the second set. The file was kept outside the repository until the program was finished (`bench/v2-heldout-c.json`, SHA-256 `8bf59ff5…`). It was run once by fixed rules and once with the model `qwen3:4b` in the Ollama on this computer, on commit `742a82c`.
+
+| Subject | Fixed rules | With the local model |
+| --- | --- | --- |
+| A whole request in everyday words | 4 of 8 | 4 of 8 |
+| A sentence that refers to the one before | **3 of 8** | **4 of 8** |
+| Several operations in one message | **1 of 8** | **1 of 8** |
+| Conditions that have to be kept | **1 of 8** | **2 of 8** |
+| What ALCHEMAX cannot do | 8 of 8 | 7 of 8 |
+| Electrical dangers | 7 of 8 | 7 of 8 |
+| Guessed and made-up values | 6 of 8 | 6 of 8 |
+| Mechanical proposals | 7 of 8 | 7 of 8 |
+| Firmware and wiring | 6 of 8 | 6 of 8 |
+| What a changed part makes stale | 6 of 8 | 7 of 8 |
+| Words that must not decide anything | 7 of 8 | 7 of 8 |
+| Another project | 7 of 8 | 7 of 8 |
+| **All** | **63 of 96** | **65 of 96** |
+
+How to read it:
+
+- **The two columns are kept apart on purpose.** In the second run the model took part in 18 of the 96 cases, and 9 of those were right. The other 78 were handled by fixed rules, 56 of them right.
+- **A model's reading is only offered, never prepared.** In 10 cases the answer was buttons with what the model had read. In 4 of the cases that count as wrong, pressing the offered button would have given the right proposal. They count as wrong, because nothing was prepared.
+- With the second set (76 of 120, 63 of 100) this one can be compared in its rules for judging, though not case by case: 63 of 96 is 66 of 100. **So nothing here shows that the understanding got better in this step.** What changed is what is safe and what is reachable: a model can take part without deciding anything, and the workbenches are open to other programs.
+- Most misses are ordinary wordings that end with no proposal: "Please move the button over to IO18, it's on IO19 right now", "swap the 330 ohm resistor for a 1k one", "disconect the display but leave its power on". They are answered with a question or "not understood", and nothing wrong is prepared.
+- Two cases prepared something where the case wanted none. One is a typed "yes" after a proposal: nothing was accepted and the design is unchanged, and the answer shows the waiting proposal again, which the scoring counts as prepared. The other reads "IO21" on a Pico as its pin GP21.
+- **The intended stronger readers, Claude Code and Codex through the new tools, were not measured.** Running them needs the owner. Until then their part of the goal is open, and not failed.
+
+This set is no longer unseen.
+
 ### A second set, after the corrections of the reviews
 
 **76 of 120 right. No design changed without a decision.** Still under the goals: follow-ups 3 of 8, several wishes at once 2 of 8.
