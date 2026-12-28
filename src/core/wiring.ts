@@ -9,8 +9,8 @@ export interface NetPin extends PinPoint { part: ProjectPart; spec: CatalogPart 
 export interface Net { id: string; name: string; pins: NetPin[]; connections: Connection[]; kind: 'power' | 'ground' | 'signal' }
 
 export function pinsOf(part: ProjectPart, lookup: Lookup): { pins: Pin[]; documented: boolean; basis: string; src?: string } {
-  // Pins of a part that a model suggested are no better than the suggestion.
-  if (part.pins?.length) return { pins: part.pins, documented: true, basis: part.basis === 'ai' || part.basis === 'assumption' ? part.basis : 'user' };
+  // Pins of a part that a model suggested are no better than the suggestion, and those in a project from somebody else are what that person says.
+  if (part.pins?.length) return { pins: part.pins, documented: true, basis: part.basis === 'ai' || part.basis === 'assumption' || part.basis === 'reported' ? part.basis : 'user' };
   const spec = lookup(part.componentId);
   if (spec?.pins.length) return { pins: spec.pins, documented: true, basis: spec.pinsBasis, ...(spec.pinsSrc ? { src: spec.pinsSrc } : {}) };
   return { pins: [], documented: false, basis: 'unknown' };
@@ -48,10 +48,11 @@ export function buildNets(doc: ProjectDoc, lookup: Lookup): Net[] {
     // The pins decide. A label on a wire counts only when no pin contradicts it.
     const says = (k: 'ground' | 'power') => !has('signal') && net.connections.some((c) => c.signal === k);
     net.kind = has('ground') ? 'ground' : has('power-in') || has('power-out') ? 'power' : says('ground') ? 'ground' : says('power') ? 'power' : 'signal';
-    const named = net.connections.find((c) => c.net)?.net;
+    const named = net.connections.map((c) => c.net?.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()).find((x) => x);
     net.name = named ?? (net.kind === 'ground' ? 'GND' : net.kind === 'power' ? `PWR_${n}` : `N${n}`);
     net.id = net.pins.map(key).join('|');
   }
+  /* Two nets with one name would be one net in every program that joins by name. */ const taken = new Set<string>(); const own = (net: Net) => net.connections.some((c) => !!c.net); for (const net of [...nets].sort((a, b) => Number(b.kind === 'ground' && b.name === 'GND') - Number(a.kind === 'ground' && a.name === 'GND') || Number(own(b)) - Number(own(a)) || a.id.localeCompare(b.id))) { const base = net.name; for (let k = 2; taken.has(net.name); k++) net.name = `${base}_${k}`; taken.add(net.name); }
   return nets.sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -65,7 +66,7 @@ export function netVolts(net: Net): { volts: number; from: string }[] {
 const cell = (s: string) => {
   // Neutralise spreadsheet formulas, then quote.
   const v = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
+  return /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 };
 export function connectionCsv(doc: ProjectDoc, lookup: Lookup): string {
   const nets = buildNets(doc, lookup);
@@ -99,7 +100,7 @@ export function assemblySteps(doc: ProjectDoc, lookup: Lookup): { title: string;
   for (const c of [...doc.connections].sort((a, b) => rank(a) - rank(b))) {
     const step = {
       title: `${c.signal === 'ground' ? 'Ground' : c.signal === 'power' ? 'Power' : 'Signal'}: ${c.from.ref} ${c.from.pin} to ${c.to.ref} ${c.to.pin}`,
-      detail: `Connect ${label(c.from)} to ${label(c.to)}.${c.note ? ` ${c.note}` : ''}`,
+      detail: `Connect ${label(c.from)} to ${label(c.to)}.${c.note ? ` ${c.note.replace(/\s+/g, ' ').trim()}` : ''}`,
       verify: 'With power off, check continuity between the two pins (meter beeps), and none to the neighbouring pins.',
     };
     out.push(c.status === 'provisional' ? { ...step, warning: 'This connection is provisional. Check it against both datasheets before wiring.' } : step);
@@ -109,4 +110,11 @@ export function assemblySteps(doc: ProjectDoc, lookup: Lookup): { title: string;
     out.push({ title: 'First power-up with a current limit', detail: 'Set the bench supply to the rail voltage and its current limit just above the typical budget. Switch on and watch the current.', verify: 'Current settles near the calculated typical value, and nothing gets hot to the touch.', warning: 'If current hits the limit, switch off at once and look for a short.' });
   }
   return out;
+}
+
+/** The connections on one net between the first pin and the others, so that a current is shown on the wires that carry it and on no others. */
+export function along(net: Net, pins: string[]): string[] {
+  const [start, ...rest] = [...new Set(pins)]; if (!start) return []; const touching = (k: string) => net.connections.filter((c) => key(c.from) === k || key(c.to) === k); if (!rest.length) return touching(start).map((c) => c.id);
+  const from = new Map<string, { id: string; back: string } | null>([[start, null]]); const queue = [start]; for (let i = 0; i < queue.length; i++) for (const c of touching(queue[i]!)) { const y = key(c.from) === queue[i] ? key(c.to) : key(c.from); if (!from.has(y)) { from.set(y, { id: c.id, back: queue[i]! }); queue.push(y); } }
+  const out = new Set<string>(); for (const k of rest) { if (!from.has(k)) { for (const c of touching(k)) out.add(c.id); for (const c of touching(start)) out.add(c.id); continue; } for (let s = from.get(k); s; s = from.get(s.back)) out.add(s.id); } return [...out];
 }

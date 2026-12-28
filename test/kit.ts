@@ -20,6 +20,7 @@ export const PARTS: CatalogPart[] = [
   make('spidev', 'display', { interfaces: ['spi'], ratings: { supplyV: V({ min: 3, max: 3.6 }), logicV: V({ typ: 3.3 }), ioMaxV: V({ max: 3.6 }) }, pins: [pin('VCC', 'power-in'), pin('GND', 'ground'), pin('SCK', 'signal', { dir: 'in', fns: ['spi-sck'] }), pin('CS', 'signal', { dir: 'in', fns: ['spi-cs'] })] }),
   make('uartdev', 'sensor', { interfaces: ['uart'], ratings: { supplyV: V({ min: 3, max: 5.5 }), logicV: V({ typ: 3.3 }), ioMaxV: V({ max: 3.6 }) }, pins: [pin('VCC', 'power-in'), pin('GND', 'ground'), pin('TXD', 'signal', { dir: 'out', fns: ['uart-tx'] }), pin('RXD', 'signal', { dir: 'in', fns: ['uart-rx'] })] }),
   make('ldo', 'regulator', { ratings: { supplyV: V({ min: 4, max: 12 }), outputMaxMa: V({ max: 500 }), dropoutV: V({ max: 1 }), thetaJaCW: V({ typ: 100 }), tjMaxC: V({ max: 125 }) }, pins: [pin('IN', 'power-in'), pin('GND', 'ground'), pin('OUT', 'power-out')] }),
+  make('buck', 'regulator', { name: 'Buck converter', ratings: { supplyV: V({ min: 4, max: 12 }), outputMaxMa: V({ max: 500 }) }, pins: [pin('IN', 'power-in'), pin('GND', 'ground'), pin('OUT', 'power-out')] }),
   make('led', 'led', { ratings: { forwardV: V({ typ: 2 }) }, pins: [pin('A', 'passive'), pin('K', 'passive')] }),
   make('res', 'passive', { name: 'Resistor 330', ratings: { resistanceOhm: V({ typ: 330 }) }, pins: [pin('1', 'passive'), pin('2', 'passive')] }),
   make('motor', 'motor', { ratings: { supplyV: V({ min: 3, max: 6 }) }, pins: [pin('M+', 'power-in'), pin('M-', 'ground')] }),

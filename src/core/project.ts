@@ -70,7 +70,7 @@ export const Rail = z
   .object({
     id: Id, name: Short, volts: z.number().finite().min(-60).max(60),
     /** What the source can deliver. */
-    maxMa: z.number().finite().min(0).max(1e5).optional(),
+    maxMa: z.number().finite().min(0).max(1e5).optional(), /** Who says so, where that is somebody else than for the voltage. */ limitBasis: Basis.optional(),
     source: z.enum(['external', 'regulator']).default('external'),
     /** Upstream rail and regulator part when source is "regulator". */
     inputRailId: Id.optional(), partRef: PartRef.optional(),

@@ -10,7 +10,7 @@ const opened = async (p: Page) => { const b = p.getByRole('button', { name: 'Con
 const P = '/projects/cyberdeck-prototype-zero'; const doc = async (lab: { get: (p: string) => Promise<any> }) => (await lab.get(P)).project;
 
 test('a question opens the conversation, says what ran and keeps the table in sight', async ({ page }) => {
-  const a = await say(page, 'Explain the current power budget'); await expect(a).toContainText('Power on each rail'); await expect(a).toContainText('at least 4.479 A'); await expect(a).toContainText('lower bound'); await expect(a.getByRole('img', { name: 'Known peak loads take 90 percent of the limit' })).toBeVisible(); await expect(page.locator('.stage .table')).toBeVisible(); await expect(line(page)).toBeFocused();
+  const a = await say(page, 'Explain the current power budget'); await expect(a).toContainText('Power on each rail'); await expect(a).toContainText('at least 4.483 A'); await expect(a).toContainText('lower bound'); await expect(a.getByRole('img', { name: 'Known peak loads take 90 percent of the limit' })).toBeVisible(); await expect(page.locator('.stage .table')).toBeVisible(); await expect(line(page)).toBeFocused();
   await a.getByRole('button', { name: /1 step/ }).click(); await expect(a).toContainText('Add up the currents on each rail'); await expect(a).toContainText('Calculated with power_look'); await a.getByRole('button', { name: 'Open the power budget' }).click(); await expect(page.getByRole('region', { name: 'Power', exact: true })).toBeVisible();
 });
 test('a change waits for a decision, becomes a revision and can be undone from the same place', async ({ page, lab }) => {

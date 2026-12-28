@@ -9,30 +9,32 @@ const tidy = (s: string) => s.replace(/[\s\u00a0\u200b]+/g, ' ').trim();
 
 function html(src: string): Parsed {
   const out: Parsed = { title: '', description: '', site: '', pages: null, blocks: [], links: [], data: null, cut: false }; let size = 0;
-  const SKIP = new Set(['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'object', 'nav', 'footer', 'form', 'select', 'button']); const BREAK = new Set(['p', 'div', 'li', 'br', 'section', 'article', 'dd', 'dt', 'blockquote', 'pre', 'ul', 'ol', 'dl', 'table', 'main', 'header', 'aside', 'figcaption', 'summary', 'details', 'tr', 'hr']);
-  let skip = 0; let text = ''; let head = ''; let level = 0; let inTitle = false; let row: string[] | null = null; let cell: string | null = null; let href = ''; let link = ''; let json: string | null = null; const path: string[] = [];
+  const SKIP = new Set(['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'object', 'nav', 'footer', 'form', 'select']); const BREAK = new Set(['p', 'div', 'li', 'br', 'section', 'article', 'dd', 'dt', 'blockquote', 'pre', 'ul', 'ol', 'dl', 'table', 'main', 'header', 'aside', 'figcaption', 'summary', 'details', 'tr', 'hr']);
+  let skip = 0; let text = ''; let head = ''; let level = 0; let inTitle = false; let row: string[] | null = null; let cell: string | null = null; let href = ''; let link = ''; let json: string | null = null; const path: string[] = []; /* The text of a button is no text of the page. Many pages open a section with one, and then it is a title. */ let button: string | null = null; let real = 0; let tabs = -1; /* A cell that reaches over several lines belongs to each of them, and one that reaches over several columns would move its neighbours. */ let held = new Map<number, { t: string; left: number }>(); let span = [1, 1]; let wide: [number, number][] = []; const number = (t: string) => /^\s*[+\-−±<>≤≥~]?\s*\d|\d\s*(?:m?V|[uµμm]?A|m?W|°\s?C)\b/.test(t); const fill = () => { while (row && row.length < 20 && (held.get(row.length)?.left ?? 0) > 0) { const h = held.get(row.length)!; h.left--; row.push(h.t); } }; const TITLE = /\b(?:max\w*|limit\w*|ratings?|recommended|characteristics|conditions|specifications?|stress)\b/i;
   const push = (b: Block) => { if (!b.text) return; size += b.text.length; if (out.blocks.length >= MAX_BLOCKS || size > MAX_TEXT) { out.cut = true; return; } out.blocks.push(b); };
-  const place = () => path.filter(Boolean).slice(-2).join(', ').slice(0, 160); const flush = () => { const t = tidy(text); text = ''; if (t) push({ where: place(), kind: 'text', text: t.slice(0, 4000) }); };
+  /* The title of a list of limits counts for everything below it, however deep. */ const place = () => { const l = path.filter(Boolean); const far = l.slice(0, -2).find((x) => /\babs\w*\W+max|maximum\W+ratings|limiting\W+values/i.test(x)); return [...(far ? [far] : []), ...l.slice(-2)].map((x) => (far ? x.slice(0, 50) : x)).join(', ').slice(0, 160); }; const flush = () => { const t = tidy(text); text = ''; if (t) push({ where: place(), kind: 'text', text: t.slice(0, 4000) }); };
   const p = new Parser({
     onopentag(n, a) {
+      if (n === 'table') held = new Map();
       if (n === 'script' && /ld\+json/.test(a.type ?? '')) { json = ''; return; }
-      if (SKIP.has(n)) { skip++; return; } if (skip) return;
+      if (SKIP.has(n)) { skip++; return; } if (skip) return; if (n === 'button' && !level) { if (cell === null) flush(); button = ''; return; }
       if (n === 'title') inTitle = true;
       if (n === 'meta') { const k = (a.property ?? a.name ?? '').toLowerCase(); if (k === 'og:title') out.title ||= tidy(a.content ?? '').slice(0, 300); if (k === 'description' || k === 'og:description') out.description ||= tidy(a.content ?? '').slice(0, 600); if (k === 'og:site_name') out.site = tidy(a.content ?? '').slice(0, 100); }
       if (/^h[1-6]$/.test(n)) { flush(); level = Number(n[1]); head = ''; }
-      else if (n === 'tr') { flush(); row = []; } else if ((n === 'td' || n === 'th') && row) cell = '';
+      else if (n === 'tr') { flush(); row = []; wide = []; fill(); } else if ((n === 'td' || n === 'th') && row) { cell = ''; const many = (x: string | undefined, most: number) => Math.min(most, Math.max(1, Math.floor(Number(x)) || 1)); span = [many(a.rowspan, 60), many(a.colspan, 12)]; }
       else if (BREAK.has(n)) { if (cell !== null) cell += ' '; else if (!level) flush(); }
       if (n === 'a' && a.href) { href = a.href; link = ''; }
     },
-    ontext(t) { if (json !== null) { if (json.length < 200_000) json += t; return; } if (skip) return; if (inTitle) { out.title ||= tidy(t).slice(0, 300); return; } if (href) link += t; if (level) head += t; else if (cell !== null) cell += t; else if (!row) text += t; },
+    ontext(t) { if (json !== null) { if (json.length < 200_000) json += t; return; } if (skip) return; if (inTitle) { out.title ||= tidy(t).slice(0, 300); return; } if (href) link += t; if (button !== null) button += t; else if (level) head += t; else if (cell !== null) cell += t; else if (!row) text += t; },
     onclosetag(n) {
       if (n === 'script' && json !== null) { try { find(JSON.parse(json)); } catch { /* not usable */ } json = null; return; }
       if (SKIP.has(n)) { skip = Math.max(0, skip - 1); return; } if (skip) return;
+      if (n === 'button') { if (button === null) return; const t = tidy(button).slice(0, 200); button = null; if (!TITLE.test(t) || t.length > 100) return; if (cell !== null) { cell += ` ${t}`; return; } const was = out.blocks[tabs]; /* Several in a row are the tabs of one list, and what stands below may belong to any of them. */ if (was && tabs === out.blocks.length - 1) { path[real] = `${was.text}, ${t}`.slice(0, 200); was.text = path[real]!; was.where = place(); return; } path.length = Math.min(path.length, real); path[real] = t; push({ where: place(), kind: 'heading', text: t }); tabs = out.blocks.length - 1; return; }
       if (n === 'title') inTitle = false;
       if (n === 'a' && href) { if (out.links.length < 1500) out.links.push({ href: href.slice(0, 600), text: tidy(link).slice(0, 160) }); href = ''; }
-      if (/^h[1-6]$/.test(n) && level) { const t = tidy(head).slice(0, 200); path.length = Math.max(0, level - 1); path[level - 1] = t; level = 0; push({ where: place(), kind: 'heading', text: t }); }
-      else if ((n === 'td' || n === 'th') && cell !== null && row) { row.push(tidy(cell).slice(0, 1500)); cell = null; }
-      else if (n === 'tr' && row) { const c = row; row = null; cell = null; if (c.some(Boolean)) push({ where: place(), kind: 'row', text: c.join(' | ').slice(0, 4000), cells: c.slice(0, 20) }); }
+      if (/^h[1-6]$/.test(n) && level) { const t = tidy(head).slice(0, 200); path.length = Math.max(0, level - 1); path[level - 1] = t; real = level; level = 0; push({ where: place(), kind: 'heading', text: t }); }
+      else if ((n === 'td' || n === 'th') && cell !== null && row) { const t = tidy(cell).slice(0, 1500); cell = null; if (span[0]! > 1 && row.length < 20) held.set(row.length, { t, left: span[0]! - 1 }); if (span[1]! > 1 && t && !number(t)) wide.push([row.length, span[1]! - 1]); row.push(t); fill(); }
+      else if (n === 'tr' && row) { const c = row; row = null; cell = null; if (c.length > 2) for (const [k, n] of wide.reverse()) if (c.length < 20) c.splice(k + 1, 0, ...Array<string>(n).fill(c[k]!)); if (c.some(Boolean)) push({ where: place(), kind: 'row', text: c.join(' | ').slice(0, 4000), cells: c.slice(0, 20) }); }
       else if (BREAK.has(n)) { if (cell !== null) cell += ' '; else if (!level) flush(); }
     },
   }, { decodeEntities: true, lowerCaseTags: true });

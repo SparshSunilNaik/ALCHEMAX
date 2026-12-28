@@ -32,6 +32,10 @@ export const Intent = z.object({
   to: Phrase.optional(),
   /** Somebody asks what a change would do, and does not ask for it. It is worked out and nothing is prepared. */
   idle: z.boolean().optional(),
+  /** Only the parts that were named leave, and nothing that served them. */
+  alone: z.boolean().optional(),
+  /** Words of a question about two whole parts that such a comparison does not cover, for example "without a resistor". */
+  beside: z.string().max(80).optional(),
   aim: z.enum(Object.keys(AIMS) as [Aim, ...Aim[]]).optional(),
   /** The idea, question, statement or requirement, word for word. */
   text: z.string().max(2000).optional(),
@@ -142,7 +146,7 @@ const RULES: Rule[] = [
   (_t, l) => (/\b(?:plan|write|suggest|what)\b.*\b(?:tests?|measurements?|measure|check first)\b|\bwhat (?:should|must|do) (?:i|we) (?:test|measure|check)\b|\bbefore (?:i |we )?(?:assembl|build|solder|power)\w*/.test(l) && !/\bmultimeter\b/.test(l) ? make({ kind: 'tests' }) : null),
   (t, l) => (/\bsimulat\w*|\bspice\b/.test(l) && !/\b(?:open|last|previous)\b/.test(l) ? make({ kind: 'simulate', text: t }) : /\b(?:last|previous|that) simulation\b/.test(l) ? make({ kind: 'explain', about: ['the last simulation'], text: t }) : null),
   (_t, l) => (/^(?:is|are|will|can)\b.*\b(?:safe|dangerous|overload(?:ed)?|too hot)\b|\bcan i (?:safely )?(?:power|plug|turn|switch)\b.*\b(?:on|in)\b/.test(l) ? make({ kind: 'check', text: _t, topic: 'safe' }) : null),
-  (_t, l) => (/^(?:check|validate|verify|review|inspect|test)\b.*\b(?:design|wiring|circuit|connections|electronics|project|everything|this|it)\b|\brun the (?:rules|checks|validation)\b|\bis (?:the|this|my) (?:design|wiring|circuit) (?:ok(?:ay)?|correct|right|valid|safe)\b|\breview (?:this|the) .*architecture\b|^is (?:it|this|that) (?:safe|ok(?:ay)?|correct|right)\b/.test(l) && !/\bpower\b/.test(l) ? make({ kind: 'check' }) : null),
+  (_t, l) => (/^(?:check|validate|verify|review|inspect|test)\b.*\b(?:design|wiring|circuit|connections|electronics|project|everything|this|it)\b|\brun the (?:rules|checks|validation)\b|\bis (?:the|this|my) (?:design|wiring|circuit) (?:ok(?:ay)?|correct|right|valid|safe)\b|\breview (?:this|the) .*architecture\b|^is (?:it|this|that) (?:safe|ok(?:ay)?|correct|right)\b(?! (?:to|if|when|that|for me to|for us to) )|^is (?:it|this) (?:safe|ok(?:ay)?|all ?right|fine) to (?:use|build|assemble|power(?: (?:on|up))?|(?:switch|turn) on) (?:this|the|my|it)(?: (?:design|circuit|project|device|whole thing))?\??$/.test(l) && !/\bpower\b/.test(l) ? make({ kind: 'check' }) : null),
   (_t, l) => (/\b(?:missing|need to buy|still need|have to buy|must (?:i )?buy|do i (?:still )?need)\b.*\b(?:parts?|components?|buy|for this)?\b|\bshopping list\b|\bbill of materials\b|\bbom\b|\bwhich parts do i (?:have|own)\b/.test(l) && !/\b(?:unknowns?|evidence|requirements?|information|figures?|values?)\b/.test(l) && /\b(?:parts?|components?|buy|list|bom|materials|need)\b/.test(l) ? make({ kind: 'missing' }) : null),
   // A finding that is named by its title, as the buttons do it. Its title may contain any other word, so this comes first.
   (t) => (/^explain the finding ".{3,300}"$/i.test(t.trim()) ? make({ kind: 'diagnose', text: t }) : null),

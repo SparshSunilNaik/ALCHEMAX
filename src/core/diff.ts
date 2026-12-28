@@ -1,12 +1,13 @@
 // Compares two stored designs. It compares records, not CAD geometry: a mesh or a KiCad file is outside its view.
-import type { Finding } from './checks.ts';
+import { gather, type Finding } from './checks.ts';
 import type { ProjectDoc } from './project.ts';
 
 export type Area = 'project' | 'requirements' | 'parts' | 'connections' | 'power' | 'architecture' | 'dimensions' | 'assumptions' | 'verification' | 'assembly' | 'notes' | 'other';
 export const AREAS: Record<Area, string> = { project: 'Project', requirements: 'Requirements', parts: 'Parts', connections: 'Connections', power: 'Supply rails', architecture: 'Architecture', dimensions: 'Dimensions', assumptions: 'Assumptions and open questions', verification: 'Risks and checks', assembly: 'Assembly', notes: 'Notes', other: 'Other' };
 export interface Change { area: Area; kind: 'added' | 'removed' | 'changed'; id: string; title: string; fields: { name: string; from: string; to: string }[] }
 
-const show = (v: unknown): string => { if (v === undefined || v === null || v === '') return 'not set'; if (typeof v !== 'object') return String(v); if (Array.isArray(v)) return v.length ? v.map(show).join(', ').slice(0, 300) : 'none'; const o = v as Record<string, unknown>; if ('ref' in o && 'pin' in o) return `${String(o.ref)} ${String(o.pin)}`; const keys = Object.keys(o).filter((k) => o[k] !== undefined); if (!keys.length) return 'not set'; if (keys.every((k) => ['l', 'w', 'h', 'd'].includes(k))) return `${keys.map((k) => String(o[k])).join(' × ')} mm`; return Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => `${k} ${show(x)}`).join(', ').slice(0, 300); };
+const short = (t: string) => (t.length > 6000 ? `${t.slice(0, 6000)} ... (${t.length - 6000} more characters)` : t);
+const show = (v: unknown): string => { if (v === undefined || v === null || v === '') return 'not set'; if (typeof v !== 'object') return String(v); if (Array.isArray(v)) return v.length ? short(v.map(show).join(', ')) : 'none'; const o = v as Record<string, unknown>; if ('ref' in o && 'pin' in o) return `${String(o.ref)} ${String(o.pin)}`; const keys = Object.keys(o).filter((k) => o[k] !== undefined); if (!keys.length) return 'not set'; if (keys.every((k) => ['l', 'w', 'h', 'd'].includes(k))) return `${keys.map((k) => String(o[k])).join(' × ')} mm`; return short(Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => `${k} ${show(x)}`).join(', ')); };
 const NAMES: Record<string, string> = { componentId: 'exact part', railId: 'rail', typMa: 'typical current (mA)', peakMa: 'peak current (mA)', unitCost: 'unit cost', maxMa: 'limit (mA)', inputRailId: 'fed from', partRef: 'made by', efficiencyPct: 'efficiency (%)', currentBasis: 'origin of the current', costBasis: 'origin of the cost', basis: 'origin', evidenceId: 'evidence', fitGap: 'fit gap', qty: 'quantity', dims: 'size' };
 // Where something is drawn is no engineering change.
 const QUIET = new Set(['id', 'x', 'y']);
@@ -14,10 +15,13 @@ export function fieldsOf(a: object, b: object): Change['fields'] {
   const [p, q] = [a as Record<string, unknown>, b as Record<string, unknown>];
   return [...new Set([...Object.keys(p), ...Object.keys(q)])].filter((k) => !QUIET.has(k) && JSON.stringify(p[k]) !== JSON.stringify(q[k]) && show(p[k]) !== show(q[k])).map((k) => ({ name: NAMES[k] ?? k, from: show(p[k]), to: show(q[k]) }));
 }
+/** What a new entry says beyond its title. All of it is stored, so all of it is shown. */
+const PLAINLY = new Set([...QUIET, 'ref', 'from', 'to', 'signal', 'status', 'basis', 'currentBasis', 'costBasis', 'created', 'updated', 'done']);
+const fresh = (t: object, title: string): Change['fields'] => Object.entries(t).filter(([k, v]) => !PLAINLY.has(k) && v !== undefined && v !== null && v !== '' && v !== false && !(Array.isArray(v) && !v.length) && /* A number is shown even where the title has the same digits. Only words that stand there in full are left out. */ !(typeof v === 'string' && /[a-z]{3}/i.test(v) && title.includes(v))).map(([k, v]) => ({ name: NAMES[k] ?? k, from: '', to: show(v) }));
 export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
   const out: Change[] = [];
   const list = <T extends object>(area: Area, x: T[], y: T[], id: (t: T) => string, title: (t: T) => string) => {
-    for (const t of y) { const old = x.find((o) => id(o) === id(t)); if (!old) out.push({ area, kind: 'added', id: id(t), title: title(t), fields: [] }); else { const f = fieldsOf(old, t); if (f.length) out.push({ area, kind: 'changed', id: id(t), title: title(t), fields: f }); } }
+    for (const t of y) { const old = x.find((o) => id(o) === id(t)); if (!old) out.push({ area, kind: 'added', id: id(t), title: title(t), fields: fresh(t, title(t)) }); else { const f = fieldsOf(old, t); if (f.length) out.push({ area, kind: 'changed', id: id(t), title: title(t), fields: f }); } }
     for (const t of x) if (!y.some((n) => id(n) === id(t))) out.push({ area, kind: 'removed', id: id(t), title: title(t), fields: [] });
   };
   const byId = (t: { id: string }) => t.id;
@@ -42,8 +46,14 @@ export function diffDocs(a: ProjectDoc, b: ProjectDoc): Change[] {
 /** Same rule, same parts, same headline: the same finding, whatever its running number. */
 const same = (f: Finding) => `${f.rule}|${f.severity}|${[...f.refs].sort().join()}|${f.title}`;
 export interface FindingDiff { added: Finding[]; /** Not reported any more. That can also mean that nothing is left to check. */ gone: Finding[]; /** The same rule still speaks about the same thing, with other parts or another severity. */ still: { was: Finding; now: Finding }[]; kept: number }
+/** The findings of the second list that the first one does not have, whatever else changed about them. */
+export const notIn = (all: Finding[], l: Finding[]): Finding[] => { const [had, about] = [new Set(all.map(same)), new Set(all.flatMap((f) => [`${f.rule}|t|${f.title}`, ...(f.refs.length ? [`${f.rule}|r|${[...f.refs].sort().join()}`] : [])]))]; return l.filter((f) => !had.has(same(f)) && !about.has(`${f.rule}|t|${f.title}`) && !(f.refs.length && about.has(`${f.rule}|r|${[...f.refs].sort().join()}`))); };
+/** A comparison made of all findings, shortened for showing. */
+export const shortDiff = (d: FindingDiff): FindingDiff => ({ ...d, added: gather(d.added).list, gone: gather(d.gone).list, still: d.still.slice(0, 600) });
 export function diffFindings(a: Finding[], b: Finding[]): FindingDiff {
-  const [x, y] = [new Set(a.map(same)), new Set(b.map(same))]; const added = b.filter((f) => !x.has(same(f))); const gone: Finding[] = []; const still: { was: Finding; now: Finding }[] = []; const about = (f: Finding) => [...f.refs].sort().join();
-  for (const was of a.filter((f) => !y.has(same(f)))) { const alike = added.filter((f) => f.rule === was.rule); const now = alike.find((f) => f.title === was.title) ?? alike.find((f) => was.refs.length > 0 && about(f) === about(was)); if (now) { still.push({ was, now }); added.splice(added.indexOf(now), 1); } else gone.push(was); }
+  const [x, y] = [new Set(a.map(same)), new Set(b.map(same))]; const fresh = b.filter((f) => !x.has(same(f))); const gone: Finding[] = []; const still: { was: Finding; now: Finding }[] = []; const about = (f: Finding) => [...f.refs].sort().join(); const used = new Set<Finding>();
+  const by = (name: (f: Finding) => string) => { const m = new Map<string, Finding[]>(); for (const f of fresh) { const k = `${f.rule}|${name(f)}`; const l = m.get(k); if (l) l.push(f); else m.set(k, [f]); } return (f: Finding) => { const l = m.get(`${f.rule}|${name(f)}`); while (l?.length && used.has(l[0]!)) l.shift(); return l?.[0]; }; }; const [titled, alike] = [by((f) => f.title), by(about)];
+  for (const was of a.filter((f) => !y.has(same(f)))) { const now = titled(was) ?? (was.refs.length > 0 ? alike(was) : undefined); if (now) { still.push({ was, now }); used.add(now); } else gone.push(was); }
+  const added = fresh.filter((f) => !used.has(f));
   return { added, gone, still, kept: b.length - added.length - still.length };
 }

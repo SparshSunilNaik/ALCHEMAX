@@ -35,7 +35,7 @@ export function run(file: string, args: string[], o: RunOptions): Promise<RunRes
       try { if (posix && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { /* already gone */ }
     };
     const timer = setTimeout(() => kill('timeout'), o.timeoutMs); try { if (child.pid) o.started?.(child.pid); } catch (e) { err.push(Buffer.from((e instanceof Error && e.message) || 'The start could not be noted')); kill('spawn-error'); } let asking = false;
-    const scale = o.maxMemMb && posix && child.pid ? setInterval(() => { if (asking || done) return; asking = true; execFile('/bin/ps', ['-o', 'rss=', '-p', String(child.pid)], { timeout: 2000 }, (e, text) => { asking = false; if (!e && !done && Number(text) / 1024 > o.maxMemMb!) kill('memory'); }); }, 200) : null;
+    const scale = o.maxMemMb && posix && child.pid ? setInterval(() => { if (asking || done) return; asking = true; execFile('/bin/ps', ['-o', 'rss=', '-p', String(child.pid)], { timeout: 2000 }, (e, text) => { asking = false; if (!e && !done && Number(text) / 1024 > o.maxMemMb!) kill('memory'); }); }, 80) : null;
     const abort = () => kill('cancelled');
     o.signal?.addEventListener('abort', abort, { once: true });
     const take = (to: Buffer[]) => (b: Buffer) => { const room = max - size; if (room > 0) to.push(b.length > room ? b.subarray(0, room) : b); size += b.length; if (size > max) kill('output-limit'); };

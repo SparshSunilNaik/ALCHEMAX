@@ -78,7 +78,7 @@ export const nodesOf = (c: Pick<Circuit, 'elements'>) => [...new Set(c.elements.
 /** Finds circuits that cannot be solved, in words a person can act on. */
 export function circuitIssues(c: Pick<Circuit, 'elements' | 'analysis'>): string[] {
   const out: string[] = []; const nodes = nodesOf(c);
-  for (const n of ['gnd', 'time', 'frequency', 'alli']) if (nodes.includes(n)) out.push(n === 'gnd' ? 'Ground is called 0 here, not gnd.' : `The simulator uses the word ${n} itself. Choose another node name.`);
+  for (const n of ['gnd', 'time', 'frequency', 'alli', 'temper', 'inoise', 'onoise']) if (nodes.includes(n)) out.push(n === 'gnd' ? 'Ground is called 0 here, not gnd.' : `The simulator uses the word ${n} itself. Choose another node name.`);
   if (!nodes.includes('0')) out.push('Nothing is connected to ground. Call one node 0.');
   if (!c.elements.some((e) => e.kind === 'voltage' || e.kind === 'load')) out.push('There is no source, so nothing happens. Add a voltage source.');
   const ids = c.elements.map((e) => e.id); for (const d of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) out.push(`${d} is used twice.`);

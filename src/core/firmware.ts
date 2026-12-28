@@ -22,6 +22,8 @@ const PIO: { re: RegExp; platform: string; board: string }[] = [
 ];
 const slug = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'NET';
 
+/** Names go into programs. One line without quotes or backslashes cannot become code, whoever wrote it. */
+const plain = (s: string) => s.replace(/[^\p{L}\p{N} _.,:;()+\-/#~*=<>&|!%@[\]']/gu, ' ').replace(/\s+/g, ' ').trim();
 export interface PinDefine { name: string; pin: string; gpio: string | null; net: string }
 export function pinDefines(doc: ProjectDoc, lookup: Lookup): PinDefine[] {
   const mcu = doc.parts.filter((p) => isController(lookup(p.componentId))).sort((a, b) => Number(lookup(a.componentId)!.family === 'raspberry-pi') - Number(lookup(b.componentId)!.family === 'raspberry-pi'))[0];
@@ -35,7 +37,7 @@ export function pinDefines(doc: ProjectDoc, lookup: Lookup): PinDefine[] {
       seen.add(name);
       // "GPIO21", "IO21", "GP4", "D7", "21", "A0" are the label styles on supported boards.
       const m = /^~?(?:GPIO|IO|GP|D)?\s?(\d+)(?!\w)/i.exec(p.pin); const a = /^~?A(\d+)(?!\w)/.exec(p.pin);
-      out.push({ name, pin: p.pin, gpio: m ? m[1]! : a ? `A${a[1]}` : null, net: net.name });
+      out.push({ name, pin: plain(p.pin), gpio: m ? m[1]! : a ? `A${a[1]}` : null, net: plain(net.name) });
     }
   }
   return out;

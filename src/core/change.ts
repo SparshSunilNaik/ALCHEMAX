@@ -14,14 +14,14 @@ import { and, count, type Block, type Button } from './talk.ts';
 import { showMa, type MicroA } from './units.ts';
 import { drawWire } from './connect.ts';
 import type { PinPoint } from './project.ts';
-import { pinsOf, type Lookup } from './wiring.ts';
+import { pinsOf, type Lookup, buildNets } from './wiring.ts';
 
 const Ref = z.string().regex(/^[A-Z]{1,4}[0-9]{1,3}$/); const Id = z.string().min(1).max(64);
 export const PinAt = z.object({ ref: Ref, pin: z.string().min(1).max(40) }).strict();
 /** What one proposal takes. More is refused with a sentence that says so. */
 export const AT_ONCE = { remove: 12, add: 8, each: 8 } as const;
 export const ChangeWish = z.discriminatedUnion('do', [
-  z.object({ do: z.literal('remove'), refs: z.array(Ref).min(1).max(AT_ONCE.remove) }).strict(), z.object({ do: z.literal('add'), items: z.array(z.object({ componentId: Id, qty: z.number().int().min(1).max(AT_ONCE.each).default(1) }).strict()).min(1).max(AT_ONCE.add), host: Ref.optional() }).strict(),
+  z.object({ do: z.literal('remove'), refs: z.array(Ref).min(1).max(AT_ONCE.remove), alone: z.boolean().optional() }).strict(), z.object({ do: z.literal('add'), items: z.array(z.object({ componentId: Id, qty: z.number().int().min(1).max(AT_ONCE.each).default(1) }).strict()).min(1).max(AT_ONCE.add), host: Ref.optional() }).strict(),
   z.object({ do: z.literal('connect'), a: Ref, b: Ref }).strict(), z.object({ do: z.literal('disconnect'), a: Ref, b: Ref.optional() }).strict(), z.object({ do: z.literal('shrink') }).strict(),
   z.object({ do: z.literal('wires'), add: z.array(z.object({ from: PinAt, to: PinAt }).strict()).max(12).default([]), drop: z.array(Id).max(24).default([]) }).strict().refine((w) => w.add.length + w.drop.length > 0, 'Name at least one wire'),
   z.object({ do: z.literal('requirement'), text: z.string().trim().min(3).max(1000) }).strict(), z.object({ do: z.literal('requirements') }).strict(),
@@ -48,8 +48,8 @@ function servants(doc: ProjectDoc, refs: string[], lookup: Lookup): string[] {
   return alive(doc).filter((p) => !refs.includes(p.ref) && (lookup(p.componentId)?.family === 'passive' || p.ohms !== undefined)).filter((p) => { const w = wiresOf(doc, [p.ref]); const ends = w.map((c) => (c.from.ref === p.ref ? c.to.ref : c.from.ref)); return ends.some((r) => refs.includes(r)) && ends.every((r) => refs.includes(r) || isController(lookup(doc.parts.find((x) => x.ref === r)?.componentId))); }).map((p) => p.ref);
 }
 
-function remove(doc: ProjectDoc, refs: string[], lookup: Lookup): Worked {
-  const parts = refs.map((r) => alive(doc).find((p) => p.ref === r) ?? no(`${r} is not in this design.`)); const all = [...refs, ...servants(doc, refs, lookup)]; const it = new Items(); const wires = wiresOf(doc, all); const label = and(parts.map((p) => `${p.ref}, ${brief(p.name)}`));
+function remove(doc: ProjectDoc, refs: string[], lookup: Lookup, alone = false): Worked {
+  const parts = refs.map((r) => alive(doc).find((p) => p.ref === r) ?? no(`${r} is not in this design.`)); const all = [...refs, ...(alone ? [] : servants(doc, refs, lookup))]; const it = new Items(); const wires = wiresOf(doc, all); const label = and(parts.map((p) => `${p.ref}, ${brief(p.name)}`));
   for (const r of all) { const p = doc.parts.find((x) => x.ref === r)!; it.add(`leave-${r}`, { op: 'part.reject', ref: r }, refs.includes(r) ? `${brief(p.name)} is left out. It stays in the record, so it can come back.` : `${p.ref} only serves ${and(refs)}.`); }
   const cut = wires.map((c) => ({ c, id: it.add(`wire-${c.id}`, { op: 'connection.remove', id: c.id }, 'One end of this wire is left out.') })); for (const r of all) it.tie([`leave-${r}`], cut.filter(({ c }) => c.from.ref === r || c.to.ref === r).map((x) => x.id));
   const blocks = new Set(doc.blocks.filter((b) => b.partRef && all.includes(b.partRef)).map((b) => b.id)); for (const l of doc.links) if (blocks.has(l.from) || blocks.has(l.to)) it.add(`link-${l.id}`, { op: 'link.remove', id: l.id }, 'One end of this line in the drawing is left out.');
@@ -188,7 +188,7 @@ function requirements(doc: ProjectDoc, parts: CatalogPart[]): Worked {
   const n = it.list.filter((x) => x.op.op === 'requirement.add').length; return { title: 'Requirements that are missing', reason: `${n ? `${count(n, 'requirement')} ${n === 1 ? 'follows' : 'follow'} from the summary and ${n === 1 ? 'is' : 'are'} not written down yet. ` : ''}${it.list.length - n ? `${count(it.list.length - n, 'question')} ${it.list.length - n === 1 ? 'is' : 'are'} not answered by any requirement.` : ''}`.trim(), items: it.list, refs: [], source: 'rules' };
 }
 export function workOut(doc: ProjectDoc, w: ChangeWish, parts: CatalogPart[], lookup: Lookup): Worked {
-  switch (w.do) { case 'remove': return remove(doc, [...new Set(w.refs)], lookup); case 'add': return add(doc, w, parts, lookup); case 'connect': return connect(doc, w.a, w.b, parts, lookup); case 'disconnect': return disconnect(doc, w.a, w.b); case 'wires': return wires(doc, w.add, w.drop, lookup); case 'shrink': return shrink(doc, lookup); case 'requirement': return requirement(doc, w.text); case 'requirements': return requirements(doc, parts); }
+  switch (w.do) { case 'remove': return remove(doc, [...new Set(w.refs)], lookup, w.alone); case 'add': return add(doc, w, parts, lookup); case 'connect': return connect(doc, w.a, w.b, parts, lookup); case 'disconnect': return disconnect(doc, w.a, w.b); case 'wires': return wires(doc, w.add, w.drop, lookup); case 'shrink': return shrink(doc, lookup); case 'requirement': return requirement(doc, w.text); case 'requirements': return requirements(doc, parts); }
 }
 
 /** One wish of a message with several. A replacement is worked out by its own rules. */
@@ -234,7 +234,8 @@ export function impact(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, o
   row('Requirements', String(doc.requirements.filter((r) => r.status !== 'rejected').length), String(next.requirements.filter((r) => r.status !== 'rejected').length)); const inner = (d: ProjectDoc) => (d.enclosure ? `${d.enclosure.inner.l} × ${d.enclosure.inner.w} × ${d.enclosure.inner.h} mm inside, ${count(d.enclosure.boards.length, 'mount')}` : 'none'); row('Enclosure', inner(doc), inner(next));
   const board = doc.firmware && doc.parts.find((p) => p.componentId === doc.firmware!.board); if (doc.firmware) { const pins = (d: ProjectDoc) => d.connections.filter((w) => board && [w.from.ref, w.to.ref].includes(board.ref) && !['power', 'ground'].includes(w.signal)).map((w) => (w.from.ref === board!.ref ? w.from.pin : w.to.pin)).sort().join(', '); if (pins(doc) !== pins(next) || doc.firmware.board !== next.firmware?.board) row('Pin map of the firmware', 'fits the wiring', 'has to be written again', 'worse'); }
   const again = next.steps.filter((s) => { const w = doc.steps.find((q) => q.id === s.id); return w && (w.done !== s.done || w.note !== s.note); }); if (again.length) row('Assembly steps to read again', '0', String(again.length)); const chk = next.checks.filter((q) => q.status === 'pending' && doc.checks.some((w) => w.id === q.id && w.status !== 'pending')); if (chk.length) row('Checks that are open again', '0', String(chk.length)); if (o.evidence?.length) row(count(o.evidence.length, 'stored result'), 'about the design as it is', 'kept, but about an earlier design'); row('Open questions', String(doc.unknowns.length), String(next.unknowns.length));
-  return { rows, open: next.unknowns.filter((u) => !doc.unknowns.some((w) => w.id === u.id)).map((u) => u.text) };
+  /* A resistor in front of a light is there for a reason. */ const nets = left.some((p) => (p.ohms ?? lookup(p.componentId)?.ratings.resistanceOhm?.typ) !== undefined) ? buildNets(doc, lookup) : []; const bare = left.flatMap((p) => { const lit = [...new Set(nets.filter((n) => n.kind !== 'ground' && n.pins.some((q) => q.ref === p.ref)).flatMap((n) => n.pins.filter((q) => lookup(q.part.componentId)?.family === 'led' && b.some((k) => k.ref === q.ref)).map((q) => q.ref)))]; return (p.ohms ?? lookup(p.componentId)?.ratings.resistanceOhm?.typ) !== undefined && lit.length ? [`${p.ref} limits the current through ${lit.join(' and ')}. Without a resistor, ${lit.length > 1 ? 'they' : lit[0]} and the pin or supply in front can burn out. Never wire ${lit.length > 1 ? 'them' : 'it'} directly.`] : []; });
+  return { rows, open: [...bare, ...next.unknowns.filter((u) => !doc.unknowns.some((w) => w.id === u.id)).map((u) => u.text)] };
 }
 export function impactBlocks(doc: ProjectDoc, items: ProposalItem[], lookup: Lookup, o: Parameters<typeof impact>[3] = {}): Block[] {
   const r = impact(doc, items, lookup, o); return [...(r.rows.length ? [{ t: 'changes' as const, title: 'The design now, and with this change', rows: r.rows.slice(0, 14), note: 'Worked out from the records. Nothing has been changed yet.' }] : []), ...(r.open.length ? [{ t: 'list' as const, title: 'What it leaves open', items: r.open.slice(0, 8).map((text) => ({ text, tone: 'open' as const })), ...(r.open.length > 8 ? { more: r.open.length - 8 } : {}) }] : [])];

@@ -13,10 +13,12 @@ export const nothingSaid = (): Said => ({ selected: null, spoken: [], added: [],
 export type Found = { kind: 'parts'; refs: string[]; via: 'name' | 'selection' | 'conversation' | 'added' } | { kind: 'which'; refs: string[]; ask: string } | { kind: 'enclosure' } | { kind: 'project' } | { kind: 'none'; phrase: string; ask: string };
 
 const THIS = /^(?:this|this (?:one|part|component|board|module|thing|piece)|the selected (?:one|part|component|board|module))$/i;
-const THAT = /^(?:it|that|them|these|those|that (?:one|part|component|board|module|thing)|the (?:other|same|last) (?:one|part|component)|the (?:one|part|component|board) (?:i|we|you) (?:just )?(?:mentioned|proposed))$/i;
+const THAT = /^(?:it|that|them|these|those|that (?:one|part|component|board|module|thing)|the (?:same|last) (?:one|part|component)|the (?:one|part|component|board) (?:i|we|you) (?:just )?(?:mentioned|proposed))$/i;
 const ADDED = /^the (?:new|last added|newly added) (?:one|part|component|board|module|\w+)$|^the (?:part|component|one|board|display|sensor|module) (?:i|we|you) (?:just |last )?(?:added|chose|picked)$/i;
 const WHOLE = /^(?:(?:the|this|my|our|whole|entire|current)\s+)*(?:project|design|device|deck|cyberdeck|invention|prototype|circuit|electronics|everything|thing|gadget|table)$/i;
 const CASE = /^(?:(?:the|this|my|our)\s+)*(?:enclosure|housing|case|box|shell)$/i;
+/** "The other one" is never the one that was just spoken of. */
+const OTHER = /^the other (?:one|part|component|board|module|thing)$/i;
 const alive = (doc: ProjectDoc | null) => new Set((doc?.parts ?? []).filter((p) => p.status !== 'rejected').map((p) => p.ref));
 
 export function refer(phrase: string, w: World, said: Said): Found {
@@ -26,6 +28,7 @@ export function refer(phrase: string, w: World, said: Said): Found {
   const [picked] = live([said.selected]); const spoken = live(said.spoken);
   if (ADDED.test(t)) { const a = live(said.added); return a.length === 1 ? { kind: 'parts', refs: a, via: 'added' } : a.length ? { kind: 'which', refs: a, ask: 'Several parts came in with the last change. Which one do you mean?' } : { kind: 'none', phrase: t, ask: 'I do not know of a part that was added last. Pick it on the table or give its name.' }; }
   if (THIS.test(t)) { if (picked) return { kind: 'parts', refs: [picked], via: 'selection' }; if (spoken.length === 1 || (spoken.length && t.toLowerCase() === 'this')) return { kind: 'parts', refs: [spoken[0]!], via: 'conversation' }; return { kind: 'none', phrase: t, ask: 'Which part do you mean? Pick it on the table or give its name.' }; }
+  if (OTHER.test(t)) { const now = spoken[0] ?? picked; const kind = (r: string) => { const p = w.doc!.parts.find((x) => x.ref === r); return w.parts.find((x) => x.id === p?.componentId)?.family; }; const like = now ? [...here].filter((r) => r !== now && kind(now) !== undefined && kind(r) === kind(now)) : []; if (like.length === 1 && spoken.length < 2) return { kind: 'parts', refs: like, via: 'conversation' }; const l = [...new Set([...like, ...spoken.slice(1)])]; return l.length ? { kind: 'which', refs: l.slice(0, 6), ask: 'Which one is the other one?' } : { kind: 'none', phrase: t, ask: 'Which part do you mean? Pick it on the table or give its name.' }; }
   if (THAT.test(t)) { const first = spoken[0] ?? picked; return first ? { kind: 'parts', refs: [first], via: spoken[0] ? 'conversation' : 'selection' } : { kind: 'none', phrase: t, ask: 'Which part do you mean? Pick it on the table or give its name.' }; }
   const bare = spelled(tidy(t)); let hits = mentioned(t, w); const points = /^(?:this|that)\s/i.test(t);
   // "The SSD1306 display" is said of a part whose record writes the number elsewhere. One strong word is enough when nothing else has it.

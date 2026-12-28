@@ -1,0 +1,96 @@
+// How much current flows where. Two parts can share one resistor, a button can bridge it, and three small lights can be too much for one pin. A rule that looks at one part at a time sees none of that.
+// So every group of parts that hangs together is calculated as one circuit, in each position of its buttons and with its outputs high and low, and the worst case of each part is kept.
+import { ANODE, between, CATHODE, opens, passes, type Flow, type Source, LIGHT_OHM } from './reach.ts';
+import { along, key, type Net, type NetPin } from './wiring.ts';
+
+/** The worst case of one part, pin or supply, with the parts and wires that carry this current. */
+export interface Worst { amps: number; refs: string[]; wires: string[]; when: string; volts: number }
+export interface Lit extends Worst { /** Nothing worth the name limits the current. */ bare: boolean; /** Parts in the same circuit whose value nobody knows. */ open: string[]; /** The circuit was too large for every position of its buttons. */ rough: boolean }
+export interface Loads {
+  leds: Map<string, Lit>; /** Heat in one piece of each resistor, in watts. */ heat: Map<string, Worst & { watts: number }>;
+  pins: Map<string, Worst & { pin: NetPin; /** The most that comes out of the pin. What flows into it comes from another supply and is counted there. */ gives: number }>; /** An output that a closed button joins with another voltage. */ shorts: { pin: NetPin; by: string[]; wires: string[]; /** It has to be an output here. Otherwise it may be one, and nobody has said so. */ sure: boolean }[];
+  /** What resistors and lights take from a net with a supply. */ supplies: Map<Net, Worst & { open: string[] }>;
+}
+interface Edge { ref: string; a: Net; b: Net; ohm: number; drop: number; led: boolean; button: boolean; qty: number; ends: [string, string] }
+/** Steps of calculation for one look at a design. A design that a person draws needs a small part of it. */
+const WORK = 60_000_000;
+/** A supply that may give a little more than its name says is calculated with that. An output that somebody sets keeps the voltage it is set to. */
+const most = (s: Source) => (s.top !== undefined && Math.abs(s.top) > Math.abs(s.v) && Math.abs(s.top) <= Math.abs(s.v) * 1.5 ? s.top : s.v);
+
+const known = new WeakMap<Flow, Loads>();
+/** The same circuit is asked about by the rules and by the budget, and calculated once. */
+export function loadsOf(flow: Flow): Loads { let l = known.get(flow); if (!l) known.set(flow, (l = work(flow))); return l; }
+function work(flow: Flow): Loads {
+  const out: Loads = { leds: new Map(), heat: new Map(), pins: new Map(), shorts: [], supplies: new Map() }; const index = new Map(flow.nets.map((n, i) => [n, i]));
+  const plain = (n: Net) => n.kind === 'ground' || flow.supplies(n).some((s) => s.real);
+  /** The voltage of a net that something holds. A rail that a part was assigned to speaks only where no real supply is wired. */
+  const held = new Map<Net, number>(); for (const n of flow.nets) { if (n.kind === 'ground') { held.set(n, 0); continue; } const s = flow.supplies(n).filter((x) => x.real).sort((a, b) => Math.abs(most(b)) - Math.abs(most(a)))[0] ?? flow.fedBy(n).find((x) => !x.real); if (s) held.set(n, most(s)); }
+  const edges: Edge[] = []; const blank: { ref: string; a: Net; b: Net }[] = []; const met = new Set<string>();
+  for (const n of flow.nets) for (const p of n.pins) {
+    const how = passes(p); if (how === 'no' || how === 'outside') continue; const ways = flow.netsOf(p.ref).filter((m) => m !== n).flatMap((m) => { const q = m.pins.filter((x) => x.ref === p.ref).map((x) => ({ x, how: between(p, x) })).filter((x) => x.how !== 'no' && x.how !== 'outside')[0]; return q ? [{ m, ...q }] : []; });
+    for (const w of ways) {
+      const k = `${p.ref}|${[index.get(n)!, index.get(w.m)!].sort((x, y) => x - y).join()}`; if (met.has(k)) continue; met.add(k); const led = p.spec!.family === 'led'; const one = { ref: p.ref, a: n, b: w.m };
+      if (led) { const f = p.spec!.ratings.forwardV; const drop = f && f.basis !== 'unknown' ? f.min ?? f.typ : undefined; const x = ANODE.test(p.pin); if (drop === undefined || !(x ? CATHODE.test(w.x.pin) : CATHODE.test(p.pin) && ANODE.test(w.x.pin)) || ways.length > 1) blank.push(one); else edges.push({ ref: p.ref, a: x ? n : w.m, b: x ? w.m : n, ohm: LIGHT_OHM / Math.max(1, p.part.qty), drop, led, button: false, qty: Math.max(1, p.part.qty), ends: x ? [key(p), key(w.x)] : [key(w.x), key(p)] }); continue; }
+      const r = w.how === 'full' ? 0.001 : p.part.ohms ?? p.spec!.ratings.resistanceOhm?.typ; if (w.how === 'unknown' || r === undefined || !(r > 0) || (w.how === 'part' && ways.length > 1)) blank.push(one); else edges.push({ ...one, ohm: r / (w.how === 'part' ? Math.max(1, p.part.qty) : 1), drop: 0, led, button: opens(p), qty: w.how === 'part' ? Math.max(1, p.part.qty) : 1, ends: [key(p), key(w.x)] });
+    }
+  }
+  if (!edges.length && !blank.length) return out;
+  const might = (p: NetPin) => { const g = p.spec?.ratings.gpioMaxMa; return g && g.basis !== 'unknown' ? g.max ?? g.typ ?? 0 : 0; };
+  // Ends that lead nowhere carry nothing, so a missing value there does no harm.
+  const drivers = new Map<Net, { p: NetPin; v: number }>(); for (const n of flow.nets) if (!held.has(n)) for (const p of n.pins) if (p.info?.role === 'signal' && p.info.dir !== 'in' && passes(p) === 'no') { const l = p.spec?.ratings.logicV; const v = l && l.basis !== 'unknown' ? l.typ ?? l.max : undefined; /* What is made to be an output drives the net, and what can be both listens to it. Among equals the strongest one counts, so that the order of the names decides nothing. */ const strict = p.info.dir === 'out'; const was = drivers.get(n); if (!strict && n.pins.some((q) => q.info?.role === 'signal' && q.info.dir === 'out' && passes(q) === 'no')) continue; if (v && (!was || might(p) > might(was.p))) drivers.set(n, { p, v: Math.max(v, was?.v ?? 0) }); else if (v && was) was.v = Math.max(was.v, v); }
+  let matter = blank; for (let more = true; more;) { const deg = new Map<Net, number>(); for (const e of [...edges, ...matter]) for (const x of [e.a, e.b]) deg.set(x, (deg.get(x) ?? 0) + 1); const next = matter.filter((e) => [e.a, e.b].every((x) => held.has(x) || drivers.has(x) || deg.get(x)! > 1)); more = next.length < matter.length; matter = next; }
+  // Groups of parts that hang together. A net that something holds separates them.
+  const up = new Map<Net, Net>(); const top = (n: Net): Net => { let x = n; while (up.has(x)) x = up.get(x)!; if (x !== n) up.set(n, x); return x; }; for (const e of [...edges, ...blank]) if (!held.has(e.a) && !held.has(e.b)) { const [x, y] = [top(e.a), top(e.b)]; if (x !== y) up.set(x, y); }
+  interface Group { edges: Edge[]; open: string[] } const groups = new Map<Net | Edge, Group>(); const group = (k: Net | Edge) => { let g = groups.get(k); if (!g) groups.set(k, (g = { edges: [], open: [] })); return g; };
+  for (const e of edges) group(!held.has(e.a) ? top(e.a) : !held.has(e.b) ? top(e.b) : e).edges.push(e); for (const e of matter) for (const x of [e.a, e.b]) if (!held.has(x)) { const g = group(top(x)); if (!g.open.includes(e.ref)) g.open.push(e.ref); }
+  let spent = 0;
+  for (const g of groups.values()) {
+    if (!g.edges.length) continue; const free = [...new Set(g.edges.flatMap((e) => [e.a, e.b]))].filter((n) => !held.has(n)); const N = free.length; const id = new Map(free.map((n, i) => [n, i])); const lights = g.edges.filter((e) => e.led); const buttons = g.edges.filter((e) => e.button);
+    const give = (why: string) => { for (const e of lights) { const o = out.leds.get(e.ref); if (!o) out.leds.set(e.ref, { amps: 0, refs: [e.ref], wires: [], when: '', volts: 0, bare: false, open: [why], rough: true }); } for (const n of new Set(g.edges.flatMap((e) => [e.a, e.b]))) if (held.has(n) && plain(n) && n.kind !== 'ground') { const o = out.supplies.get(n) ?? { amps: 0, refs: [], wires: [], when: '', volts: held.get(n)!, open: [] }; o.open.push(why); out.supplies.set(n, o); } };
+    if (N > 80) { give('a circuit that is too large to calculate'); continue; }
+    /** Voltages and currents for one position of everything. */
+    const solve = (down: (j: number) => boolean, high: Map<Net, number>, /** So many times the resistance inside a light. */ inner = 1): { i: number[]; v: (n: Net) => number } | null => {
+      const on = g.edges.map((e) => !e.button || down(buttons.indexOf(e))); const free2 = free.filter((n) => !high.has(n)); const M = free2.length; const at = new Map(free2.map((n, i) => [n, i])); let x = new Float64Array(M); const v = (n: Net) => held.get(n) ?? high.get(n) ?? x[at.get(n)!] ?? 0;
+      for (let round = 0; ; round++) {
+        if (round > 60 + 4 * lights.length) return null; spent += M * M * M + g.edges.length * 4 + 50; const m = Array.from({ length: M }, () => new Float64Array(M + 1)); for (let i = 0; i < M; i++) m[i]![i] = 1e-12;
+        g.edges.forEach((e, j) => { if (!on[j]) return; const c = 1 / (e.led ? e.ohm * inner : e.ohm); for (const [p, q, d] of [[e.a, e.b, e.drop], [e.b, e.a, -e.drop]] as const) { const i = at.get(p); if (i === undefined) continue; m[i]![i]! += c; m[i]![M]! += c * d; const k = at.get(q); if (k !== undefined) m[i]![k]! -= c; else m[i]![M]! += c * v(q); } });
+        for (let c = 0; c < M; c++) { let p = c; for (let i = c + 1; i < M; i++) if (Math.abs(m[i]![c]!) > Math.abs(m[p]![c]!)) p = i; [m[c], m[p]] = [m[p]!, m[c]!]; const d = m[c]![c]!; if (Math.abs(d) < 1e-30) return null; for (let i = c + 1; i < M; i++) { const f = m[i]![c]! / d; if (f) for (let k = c; k <= M; k++) m[i]![k]! -= f * m[c]![k]!; } }
+        x = new Float64Array(M); for (let i = M - 1; i >= 0; i--) { let y = m[i]![M]!; for (let k = i + 1; k < M; k++) y -= m[i]![k]! * x[k]!; x[i] = y / m[i]![i]!; }
+        /* A light conducts one way only. At first all wrong ones are turned at once. Should that go round in circles, one after the other is. */ const wrong = g.edges.flatMap((e, j) => (e.led && (v(e.a) - v(e.b) > e.drop - (on[j] ? 1e-7 : -1e-7)) !== on[j] ? [j] : [])); if (!wrong.length) break; for (const j of round < 12 ? wrong : wrong.slice(0, 1)) on[j] = !on[j];
+      }
+      return { i: g.edges.map((e, j) => (on[j] ? (v(e.a) - v(e.b) - e.drop) / (e.led ? e.ohm * inner : e.ohm) : 0)), v };
+    };
+    const B = buttons.length; const cost = Math.max(1, N) ** 3 * 3 + 200; const room = Math.max(1, Math.min(256, Math.floor((WORK / 8) / cost))); const each = (k: number): ((j: number) => boolean)[] => (2 ** k <= Math.min(room, 64) ? Array.from({ length: 1 << k }, (_, i) => (j: number) => !!(i & (1 << j))) : [() => true, () => false, ...Array.from({ length: k }, (_, i) => (j: number) => j === i), ...Array.from({ length: k }, (_, i) => (j: number) => j !== i)].slice(0, room)); const places = each(B); let rough = places.length < 2 ** B;
+    if (spent > WORK) { give('a design that is too large to calculate'); continue; }
+    /* A pin that can be both is calculated as an output wherever a light shares its circuit. A pull-up makes such a light glow as well, and that says nothing about what the pin does to it. */ const mine = [...drivers].filter(([n]) => id.has(n)); const strict = mine.filter(([, d]) => d.p.info!.dir === 'out'); const used = lights.length ? mine : strict; const dumb = !lights.length ? [] : free.flatMap((n) => (drivers.has(n) ? [] : n.pins.filter((p) => p.info?.role === 'signal' && p.info.dir !== 'in' && passes(p) === 'no').map((p) => `${p.ref} ${p.pin}`)));
+    /** Whether this pin has to be an output here, because a light gets far more from it than from everything else. Otherwise it may only listen, and a button may pull it down. */ const alone = new Map<Net | null, number[]>(); const bright = (n: Net | null) => { let l = alone.get(n); if (!l) { l = lights.map(() => 0); for (const d of places.slice(0, 16)) for (const v of n ? [0, drivers.get(n)!.v] : [0]) { const s = solve(d, n ? new Map([[n, v]]) : new Map()); lights.forEach((e, k) => { l![k] = Math.max(l![k]!, s?.i[g.edges.indexOf(e)] ?? 0); }); } alone.set(n, l); } return l; };
+    const drives = (n: Net) => { const [off, own] = [bright(null), bright(n)]; if (own.some((i, k) => i > off[k]! * 3 + 1e-6)) return true; /* A light between two such pins needs both of them. */ return lights.some((_, k) => Math.max(off[k]!, ...mine.slice(0, 16).map(([m]) => bright(m)[k]!)) <= 1e-6); };
+    const levels = each(used.length); rough ||= levels.length < 2 ** used.length; const pairs: [(j: number) => boolean, (j: number) => boolean][] = places.length * levels.length <= room ? places.flatMap((p) => levels.map((l) => [p, l] as [typeof p, typeof l])) : ((rough = true), [...places.flatMap((p) => levels.slice(0, 2).map((l) => [p, l] as [typeof p, typeof l])), ...levels.map((l) => [places[0]!, l] as [typeof l, typeof l]), ...levels.map((l) => [places[1] ?? places[0]!, l] as [typeof l, typeof l])].slice(0, room));
+    const most = new Map<Net, Worst>(); const seen = new Set<string>(); let failed = false;
+    for (const [down, high] of pairs) {
+      const force = new Map(used.map(([n, d], j) => [n, high(j) ? d.v : 0])); const s = solve(down, force); if (!s) { failed = true; continue; }
+      const sum = new Map<Net, number>(); g.edges.forEach((e, j) => { sum.set(e.a, (sum.get(e.a) ?? 0) - s.i[j]!); sum.set(e.b, (sum.get(e.b) ?? 0) + s.i[j]!); });
+      const when = () => [buttons.filter((_, j) => down(j)).map((e) => e.ref), used.filter((_, j) => high(j)).map(([, d]) => `${d.p.ref} ${d.p.pin}`)].map((l, k) => { const u = [...new Set(l)]; return u.length ? (k ? `${u.slice(0, 4).join(', ')} high` : `${u.slice(0, 4).join(', ')} closed`) : ''; }).filter(Boolean).join(' and ');
+      /** Parts that carry a good share of this current, starting from one place, and the wires between them. */
+      const trace = (start: Edge[], amps: number) => {
+        const got = new Set(start); const queue = [...start]; while (queue.length) { const e = queue.pop()!; for (const n of [e.a, e.b]) if (!held.has(n) && !force.has(n)) g.edges.forEach((f, j) => { if (!got.has(f) && (f.a === n || f.b === n) && Math.abs(s.i[j]!) >= amps * 0.05) { got.add(f); queue.push(f); } }); }
+        const ends = new Map<Net, string[]>(); for (const e of got) for (const [n, k] of [[e.a, e.ends[0]], [e.b, e.ends[1]]] as const) { const l = ends.get(n) ?? []; l.push(k); ends.set(n, l); } const wires = new Set<string>();
+        for (const [n, l] of ends) { const from = n.kind === 'ground' ? n.pins.filter((p) => p.info?.role === 'ground' && [...got].every((e) => e.ref !== p.ref) && flow.netsOf(p.ref).some((m) => ends.has(m) && plain(m) && m.kind !== 'ground')).map(key).slice(0, 1) : force.has(n) ? [key(drivers.get(n)!.p)] : held.has(n) ? flow.supplies(n).filter((q) => q.real).map((q) => `${q.ref}.${q.pin}`).slice(0, 1) : []; for (const w of along(n, [...from.filter((k) => n.pins.some((p) => key(p) === k)), ...l])) wires.add(w); }
+        return { refs: [...new Set([...got].map((e) => e.ref))], wires: [...wires] };
+      };
+      /** Several lights side by side share a current for certain only when each of them has a resistor of its own. */ const share = (e: Edge, i: number) => { if (e.qty < 2) return 1; const l = g.edges.filter((f, j) => !f.led && !f.button && f.ohm > 0.0011 && Math.abs(s.i[j]!) >= i * 0.05 && [f.a, f.b].some((n) => !held.has(n) && !force.has(n) && (n === e.a || n === e.b))).map((f) => f.qty); return l.length && Math.min(...l) >= e.qty ? e.qty : 1; };
+      /* What a light has inside is only assumed. Where twice as much of it changes the current a good deal, nothing else limits it. */ let twice: number[] | null | undefined; const loose = (j: number, i: number) => { twice ??= solve(down, force, 2)?.i ?? null; return !twice || Math.abs(twice[j]!) < i * 0.75; };
+      g.edges.forEach((e, j) => {
+        const i = Math.abs(s.i[j]!) / (e.led ? share(e, Math.abs(s.i[j]!)) : 1); const volts = Math.abs(s.v(e.a) - s.v(e.b));
+        if (e.led) { const o = out.leds.get(e.ref); if (!o || i > o.amps * 1.0001) out.leds.set(e.ref, { amps: i, ...(i > 1e-6 ? trace([e], Math.abs(s.i[j]!)) : { refs: [e.ref], wires: [] }), when: when(), volts, bare: i > 1e-3 && loose(j, Math.abs(s.i[j]!)), open: [], rough: false }); }
+        else if (!e.button && e.ohm > 0.0011) { const w = (volts * i) / e.qty; const o = out.heat.get(e.ref); if (w > 1e-6 && (!o || w > o.watts * 1.0001)) out.heat.set(e.ref, { watts: w, amps: i, volts, ...trace([e], i), when: when() }); }
+      });
+      for (const [n, d] of used) { const i = Math.abs(sum.get(n) ?? 0); if (i > 1) { const by = g.edges.filter((e, j) => e.button && (e.a === n || e.b === n) && Math.abs(s.i[j]!) > 1); const k = `${key(d.p)}|${by.map((e) => e.ref).join()}`; /* Behind the button something can limit the current all the same. Then it is a load like any other, however large. */ const known = i <= 30 && (d.p.info!.dir === 'out' || drives(n)); if (by.length && !known && !seen.has(k)) { seen.add(k); if (lights.length || d.p.info!.dir === 'out') out.shorts.push({ pin: d.p, by: [...new Set(by.map((e) => e.ref))], wires: trace(by, i).wires, sure: d.p.info!.dir === 'out' || drives(n) }); } if (by.length && !known) continue; } const o = out.pins.get(key(d.p)); const gives = Math.max(o?.gives ?? 0, -(sum.get(n) ?? 0)); if (o) o.gives = gives; if (i > 1e-6 && (!o || i > o.amps * 1.0001)) out.pins.set(key(d.p), { pin: d.p, amps: i, volts: d.v, gives, ...trace(g.edges.filter((e, j) => (e.a === n || e.b === n) && Math.abs(s.i[j]!) > i * 0.02), i), when: when() }); }
+      for (const [n, i] of sum) { const v = held.get(n); if (!v || !plain(n)) continue; const amps = -i * Math.sign(v); const o = most.get(n); /* Two supplies or a supply and ground that something joins outright. The rule about joined outputs names it, and the number would mean nothing. */ if (amps > 500) continue; if (amps > (o?.amps ?? 1e-7) * 1.0001) most.set(n, { amps, volts: v, ...trace(g.edges.filter((e, j) => (e.a === n || e.b === n) && Math.abs(s.i[j]!) > amps * 0.02), amps), when: when() }); }
+    }
+    for (const e of lights) { const o = out.leds.get(e.ref); if (o) { o.open = [...g.open, ...dumb, ...(failed ? ['a circuit that could not be calculated'] : [])]; o.rough = rough; } else out.leds.set(e.ref, { amps: 0, refs: [e.ref], wires: [], when: '', volts: 0, bare: false, open: [...g.open, 'a circuit that could not be calculated'], rough }); }
+    /* Different groups can all be at their worst at the same time. */ for (const n of new Set(g.edges.flatMap((e) => [e.a, e.b]))) { if (!held.has(n) || !plain(n) || n.kind === 'ground') continue; const w = most.get(n); const o = out.supplies.get(n) ?? { amps: 0, refs: [], wires: [], when: '', volts: held.get(n)!, open: [] }; if (w) { o.amps += w.amps; o.refs = [...new Set([...o.refs, ...w.refs])]; o.wires = [...new Set([...o.wires, ...w.wires])]; o.when = o.when || w.when; } o.open = [...new Set([...o.open, ...g.open])]; out.supplies.set(n, o); }
+  }
+  for (const e of matter) for (const x of [e.a, e.b]) if (held.has(x) && plain(x) && x.kind !== 'ground') { const o = out.supplies.get(x) ?? { amps: 0, refs: [], wires: [], when: '', volts: held.get(x)!, open: [] }; if (!o.open.includes(e.ref)) o.open.push(e.ref); out.supplies.set(x, o); }
+  return out;
+}

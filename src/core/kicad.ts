@@ -2,7 +2,7 @@
 import type { ProjectDoc } from './project.ts';
 import { buildNets, key, pinsOf, type Lookup } from './wiring.ts';
 
-const q = (s: string) => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replace(/[\r\n]+/g, ' ')}"`;
+const q = (s: string) => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replace(/[\u0000-\u001f\u007f]+/g, ' ')}"`;
 const mm = (n: number) => String(Number(n.toFixed(2)));
 /** Stable UUID from text, so regenerating an unchanged design gives an identical file. */
 export function stableUuid(text: string): string {

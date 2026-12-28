@@ -11,9 +11,9 @@ import { advise, TOPICS, type Topic } from '../core/advise.ts';
 import type { CatalogPart } from '../core/catalog.ts';
 import { lift, stillSame } from '../core/lift.ts';
 import { Circuit, circuitIssues, circuitResult, netlists, nodesOf, secondLook, whyFailed } from '../core/circuit.ts';
-import { runChecks, type CheckReport } from '../core/checks.ts';
+import { everyFinding, checkOnce, runChecks, type CheckReport } from '../core/checks.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
-import { diffDocs, diffFindings } from '../core/diff.ts';
+import { diffDocs, diffFindings, shortDiff } from '../core/diff.ts';
 import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
 import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
@@ -139,7 +139,7 @@ export class Engine {
   /** Compares two stored designs. "now" is the current state. */
   compare(id: string, from: number | 'now', to: number | 'now') {
     const p = this.store.project(id); const get = (x: number | 'now') => (x === 'now' ? p.doc : this.store.revisionDoc(p.id, x)); const [a, b] = [get(from), get(to)]; const [x, y] = [runChecks(a, this.store.lookup), runChecks(b, this.store.lookup)];
-    return { from, to, changes: diffDocs(a, b), effects: effects(a, b, this.store.lookup), findings: diffFindings(x.findings, y.findings), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
+    return { from, to, changes: diffDocs(a, b), effects: effects(a, b, this.store.lookup), findings: shortDiff(diffFindings(everyFinding(x), everyFinding(y))), counts: { from: x.counts, to: y.counts }, limits: 'This compares stored records with today\'s rules. It does not compare CAD geometry, KiCad files or firmware.' };
   }
   /** Is a recorded calculation still what the design gives today? Only the two that can be worked out at once are compared. */
   recheck(doc: ProjectDoc, e: { kind: string; inputs?: unknown; outputs: unknown }): 'same' | 'changed' | null {
@@ -199,7 +199,9 @@ export class Engine {
     const p = this.store.project(id); this.together(id, l);
     return this.task('proposal.make', { projectId: p.id, title: `Work out ${l.length} changes together`, actor }, async () => { const w = this.together(id, l); const pr = this.store.addProposal(p.id, { title: w.title, reason: read ? `${w.reason.slice(0, 1800)} ${READ}` : w.reason, items: w.items }, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} changes. Nothing is applied until you accept it.`, result: { proposalId: pr.id, parts: w.parts } }; });
   }
-  preview(id: string, pid: string, only?: string[]) {
+  /** The same two designs are looked at from many sides here, so each is checked once. */
+  preview(id: string, pid: string, only?: string[]) { return checkOnce(() => this.previewNow(id, pid, only)); }
+  private previewNow(id: string, pid: string, only?: string[]) {
     const p = this.store.project(id); const pr = this.store.proposal(p.id, pid); const items = pr.items.filter((i) => !pr.decisions[i.id] && (!only || only.includes(i.id)));
     const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source), new Date().toISOString());
     const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } }
@@ -223,10 +225,10 @@ export class Engine {
     const p = this.store.project(id);
     const undo: (() => void)[] = [];
     try {
-      return this.store.decideProposal(p.id, pid, version, accept, reject, seen, (items) => {
+      return checkOnce(() => this.store.decideProposal(p.id, pid, version, accept, reject, seen, (items) => {
         const files = items.flatMap((i) => (i.op.op === 'firmware.file' ? [i.op] : [])); for (const f of files) { const bad = this.fileProblem(p, f); if (bad) throw new UserError(`${f.path}: ${bad}. Nothing was changed.`); }
         const root = this.fwRoot(p); for (const f of files) { const full = inside(root, f.path); const old = existsSync(full) ? readFileSync(full) : null; undo.push(() => { if (old) writeInside(root, f.path, old); else rmSync(full, { force: true }); }); writeInside(root, f.path, f.text); this.store.emit('firmware.files.changed', { path: f.path }, { projectId: p.id, actor: 'owner' }); }
-      });
+      }));
     } catch (e) { for (const u of undo.reverse()) u(); throw e; }
   }
 
@@ -282,11 +284,12 @@ export class Engine {
   fwDelete(id: string, rel: string) { const p = this.store.project(id); const f = inside(this.fwRoot(p), rel); if (!existsSync(f)) throw new UserError('That file does not exist', 404); rmSync(f); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor: 'owner' }); }
   fwCreate(id: string, fw: Framework, actor: Actor = 'owner') {
     const p = this.store.project(id); const framework = Framework.parse(fw);
+    /* What the project runs on is the owner's decision. An agent that wants another one has to propose it. */ if (actor !== 'owner' && p.doc.firmware && p.doc.firmware.framework !== framework) throw new UserError(`This project uses ${FRAMEWORK_INFO[p.doc.firmware.framework].name}. Propose another framework, so that the owner can decide.`, 409);
     return this.task('firmware.create', { projectId: p.id, title: `Set up ${FRAMEWORK_INFO[framework].name}`, actor }, async () => {
       const root = this.fwRoot(p); const files = scaffold(p.doc, this.store.lookup, framework); const kept: string[] = []; const made: string[] = [];
       for (const [rel, text] of Object.entries(files)) { if (existsSync(inside(root, rel))) { kept.push(rel); continue; } writeInside(root, rel, text); made.push(rel); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor }); }
       const mcu = p.doc.parts.find((x) => ['esp32-board', 'arduino-board', 'rp2-board'].includes(this.store.lookup(x.componentId)?.family ?? ''));
-      this.store.updateDoc(p.id, null, (d) => ({ ...d, firmware: { framework, board: mcu?.componentId ?? '' } }), actor);
+      this.store.updateDoc(p.id, null, (d) => ({ ...d, firmware: actor !== 'owner' && d.firmware ? d.firmware : { framework, board: mcu?.componentId ?? '' } }), actor);
       return { ok: true, summary: `Wrote ${made.length} file${made.length === 1 ? '' : 's'}${kept.length ? ` and left ${kept.length} existing one${kept.length === 1 ? '' : 's'} alone` : ''}. Nothing has been compiled.`, result: { made, kept } };
     });
   }

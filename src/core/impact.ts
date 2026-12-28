@@ -1,11 +1,11 @@
 // What a proposal would do to the circuit: parts, pins, nets, supplies, interfaces, what is still unknown, and which extra parts it asks for.
 // Everything is worked out by comparing the design before with the design after. Nothing here is read from the words of the proposal.
-import { runChecks, type CheckReport, type Finding } from './checks.ts';
-import { diffFindings } from './diff.ts';
+import { everyFinding, runChecks, type CheckReport, type Finding } from './checks.ts';
+import { diffFindings, notIn } from './diff.ts';
 import { effects } from './effects.ts';
 import { BUSES, buses, type Bus } from './interfaces.ts';
 import type { Connection, ProjectDoc } from './project.ts';
-import { applyItems, needsOf, OP_NAMES, type Origin, type ProposalItem } from './proposal.ts';
+import { decision, applyItems, needsOf, OP_NAMES, type Origin, type ProposalItem } from './proposal.ts';
 import { kindOf } from './verdict.ts';
 import { buildNets, key, type Lookup, type Net } from './wiring.ts';
 
@@ -65,18 +65,18 @@ export function impact(a: ProjectDoc, b: ProjectDoc, lookup: Lookup, reports?: {
   for (const y of bb) { const x = ba.find((o) => met(o, y)); const [was, now] = [x ? busText(x) : 'not wired', busText(y)]; const same = x && JSON.stringify([x.nets.map((n) => [...n.pins].sort()), x.lacks.map((l) => [l.ref, l.job])]) === JSON.stringify([y.nets.map((n) => [...n.pins].sort()), y.lacks.map((l) => [l.ref, l.job])]); if (same) continue; interfaces.push({ title: nameOf(y), was: x && nameOf(x) !== nameOf(y) ? `${nameOf(x)}, ${was}` : was, now, worse: y.lacks.length > (x?.lacks.length ?? 0) }); }
   for (const x of ba) if (!bb.some((y) => met(x, y))) interfaces.push({ title: nameOf(x), was: busText(x), now: 'not wired', worse: false });
 
-  const [ra, rb] = [reports?.a ?? runChecks(a, lookup), reports?.b ?? runChecks(b, lookup)]; const added = new Set(diffFindings(ra.findings, rb.findings).added); const ids = new Set(wires.map((w) => w.id)); const refs = new Set(parts.map((p) => p.ref)); const mine = (f: Finding) => added.has(f) || f.refs.some((r) => refs.has(r)) || f.connections.some((c) => ids.has(c)); const near2 = rb.findings.filter(mine); const once = <T extends { title: string }>(l: T[]) => l.filter((x, i) => l.findIndex((y) => y.title === x.title) === i);
+  const [ra, rb] = [reports?.a ?? runChecks(a, lookup), reports?.b ?? runChecks(b, lookup)]; const added = new Set(diffFindings(everyFinding(ra), everyFinding(rb)).added); const ids = new Set(wires.map((w) => w.id)); const refs = new Set(parts.map((p) => p.ref)); const mine = (f: Finding) => added.has(f) || f.refs.some((r) => refs.has(r)) || f.connections.some((c) => ids.has(c)); const near2 = everyFinding(rb).filter(mine); const once = <T extends { title: string }>(l: T[]) => { const had = new Set<string>(); return l.filter((x) => !had.has(x.title) && had.add(x.title)).slice(0, 300); };
   return { electrical: true, parts, wires, pins, nets, supplies, interfaces, unknowns: once(near2.filter((f) => kindOf(f) === 'missing' && !ASKS.has(f.rule)).map((f) => ({ title: f.title, fresh: added.has(f) }))).sort((x, y) => Number(y.fresh) - Number(x.fresh)), asks: once(near2.filter((f) => ASKS.has(f.rule)).map((f) => ({ title: f.title, action: f.action, fresh: added.has(f) }))).sort((x, y) => Number(y.fresh) - Number(x.fresh)) };
 }
 
 /** A part of a proposal may only be accepted when the circuit is not worse off than with all of it. Problems that the whole proposal has as well are shown elsewhere and are no reason here. */
 export function torn(doc: ProjectDoc, p: { source: string; items: ProposalItem[]; decisions: Record<string, unknown> }, chosen: string[], lookup: Lookup, basis: Origin, at: string): Torn | null {
-  const pick = new Set(chosen); const rest = p.items.filter((i) => !pick.has(i.id) && p.decisions[i.id] !== 'accepted' && isElectrical(i)); if (!rest.length || !p.items.some((i) => pick.has(i.id) && isElectrical(i))) return null;
-  const make = (ids: Set<string>) => applyItems(doc, p.items.filter((i) => ids.has(i.id)), lookup, basis, at).doc; const bad = (d: ProjectDoc) => runChecks(d, lookup).findings.filter((f) => f.severity === 'error' || f.severity === 'warning');
-  const half = bad(make(pick)); const fresh = diffFindings(bad(doc), half).added; if (!fresh.length) return null; const all = bad(make(new Set([...pick, ...rest.map((i) => i.id)]))); const only = fresh.filter((f) => diffFindings(all, [f]).added.length); if (!only.length) return null;
+  const pick = new Set(chosen); const rest = p.items.filter((i) => !pick.has(i.id) && decision(p, i.id) !== 'accepted' && isElectrical(i)); if (!rest.length || !p.items.some((i) => pick.has(i.id) && isElectrical(i))) return null;
+  const make = (ids: Set<string>) => applyItems(doc, p.items.filter((i) => ids.has(i.id)), lookup, basis, at).doc; const bad = (d: ProjectDoc) => everyFinding(runChecks(d, lookup)).filter((f) => f.severity === 'error' || f.severity === 'warning');
+  const half = bad(make(pick)); const fresh = diffFindings(bad(doc), half).added; if (!fresh.length) return null; const all = bad(make(new Set([...pick, ...rest.map((i) => i.id)]))); const only = notIn(all, fresh); if (!only.length) return null;
   const need = new Set<string>(); const names = (l: Finding[]) => new Set(l.map((f) => `${f.rule} ${f.title}`)); const open = names(only); let left = open.size;
   // One missing item after the other is tried, and kept when it takes a problem away.
-  for (const i of rest.length <= 40 ? rest : []) { if (!left) break; const more = [i.id, ...needsOf(p, i.id).filter((x) => rest.some((r) => r.id === x))]; const now = names(bad(make(new Set([...pick, ...need, ...more])))); const n = [...open].filter((k) => now.has(k)).length; if (n < left) { left = n; for (const x of more) need.add(x); } }
-  const missing = left ? rest.map((i) => i.id) : [...need]; const lost = missing.some((x) => p.decisions[x] === 'rejected'); const what = few([...new Set(missing.map((x) => OP_NAMES[p.items.find((i) => i.id === x)!.op.op].toLowerCase()))]);
-  return { missing, lost, findings: only.map((f) => f.title), says: `This choice would leave the circuit half finished: ${few(only.map((f) => f.title.replace(/\.$/, '')), 3)}. The whole proposal does not have this problem. ${lost ? 'What belongs to it was rejected. Reject the rest and ask for the change again.' : `${missing.length === 1 ? 'One more change belongs' : `${missing.length} more changes belong`} to it: ${what}.`}` };
+  const until = performance.now() + 1500; /* On a large design there is no time to try them all. Then the whole rest is named. */ for (const i of rest.length <= 40 ? rest : []) { if (!left || performance.now() > until) break; const more = [i.id, ...needsOf(p, i.id).filter((x) => rest.some((r) => r.id === x))]; const now = names(bad(make(new Set([...pick, ...need, ...more])))); const n = [...open].filter((k) => now.has(k)).length; if (n < left) { left = n; for (const x of more) need.add(x); } }
+  const missing = left ? rest.map((i) => i.id) : [...need]; const lost = missing.some((x) => decision(p, x) === 'rejected'); const what = few([...new Set(missing.map((x) => OP_NAMES[p.items.find((i) => i.id === x)!.op.op].toLowerCase()))]);
+  return { missing, lost, findings: only.slice(0, 200).map((f) => f.title), says: `This choice would leave the circuit half finished: ${few(only.map((f) => f.title.replace(/\.$/, '')), 3)}. The whole proposal does not have this problem. ${lost ? 'What belongs to it was rejected. Reject the rest and ask for the change again.' : `${missing.length === 1 ? 'One more change belongs' : `${missing.length} more changes belong`} to it: ${what}.`}` };
 }

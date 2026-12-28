@@ -5,9 +5,13 @@ import type { CatalogPart } from './catalog.ts';
 const NAME_MAX = 200; const TEXT_MAX = 800;
 const bare = (w: string) => { let a = 0; let z = w.length; while (a < z && w[a] === '.') a++; while (z > a && w[z - 1] === '.') z--; return w.slice(a, z); };
 /** Splits a name into words that can be compared. "3B+" and "3 Model B Plus" end up alike. */
-export function words(s: string): string[] {
-  return s.slice(0, TEXT_MAX).toLowerCase().normalize('NFKD').slice(0, TEXT_MAX).replace(/[®™©]/g, ' ').replace(/([a-z0-9])\s*\+(?![a-z0-9])/g, '$1 plus ').replace(/(\d)[.,](\d)/g, '$1.$2').replace(/\b(\d)([ab])\b/g, '$1 $2').replace(/\besp32[\s-]?([a-z]\d)/g, 'esp32 $1').replace(/(\d)\s*(inch(es)?|")/g, '$1 inch ').replace(/(\d)\s+(v|mm|gb|mb|ma|mhz|ghz)\b/g, '$1$2').replace(/[^a-z0-9.]+/g, ' ').split(' ').map(bare).filter(Boolean).slice(0, 60);
+export function words(s0: string): string[] {
+  // The same names are split again and again while one message is read. A copy is given out, so that nobody can change what is kept.
+  const s = s0.slice(0, TEXT_MAX); const had = split.get(s); if (had) return [...had];
+  const l = s.toLowerCase().normalize('NFKD').slice(0, TEXT_MAX).replace(/[®™©]/g, ' ').replace(/([a-z0-9])\s*\+(?![a-z0-9])/g, '$1 plus ').replace(/(\d)[.,](\d)/g, '$1.$2').replace(/\b(\d)([ab])\b/g, '$1 $2').replace(/\besp32[\s-]?([a-z]\d)/g, 'esp32 $1').replace(/(\d)\s*(inch(es)?|")/g, '$1 inch ').replace(/(\d)\s+(v|mm|gb|mb|ma|mhz|ghz)\b/g, '$1$2').replace(/[^a-z0-9.]+/g, ' ').split(' ').map(bare).filter(Boolean).slice(0, 60);
+  if (split.size >= 3000) split.clear(); split.set(s, l); return [...l];
 }
+const split = new Map<string, string[]>();
 const FILLER = new Set(['the', 'a', 'an', 'for', 'with', 'and', 'of', 'buy', 'model', 'board', 'module', 'development', 'dev', 'kit', 'inch', 'new', 'official', 'compatible', 'v', 'low', 'voltage']);
 const GENERIC = new Set(['development', 'dev', 'kit', 'board', 'module', 'compatible']);
 const core = (w: string[]) => w.filter((x) => !FILLER.has(x) || x === 'a');

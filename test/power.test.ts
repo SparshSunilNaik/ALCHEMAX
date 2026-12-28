@@ -8,7 +8,7 @@ import { design, lookup as base } from './kit.ts';
 
 const real = ['boards', 'modules', 'power-passives'].flatMap((f) => JSON.parse(readFileSync(new URL(`../catalog/${f}.json`, import.meta.url), 'utf8')) as unknown[]).map((x) => CatalogPart.parse(x)); const look = (id?: string) => base(id) ?? real.find((p) => p.id === id);
 /** 12 V from outside, a switching converter to 5 V and a linear one to 3.3 V. Every sum can be done by hand. */
-const chain = (t: Parameters<typeof design>[1] = () => {}) => design({ parts: ['PS1=conn', 'U8=ldo', 'U9=ldo', 'U1=mcu5@v5', 'U2=mcu3@v3'], rails: [{ id: 'v3', name: '3.3 V', volts: 3.3, source: 'regulator', inputRailId: 'v5', partRef: 'U9', conversion: 'linear' }, { id: 'v12', name: '12 V', volts: 12, maxMa: 1000 }, { id: 'v5', name: '5 V', volts: 5, source: 'regulator', inputRailId: 'v12', partRef: 'U8', conversion: 'switching', efficiencyPct: 90, maxMa: 400 }] }, t);
+const chain = (t: Parameters<typeof design>[1] = () => {}) => design({ parts: ['PS1=conn', 'U8=buck', 'U9=ldo', 'U1=mcu5@v5', 'U2=mcu3@v3'], rails: [{ id: 'v3', name: '3.3 V', volts: 3.3, source: 'regulator', inputRailId: 'v5', partRef: 'U9', conversion: 'linear' }, { id: 'v12', name: '12 V', volts: 12, maxMa: 1000 }, { id: 'v5', name: '5 V', volts: 5, source: 'regulator', inputRailId: 'v12', partRef: 'U8', conversion: 'switching', efficiencyPct: 90, maxMa: 400 }] }, t);
 const at = (d: ReturnType<typeof chain>, id: string) => powerPlan(d, look).supplies.find((s) => s.id === id)!;
 
 describe('the power plan', () => {

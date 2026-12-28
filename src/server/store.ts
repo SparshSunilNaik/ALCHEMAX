@@ -18,6 +18,7 @@ import { applyItems, holds, leadFor, needsOf, OP_NAMES, originOf, ProposalInput,
 import { Dossier, type DossierRow } from '../core/research.ts';
 import type { Lookup } from '../core/wiring.ts';
 import { openDb, type Db } from './db.ts';
+import { redact } from './secrets.ts';
 import { sha256, UserError, writeInside } from './files.ts';
 
 export interface ProjectRow { id: string; slug: string; name: string; stage: Stage; version: number; demo: boolean; trusted: boolean; archived: boolean; created: string; updated: string; doc: ProjectDoc }
@@ -57,9 +58,9 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.requirements = claim(before.requirements, d.requirements);
   d.unknowns = claim(before.unknowns, d.unknowns);
   for (const k of ['electrical', 'software', 'mechanical'] as const) d.architecture[k] = claim(before.architecture[k], d.architecture[k]);
-  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => { const { quotes: _q, ...rest } = x; return { ...rest, ...(p?.quotes ? { quotes: p.quotes } : {}), basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa ? 'ai' : x.currentBasis, costBasis: x.unitCost !== p?.unitCost ? 'ai' : x.costBasis }; });
+  d.parts = mark(before.parts, d.parts, (x) => x.ref, (x, p) => { const { quotes: _q, ...rest } = x; return { ...rest, ...(p?.quotes ? { quotes: p.quotes } : {}), basis: 'ai', status: 'proposed', currentBasis: x.typMa !== p?.typMa || x.peakMa !== p?.peakMa || !p ? x.typMa === undefined && x.peakMa === undefined ? 'unknown' : 'ai' : p.currentBasis, costBasis: x.unitCost !== p?.unitCost || !p ? x.unitCost === undefined ? 'unknown' : 'ai' : p.costBasis }; });
   d.connections = mark(before.connections, d.connections, (x) => x.id, (x) => ({ ...x, basis: 'ai', status: 'provisional' }));
-  d.rails = mark(before.rails, d.rails, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
+  d.rails = mark(before.rails, d.rails, (x) => x.id, (x, p) => { /* A new current limit says nothing about the voltage. */ const { limitBasis: _l, ...rest } = x; const had = p?.limitBasis ?? p?.basis; const same = p && isDeepStrictEqual({ ...rest, limitBasis: undefined, maxMa: undefined, note: undefined, basis: undefined }, { ...p, limitBasis: undefined, maxMa: undefined, note: undefined, basis: undefined }) ? p.basis : undefined; const limit = x.maxMa === undefined ? undefined : x.maxMa === p?.maxMa ? had : 'ai'; const basis = same ?? 'ai'; return { ...rest, basis, ...(limit && limit !== basis ? { limitBasis: limit } : {}) }; });
   d.blocks = mark(before.blocks, d.blocks, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.envelope = mark(before.envelope, d.envelope, (x) => x.id, (x, p) => { const { measured: _m, ...rest } = x; return { ...rest, basis: 'ai', ...(p?.measured ? { measured: p.measured } : {}) }; });
   d.risks = mark(before.risks, d.risks, (x) => x.id, (x, p) => ({ ...x, basis: 'ai', status: p?.status ?? 'open' }));
@@ -70,7 +71,7 @@ export function restrainAgent(before: ProjectDoc, after: ProjectDoc): ProjectDoc
   d.circuits = mark(before.circuits, d.circuits, (x) => x.id, (x) => ({ ...x, basis: 'ai' }));
   d.placement = before.placement; // how the table looks is the owner's business
   d.concepts = mark(before.concepts, d.concepts, (x) => x.id, (x, p) => ({ ...x, status: p?.status ?? 'candidate', parts: x.parts.map((q) => (p?.parts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })), facts: x.facts.map((q) => (p?.facts.some((o) => isDeepStrictEqual(o, q)) ? q : { ...q, basis: 'ai' })) }));
-  if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: d.enclosure.fitGap === before.enclosure?.fitGap ? d.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
+  if (d.enclosure && !isDeepStrictEqual(before.enclosure, d.enclosure)) d.enclosure = { ...d.enclosure, basis: 'ai', fitGapBasis: before.enclosure && d.enclosure.fitGap === before.enclosure.fitGap ? before.enclosure.fitGapBasis : 'ai', boards: mark(before.enclosure?.boards ?? [], d.enclosure.boards, (x) => x.id, (x) => ({ ...x, basis: 'ai' })), cutouts: mark(before.enclosure?.cutouts ?? [], d.enclosure.cutouts, (x) => x.id, (x) => ({ ...x, basis: 'ai' })) };
   return d;
 }
 
@@ -263,6 +264,7 @@ export class Store {
   proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return this.pr(r); }
   addProposal(id: string, raw: unknown, o: { source: ProposalSource; author: string; actor: Actor }): Proposal {
     const v = ProposalInput.safeParse(raw); if (!v.success) { const i = v.error.issues[0]!; throw new UserError(`The proposal is not valid: ${i.message}${i.path.length ? ` (${i.path.join('.')})` : ''}`); }
+    if (o.source === 'client') { v.data.title = redact(v.data.title); v.data.reason = redact(v.data.reason); }
     return this.db.tx(() => {
       const p = this.project(id); const basis = JSON.stringify(basisOf(p.doc, v.data.items, this.lookup));
       // The same request sent twice is one proposal. A twin would go stale as soon as the other one is accepted.

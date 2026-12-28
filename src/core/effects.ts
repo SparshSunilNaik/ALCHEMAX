@@ -2,8 +2,8 @@
 // Values that a person entered or measured are never recalculated. They are listed as kept, so that nobody takes them for new.
 import { bomTotal, peakText, railBudgets, typText, type RailBudget } from './budget.ts';
 import type { Basis } from './catalog.ts';
-import { runChecks } from './checks.ts';
-import { diffFindings } from './diff.ts';
+import { everyFinding, runChecks } from './checks.ts';
+import { diffFindings, shortDiff } from './diff.ts';
 import type { ProjectDoc } from './project.ts';
 import { showMa, showV, showW } from './units.ts';
 import type { Lookup } from './wiring.ts';
@@ -36,7 +36,7 @@ export function effects(a: ProjectDoc, b: ProjectDoc, lookup: Lookup): Effects {
   }
   for (const x of ra) if (!rb.some((y) => y.rail.id === x.rail.id)) put({ id: `load:${x.rail.id}`, area: 'power', title: x.rail.name, was: load(x), now: 'gone', tone: 'neutral' });
 
-  const f = diffFindings(runChecks(a, lookup).findings, runChecks(b, lookup).findings);
+  const f = shortDiff(diffFindings(everyFinding(runChecks(a, lookup)), everyFinding(runChecks(b, lookup))));
   for (const x of f.added) put({ id: `new:${x.id}`, area: 'rules', title: x.title, was: 'not found', now: x.severity, tone: x.severity === 'error' || x.severity === 'warning' ? 'worse' : 'neutral', refs: x.refs, inputs: x.inputs.slice(0, 6).map((i) => ({ label: i.label, was: '', now: i.value, basis: i.basis })) });
   for (const x of f.still) put({ id: `still:${x.now.id}`, area: 'rules', title: x.now.title, was: `${x.was.severity}${x.was.title === x.now.title ? `, ${x.was.refs.join(', ')}` : `, ${x.was.title}`}`, now: `still open, ${x.now.severity}${x.now.refs.length ? `, ${x.now.refs.join(', ')}` : ''}`, tone: 'neutral', refs: x.now.refs });
   for (const x of f.gone) put({ id: `gone:${x.id}`, area: 'rules', title: x.title, was: x.severity, now: 'no longer reported', tone: x.severity === 'error' || x.severity === 'warning' ? 'better' : 'neutral', refs: x.refs });
