@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EXAMPLES, OF_A_PROJECT } from '../../core/planner.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { starters } from '../../core/starters.ts';
-import { standing, type Act } from '../../core/talk.ts';
+import { standing, termsFirst, type Act } from '../../core/talk.ts';
 import { appState, useBox, type ProjectView } from '../api.ts';
 import { when } from '../ui/kit.tsx';
 import type { Mind } from '../../server/talk.ts';
@@ -29,7 +29,7 @@ export function Composer({ project, part, about, onSent, onUnpick, busy = false,
 }
 
 export function Talk({ project, part, about, v, full, onFull, onHide, onPart, onEvidence, onUnpick }: Base & { v: ProjectView | null; full: boolean; onFull?: (on: boolean) => void; onHide?: () => void; onPart: (ref: string) => void; onEvidence: (id: string) => void; onUnpick?: () => void }) {
-  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const general = useBox(appState)?.settings.reader ?? 'auto'; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = t?.messages ?? []; const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
+  const id = project?.id ?? null; const room = useRoom(id); const t = room.view; const general = useBox(appState)?.settings.reader ?? 'auto'; const [menu, setMenu] = useState(false); const log = useRef<HTMLDivElement>(null); const msgs = termsFirst(t?.messages ?? []); const asked = msgs.filter((m) => m.role === 'owner').at(-1)?.id; const busy = !!t?.busy; const tail = msgs.at(-1);
   // The newest question moves to the top, so that its answer is read from the start.
   useEffect(() => { const box = log.current; const el = asked ? box?.querySelector<HTMLElement>(`[data-id="${asked}"]`) : null; if (box && el) box.scrollTop = el.offsetTop - box.offsetTop - 8; }, [asked, tail?.id, busy, full]);
   const speak = (text: string) => void say(project, text, part, true); const act = (m: string) => (a: Act) => { if (inWindow(a)) perform(a, project); else void press(project, m, a); };

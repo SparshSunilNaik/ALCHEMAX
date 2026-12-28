@@ -12,7 +12,7 @@ import { refer, type Said } from '../core/refer.ts';
 import { IDEA } from '../core/listed.ts';
 import { FAMILIES, type CatalogPart } from '../core/catalog.ts';
 import type { ProjectDoc } from '../core/project.ts';
-import { and, MEMORY_KINDS, memoryKind, reminders, type Act, type Block } from '../core/talk.ts';
+import { and, MEMORY_KINDS, memoryKind, reminders, TERMS, type Act, type Block } from '../core/talk.ts';
 import type { PlanInput } from '../core/plan.ts';
 import { markPins, readPlain } from '../core/plain.ts';
 import { highVolts, voltages, voltTable } from '../core/volts.ts';
@@ -41,7 +41,7 @@ const NO_ASIDE: Aside = { slips: [], left: [], maybe: [], ask: [], instead: fals
 /** So many wishes of one message are carried out. The rest is named and not started. */
 const WISHES = 6;
 /** Every condition comes back with an answer, also when nothing was prepared. */
-const termsBlock = (l: Condition[], found: Outcome[], waits: boolean): Block => ({ t: 'list', title: 'Your conditions', items: l.map((c) => { const f = found.filter((x) => x.text === c.text); const x = f.find((y) => y.state === 'broken') ?? f.find((y) => y.state === 'open') ?? f[0]; return { text: `"${c.text.slice(0, 200)}"`, note: !x ? (waits ? 'Compared as soon as you have answered the question.' : 'Not compared, because no change was prepared.') : `${x.state === 'kept' ? 'Kept.' : x.state === 'broken' ? 'Broken, so nothing was prepared.' : 'Not proven.'} ${x.says}`, tone: x?.state === 'kept' ? 'good' as const : x?.state === 'broken' ? 'bad' as const : 'open' as const }; }) });
+const termsBlock = (l: Condition[], found: Outcome[], waits: boolean): Block => ({ t: 'list', title: TERMS, items: l.map((c) => { const f = found.filter((x) => x.text === c.text); const x = f.find((y) => y.state === 'broken') ?? f.find((y) => y.state === 'open') ?? f[0]; return { text: `"${c.text.slice(0, 200)}"`, note: !x ? (waits ? 'Compared as soon as you have answered the question.' : 'Not compared, because no change was prepared.') : `${x.state === 'kept' ? 'Kept.' : x.state === 'broken' ? 'Broken, so nothing was prepared.' : 'Not proven.'} ${x.says}`, tone: x?.state === 'kept' ? 'good' as const : x?.state === 'broken' ? 'bad' as const : 'open' as const }; }) });
 const CHANGES = new Set<IntentKind>(['remove', 'replace', 'add', 'connect', 'disconnect', 'modify']);
 const sentence = (c: OneOf, name: (id: string) => string): string => (c.do === 'replace' ? `Replace ${c.ref} with ${name(c.componentId)}` : c.do === 'remove' ? `Remove ${c.refs.join(', ')}` : c.do === 'add' ? `Add ${name(c.items[0]!.componentId)}` : c.do === 'connect' ? `Connect ${c.a} to ${c.b}` : c.do === 'disconnect' ? `Disconnect ${c.a}${c.b ? ` from ${c.b}` : ''}` : c.do === 'wires' ? `${c.add.length ? 'Connect' : 'Disconnect'} the named pins` : 'Make the enclosure smaller');
 const LOOKS = new Set(['power', 'connections', 'dimensions']);

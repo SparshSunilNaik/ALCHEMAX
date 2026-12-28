@@ -125,6 +125,7 @@ What was already sound stays: the text of a proposal cannot be changed, not even
 - "Kept" is only said when records show it. The enclosure keeps its size, but whether the button fits has not been worked out, so the answer is "not proven".
 - What no rule can judge, such as "it must be waterproof", is named as such and written into the proposal.
 - After a question in between, the condition still counts.
+- One condition can be about several things: "do not make it larger and keep the fan". At first only the first of them was judged, and the second looked as if it had been kept. That was noticed when the page was looked at, and not by a test. Now each thing is a condition of its own and gets its own answer.
 - "Remove the display and the button. Put the button back." prepares nothing and asks.
 
 The reader of wishes itself did not grow, except for one line of [other words for a wire](#r5-what-a-change-does-and-what-limits-a-light). Without a change in the message, everything is read as before.

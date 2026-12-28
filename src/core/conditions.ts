@@ -14,7 +14,7 @@ const NOT = '(?:(?:please )?(?:do not|don\'t|dont|never|must not|mustn\'t|should
 const AMOUNT = '\\d+(?:[.,]\\d+)? ?(?:€|euros?\\b|eur\\b|\\$|dollars?\\b|usd\\b|£|pounds?\\b|gbp\\b|₹|rupees?\\b|rs\\b|inr\\b|ma\\b|milli-?amps?\\b|amps?\\b|a\\b|mm\\b|cm\\b|g\\b|grams?\\b|mw\\b|w\\b|watts?\\b)|[€$£₹] ?\\d+(?:[.,]\\d+)?';
 const LOW = '(?:under|below|within|less than|no more than|not more than|at most|a maximum of|max(?:imum)?\\.?|up to)';
 /** How a condition begins. Taking out, replacing, adding and connecting are wishes and stand in none of these. */
-const START = `(?:${NOT}${VERB}|without (?:any )?(?:${VERB}|(?:a )?(?:bigger|larger|extra|more|new) )|(?:just )?(?:as|so) long as |provided (?:that )?|providing (?:that )?|on (?:the )?condition that |only if |but only when |unless |if (?:(?:and only if )?(?:it|that|this|there|they) (?:still )?(?:fits?|stays?|remains?|is|are|does|doesn't|does not|works?|leaves?|keeps?)\\b)|(?:while )?(?:keep|keeping|leave|leaving|stay|staying) (?:(?:it|this|that|them|everything|all|the (?:(?:total|overall|whole) )?(?:cost|price|budget|power|current|size|enclosure|case|box|weight|battery|wiring|wires|firmware|voltage|supply)(?: [a-z]+)?)(?: all)? )?(?:${LOW}|the same|as (?:it|they) (?:is|are)|small|cheap|unchanged|battery|portable|alone)|(?:and |but )(?:it|this|that|they|everything|the (?:total|whole|cost|price|size|weight)[a-z ]{0,20}) (?:must|should|has to|have to|needs? to) (?:still )?(?:stay|remain|fit|be|cost|run|work|last|use|draw)\\b|(?:for |costing |using |drawing )?${LOW} (?:${AMOUNT}))`;
+const START = `(?:${NOT}${VERB}|without (?:any )?(?:${VERB}|(?:a )?(?:bigger|larger|extra|more|new) )|(?:just )?(?:as|so) long as |provided (?:that )?|providing (?:that )?|on (?:the )?condition that |only if |but only when |unless |if (?:(?:and only if )?(?:it|that|this|there|they) (?:still )?(?:fits?|stays?|remains?|is|are|does|doesn't|does not|works?|leaves?|keeps?)\\b)|(?:while )?(?:keep|keeping|leave|leaving|stay|staying) (?:(?:it|this|that|them|everything|all|the (?:(?:total|overall|whole) )?(?:cost|price|budget|power|current|size|enclosure|case|box|weight|battery|wiring|wires|firmware|voltage|supply)(?: (?:and|or) (?:the )?[a-z]+|(?: [a-z]+)?))(?: all)? )?(?:${LOW}|the same|as (?:it|they) (?:is|are)|small|cheap|unchanged|battery|portable|alone)|(?:and |but )(?:it|this|that|they|everything|the (?:total|whole|cost|price|size|weight)[a-z ]{0,20}) (?:must|should|has to|have to|needs? to) (?:still )?(?:stay|remain|fit|be|cost|run|work|last|use|draw)\\b|(?:for |costing |using |drawing )?${LOW} (?:${AMOUNT}))`;
 const HEAD = new RegExp(`^(?:please )?(?:${START})`, 'i'); const NEXT = new RegExp(`(?:\\s*[,;:(]\\s*|\\s+(?:[-\\u2013\\u2014]\\s+)?)(?:(?:but|and|yet|though|however|just|please|also|then|so)\\s+)*(?=${START})`, 'gi');
 /** A new wish ends a condition. */ const WISH = /(?:\s*[,;]\s*(?:(?:and|then|also|please)\s+)*|\s+(?:and then|and also|and|then)\s+)(?=(?:please )?(?:add|remove|replace|swap|connect|disconnect|wire|delete|take|put|attach|leave out|get rid of|show|explain|check|compare|undo)\b)/gi;
 const lower = (s: string) => s.toLowerCase().replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -29,6 +29,16 @@ export function read(said: string): Condition {
   if (/\b(?:size|enclosure|case|box|housing|bigger|larger|thicker|taller|wider|footprint|dimensions?|small)\b/.test(t)) return { ...base, about: 'size' }; if (/\b(?:supply|supplies|rails?|voltages?)\b/.test(t)) return { ...base, about: 'supply' };
   return { ...base, about: 'other' };
 }
+/** A new condition inside a condition: "... and keep the fan". */ const OWN = /^(?:please )?(?:keep|keeping|leave|leaving|do not|don't|dont|does not|doesn't|never|without|must not|mustn't|not |no |it |they |everything )/i;
+/** What the things after "and" or "or" share with the first one: "do not touch", "without making it", "keep it under". */
+const HEAD_OF = new RegExp(`^(?:but |and |please )*(?:${NOT}(?:be )?[a-z]+(?: up)?|without (?:any |[a-z]+ing )?|(?:keep|keeping|leave|leaving)|(?:so|as) long as|provided(?: that)?|[a-z]+ (?:must|should|has to|have to|needs? to)(?: still)?(?: [a-z]+)?)(?: (?:it|this|that|them|everything))?(?: ${LOW})?`, 'i');
+const FILLER = /^(?:please|thanks?(?: you)?|ok(?:ay)?|at all|either|so on|etc\.?|all that|the like|too|as well|though|yet)$/i;
+/** One condition for each thing that it is about. Were the first one judged and the others not, a limit would be lost and look as if it had been kept. */
+export function subjects(said: string): Condition[] {
+  const text = said.trim().replace(/^[,;:\s]+|[\s,;]+$/g, ''); if (/\b(?:between|from) \d/i.test(text)) return [read(text)]; const l = text.split(/\s*,\s+(?:(?:and|or|nor|but) )?|\s+(?:and|or|nor|but)\s+/i).map((x) => x.trim()).filter((x) => x && !FILLER.test(x)); if (l.length < 2) return [read(l[0] ?? text)];
+  /* "Keep the wiring and the size the same": the end belongs to both. */ const same = /^(?:keep|keeping|leave|leaving)\b/i.test(text) ? / (?:the same|as (?:it is|they are)|unchanged|alone)$/i.exec(l.at(-1)!)?.[0] : undefined; if (same && !l[0]!.toLowerCase().endsWith(same.toLowerCase())) l[0] += same;
+  const head = (HEAD_OF.exec(l[0]!)?.[0] ?? '').trim(); const out = [read(l[0]!)]; for (const x of l.slice(1)) out.push(read(OWN.test(x) || !head ? x : `${head} ${x}`)); return out.filter((x, i) => out.findIndex((y) => y.text === x.text) === i);
+}
 interface Piece { kind: 'wish' | 'condition'; from: number; to: number }
 /** One sentence, cut into wishes and conditions. Nothing is dropped except the word that joins two pieces. */
 function pieces(line: string): Piece[] {
@@ -42,7 +52,7 @@ export function conditions(text: string): { rest: string; conditions: Condition[
   if (text.length > 2000) return { rest: text, conditions: [] }; const rest: string[] = []; const got: Condition[] = [];
   /* A number such as 2.5 is no end of a sentence. */ for (const s of text.replace(/[\u2018\u2019`]/g, "'").split(/(?<=[.!?])\s+|\n+/).filter((x) => x.trim())) {
     const end = /[.!?]+\s*$/.exec(s)?.[0] ?? ''; const line = s.slice(0, s.length - end.length).trim(); const l = pieces(line); const wish = l.filter((p) => p.kind === 'wish').map((p) => line.slice(p.from, p.to).trim()).filter(Boolean);
-    for (const p of l) if (p.kind === 'condition' && line.slice(p.from, p.to).trim()) got.push(read(line.slice(p.from, p.to))); if (wish.length) rest.push(wish.join(' and ') + end.trim());
+    for (const p of l) if (p.kind === 'condition' && line.slice(p.from, p.to).trim()) got.push(...subjects(line.slice(p.from, p.to))); if (wish.length) rest.push(wish.join(' and ') + end.trim());
   }
   return { rest: rest.join(' '), conditions: got };
 }

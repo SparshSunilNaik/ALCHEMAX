@@ -1,5 +1,5 @@
 import { SHEET } from '../test/pdf.ts';
-import { DECK, expect, test } from './kit.ts';
+import { DECK, expect, test, insist } from './kit.ts';
 
 test('a confirmed incompatibility has to be read before it can come into the design', async ({ page, lab }) => {
   const deck = (await lab.get('/state')).projects[0]; const id = deck.id; const v = (await lab.get(`/projects/${id}`)).project.version;
@@ -7,6 +7,7 @@ test('a confirmed incompatibility has to be read before it can come into the des
   // Neither a click nor a program that skips the page gets around it.
   const all = pr.items.map((i: { id: string }) => i.id); const r = await lab.post(`/projects/${id}/proposals/${pr.id}/decide`, { version: v, accept: all, reject: [] }); expect(r.error).toMatch(/confirmed incompatibility/); expect((await lab.get(`/projects/${id}`)).project.version).toBe(v);
   await page.goto(`${lab.url}${DECK}/proposals`); const box = page.getByRole('checkbox', { name: /I have read this/ }); await expect(box).toBeVisible(); const go = page.getByRole('button', { name: 'Accept all' }); await expect(go).toBeDisabled(); await expect(page.getByText('Read the confirmed incompatibility above first.')).toBeVisible();
+  /* It says for which state of the design it was made. */ const made = page.locator('[data-made]'); await expect(made).toHaveText('It was made for the design as it is now.'); const now = (await lab.get(`/projects/${id}`)).project; now.doc.summary = 'Changed in between'; expect((await insist(lab, id, now.version, now.doc)).ok).toBe(true); await expect(made).toContainText('The design has changed once since this was made');
   await box.check(); await expect(go).toBeEnabled(); await go.click(); await expect.poll(async () => (await lab.get(`/projects/${id}`)).project.version).toBeGreaterThan(v);
 });
 test('a change by hand that does not go together is asked about first, and leaving it keeps the design', async ({ page, lab, quiet }) => {

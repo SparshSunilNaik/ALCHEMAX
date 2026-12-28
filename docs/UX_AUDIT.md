@@ -195,3 +195,15 @@ This review was done from real screenshots of every view of the Electronics page
 | The way of an example filled the whole first screen of a phone. | It takes one line per step there. |
 
 Still open: on the Invention Table, the thin lines from labels to parts can cross when many small parts stand close together. The diagram does not avoid that two wires share the same line for a short piece. Picking one of them tells them apart.
+
+## Second build of 1.3: what is not known has to be easy to see
+
+No page was added and nothing was moved. These screens were looked at on a desktop, and the page about programs on a phone as well.
+
+| What was seen | What is there now |
+| --- | --- |
+| "Your conditions" stood at the end of an answer, below the first screen, although it answers half of the sentence. | It stands first, right under what was said. |
+| Of two conditions in one sentence, only the first had an answer. | Every one has its own: kept, broken or not proven. |
+| Six lines for each AI program filled the page three times. | One line says what is shown and what is not. The six lines open below it. |
+| A proposal did not say which design it was made for. | "It was made for the design as it is now", or how often the design has changed since, and that the effect is worked out for the design of today. |
+| A supply with too much voltage was stored without a word when it was picked by hand. | A question names both voltages and offers to leave the design as it was. This is from checkpoint 4 and was looked at here. |
