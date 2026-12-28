@@ -6,7 +6,8 @@ Stabilisation of what is there: one way for every change, values that can be tra
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | Baseline, branch and backup | NEXT | The branch starts at `4b4ac30`, and `main` stays there. Counted again on a quiet computer: 3,802 unit tests in 47 s, 484 browser tests in three browsers in 5 min 14 s with 2 skipped on purpose, 59 tools, 37 electrical rules, no known hole in a dependency. The database of the owner and the project files were backed up, and the backup was opened and compared. All work uses a copy | The held-out circuit cases give 125 of 152 today and not 122. The reason was known: three answers count since a mistake in the form of the cases was put right. The published result stays 122, from the only sealed run |
+| 1 | Baseline, branch and backup | `fd65d11` | The branch starts at `4b4ac30`, and `main` stays there. Counted again on a quiet computer: 3,802 unit tests in 47 s, 484 browser tests in three browsers in 5 min 14 s with 2 skipped on purpose, 59 tools, 37 electrical rules, no known hole in a dependency. The database of the owner and the project files were backed up, and the backup was opened and compared. All work uses a copy | The held-out circuit cases give 125 of 152 today and not 122. The reason was known: three answers count since a mistake in the form of the cases was put right. The published result stays 122, from the only sealed run |
+| 2 | Architectural integrity audit | NEXT | Ten places where trust changes hands, and eight root causes behind 23 rounds of review, each with how it fails, how it is corrected and what will keep it: [integrity](INTEGRITY.md). The claims about sentences were tried and not guessed | Nothing is corrected yet |
 
 ## 1.3.0, development build
 

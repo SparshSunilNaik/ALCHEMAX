@@ -1,0 +1,53 @@
+# Architectural integrity
+
+Written for 1.3.0-dev.2, before any code of this phase was changed. It answers one question: why did 23 rounds of review keep finding serious mistakes, although every one of them was corrected?
+
+The short answer: most of them were not 23 different problems. They were a few permissive boundaries that were patched at one more place each time. This page names the boundaries. [What was changed](#what-was-changed) is filled in as the work goes on.
+
+## Where trust changes hands
+
+| # | Boundary | What comes in | What must never happen there | Where it is decided |
+| --- | --- | --- | --- | --- |
+| B1 | A sentence becomes an intention | Words of the owner | A part of the wish is dropped without a word | `core/plain.ts`, `core/intent.ts`, `core/planner.ts` |
+| B2 | A model or another program asks for something | Structured requests | It writes something that counts as the owner's | `server/permit.ts`, `server/guard.ts`, `server/minds.ts`, `mcp/tools.ts` |
+| B3 | A document becomes text | Bytes from strangers | Code runs, or the network is reached | `server/workers`, `server/worker.ts`, `server/research/net.ts` |
+| B4 | Text becomes a candidate value | Lines and tables | A guess looks like a value | `core/extract.ts`, `core/datasheet.ts` |
+| B5 | A candidate becomes a value of a part | Facts in a review | It goes in without a person, or loses where it came from | `core/research.ts`, `server/research/desk.ts` |
+| B6 | Values become findings | Records and wires | Something unknown counts as fine | `core/checks.ts`, `core/reach.ts`, `core/verdict.ts` |
+| B7 | A wish becomes a proposal | Items | It is applied to something else than it was worked out for | `core/proposal.ts`, `core/change.ts`, `server/store.ts` |
+| B8 | A proposal, an edit or an old revision becomes the design | A whole design | It gets past a check that another way has | `server/store.ts`, `server/http.ts`, `server/bundle.ts` |
+| B9 | A circuit is simulated | A netlist | Text in it reaches ngspice as a command | `core/circuit.ts`, `server/workers` |
+| B10 | One project touches another | Ids | Something is read or written across | `server/store.ts`, `server/guard.ts` |
+
+## Risk map
+
+Each row is a root cause and not a single mistake. "Seen in" names the rounds in [the security page](SECURITY.md#review-of-130) that it explains.
+
+| # | Weakness | Root cause | Boundary | What protected it so far | How it fails | Correction | Kept by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R1 | The reader of data sheets fills in a number unless a list of words objects | **Allowed by default.** About a dozen lists (names, makers, kinds, headings, relatives) decide what is *not* ours. A document that nobody thought of passes | B4 | A person has to approve. The line is shown as printed | A value of a sister model, of another column, or a damage limit stands in our field with full confidence. Seen in 14 to 23, in every round | Turn it round: a number is filled in only when a short list of conditions is proven. Everything else is an open candidate with the printed line and a reason | Tests on layouts that were never named in a list |
+| R2 | Not every way into the design runs the same checks | Every way grew its own. Restoring a revision writes to the table directly. The question "does this bring in a confirmed incompatibility?" is asked for proposals only | B8 | Findings show it afterwards. Wires stay "provisional" | A wire that a proposal could not bring in without a warning comes in through an edit, a tool of a program, an undo or an old revision, and no one is told at that moment | One function that every write passes. It knows who asks, and it always runs all checks | One test per way in, and one that no other place writes to the table |
+| R3 | How far a value can be trusted is spread over several fields | `basis`, `status`, `method`, `origin`, `limit` and `unclear` are read together, in slightly different ways in different places | B5, B6 | Values from models are marked. Only the maker with an address can be "verified" | Two pages say different things about the same value. A new place forgets one of the fields | One function that names the state of a value, with every step that is allowed from one state to the next | A table of all steps, and a test that no other step is possible |
+| R4 | Contradictions are seen only between values of the same kind | Compared were lines with the same key and the same kind of limit | B4, B5 | Conflicts between two sources are shown | A recommended value above the damage limit has no word. Neither has a pin with two names | Compare what can be compared: order inside a line, working range against damage limit, sources, pins. Never two values only because the unit is the same | A list of pairs that must be reported, and one of pairs that must not |
+| R5 | Whether a removal is dangerous was read from the words | The warning came from the sentence and not from the design that would result | B1, B6 | The findings of the changed design in the preview | Tried on 1.3.0-dev.1: "Can I skip the resistor?" gets "I could not match this", with no warning. The rule about lights asks for a resistor, even where a driver sets the current | Work out the design as it would be, and compare the findings. Ask for a mechanism that limits the current, not for a resistor | The same removal in many wordings, and by hand |
+| R6 | Files and the database can part when the program ends in the middle | Firmware files are written inside the transaction, but a file does not roll back when the process dies | B7, B8 | An error in the running program puts the files back | After a crash the file is new and the design is old. The proposal can then not be accepted, because "the file changed" | Write down what is about to be written, and put it back at the next start when the design does not know it | A test that ends the process in the middle |
+| R7 | Part of a wish can be left out | The reader is a long list of patterns. What no pattern takes is listed as "not understood", but conditions inside a sentence that was understood are not | B1 | Pieces that nobody read are shown | Tried on 1.3.0-dev.1: "Add another button, but do not increase the enclosure size." prepares the button, shows a table of sizes for the second half, and calls that "Done". The limit is lost and looks as if it had been kept | Conditions are read before anything else, stay with the wish, are checked against the result, and are named when they cannot be checked | A set of wishes with conditions, each of which has to appear in the answer |
+| R8 | "Connected" can mean five things | One word for a setting, a program that was found, a connection, a tool that ran, and an answer | B2 | The page about programs already tells some of them apart | Somebody believes that a whole task was checked with a program, when only the connection was | Six separate states, each with its own proof | Tests that no state follows from the one before it |
+
+## The same check in more than one place
+
+- **Voltage against a limit** is worked out in `checks.ts` (findings), `verdict.ts` (one wire, one question) and `volts.ts` (voltages in a sentence). All three use `Flow` in `reach.ts` for what is known about a pin. They stay apart, because they answer different questions. The limit itself comes from one place.
+- **Whether something belongs to our model** is decided in `extract.ts` by six functions that look at names, titles, tables, relatives, families and neighbours. This is R1.
+- **Who may write what** is decided in `permit.ts` (which tool), `guard.ts` (which task) and `restrainAgent` (what it counts as). These are three layers and no duplicates: each one still holds when the one before it fails.
+- **A fresh proposal** is checked when it is stored and again when it is decided. That is on purpose.
+
+## What was not found to be weak
+
+- The simulator gets numbers and names that ALCHEMAX writes itself. No text of a user, a document or a program reaches ngspice. It runs in a process without file access and without network.
+- Documents are opened in a process of their own, with limits for memory, time and size. Its answer goes through a fixed form.
+- The network goes through one door with rules for addresses. Addresses of the own network are refused, also after a redirect.
+- Proposals, evidence, revisions and events cannot be changed in the database after they are written. Triggers refuse it.
+
+## What was changed
+
+Nothing yet. This part grows with the checkpoints.
