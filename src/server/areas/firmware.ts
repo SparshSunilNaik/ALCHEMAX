@@ -8,7 +8,8 @@ export interface AreaCtx { e: Engine; /** Registers a route. ":id" stands for on
 
 const BUILDS = ['firmware-build', 'host-test', 'object-compile', 'syntax-check']; const TEXT = /\.(c|cc|cpp|cxx|h|hpp|ino|py|ini|txt|cmake)$/i;
 /** The source files as text. Large and unreadable ones are left out: they are no hand-written source. */
-export function fwSources(e: Engine, id: string): { path: string; text: string }[] { return e.fwFiles(id).filter((f) => TEXT.test(f.path) && f.bytes < 200_000).slice(0, 200).flatMap((f) => { try { return [{ path: f.path, text: e.fwRead(id, f.path).text }]; } catch { return []; } }); }
+/** The sources for the comparison. A file that is too large, cannot be read or comes after the two hundredth is given without its text and with the reason, so that it counts as not compared and is not passed over. */
+export function fwSources(e: Engine, id: string): { path: string; text: string; skipped?: string }[] { return e.fwFiles(id).filter((f) => TEXT.test(f.path)).slice(0, 400).map((f, i) => { if (i >= 200) return { path: f.path, text: '', skipped: 'more than 200 files' }; if (f.bytes >= 200_000) return { path: f.path, text: '', skipped: 'larger than 200 kB' }; try { return { path: f.path, text: e.fwRead(id, f.path).text }; } catch { return { path: f.path, text: '', skipped: 'it could not be read' }; } }); }
 /** Everything the firmware page shows besides the files: a picture of the moment, worked out again each time. */
 export async function fwPlan(e: Engine, id: string) {
   const p = e.store.project(id); const lookup = e.store.lookup; const b = fwBoard(p.doc, lookup); const stages = await e.fwStages(id); const files = fwSources(e, id);

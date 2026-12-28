@@ -219,3 +219,45 @@ Still open after this:
 
 **These corrections were tested, and have again not been reviewed by anybody else.**
 
+## Third look
+
+A third separate AI reviewer looked at the corrections of the second look (commit `dc4684a`), read-only, on 29 December 2026. **Critical: none. High: one.** No probe changed a design without an accepted item, and nobody but the owner got into mechanics, the bench or fabrication. No person has audited anything.
+
+| Earlier finding | What the third look said |
+| --- | --- |
+| A battery with a guessed full voltage passes | **Partly, still high.** Recognised by a name that says battery. Not under an everyday name such as "VBAT", "Batt", "LIR2032" or "1S" |
+| Questions, conditions and refusals prepare something at a workbench | Partly. The reported sentences were closed. Names in a design could bring "not" and "if" back in, and copied or struck-out lines passed |
+| Ordinary orders are refused | Closed for the two that were reported. Others are still refused |
+| An imported file keeps how far something is trusted | Partly. Sizes and prices were lowered. Where a value of the bench comes from was not, and "https://x" counted as a document |
+| Comparing programs with the wiring is slow, and the limit hides stale sources | Partly. Line numbers were fixed. Taking out comments was still slow, and a file of 200 kB or more was passed over without a word |
+| A failed solid is called computed | Closed in one of two places |
+| The export lets keys and paths through | Partly. A key with a zero byte, or in UTF-16, went in |
+| Everything else of the second look | Closed, or not looked at again: telemetry, sentences that move wires |
+
+What was done after it:
+
+| Rated | Finding | Now |
+| --- | --- | --- |
+| High | A battery under an everyday name passes | **The name no longer decides alone.** A supply from outside whose highest voltage nobody has established leaves the check open for a part with less than a fifth of room above the nominal voltage, unless it is a USB port, a power bank, or a wall, bench or mains supply, or its part has a documented highest output. The name of a supply is read also when a part stands behind it. "USB-C holder", "Button holder", "Fuel cell" and their like are no batteries |
+| Medium | Names in a design switch off the refusal | A name gives its nouns and numbers and never its small words, and the order itself is looked at once more for a refusal or a condition |
+| Medium | "Make it 20?" is carried out, and "make that N" reaches back over other talk | A question mark is no correction, and it corrects only the answer right before it |
+| Medium | Copied lines, comparisons, ranges and two materials pass as an order | A line that begins with a mark is no order. "Than", "less", "another", a minus sign, a range, a fraction and a second material prepare nothing |
+| Medium | Taking out comments is slow | One pass over the text |
+| Medium | A large source file is passed over | It is named, and counts as not compared, which counts as out of date |
+| Medium | A failed solid is called computed in the list of what is not verified | The same words as in the stages. An outcome that does not say that it came out is not called computed |
+| Medium | A key with a zero byte goes into the export | A small file with zero bytes is read as UTF-8 and as UTF-16 before it goes in |
+| Medium, low | An imported value of the bench keeps "from a data sheet", and any address counts as a document | It becomes an estimate unless it names a document. A document is an http or https address with a host that has a dot, and never this computer. A source that could be none is dropped, also for a size that a proposal brings |
+| Low | Windows paths with doubled backslashes, `file:` addresses and lower-case folders in exported text | Recognised |
+| Info | The program itself could write into the three workbenches | Only when it says that it changes the form of an old design |
+
+Still open:
+
+- **Low. "Make the enclosure smaller?" prepares a proposal** through a reader from before this work. The rule of the plain order holds for the new workbenches only.
+- **Low. Ordinary orders that are refused or go to the wrong reader:** "Just make the enclosure 10 mm wider", "exactly 10 mm", "so the cable fits", a smiley, "pls", a curly apostrophe, a dash before "thanks", "Widen the enclosure by 10 mm", "Reduce the height by 5 mm", "Use screws for the lid". The list of known words is short on purpose.
+- Low. A solid that was changed on disk after it was computed is still filed with the present ones in the export, with a note.
+- Low. A battery is still judged by its name where a name says so. What changed is that a supply without such a name is no longer cleared by it.
+- A supply that an owner entered without saying what it is now shows "highest voltage is not on record" for parts with little room above. That is more questions than before, on purpose.
+- Not looked at by the third reviewer: telemetry and its files, the sentences that move wires, crossed SPI lines, the pages in a browser, and a live connection of another program.
+
+**These last corrections were tested and not reviewed again. So this review is not complete, and no round so far has ended without a finding.**
+

@@ -37,7 +37,7 @@ export const sha = (b: Uint8Array | string): string => createHash('sha256').upda
 const enc = (s: string) => new TextEncoder().encode(s);
 /** A folder of somebody's computer has no place in a file that travels. */
 /** A folder of a computer: a home folder, or any path that begins at the root of a disk and names a place where programs and private files live. */
-const HOME = /(?:(?<![\w.:\/-])\/(?:Users|home|private|tmp|var|opt|etc|usr|Volumes|mnt|root|Library|Applications)\/|[A-Za-z]:\\Users\\)[^\s"'<>)\]},;]*/g;
+const HOME = /(?:(?<![\w.:\/-])\/(?:Users|home|private|tmp|var|opt|etc|usr|Volumes|mnt|root|Library|Applications)\/|[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/)|file:\/\/\/)[^\s"'<>)\]},;]*/gi;
 export const hasPath = (t: string): boolean => { HOME.lastIndex = 0; return HOME.test(t); };
 const scrub = (t: string) => t.replace(HOME, '(a folder on a computer)');
 const md = (s: string) => s.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim();

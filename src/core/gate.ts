@@ -66,8 +66,9 @@ function settleCheck(raw: CheckItem, was: CheckItem | undefined, way: Way, doc: 
 }
 
 /** Checks one change and gives the design that may be stored. `checks` says what is wrong with the evidence of a ticked check. */
-export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; checks: Judge; /** The one check that the owner ticks with this. */ tick?: Tick; /** Incompatibilities that the owner has read. */ seen?: string[] }): Passed {
+export function pass(before: ProjectDoc | null, raw: unknown, way: Way, o: { lookup: Lookup; checks: Judge; /** The one check that the owner ticks with this. */ tick?: Tick; /** Incompatibilities that the owner has read. */ seen?: string[]; /** A change of form by the program itself, which alone may touch the three workbenches as "system". */ migration?: true }): Passed {
   const rule = WAYS[way]; let doc = ProjectDoc.parse(raw); if (rule.suggest) doc = ProjectDoc.parse(restrainAgent(before ?? emptyDoc(doc.name), doc));
+  /* The program itself has no reason to write into the three workbenches, except when it brings an old design into a new form and says so. */ if (way === 'system' && before && !o.migration) doc = { ...doc, mechanical: before.mechanical, lab: before.lab, fab: before.fab };
   doc = { ...doc, checks: doc.checks.map((c) => settleCheck(c, before?.checks.find((x) => x.id === c.id), way, doc, o)) };
   const no = settleReviews(rule.marks === 'drop' ? null : before, doc, o.lookup); if (no) throw new GateError(no);
   if (before && isDeepStrictEqual(electrical(before), electrical(doc))) return { doc, came: [] };
