@@ -32,26 +32,29 @@ Also by fixed rules:
 
 **A message with wishes for different readers** is taken apart. "Move the button from IO19 to IO18 and plan a test of the 3.3 V rail" gives the test plan as a proposal, says "The rest of your message is read by itself", and then carries out the wire. A program is never prepared among other wishes: it is named with a button to say it on its own. A part that is no order of its own ("Assuming the board fits, …", "… is what Bob wants, …") makes the whole message no list of wishes, and then no workbench takes its part.
 
+**"The display too" has to be the part and nothing else.** "I like the display too", "not the display too" and "but keep the display as well" are read by themselves and repeat no wish. **A pin is not changed by "make that":** after "Move SW1 to IO 18", "make that 5" is answered with a request to say the whole wish.
+
 **When the design has changed** since the answer that a short sentence leans on, nothing is put together: "make that 20" is answered with a request to say the whole wish again.
 
 It is only done when exactly one thing fits: one number in the sentence before, one part named before and one part named now. Otherwise nothing is put together, and the message is read by itself. It never reaches further back than one message, and never into another conversation or project. A question mark makes it a question and no correction. "Not the light, I meant the button" is a correction that the older readers know, and they say "Taken as a correction".
 
 ## The local model as a reader
 
-When no fixed reader takes a message whole, and the message has several wishes, speaks of a workbench, or leans on what was said, the local model is asked one thing: **which of the known operations does this message ask for?** It answers with a structured request: an objective, a list of operations from a closed list of about thirty, and what is missing. `src/core/request.ts` holds the list.
+The local model is asked only after the fixed readers have had the whole message and did not take it, neither whole nor in part. It is asked one thing: **which of the known operations does this message ask for?** It answers with a structured request, and it has 25 seconds. After that, and whenever its answer does not fit the form, the message is answered as if no model were there.
 
-The model decides nothing. What it returns is treated like this:
+**What a model read is never prepared.** A review showed why: a model that is wrong made a prepared change out of "I refuse to remove the display". So the two kinds of operations are kept apart:
 
-- **Each operation becomes the one sentence that the fixed readers know**, such as "Move SW1 to IO18" or "Make the enclosure 6 mm taller", and that sentence goes through the same readers, rules, checks and gates as if you had typed it. The answer shows these sentences first, under "How your message was read", and names the model.
-- **A number, a pin or the name of a new part has to stand in your message.** The model cannot bring its own. An operation with an invented value is left out, and the list says why.
-- **A part has to be in this design.** A reference that the design does not have is left out.
-- **What a condition is, the fixed rules decide**, as everywhere else. Conditions are taken out before the model sees the wish, and they are weighed against the design as it would be: kept, broken, or not established. A broken condition prepares nothing.
-- **A "not", an "if" or an "unless" that is left in the wish is never given to the model.** A model cannot turn "don't" into "do".
-- **A question or a thought prepares nothing**, whatever the model makes of it. Only operations that show something are carried out then.
-- **Ordering, paying and flashing are never done.** The words are named, and that part is left out.
-- **Anything that does not fit the form is not used at all**: an operation that is not on the list, an extra field, text in place of the form, no answer. Then the message goes on to the older readers as if no model were there.
+- **What only shows something is shown**: the wiring, the power, free pins, what the rules find, what comes next, readiness, what is not verified, what a part touches, where it is used, what to buy, what to measure, where the export is.
+- **What would change the design is offered as a button**, labelled with the one sentence that the fixed readers know, such as "Move SW1 to IO18". Nothing is prepared. When you press it, that sentence is read by the fixed rules exactly like a sentence you type, through the same checks and gates, and no model is asked again. So a proposal exists only after you chose its sentence yourself.
 
-Several wishes for the workbenches become one proposal. A wish for the older readers (a wire, a part) becomes a proposal of its own, so a message can end in two proposals.
+The answer begins with "A model on this computer read your message like this", lists what it read, and says:
+
+- **what was left out and why**: a number, a pin or a new part name that does not stand in your message (a number counts only when it stands by itself or with a length, so the 18 of IO18 is no 18 mm), a part that is not in this design, an operation that does not exist
+- **your conditions**, which the fixed rules find, and never the model. Beside a sentence for the older readers a condition goes along and is weighed as always. A workbench cannot weigh one yet, and the answer says so
+- **"Not read"**: the pieces of your message that none of the operations speaks of
+- that a question or a thought gets no button at all, and that ordering, paying and flashing are never done
+
+A "not", an "if" or an "unless" that is left in the wish is never given to the model.
 
 ## What was tried, and what it is worth
 
