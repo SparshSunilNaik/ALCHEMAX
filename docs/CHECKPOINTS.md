@@ -6,7 +6,8 @@ On the branch `development/v1.9-native-tools`. Every row is one commit that was 
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | The last three corrections of 1.9.0-dev.4, looked at by the same two AI reviewers. Four serious points, all with unusual files or with limits: two pin files, a version that stayed with another platform, a limit that was said to be written down and was not, and one that was passed over | NEXT | 6,298 unit tests, among them the cases of the reviewers | These corrections were not looked at again yet |
+| 1 | The last three corrections of 1.9.0-dev.4, looked at by the same two AI reviewers. Four serious points, all with unusual files or with limits: two pin files, a version that stayed with another platform, a limit that was said to be written down and was not, and one that was passed over | `bb270bf` | 6,298 unit tests, among them the cases of the reviewers | These corrections were not looked at again yet |
+| 2 | Which copy a program is connected to. The server notes a connection with its version, tools and process. The Intelligence page and `npm run connection` show it, with the command for this folder | NEXT | 6,311 unit tests, 8 of them new with the real server process, and the page in three browsers | No program with a model has connected to this version yet |
 
 ## A conversation that reads a whole message, from 1.9.0-dev.3
 

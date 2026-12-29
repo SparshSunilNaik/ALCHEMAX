@@ -4,6 +4,11 @@
 
 A development build. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
 
+New:
+
+- The Intelligence page and `npm run connection` say which copy of ALCHEMAX this is, which AI program is connected to it now or was last, with how many tools, and the command that starts each program here. With two copies on one computer nobody could tell which one a program had found
+- The server tells a program its version when it connects
+
 Corrected, from a review of the last three corrections of 1.9.0-dev.4:
 
 - With two files named `pins.h`, the one that the program includes is changed. When the program does not say which one it takes, none is

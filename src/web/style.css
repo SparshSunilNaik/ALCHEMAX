@@ -246,3 +246,7 @@ td .reason { display: block; margin-top: 2px; max-width: 46ch; } .askline { disp
 @media (max-width: 760px) { .path ol, .examples { grid-template-columns: 1fr; } .path ol { gap: 0; } .path li { grid-template-columns: 92px 1fr; padding: 4px 0; border-top-width: 1px; } .path li .dim { display: none; } .wires :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(7)) { display: none; } }
 /* A box around a slanted wire would cover the names of the pins at its ends. The wire itself lights up instead. */
 .wire:focus-visible { outline: none; } .wire:focus-visible path:first-child { stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 9; }
+
+.this-copy { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 12px 0; }
+.this-copy dt { color: var(--dim); }
+.this-copy dd { margin: 0; overflow-wrap: anywhere; }
