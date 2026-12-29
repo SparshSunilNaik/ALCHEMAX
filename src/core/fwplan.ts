@@ -210,6 +210,16 @@ export function fwFollow(before: ProjectDoc, after: ProjectDoc, path: string, te
 }
 /** Lines of somebody's program that hold one of these numbers by themselves. A number can mean something else, so they are shown and not changed. */
 export function fwNumbers(path: string, text: string, numbers: string[]): { line: number; text: string }[] { const re = new RegExp(`(?<![\\w.])(?:${numbers.map((x) => x.replace(/\W/g, '')).join('|') || '(?!)'})(?![\\w.])`); const raw = text.split('\n'); return code(path, text).split('\n').flatMap((l, i) => (re.test(l) ? [{ line: i + 1, text: raw[i]!.trim().slice(0, 100) }] : [])); }
+/** The files that one file takes in, directly and through others. A name is looked up from the folder of the file that asks for it, then in the usual folders for headers. "Sure" holds only what one single file can be meant by, and nothing that is switched off. */
+export function fwReach(files: { path: string; text: string }[], from: string): { sure: Set<string>; open: string[] } {
+  const by = new Map(files.map((f) => [f.path, f])); const sure = new Set<string>(); const open: string[] = []; const queue = [from]; const flat = (p: string) => { const out: string[] = []; for (const q of p.split('/')) if (q === '..') out.pop(); else if (q && q !== '.') out.push(q); return out.join('/'); };
+  for (const path of queue) {
+    const f = by.get(path); if (!f) continue; const dir = path.split('/').slice(0, -1).join('/'); const py = /\.py$/i.test(path); const text = py ? f.text.replace(/#.*$/gm, '') : f.text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '').replace(/^[ \t]*#[ \t]*if[ \t]+0\b[\s\S]*?^[ \t]*#[ \t]*(?:endif|else|elif)\b.*$/gm, '');
+    const names = py ? [...text.matchAll(/^[ \t]*import[ \t]+(.+)$/gm)].flatMap((m) => m[1]!.split(',').map((x) => x.trim().split(/\s/)[0]!)).concat([...text.matchAll(/^[ \t]*from[ \t]+([\w.]+)[ \t]+import[ \t]+(.+)$/gm)].flatMap((m) => [m[1]!, ...m[2]!.split(',').map((x) => `${m[1]}.${x.trim().split(/\s/)[0]}`)])).map((x) => `${x.replace(/^\.+/, '').replaceAll('.', '/')}.py`) : [...text.matchAll(/^[ \t]*#[ \t]*include[ \t]*(["<])([^">]+)[">]/gm)].map((m) => m[2]!);
+    for (const n of names) { const near = flat(`${dir}/${n}`); const l = by.has(near) ? [near] : files.map((x) => x.path).filter((p) => p === flat(n) || p.endsWith(`/${flat(n)}`)); if (l.length > 1) open.push(n); else if (l.length === 1 && l[0] !== from && !sure.has(l[0]!)) { sure.add(l[0]!); queue.push(l[0]!); } }
+  }
+  return { sure, open };
+}
 /** The code of a file without remarks. */ export const fwCode = (path: string, text: string): string => code(path, text);
 /** Compares the source files with the design as it is now. It reads text and runs nothing. */
 export function fwFindings(doc: ProjectDoc, given: { path: string; text: string; /** Why this file could not be read for the comparison. */ skipped?: string }[], lookup: Lookup): FwFinding[] {

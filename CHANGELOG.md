@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0-dev.5, 29 December 2026
+
+A development build. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
+
+Corrected, from a review of the last three corrections of 1.9.0-dev.4:
+
+- With two files named `pins.h`, the one that the program includes is changed. When the program does not say which one it takes, none is
+- Another board leaves no version of the old platform behind in `platformio.ini`. A value on the next line, or one from another section, is left to you and named
+- A limit of a wish that was not prepared is no longer said to be written down. A limit that has no place, because the direction is missing or because it is a current, is named
+- "Move the light to IO16, everything else stays as it is" counts the resistor in its line as part of the light
+
 ## 1.9.0-dev.4, 29 December 2026
 
 A development build. It goes on with the last point from the desk timer: the conversation. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.

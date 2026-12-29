@@ -1,5 +1,13 @@
 # Checkpoints
 
+## An outside model at work, from 1.9.0-dev.4
+
+On the branch `development/v1.9-native-tools`. Every row is one commit that was pushed by itself.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | The last three corrections of 1.9.0-dev.4, looked at by the same two AI reviewers. Four serious points, all with unusual files or with limits: two pin files, a version that stayed with another platform, a limit that was said to be written down and was not, and one that was passed over | NEXT | 6,298 unit tests, among them the cases of the reviewers | These corrections were not looked at again yet |
+
 ## A conversation that reads a whole message, from 1.9.0-dev.3
 
 On the branch `development/v1.9-conversation`. The last group of what the desk timer found. Every row is one commit that was pushed by itself.
