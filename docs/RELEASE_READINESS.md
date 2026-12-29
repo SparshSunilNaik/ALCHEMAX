@@ -1,8 +1,19 @@
-# Release readiness, 1.9.0-dev.2
+# Release readiness, 1.9.0-dev.3
 
-**Not a release candidate.** 1.9.0-dev.2 corrects what an AI program found while it designed a desk timer, and lets proposals build on each other. It changes nothing about the two reasons why this is no candidate for 2.0: the understanding of ordinary sentences, and the supply rule with its open findings. Both stand below as they were, and the three supply rules still give no pass.
+**Not a release candidate.** 1.9.0-dev.3 lets a program propose what nobody knows yet: a part without a model, a budget, and the setup of the firmware. It brings the Raspberry Pi 3 into the library. The two reasons why this is no candidate for 2.0 stand as they were: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
 
-What is new and how sure it is:
+| Subject | State |
+| --- | --- |
+| A part without a model gets nothing made up | Tested, and attacked by a separate AI reviewer in three rounds. The first found one serious fault: single rules about wires counted as passed beside such a part. Corrected and looked at again. The last round found nothing serious and three moderate gaps. Their corrections were tested and not reviewed again |
+| Wires that come along when the part is named | By the printed label and the kind of the wire. Every one says that it has to be compared with the real part. Nothing was wired |
+| The records of the Raspberry Pi 3 | From the documents of the maker. The peak current and what the 3.3 V pins can give are not in them, so they are unknown. No board was measured |
+| Security | AI reviewers only. No person |
+
+## 1.9.0-dev.2
+
+1.9.0-dev.2 corrects what an AI program found while it designed a desk timer, and lets proposals build on each other. It changed nothing about these two reasons.
+
+What was new and how sure it is:
 
 | Subject | State |
 | --- | --- |

@@ -70,7 +70,7 @@ A relative path works only when the client starts the server in the ALCHEMAX fol
 
 25 more came with the workbenches, in `src/mcp/benches.ts`: mechanics, the bench, firmware from the wiring, fabrication and assembly, and the invention as a whole. They look, work something out without keeping it, or hand in a proposal. [What an AI program can do with them, and one task to try](AGENT_ENGINEERING.md)
 
-6 more came with 1.9.0-dev.2, in `src/mcp/drafting.ts`: proposals that build on proposals that still wait, another version of a program's own proposal, taking it back, and reading only the fields that are needed. A client that is started with `ALCHEMAX_TOOLS=short` in its environment is shown 57 tools instead of 90. The 33 reading tools that are left out still work through `design_read`.
+6 more came with 1.9.0-dev.2, in `src/mcp/drafting.ts`: proposals that build on proposals that still wait, another version of a program's own proposal, taking it back, and reading only the fields that are needed. A client that is started with `ALCHEMAX_TOOLS=short` in its environment is shown 57 tools instead of 90. The 33 reading tools that are left out still work through `design_read`. Since 1.9.0-dev.3 their proposals can also hold a part without a known model, a budget, and the setup of the firmware. [What a brief does not say](AGENT_ENGINEERING.md#what-a-brief-does-not-say)
 
 **The 25 new tools were found and called by a test client through the real server process. No AI program with a model has used them yet.** That is step 2 and 3 of the table above for a script, and nothing more.
 
