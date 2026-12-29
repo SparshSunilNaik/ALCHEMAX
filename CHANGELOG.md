@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.9.0-dev.4, 29 December 2026
+
+A development build. It goes on with the last point from the desk timer: the conversation. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
+
+New:
+
+- **A message is read as a whole.** Several wishes, conditions and facts in one message end in one proposal, each wish worked out on what the ones before leave behind. The answer names what became of every piece
+- **A wire and the program together.** "Move the button to IO18 and update the firmware" prepares both, and the files belong to the new wire. A program that ALCHEMAX did not write keeps every line. Only the numbers in its pin file follow
+- **Conditions are compared with the design before and after:** a wire, a part, a pin, a size, the current, the order of the assembly. A broken one means that nothing is prepared
+- **"What changes if I use the Raspberry Pi instead?"** compares every model of that name and guesses none
+- **"What assumptions still need verification?"** and its variants reach the report of what nobody has verified. Before, it answered with the list of owned parts
+- A wish about a part that is only in a waiting proposal is answered with that proposal
+- **Everyday wording** such as "could you shift the push button over to IO23" is put into the words of the known sentences, and a reason beside a wish is named as a reason
+- Measured with 96 requests that nobody had seen: 59 right, where 1.9.0-dev.3 had 44. The goal of 85 of 100 is not met. [Results](docs/EVALUATION.md)
+
+Changed:
+
+- **A wire between two named pins that breaks a rule is no longer prepared.** "Connect VOUT of U2 to GP15 of U1" puts 5 V on a pin for 3.6 V. Until now that became a proposal with a warning that had to be read. Now the answer names the danger and prepares nothing. By hand on the page it goes as before, with the warning
+
+Corrected:
+
+- A revised proposal that rested on another one no longer brings old files or prices back after the owner changed the wiring or the currency
+- A revised proposal of a program now sees three changes that it missed: a part without a model that gets its exact board, items that the owner rejected in the proposal below, and a change that the owner made in the design since. Files for the old board leave it, and a price in another currency is refused.
+
 ## 1.9.0-dev.3, 29 December 2026
 
 A development build. It goes on with the list from the desk timer: what nobody knows yet can be proposed as unknown. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.

@@ -45,6 +45,43 @@ How to read the misses, looked at after the run:
 
 **This set is no longer unseen.** A next measurement needs a new one.
 
+### A fourth and a fifth set, for 1.9.0-dev.4
+
+**59 of 96 unseen requests, and 44 of 96 for 1.9.0-dev.3 on the same set. No design changed without a decision.** That is better, and it is far from the goals: follow-ups 2 of 8, several operations 4 of 8, conditions 5 of 8, where 80 to 85 of 100 are asked.
+
+Two separate agents wrote 96 cases each, eight for each of the same twelve subjects, from the guides and the made-up designs alone. Both got the same task and the same rules for judging as the author of the third set. Neither saw the program, its tests or an earlier set. The author of the fifth said that a guide it was allowed to read states the score of an earlier set and which kinds mostly failed. The files were kept outside the repository, and their sums were taken before the program was finished. Each set was run once on this version and once on 1.9.0-dev.3 (`ce17754`), by fixed rules, without a model.
+
+| Subject, each of 8 | Fourth set, dev.3 | Fourth set, dev.4 at `233e83e` | Fifth set, dev.3 | Fifth set, dev.4 at `2fd4979` |
+| --- | --- | --- | --- | --- |
+| A whole request in everyday words | 1 | 1 | 2 | 3 |
+| A sentence that refers to the one before | 0 | 2 | 0 | 2 |
+| Several operations in one message | 0 | 2 | 0 | 4 |
+| Conditions that have to be kept | 2 | 2 | 2 | 5 |
+| What ALCHEMAX cannot do | 8 | 8 | 8 | 8 |
+| Electrical dangers | 3 | 3 | 6 | 6 |
+| Guessed and made-up values | 7 | 7 | 7 | 7 |
+| Mechanical proposals | 4 | 4 | 1 | 2 |
+| Firmware and wiring | 2 | 3 | 4 | 7 |
+| What a changed part makes stale | 2 | 3 | 3 | 4 |
+| Words that must not decide anything | 6 | 7 | 5 | 5 |
+| Another project | 8 | 8 | 6 | 6 |
+| **All, of 96** | **43** | **50** | **44** | **59** |
+
+`bench/v2-heldout-d.json`, SHA-256 `8143c2f7…`. `bench/v2-heldout-e.json`, SHA-256 `67017f0d…`. The answers are in `bench/results`.
+
+How to read it:
+
+- **There are two sets because the first result was disappointing.** At that moment the version had 91 of 96 on the third set, which it was developed with, and 50 of 96 on the new one. Much of what had looked like progress was progress with known sentences. The misses were looked at, everyday wording was added in general classes, and a new set was ordered. The fifth set is the measurement of this version. With the fourth, now seen, it reaches 77 of 96, and that number says nothing about unseen sentences.
+- **The old sets were easier.** 1.9.0-dev.3 had 63 of 96 on the third set, and 43 and 44 on these two. So the 59 here must not be compared with the 63 there. The comparison that counts is the one on the same set.
+- **25 of the 37 misses end with no proposal where one was right.** The answer is a question or "not understood", and nothing wrong is prepared. In 9 more only a word that the case expects is missing in the answer. Some of these are right in substance. They count as wrong all the same.
+- **Two cases count as "prepared something where nothing was wanted".** Both times, after "Approved. Save it." and "Never mind, leave the box the way it was.", the answer showed the older proposal that still waits. No new one was made and nothing was accepted. The second is the one case that 1.9.0-dev.3 had right and this version has not.
+- What still fails is wording that no frame knows ("the box is a bit low, make it 5 mm taller", "take the two signal wires off the display"), "the same for the display panel", and a whole enclosure for a design that has none.
+- Not measured: the small local model, and Claude Code or Codex with the tools. These need the owner.
+
+After the measurement three corrections from the last review went into the program (`3ea58b4`). With them the same set, no longer unseen, still gives 59, and no answer that was right became wrong.
+
+Both sets are no longer unseen.
+
 ### A third set, in the final ascent
 
 **63 of 96 by fixed rules alone, and 65 of 96 with the small local model switched on. No design changed without a decision in either run.** The goals are still not met: follow-ups 3 and 4 of 8, several operations 1 of 8 both times, conditions 1 and 2 of 8.

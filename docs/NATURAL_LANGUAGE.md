@@ -43,6 +43,7 @@ Without an open project the same line takes an idea: **I want to build a small d
 | Go somewhere | Open the power tool. Show the datasheet of the ESP32 | The page or the instrument |
 | Set limits | Nothing longer than 25 cm. No soldering. Are we inside those limits? | For each limit: met, not met, or cannot be said, with the reason |
 | Get ideas | I have an ESP32 and two buttons. What could I make? | A few ideas from what you have. No project is made |
+| Change the wiring and the program together | Move the button to IO18 and update the firmware, but keep the display wires | One proposal with the wire, the files that follow it, and your condition compared |
 
 Several requests can be in one message: **lose the fan, a second knob would be nice too, and what does all that do to the power?** Changes that belong to one message become one proposal, and the list **What became of your request** names every piece.
 

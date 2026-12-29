@@ -25,6 +25,7 @@ const PIO: { re: RegExp; platform: string; board: string }[] = [
   { re: /uno-?r3|a000066/i, platform: 'atmelavr', board: 'uno' },
   { re: /pico(?!.*2)/i, platform: 'raspberrypi', board: 'pico' },
 ];
+/** The names under which PlatformIO knows the boards of the library. */ export const PIO_BOARDS = new Set(PIO.map((x) => x.board));
 const slug = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'NET';
 
 /** Names go into programs. One line without quotes or backslashes cannot become code, whoever wrote it. */

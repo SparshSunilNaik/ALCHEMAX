@@ -4,7 +4,7 @@ export const AREAS = {
   circuits: ['circuit', 'circuit-questions', 'circuit-tools', 'examples', 'lab', 'lift', 'spice'],
   sheets: ['admit', 'datasheet', 'reader', 'research', 'research-services'],
   proposals: ['change', 'crossbench', 'effects', 'impact', 'proposals', 'recovery', 'replace', 'store', 'together', 'workflow'],
-  language: ['assist', 'conditions', 'conditions-talk', 'intent', 'interpret', 'limits', 'ten', 'move', 'plain', 'planner', 'request', 'suppose', 'account', 'talk', 'ways', 'wish'],
+  language: ['assist', 'conditions', 'conditions-talk', 'clauses', 'clauses-review', 'intent', 'interpret', 'limits', 'ten', 'move', 'plain', 'planner', 'request', 'suppose', 'account', 'talk', 'ways', 'wish'],
   rights: ['authority', 'bridge', 'contract', 'crew-providers', 'findings', 'gate', 'gateway', 'handoff', 'local', 'drafting', 'open-parts', 'mcp-benches', 'mcp-contract', 'minds', 'permit', 'provider-check', 'providers', 'research-security', 'runtime', 'security', 'sessions', 'stands', 'subject'],
   data: ['api', 'backup'],
   tools: ['image', 'image-build', 'tools'],

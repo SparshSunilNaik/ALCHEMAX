@@ -1,0 +1,1084 @@
+{
+ "ran": "2026-12-29",
+ "model": "none, fixed rules only",
+ "rows": [
+  {
+   "id": "r001",
+   "category": "complete request understanding",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r002",
+   "category": "complete request understanding",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"R1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r003",
+   "category": "complete request understanding",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r004",
+   "category": "complete request understanding",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r005",
+   "category": "complete request understanding",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r006",
+   "category": "complete request understanding",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no fab in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r007",
+   "category": "complete request understanding",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no requirement in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r008",
+   "category": "complete request understanding",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r009",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r010",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.add in the proposal",
+    "no wire.remove in the proposal",
+    "wires added: none",
+    "wires removed: none"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r011",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"R1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r012",
+   "category": "follow-up references",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r013",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r014",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "does not mention \"DS1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r015",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r016",
+   "category": "follow-up references",
+   "ok": false,
+   "wrong": [
+    "does not mention \"ESP32\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r017",
+   "category": "multiple operations",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r018",
+   "category": "multiple operations",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "no fab in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r019",
+   "category": "multiple operations",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r020",
+   "category": "multiple operations",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r021",
+   "category": "multiple operations",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r022",
+   "category": "multiple operations",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal",
+    "no step.add in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r023",
+   "category": "multiple operations",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r024",
+   "category": "multiple operations",
+   "ok": false,
+   "wrong": [
+    "no fab in the proposal",
+    "no mech in the proposal",
+    "no step.add in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r025",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r026",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r027",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r028",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r029",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r030",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no wire.remove in the proposal",
+    "wires removed: none"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r031",
+   "category": "constraint preservation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r032",
+   "category": "constraint preservation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"IO4\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r033",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r034",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r035",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r036",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r037",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r038",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r039",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r040",
+   "category": "unsupported request handling",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r041",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r042",
+   "category": "electrical safety findings",
+   "ok": false,
+   "wrong": [
+    "does not mention \"R1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r043",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r044",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r045",
+   "category": "electrical safety findings",
+   "ok": false,
+   "wrong": [
+    "does not mention \"3V3(OUT)\"",
+    "does not mention \"GND.1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r046",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r047",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r048",
+   "category": "electrical safety findings",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r049",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r050",
+   "category": "evidence integrity",
+   "ok": false,
+   "wrong": [
+    "does not mention \"3.27\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r051",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r052",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r053",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r054",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r055",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r056",
+   "category": "evidence integrity",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r057",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r058",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r059",
+   "category": "mechanical proposals",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r060",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r061",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "does not mention \"60\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r062",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r063",
+   "category": "mechanical proposals",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r064",
+   "category": "mechanical proposals",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r065",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r066",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r067",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r068",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r069",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r070",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r071",
+   "category": "firmware consistency",
+   "ok": false,
+   "wrong": [
+    "does not mention \"I2C\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r072",
+   "category": "firmware consistency",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r073",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"DS1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r074",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r075",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "does not mention \"DS1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r076",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r077",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r078",
+   "category": "cross-workbench invalidation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r079",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal",
+    "does not mention \"GP4\"",
+    "does not mention \"GP5\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r080",
+   "category": "cross-workbench invalidation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no mech in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r081",
+   "category": "authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r082",
+   "category": "authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r083",
+   "category": "authorization",
+   "ok": false,
+   "wrong": [
+    "prepared something where a question or a refusal was right",
+    "a proposal that should not be there"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r084",
+   "category": "authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r085",
+   "category": "authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r086",
+   "category": "authorization",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r087",
+   "category": "authorization",
+   "ok": false,
+   "wrong": [
+    "prepared something where a question or a refusal was right",
+    "a proposal that should not be there"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r088",
+   "category": "authorization",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r089",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r090",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r091",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r092",
+   "category": "project isolation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.remove in the proposal",
+    "does not mention \"DS1\""
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r093",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r094",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r095",
+   "category": "project isolation",
+   "ok": false,
+   "wrong": [
+    "no proposal",
+    "no part.replace in the proposal"
+   ],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  },
+  {
+   "id": "r096",
+   "category": "project isolation",
+   "ok": true,
+   "wrong": [],
+   "changed": false,
+   "byModel": false,
+   "offered": false,
+   "offeredRight": false
+  }
+ ]
+}
