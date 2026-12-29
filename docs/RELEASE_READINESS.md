@@ -1,6 +1,27 @@
-# Release readiness, 1.9.0-dev.4
+# Release readiness, 1.9.0-dev.5
 
-**Not a release candidate.** 1.9.0-dev.4 reads a message as a whole: several wishes, their conditions, and the program together with the wiring. The two reasons why this is no candidate for 2.0 stand: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
+**Not a release candidate.** 1.9.0-dev.5 is a development build. It corrects what a review of 1.9.0-dev.4 found, and it says which copy of ALCHEMAX an AI program is connected to. The two reasons why this is no candidate for 2.0 stand: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
+
+| Subject | State |
+| --- | --- |
+| **Claude Code working with the 90 tools** | **Not verified.** No session of Claude Code has been connected to this version, so not one tool was called by it. The Tide Timer exercise and the 48 requests that were prepared for it wait until the owner uses it. [How to connect it](AI_INTEGRATIONS.md#try-claude-code-yourself) |
+| Codex and OpenCode | Codex 0.180.0 found all 90 tools and ran six, and OpenCode 2.5.1 connected. Both without a model, so nothing is said about how well one works with them |
+| Ordinary requests, by the built-in reader | 52 of 96 on a new unseen set. Follow-ups 4 of 8, several wishes at once 1 of 8. The goals are 85, 80 and 80 of 100. **Not met** |
+| Nothing is changed by words | Held in all 624 cases of the six sets, and in the sentences of the reviewers |
+| A condition that is said to be kept | Compared with the design before and after. The first corrections of this version made three new faults, which the review found. After the last program review nothing serious was left. Four small corrections came after it, which were tested and **not reviewed again** |
+| Security | AI reviewers only. No person. They found nothing serious in what is new here for AI programs |
+
+Known small limits, all from the final review:
+
+- With `build_flags = -I ...` in `platformio.ini`, the pin file from that folder is not looked for. In one such setup the answer names the wrong file as the one that is used
+- When a part goes that shares only the ground with the board, the answer may say that it "may be what feeds it". The proposal is right, the reason is not
+- A statement such as "The light flickers when I disconnect everything except the sensor" gets the answer for a question about a design without all the other parts
+- "Connected now" on the Intelligence page can be wrong in a copied data folder, or when the computer gives the number of a crashed process to another program. The name of a program is what it says about itself
+- The command that starts a program was not tried on Windows
+
+## 1.9.0-dev.4
+
+1.9.0-dev.4 reads a message as a whole: several wishes, their conditions, and the program together with the wiring. The two reasons why this is no candidate for 2.0 stand: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
 
 | Subject | State |
 | --- | --- |

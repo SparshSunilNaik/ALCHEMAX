@@ -1,6 +1,6 @@
 # Towards 2.0: where it stands
 
-**Version 1.9.0-dev.4, a development build.** It is no release candidate for 2.0. Two things decide that, and both were measured: the understanding of ordinary sentences is under its goal (59 of 96 unseen sentences by fixed rules, where 1.9.0-dev.3 had 44 on the same ones; the goal is 85 of 100), and the review of the supply rule found something in every one of its looks, the last correction included. The table below was written for 1.9.0-dev.1. What changed since then: proposals can build on each other, every proposal goes through all checks, and a message is read as a whole. [What is new](../CHANGELOG.md) [Every checkpoint](CHECKPOINTS.md)
+**Version 1.9.0-dev.5, a development build.** It is no release candidate for 2.0. Two things decide that, and both were measured: the understanding of ordinary sentences is under its goal (52 of 96 on the newest unseen set by fixed rules; the goal is 85 of 100), and the review of the supply rule found something in every one of its looks, the last correction included. The table below was written for 1.9.0-dev.1. What changed since then: proposals can build on each other, every proposal goes through all checks, and a message is read as a whole. [What is new](../CHANGELOG.md) [Every checkpoint](CHECKPOINTS.md)
 
 Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
 
@@ -27,7 +27,7 @@ Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
 | Demonstrations | All of the older ones, and the six inventions with the fifteen workflows: 86 steps done, 7 left out with the reason, 0 failed |
 | A fresh copy: install, types, tests, start | Passed, on the same earlier commit |
 | Steady use | 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk |
-| Unseen sentences | For 1.9.0-dev.1, 63 of 96 by fixed rules and 65 with the local model. For 1.9.0-dev.4, 59 of 96 on a harder set, on which 1.9.0-dev.3 had 44. No design changed without a decision |
+| Unseen sentences | For 1.9.0-dev.1, 63 of 96 by fixed rules and 65 with the local model. For 1.9.0-dev.4, 59 of 96 on a harder set, on which 1.9.0-dev.3 had 44. For 1.9.0-dev.5, 52 of 96 on another set. No design changed without a decision |
 | Security | **Not met.** The supply rule was rebuilt as one model and looked at four times in this step by separate AI reviewers. Every look found a way through, and the corrections after the last one were tested and not reviewed again. Known to be open: a tap on the supply input pin of a wired board, a regulator in family only, regulator inputs and logic levels |
 | Your data | Unchanged, compared by checksum, also by the demonstration itself |
 

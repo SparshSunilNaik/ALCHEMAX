@@ -9,6 +9,17 @@ npm start
 
 Open `http://127.0.0.1:4747`. Stop with `Ctrl+C`. If the browser says that ALCHEMAX is locked, open the link printed in the terminal.
 
+## Everyday use
+
+1. Start ALCHEMAX with `npm start` in its folder and open the page. After an update, run `npm install` and `npm run build` first.
+2. Say one thing at a time. "Move the button to IO18" is understood far more often than a message with several wishes and conditions. When something is not understood, nothing is prepared, and the answer says which words were the reason.
+3. Read a proposal before you accept it. Nothing in a design changes until you do. The parts of the answer named "Your conditions" and "What it leaves open" are the ones to look at.
+4. For larger wishes, connect an AI program. **Intelligence** shows the command that starts it in this folder, and "Connected now, 90 tools" when it has worked. It can only propose. This has not been tried with Claude Code yet, so look closely the first time.
+5. Make a copy now and then with `npm run backup`.
+6. A result that says "not checked" or "unknown" means just that. No answer here replaces measuring, or somebody who knows electronics.
+
+When something annoys you, write down the sentence you typed and what you expected. That is the most useful thing for the next version.
+
 ## Your first hour
 
 1. On the Workbench, click the line at the bottom and write **What should I do next?** Half a sentence is enough, and several wishes fit in one message. [A short guide](OWN_WORDS.md).
@@ -144,6 +155,13 @@ Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
 - The version is called a development build and not a candidate, because the measured understanding is under the goal
 - It was not merged into `main`. [Why, and how to do it](OLYMPUS_STATUS.md#why-it-is-not-on-main)
 - "Did you mean …?" uses the embedding model in your Ollama, on this computer only, and not when local models are switched off
+
+Decided for 1.9.0-dev.5:
+
+- You decided that the exercise with Claude Code waits until you use it. It is written down everywhere as not verified
+- When a project has several pin files and the program does not say for certain which one it takes, none is changed
+- "Everything else stays" is called "not proven" rather than kept as soon as something that nobody named is touched, also when it is only the program on record
+- The 96 new requests are kept packed, so that they are still unseen when a model is measured with them
 
 Decided for 1.9.0-dev.4, without asking you:
 
