@@ -6,7 +6,7 @@ import { electrical } from '../../core/electrical.ts';
 import { arrangeParts } from '../../core/invention.ts';
 import { cardsOf, numbersText, type PinCard } from '../../core/pins.ts';
 import { SIGNALS, type Connection, type PinPoint, type ProjectDoc } from '../../core/project.ts';
-import { applyItems, decision, opTitle, type ProposalItem } from '../../core/proposal.ts';
+import { applyItems, opTitle, waitingItems, type ProposalItem } from '../../core/proposal.ts';
 import { judge, type Verdict, type VerdictKind } from '../../core/verdict.ts';
 import { assemblySteps, buildNets, key, pinsOf, type Lookup, type Net } from '../../core/wiring.ts';
 import { api, catalog, editProject, fail, job, loadProject, post, stepBack, toast, useBox, useProject, wiringTab, type Comparison, type ProjectView } from '../api.ts';
@@ -51,7 +51,7 @@ export default function Electronics({ id }: { id: string }) {
   const begin = (p: PinPoint) => { if (samePin(start, p)) return setStart(null); if (start) return join(start, p); setStart(p); setPin(null); setPart(null); setWire(null); };
   const w = d.connections.find((c) => c.id === wire); const sel = d.parts.find((p) => p.ref === part); const steps = assemblySteps(stored, lookup); const used = [...new Set(d.connections.map((c) => c.signal))]; const others = d.parts.filter((p) => p.status !== 'rejected' && p.ref !== start?.ref);
   const propose = () => run(async () => { try { const p = await post<{ id: string }>(`/projects/${id}/proposals`, { title: `Wiring: ${draftTitle(draft)}`, reason: 'Drawn on the Electronics page.', items: draft }); setAsked(p.id); await loadProject(id); } catch (e) { fail(e); } });
-  const back = () => run(async () => { try { await post(`/projects/${id}/proposals/${asked}/decide`, { version: v.project.version, accept: [], reject: said!.items.filter((i) => !decision(said!, i.id)).map((i) => i.id) }); } catch (e) { fail(e); } setAsked(null); await loadProject(id); });
+  const back = () => run(async () => { try { await post(`/projects/${id}/proposals/${asked}/decide`, { version: v.project.version, accept: [], reject: waitingItems(said!).map((i) => i.id) }); } catch (e) { fail(e); } setAsked(null); await loadProject(id); });
   const step = (redo: boolean) => { void stepBack(id, redo).then((ok) => { if (ok) toast(redo ? 'Done again.' : 'Taken back.', 'good'); }); };
   return <div className="page wide"><PageHead who="volt" title="Electronics" actions={<><button className="btn" disabled={busy || !v.undo.undo} title={v.undo.undo ?? undefined} onClick={() => step(false)}>Undo</button><button className="btn" disabled={busy || !v.undo.redo} title={v.undo.redo ?? undefined} onClick={() => step(true)}>Redo</button><button className="btn go" disabled={busy} onClick={() => run(async () => { const t = await job(`/projects/${id}/validate`); if (t?.evidenceId) setEv(t.evidenceId); })}>Check the design</button></>}>Plan the wiring of {d.name}. These are planned connections, not a record of what is on your bench.</PageHead>
     {v.project.demo && d.parts.length > 0 && <Path v={v} doc={d} lookup={lookup} report={look.report} />}

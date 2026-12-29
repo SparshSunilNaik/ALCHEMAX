@@ -29,7 +29,7 @@ One answer took 30 to 35 seconds. The third task, finding a real-time clock, was
 Claude Code was not tested, because a session counts towards your plan. It takes about five minutes:
 
 1. Open a terminal in the ALCHEMAX folder and start `claude`.
-2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 84 tools.
+2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 90 tools.
 3. Ask: "Use the alchemax tool project_list and tell me the names of the projects." The names must match the ones you see in ALCHEMAX.
 4. Open **Intelligence** in ALCHEMAX. The call `project_list` must be listed with the name of the client.
 
@@ -66,9 +66,11 @@ A relative path works only when the client starts the server in the ALCHEMAX fol
 
 ## Tools
 
-84 tools. 59 of them are in these groups: tasks, projects, circuits, requirements, components, research, replacement, owned parts, next steps, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts, revisions, proposals and assembly. The 39 tools from 1.0, the 54 from 1.2 and the 59 from 1.3 kept their names and inputs, and a test compares them with a stored copy. `src/mcp/tools.ts` is the complete list.
+90 tools. 59 of them are in these groups: tasks, projects, circuits, requirements, components, research, replacement, owned parts, next steps, power budget, pins and wiring, validation, evidence, firmware, KiCad, enclosure, simulation, test plan, measurements, artifacts, revisions, proposals and assembly. The 39 tools from 1.0, the 54 from 1.2 and the 59 from 1.3 kept their names and inputs, and a test compares them with a stored copy. `src/mcp/tools.ts` is the complete list.
 
 25 more came with the workbenches, in `src/mcp/benches.ts`: mechanics, the bench, firmware from the wiring, fabrication and assembly, and the invention as a whole. They look, work something out without keeping it, or hand in a proposal. [What an AI program can do with them, and one task to try](AGENT_ENGINEERING.md)
+
+6 more came with 1.9.0-dev.2, in `src/mcp/drafting.ts`: proposals that build on proposals that still wait, another version of a program's own proposal, taking it back, and reading only the fields that are needed. A client that is started with `ALCHEMAX_TOOLS=short` in its environment is shown 57 tools instead of 90. The 33 reading tools that are left out still work through `design_read`.
 
 **The 25 new tools were found and called by a test client through the real server process. No AI program with a model has used them yet.** That is step 2 and 3 of the table above for a script, and nothing more.
 

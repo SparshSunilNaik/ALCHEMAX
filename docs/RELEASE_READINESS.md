@@ -1,4 +1,19 @@
-# Release readiness, 1.9.0-dev.1
+# Release readiness, 1.9.0-dev.2
+
+**Not a release candidate.** 1.9.0-dev.2 corrects what an AI program found while it designed a desk timer, and lets proposals build on each other. It changes nothing about the two reasons why this is no candidate for 2.0: the understanding of ordinary sentences, and the supply rule with its open findings. Both stand below as they were, and the three supply rules still give no pass.
+
+What is new and how sure it is:
+
+| Subject | State |
+| --- | --- |
+| A program can take back or replace only its own proposals, and accept nothing | Tested, and attacked by a separate AI reviewer in three rounds: two serious findings, corrected and looked at again. In the last round nothing serious and one moderate point. Its corrections were tested and not reviewed again |
+| Every proposal goes through all checks that apply | Tested. The checks know what is on record, and nothing else |
+| Pins of another board | Compared for eight boards in both directions, by a program. Nothing was wired |
+| Security | AI reviewers only. No person |
+
+The rest of this page was written for 1.9.0-dev.1.
+
+## 1.9.0-dev.1
 
 This is a **development build** on the way to 2.0, and no release candidate. It was made on the branch `development/v2-olympus` and brought into `main` on 29 December 2026, because the owner tried it and asked for that. Bringing it into `main` is not a certificate of electrical safety, not an acceptance of its security and not readiness for a release.
 

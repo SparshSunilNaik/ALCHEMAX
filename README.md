@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.9.0-dev.1, a development build and no release. Three electrical rules give no pass while the review of the supply check is open. It has pages for mechanics, firmware, fabrication and a laboratory, one model that joins them, 84 tools for other programs, and a conversation that a local model can help to read. **It is not 2.0:** the conversation takes a short list of sentences, the review of the supply rule is not closed, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page, and the full voltage of every battery with what it feeds. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.9.0-dev.2, a development build and no release. Three electrical rules give no pass while the review of the supply check is open. It has pages for mechanics, firmware, fabrication and a laboratory, one model that joins them, 90 tools for other programs, and a conversation that a local model can help to read. **It is not 2.0:** the conversation takes a short list of sentences, the review of the supply rule is not closed, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page, and the full voltage of every battery with what it feeds. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
@@ -181,7 +181,7 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 
 In this picture a test program plays the part of Codex. The real Codex has connected here and read a task, but its own models were never asked.
 
-- **MCP server** with 84 tools, 25 of them for the workbenches of mechanics, bench, firmware, fabrication and the invention as a whole, for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
+- **MCP server** with 90 tools, 25 of them for the workbenches of mechanics, bench, firmware, fabrication and the invention as a whole, and 6 for proposals that build on each other, for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
 - **Ollama** for open questions and unclear sentences, with a model on your own computer. The conversation works without it.
 
 - **One task, one program.** Hand a single task to Claude Code, Codex, OpenCode or the local model. It sees one project, a few tools and a limit, and you watch each step.

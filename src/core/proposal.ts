@@ -148,6 +148,14 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
 export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 /** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. This names it, in a proposal with one wish or with several. */
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
+/** Writes into the items themselves what the source says about a worked-out replacement. It has to stay true when the items go into a proposal of somebody else. */
+export const led = (p: { source: string; items: ProposalItem[] }): ProposalItem[] => p.items.map((i) => { const l = leadFor(p, i.id); return l && !i.needs?.includes(l) ? { ...i, needs: [...(i.needs ?? []), l] } : i; });
+/** The items that still wait for a decision. One that a program took back waits for nothing, although nobody decided about it. */
+export const waitingItems = (p: { items: ProposalItem[]; decisions: Record<string, unknown>; closed?: string | null }): ProposalItem[] => (p.closed ? [] : p.items.filter((i) => !Object.hasOwn(p.decisions, i.id)));
+/** Ties the items into a ring, so that each needs all the others. Whoever accepts one accepts all of them, by the same rule that keeps a wire with its part. */
+export const tie = (items: ProposalItem[]): ProposalItem[] => (items.length < 2 ? items : items.map((i, k) => ({ ...i, needs: [...new Set([...(i.needs ?? []), items[(k + 1) % items.length]!.id])] })));
+/** Whether a proposal can only be accepted as a whole. */
+export const asWhole = (p: { source: string; items: ProposalItem[] }): boolean => p.items.length > 1 && needsOf(p, p.items[0]!.id).length === p.items.length - 1 && p.items.every((i) => needsOf(p, i.id).includes(p.items[0]!.id) || i === p.items[0]);
 /** Everything that has to be accepted together with this item. */
 export function needsOf(p: { source: string; items: ProposalItem[] }, id: string): string[] { const out = new Set<string>(); const go = (x: string) => { for (const n of [leadFor(p, x), ...(p.items.find((i) => i.id === x)?.needs ?? [])]) if (n && n !== id && !out.has(n)) { out.add(n); go(n); } }; go(id); return [...out]; }
 /** What an item did is still there, is not, or nobody can say. Only a yes carries anything that builds on it. */

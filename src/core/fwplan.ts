@@ -1,7 +1,7 @@
 // Firmware that follows the wiring: what each controller pin is for, small programs written from that, and what in the source no longer fits the design.
 import { mark } from './basis.ts';
 import { isController, type CatalogPart, type PinFn } from './catalog.ts';
-import { pinDefines, pinsHeader, pinsPy } from './firmware.ts';
+import { pinDefines, pinsHeader, pinsPy, type PinDefine } from './firmware.ts';
 import type { Framework, ProjectDoc, ProjectPart } from './project.ts';
 import type { ProposalItem } from './proposal.ts';
 import { buildNets, type Lookup, type NetPin } from './wiring.ts';
@@ -61,7 +61,7 @@ export const fwMark = (doc: ProjectDoc, lookup: Lookup): string => mark([fwBoard
 
 // ---- Where the RP2040 puts its buses. The function table of the chip repeats every four and eight pins. ----
 const num = (u: FwUse | undefined) => (u?.gpio && /^\d+$/.test(u.gpio) ? Number(u.gpio) : null);
-const picoBus = { i2c: (g: number) => (g >> 1) & 1, spi: (g: number) => (g >> 3) & 1, uart: (g: number) => ((g + 4) >> 3) & 1 };
+export const picoBus = { i2c: (g: number) => (g >> 1) & 1, spi: (g: number) => (g >> 3) & 1, uart: (g: number) => ((g + 4) >> 3) & 1 };
 
 export const FW_EXAMPLES = { led: 'Blink a light', button: 'Read a button', pwm: 'Fade with PWM', i2c: 'Ask an I2C part whether it answers, and read from it', spi: 'Exchange one byte over SPI', uart: 'Send a line of telemetry every second', log: 'Print readings as a table with the time', display: 'Draw on a display' } as const;
 export type FwExample = keyof typeof FW_EXAMPLES;
@@ -176,6 +176,18 @@ const BUSES: { id: 'i2c' | 'spi' | 'uart'; name: string; re: RegExp; roles: FwRo
   { id: 'spi', name: 'SPI', re: /#include\s*[<"](?:SPI\.h|hardware\/spi\.h)[>"]|\b(?:Soft)?SPI\s*\(|\bspi_init\s*\(/, roles: ['spi-sck', 'spi-mosi', 'spi-miso'] },
   { id: 'uart', name: 'a serial line besides USB', re: /\bSerial[12]\.begin\s*\(|\buart_init\s*\(|\bUART\s*\(/, roles: ['uart-tx', 'uart-rx'] },
 ];
+const JOB_WORDS: Partial<Record<FwRole, string[]>> = { led: ['LED', 'LIGHT', 'LAMP'], button: ['BUTTON', 'BTN', 'KEY', 'SW', 'SWITCH', 'KNOB', 'ENC', 'ENCODER'], pwm: ['PWM'], 'i2c-sda': ['SDA'], 'i2c-scl': ['SCL'], 'spi-sck': ['SCK', 'SCLK'], 'spi-mosi': ['MOSI', 'COPI'], 'spi-miso': ['MISO', 'CIPO'], 'spi-cs': ['CS', 'SS', 'NSS'], 'uart-tx': ['TX', 'TXD'], 'uart-rx': ['RX', 'RXD'], analog: ['ADC', 'ANALOG'] };
+const pieces = (s: string): string[] => s.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+/** Names in a pin file that stand for a pin of the wiring under another name. A number that agrees proves little: a pin that was taken out can have left its number to another part. So the name has to say the same as the wiring does about the job or the part, it may name no other job, no other pin may fit it better, and one number may have one name only. Whatever is in doubt is no other name, and it is reported as out of date. */
+function otherNames(there: Map<string, string>, defs: PinDefine[], uses: FwUse[], doc: ProjectDoc): Map<string, PinDefine> {
+  const out = new Map<string, PinDefine>(); const job = (r: FwRole) => new Set(JOB_WORDS[r] ?? []);
+  const fit = (words: string[], d: PinDefine): number => { const u = uses.find((x) => x.name === d.name); const part = u?.ref ? doc.parts.find((p) => p.ref === u.ref) : undefined; const jobs = job(u?.role ?? 'other'); const body = doc.mechanical.bodies.filter((x) => !!u?.ref && x.ref === u.ref).map((x) => x.name).join(' '); const known = new Set([...pieces(`${part?.name ?? ''} ${body} ${part?.role ?? ''}`).filter((w) => w.length > 2), ...pieces(u?.ref ?? ''), ...(/^N\d+$/.test(d.net) ? [] : pieces(d.net))]); const named = words.filter((w) => jobs.has(w)).length;
+    /* It names another job than the wire has. */ if (!named && words.some((w) => Object.values(JOB_WORDS).some((l) => l.includes(w)))) return 0;
+    /* "Button A" is not button B, and key 1 is not key 2. A letter or number that nothing in the design confirms leaves the name in doubt. In a role only the one behind the word for the thing counts, because "a" is also a word. */ const mark = (l: Iterable<string>) => [...l].filter((w) => /^(?:[A-Z]|\d{1,2})$/.test(w)); const [a, b] = [mark(words), [...mark(pieces(`${part?.name ?? ''} ${body} ${/^N\d+$/.test(d.net) ? '' : d.net}`)), ...[...(part?.role ?? '').matchAll(/\b(?:button|key|switch|knob|encoder|led|light|lamp|display|sensor|motor|servo|relay|channel)\s+([a-z]|\d{1,2})\b/gi)].map((m) => m[1]!.toUpperCase()), ...(/\d+$/.exec(u?.ref ?? '') ?? [])]]; if (a.length && !a.some((x) => b.includes(x))) return 0;
+    return (named ? 1 : 0) + words.filter((w) => known.has(w) && !jobs.has(w)).length; };
+  for (const [name, v] of there) { if (defs.some((d) => d.name === name) || [...there.values()].filter((x) => x === v).length > 1) continue; const at = defs.filter((d) => d.gpio === v); if (at.length !== 1 || there.has(at[0]!.name)) continue; const words = pieces(name.replace(/^PIN_/, '')); const own = fit(words, at[0]!); if (own > 0 && !defs.some((d) => d !== at[0] && fit(words, d) > own)) out.set(name, at[0]!); }
+  return out;
+}
 /** Compares the source files with the design as it is now. It reads text and runs nothing. */
 export function fwFindings(doc: ProjectDoc, given: { path: string; text: string; /** Why this file could not be read for the comparison. */ skipped?: string }[], lookup: Lookup): FwFinding[] {
   const files = given.filter((f) => !f.skipped); const left = given.filter((f) => f.skipped);
@@ -187,18 +199,19 @@ export function fwFindings(doc: ProjectDoc, given: { path: string; text: string;
   for (const u of uses) { if (u.can === false) out.push({ rule: 'fw.pin.job', level: 'error', text: `${u.pin} is wired as "${FW_ROLES[u.role]}"${u.device ? ` for ${u.device}` : ''}, but its documented functions do not include that.` }); else if (u.caution) out.push({ rule: 'fw.pin.caution', level: 'warning', text: `${u.name}: ${u.caution}` }); if (u.role === 'other') out.push({ rule: 'fw.pin.job', level: 'unknown', text: `What ${u.pin} is for cannot be read from the wiring, so no code is written for it.` }); }
   const boardNums = new Set(b.spec.pins.flatMap((p) => { const m = /^~?(?:GPIO|IO|GP|D)?\s?(\d+)(?!\w)/i.exec(p.name); return m && p.role === 'signal' ? [Number(m[1])] : []; })); const wired = new Set(defs.flatMap((d) => (d.gpio && /^\d+$/.test(d.gpio) ? [Number(d.gpio)] : [])));
   const known = new Set(defs.map((d) => d.name)); const own = new Set<string>(); for (const f of src) if (!PINFILE.test(f.path)) for (const m of code(f.path, f.text).matchAll(/^[ \t]*(?:#define\s+|(?:static\s+)?(?:const\s+)?(?:constexpr\s+)?\w+\s+)?(PIN_\w+)\s*(?:=|\s\d)/gm)) own.add(m[1]!);
-  const dirs = new Map<string, Set<string>>();
+  const dirs = new Map<string, Set<string>>(); /* Names that the pin file of the project gives to pins of the wiring, unless another pin file disagrees. */ const other = new Set<string>(); const old = new Set<string>();
   for (const f of src) {
     const from = out.length; const done = () => { const n = out.length - from; if (n > PER_FILE) { out.length = from + PER_FILE; out.push({ rule: 'fw.config', level: 'unknown', file: f.path, text: `${f.path} has ${n - PER_FILE} more findings of these kinds. They are not listed.` }); } };
     const t = code(f.path, f.text); const lineOf = lines(t); const mk = /wiring ([a-z0-9]{6,})/.exec(f.text.split('\n')[0] ?? ''); if (mk && mk[1] !== fwMark(doc, lookup)) out.push({ rule: 'fw.stale', level: 'warning', file: f.path, line: 1, text: `${f.path} was generated from an older wiring. The design changed since. Generate it again and compare, or correct it by hand.` });
     if (PINFILE.test(f.path)) {
-      const now = new Map(defs.map((d) => [d.name, d.gpio])); const there = new Map([...t.matchAll(/^[ \t]*(?:#define\s+)?(PIN_\w+)\s*=?\s*(A?\d+)/gm)].map((m) => [m[1]!, m[2]!])); const diff: string[] = [];
-      for (const [k, v] of there) { if (!now.has(k)) diff.push(`${k} is no longer in the wiring`); else if (now.get(k) !== null && now.get(k) !== v) diff.push(`${k} is ${v} in the file and ${now.get(k)} in the wiring`); } for (const [k, v] of now) if (v !== null && !there.has(k)) diff.push(`${k} is missing`);
+      const now = new Map(defs.map((d) => [d.name, d.gpio])); const there = new Map([...t.matchAll(/^[ \t]*(?:#define\s+)?(PIN_\w+)\s*=?\s*(A?\d+)/gm)].map((m) => [m[1]!, m[2]!])); const diff: string[] = []; const alias = otherNames(there, defs, uses, doc); const met = new Set([...alias.values()].map((d) => d.name));
+      for (const [k, v] of there) { if (alias.has(k)) { other.add(k); continue; } if (now.get(k) !== v) old.add(k); if (!now.has(k)) diff.push(`${k} is no longer in the wiring${defs.some((d) => d.gpio === v) ? `, and pin ${v} is ${defs.find((d) => d.gpio === v)!.name} there` : `, and nothing is wired to pin ${v} there`}`); else if (now.get(k) !== null && now.get(k) !== v) diff.push(`${k} is ${v} in the file and ${now.get(k)} in the wiring`); } for (const [k, v] of now) if (v !== null && !there.has(k) && !met.has(k)) diff.push(`${k} is missing, which is pin ${v}`);
       if (diff.length) out.push({ rule: 'fw.pins.stale', level: 'warning', file: f.path, text: `The pin file is older than the wiring: ${diff.slice(0, 6).join(', ')}${diff.length > 6 ? `, and ${diff.length - 6} more` : ''}. Update the pins from the wiring.` });
+      if (alias.size) { const l = [...alias].map(([k, d]) => `${k} is ${d.gpio}, which the wiring calls ${d.name}`); out.push({ rule: 'fw.pins.names', level: 'warning', file: f.path, text: `The numbers in the pin file agree with the wiring, and only names differ: ${l.slice(0, 6).join(', ')}${l.length > 6 ? `, and ${l.length - 6} more` : ''}. Name the wires the same way, and a pin that moves later is found by its name.` }); }
       const twice = new Map<string, string[]>(); for (const [k, v] of there) twice.set(v, [...(twice.get(v) ?? []), k]); for (const [v, l] of twice) if (l.length > 1) out.push({ rule: 'fw.pin.twice', level: 'warning', file: f.path, text: `${l.slice(0, 6).join(' and ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''} ${l.length > 2 ? 'all' : 'both'} stand for pin ${v}.` });
       done(); continue;
     }
-    const seen = new Set<string>(); for (const m of t.matchAll(/\bPIN_\w+\b/g)) { if (known.has(m[0]) || own.has(m[0]) || seen.has(m[0])) continue; seen.add(m[0]); out.push({ rule: 'fw.pin.missing', level: 'error', file: f.path, line: lineOf(m.index), text: `${f.path} uses ${m[0]}, and the wiring has no such pin. It was removed or renamed.` }); if (out.length - from > PER_FILE * 4) break; }
+    const seen = new Set<string>(); for (const m of t.matchAll(/\bPIN_\w+\b/g)) { if (known.has(m[0]) || own.has(m[0]) || seen.has(m[0]) || (other.has(m[0]) && !old.has(m[0]))) continue; seen.add(m[0]); out.push({ rule: 'fw.pin.missing', level: 'error', file: f.path, line: lineOf(m.index), text: `${f.path} uses ${m[0]}, and the wiring has no such pin. It was removed or renamed.` }); if (out.length - from > PER_FILE * 4) break; }
     for (const m of t.matchAll(CALLS)) { const g = Number(m[2]); if (m[1] === 'Pin' && !/\.py$/i.test(f.path)) continue; if (boardNums.size && !boardNums.has(g)) out.push({ rule: 'fw.pin.number', level: 'error', file: f.path, line: lineOf(m.index), text: `${f.path} uses pin ${g}, and ${b.spec.name} has no pin with that number.` }); else if (boardNums.size && !wired.has(g)) out.push({ rule: 'fw.pin.number', level: 'warning', file: f.path, line: lineOf(m.index), text: `${f.path} uses pin ${g} by its number, and nothing is wired to it in the design.` }); }
     for (const m of t.matchAll(/\b(?:gpio_set_dir|pinMode)\s*\(\s*(\w+)\s*,\s*(\w+)/g)) { const d = /OUT/.test(m[2]!) ? 'out' : /IN/.test(m[2]!) ? 'in' : null; if (d) dirs.set(m[1]!, (dirs.get(m[1]!) ?? new Set()).add(d)); }
     for (const bus of BUSES) if (bus.re.test(t) && !uses.some((u) => bus.roles.includes(u.role))) out.push({ rule: 'fw.interface', level: 'error', file: f.path, text: `${f.path} uses ${bus.name}, and the wiring gives the controller no such lines.` });

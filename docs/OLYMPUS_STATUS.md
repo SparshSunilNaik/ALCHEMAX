@@ -1,6 +1,6 @@
 # Towards 2.0: where it stands
 
-**Version 1.9.0-dev.1, a development build.** It is no release candidate for 2.0. Two things decide that, and both were measured: the understanding of ordinary sentences is under its goal (63 of 96 unseen sentences by fixed rules, 65 with the small local model; the goal is 85 of 100), and the review of the supply rule found something in every one of its looks, the last correction included. The work is on the branch `development/v2-olympus`. [Every checkpoint](CHECKPOINTS.md)
+**Version 1.9.0-dev.2, a development build.** It is no release candidate for 2.0. Two things decide that, and both were measured: the understanding of ordinary sentences is under its goal (63 of 96 unseen sentences by fixed rules, 65 with the small local model; the goal is 85 of 100), and the review of the supply rule found something in every one of its looks, the last correction included. The table below was written for 1.9.0-dev.1. What changed since then: proposals can build on each other, and every proposal goes through all checks. [What is new](../CHANGELOG.md) [Every checkpoint](CHECKPOINTS.md)
 
 Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
 

@@ -29,7 +29,7 @@ import { waysBlocks, waysOf } from '../core/ways.ts';
 import { effects } from '../core/effects.ts';
 import { LEVELS, SOLDER, suggest } from '../core/ideas.ts';
 import { ambiguity } from '../core/identity.ts';
-import { applyItems, folded, opTitle, OP_MANY, originOf } from '../core/proposal.ts';
+import { applyItems, folded, opTitle, OP_MANY, originOf, waitingItems } from '../core/proposal.ts';
 import { savedText } from '../core/change.ts';
 import { pinsOf } from '../core/wiring.ts';
 import { judge, judgedText, judgePart, limitsAsked, limitsIn, VERDICTS, wishesIn, type Limit } from '../core/limits.ts';
@@ -54,7 +54,7 @@ const part = (c: CallCtx, id: string) => { c.engine.store.parts(); const p = c.e
 
 const Ideas = { text: z.string().min(3).max(4000), board: z.string().max(200).optional(), also: z.array(z.string().max(200)).max(3).optional() }; const pick = (a: { board?: string | undefined; also?: string[] | undefined }) => ({ ...(a.board ? { board: a.board } : {}), ...(a.also ? { also: a.also } : {}) }); const MONEY = (b: { amount: number; currency: string }) => new Intl.NumberFormat('en', { style: 'currency', currency: b.currency, maximumFractionDigits: 2 }).format(b.amount);
 /** The design as it is, and with everything of a proposal that is still open. */
-const after = (c: CallCtx, projectId: string, id: string) => { const d = doc(c, projectId); const pr = c.engine.store.proposal(projectId, id); const open = pr.items.filter((i) => !pr.decisions[i.id]); return { doc: d, pr, open, next: applyItems(d, open, c.engine.store.lookup, originOf(pr.source, pr.actor), '1970-01-01T00:00:00.000Z').doc }; };
+const after = (c: CallCtx, projectId: string, id: string) => { const d = doc(c, projectId); const pr = c.engine.store.proposal(projectId, id); const open = waitingItems(pr); return { doc: d, pr, open, next: applyItems(d, open, c.engine.store.lookup, originOf(pr.source, pr.actor), '1970-01-01T00:00:00.000Z').doc }; };
 const LAB: Entry[] = [
   show('idea_read', 'Read an idea', 'Separates what a device should do from what the owner has, from limits and from the budget.', Ideas, (c, a) => {
     const s = c.engine.store; const d = draftIdea(a.text, s.parts(), s.owned(), pick(a)); const { idea, have, spare } = d.setup;

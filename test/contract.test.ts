@@ -14,7 +14,11 @@ import { Minds } from '../src/server/minds.ts';
 import { Ollama } from '../src/server/ollama.ts';
 import { RULES } from '../src/server/permit.ts';
 import { run } from '../src/server/runner.ts';
+import { MOST_IN } from '../src/mcp/drafting.ts';
+import { emptyDoc } from '../src/core/project.ts';
 import { engine } from './kit.ts';
+
+/** Read in full by the tool itself, against the same strict forms as everywhere. The list for a program stays short that way. */ const LATER = /^proposal_(?:preview|submit|revise)\.items\[\](?:\.op)? fields$/;
 
 let server: Server | null = null; afterEach(() => { server?.closeAllConnections(); server?.close(); server = null; });
 type Node = Record<string, unknown> & { type?: string; properties?: Record<string, Node>; items?: Node; additionalProperties?: Node | boolean };
@@ -27,7 +31,10 @@ describe('the contract of a tool', () => {
   const l = contracts();
   it('exists for every tool of the clients and says everything', () => { expect(l.map((x) => x.id)).toEqual(MCP_TOOLS.map((x) => x.name)); for (const x of l) { expect(x.id).toMatch(/^[a-z][a-z0-9_]+$/); expect(x.purpose.length, x.id).toBeGreaterThan(20); expect(CLASSES).toHaveProperty(x.class); expect(REACH).toHaveProperty(x.reach); expect(REVISIONS).toHaveProperty(x.revision); expect(x.effects, x.id).toMatch(/\.$/); expect(x.onError.length).toBeGreaterThan(10); expect(x.timeoutMs).toBeGreaterThan(0); expect(x.timeoutMs).toBeLessThanOrEqual(930_000); expect(x.output, x.id).toBeTypeOf('object'); } });
   it('is the same as the page in the documentation', () => { expect(readFileSync(join(import.meta.dirname, '..', 'docs', 'TOOLS.md'), 'utf8').replaceAll('\r\n', '\n')).toBe(toolsPage()); });
-  it('gives every input an end', () => { expect(l.flatMap((x) => loose(x.input as Node, x.id))).toEqual([]); });
+  it('gives every input an end', () => { expect(l.flatMap((x) => loose(x.input as Node, x.id)).filter((x) => !LATER.test(x))).toEqual([]); });
+  it('the inputs that are only described here are read in full by the tool, and have an end too', () => { const names = ['proposal_preview', 'proposal_submit', 'proposal_revise']; const item = (op: object, more: object = {}) => ({ id: 'a', op, ...more }); const e = engine(); const p = e.store.createProject(emptyDoc('Lamp'), { origin: 'test' });
+    for (const n of names) { const t = MCP_TOOLS.find((x) => x.name === n)!; const a = (items: unknown[]) => ({ project: p.id, version: 1, ...(n === 'proposal_submit' ? { title: 'x' } : n === 'proposal_revise' ? { id: 'x', why: 'x' } : {}), items }); if (n === 'proposal_preview') delete (a([]) as { version?: number }).version; const long = t.input.safeParse(a([item({ op: 'firmware.file', path: 'src/x.c', text: 'x'.repeat(MOST_IN) })])); expect(long.success, n).toBe(false); }
+    const t = MCP_TOOLS.find((x) => x.name === 'proposal_submit')!; const run = (items: unknown[]) => t.run(e, t.input.parse({ project: p.id, version: 1, title: 'x', items }) as never, { desk: null as never }) as Promise<unknown>; return Promise.all([[item({ op: 'question.add', text: 'x', command: 'rm' })], [item({ op: 'question.add', text: 'x' }, { reason: 'x' })], [item({ op: 'shell.run', text: 'x' })], [item({ op: 'question.add', text: 'x'.repeat(2001) })], [item({ op: 'mech.do', do: { do: 'case.start', l: 1e9, w: 1, h: 1 } })]].map((x) => expect(run(x), JSON.stringify(x).slice(0, 120)).rejects.toThrow(/cannot be read/))).then(() => { expect(e.store.proposals(p.id)).toEqual([]); }); });
   it('refuses fields that it does not know, for every tool', () => { for (const t of MCP_TOOLS) { const v = t.input.safeParse({ command: 'rm -rf /' }); expect(v.success, t.name).toBe(false); expect(v.error!.issues.some((i) => i.code === 'unrecognized_keys'), t.name).toBe(true); } });
   it('calls something reading only when it writes nothing', () => { for (const x of l) if (x.grant !== 'read') expect(x.class === 'read' && x.id !== 'task_context', x.id).toBe(false); for (const x of l.filter((y) => y.class === 'entry' || y.class === 'approved')) { expect(x.task, x.id).toBe('never'); expect(x.plans, x.id).toBe(false); } expect(l.filter((x) => x.class === 'simulation').map((x) => x.id)).toEqual(['simulation_run', 'circuit_simulate', 'wiring_simulation_run']); });
   it('agrees with what a task may do', () => { for (const x of l) if (!x.id.startsWith('task_')) expect(x.task === 'never', x.id).toBe(!Object.hasOwn(RULES, x.id)); expect(l.find((x) => x.id === 'proposal_create')).toMatchObject({ revision: 'seen', task: 'propose', costs: { calls: 1, proposals: 1 } }); });
