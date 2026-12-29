@@ -51,7 +51,7 @@ import { type ThreadState, LIMITS, Threads, type Message, type ThreadRow } from 
 import { worldOf } from './world.ts';
 import { findPart } from '../core/find.ts';
 import { replaceReport } from '../core/replace.ts';
-import { readClauses, readFragment, thingsIn, type Clause, type Context, type Reading } from '../core/clauses.ts';
+import { TWO_WAYS, readClauses, readFragment, thingsIn, type Clause, type Context, type Reading } from '../core/clauses.ts';
 import { carryOut } from './asks.ts';
 
 /** Sent to open windows only. It is not stored with the events of a project. */
@@ -160,6 +160,8 @@ export class Talk {
   private reading = new Set<string>();
   /** Reads the whole message at once: wishes for any workbench, conditions, and questions behind them. All wishes become one proposal, each worked out on what the ones before leave behind. False when one word of it is not accounted for, or when an answer is needed first. Then the readers below take the message as it was said. */
   private async speak(id: string, text: string, selected: string | null, signal: AbortSignal): Promise<boolean> {
+    /* "220,000 ohm" is 220 or 220000, and nobody may choose between them but the person. */ const two = TWO_WAYS.exec(text)?.[0]; if (two && new RegExp(`${two.replace('.', '\\.')} ?(?:k?ohms?|k?\\u03a9|k|mm|cm)\\b`, 'i').test(text) && /\b(?:replace|swap|exchange|change|make|move|shift|set|use|put|add|round)\b/i.test(text) && !/simulat/i.test(text)) { const l = [two.replace(/[.,]/, ''), two.replace(',', '.').replace(/\.?0+$/, '')]; this.reply(id, '', [{ t: 'say', text: `"${two}" can be read in two ways, so nothing was prepared. Which number do you mean?` }, { t: 'do', buttons: l.map((n) => ({ label: n, do: { act: 'say' as const, text: text.trim().replaceAll(two, n).slice(0, 600) } })) }]); return true; }
+    /* "The display is on IO21, the button is on IO19, remove it." */ const which = /^(?:the )?[^,.;]{2,40} (?:is|sits) (?:on|at) (?:io|gpio|gp|pin) ?\d+(?:,? and |[,.;] ?)(?:the )?[^,.;]{2,40} (?:is|sits) (?:on|at) (?:io|gpio|gp|pin) ?\d+[,.;]? ?(?:and |then |so |please )*(?:remove|delete|unplug|disconnect|move|replace|drop|take out) it\b/i.test(text.trim()); if (which) { this.reply(id, '', [{ t: 'say', text: 'You named two things, and "it" can be either of them. I do not choose. Say the wish once more with the name of the one that you mean. Nothing was prepared.' }]); return true; }
     const { projectId } = this.threads.get(id); if (!projectId) return false; const mem = this.about(id); const last = mem.last; mem.last = undefined; const p = this.e.store.project(projectId); const said = this.said(id, projectId, selected); const w = worldOf(this.e, projectId, said, null);
     /* Another project that is named is the business of the reader that refuses it. */ const flat = (s: string) => s.toLowerCase().replace(/^example[^:]*:/, '').replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); if (/\b(?:other|another|different) (?:project|design|invention)\b/i.test(text) || this.e.store.projects().some((x) => x.id !== projectId && flat(x.name).length >= 6 && ` ${flat(text)} `.includes(` ${flat(x.name)} `))) return false;
     if (await this.suppose(id, text, w, selected, signal)) return true;

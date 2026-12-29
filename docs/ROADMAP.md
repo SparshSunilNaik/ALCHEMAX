@@ -37,10 +37,6 @@ None of these exist yet. The table says where each one would connect, so that it
 | Stronger providers for conversation and engineering | The gateway in [PROVIDER_INTERFACES.md](PROVIDER_INTERFACES.md). They get the same tools and the same limits as every other client |
 | Workflows across electronics, firmware and mechanics | The plan runner in [WORKFLOWS.md](WORKFLOWS.md) and the proposals, which already hold several kinds of changes at once |
 
-## From the desk timer, waiting for the owner's word
-
-1. Three of eight sentences that the conversation misread: moving a button to another pin together with the program, "what changes if I use the Raspberry Pi instead", and "what assumptions still need verification"
-
 ## First, before anything else is built
 
 1. **Close the supply model with a review of its own.** It is one function now ([how it works](SUPPLY_PATHS.md)), and it was reviewed three times in one night with findings each time. It needs somebody with time: a list of every kind of part and what it does to a voltage, checked against the catalogue, and regulator inputs and logic levels moved onto the same function. Then a review, and only then a merge

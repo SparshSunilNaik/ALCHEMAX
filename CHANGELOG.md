@@ -2,9 +2,20 @@
 
 ## 1.9.0-dev.4, 29 December 2026
 
-A development build. No tag and no release.
+A development build. It goes on with the last point from the desk timer: the conversation. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
 
-**Corrected**
+New:
+
+- **A message is read as a whole.** Several wishes, conditions and facts in one message end in one proposal, each wish worked out on what the ones before leave behind. The answer names what became of every piece
+- **A wire and the program together.** "Move the button to IO18 and update the firmware" prepares both, and the files belong to the new wire. A program that ALCHEMAX did not write keeps every line. Only the numbers in its pin file follow
+- **Conditions are compared with the design before and after:** a wire, a part, a pin, a size, the current, the order of the assembly. A broken one means that nothing is prepared
+- **"What changes if I use the Raspberry Pi instead?"** compares every model of that name and guesses none
+- **"What assumptions still need verification?"** and its variants reach the report of what nobody has verified. Before, it answered with the list of owned parts
+- A wish about a part that is only in a waiting proposal is answered with that proposal
+
+Corrected:
+
+- A revised proposal that rested on another one no longer brings old files or prices back after the owner changed the wiring or the currency
 - A revised proposal of a program now sees three changes that it missed: a part without a model that gets its exact board, items that the owner rejected in the proposal below, and a change that the owner made in the design since. Files for the old board leave it, and a price in another currency is refused.
 
 ## 1.9.0-dev.3, 29 December 2026
