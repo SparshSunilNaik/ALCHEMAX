@@ -50,7 +50,7 @@ describe('operations refuse what cannot be', () => {
 });
 
 describe('the checks', () => {
-  it('finds nothing wrong in the two examples, and says which sizes are estimates', () => { for (const d of [sensorBox(), portableDeck()]) { expect(rules(d, 'error')).toEqual([]); expect(rules(d, 'warning')).toEqual([]); expect(mechBlocks(d)).toEqual([]); } expect(mechFindings(portableDeck()).filter((f) => f.level === 'info').map((f) => f.title)).toContain('The size of Display panel is estimated'); });
+  it('finds nothing wrong in the two examples, and says which sizes are estimates', () => { /* The display of the small box stands at the front, and nobody cut a window for it. That is a finding since 1.9.0-dev.2. */ for (const [d, warns] of [[sensorBox(), ['mech.window']], [portableDeck(), []]] as const) { expect(rules(d, 'error')).toEqual([]); expect(rules(d, 'warning')).toEqual(warns); expect(mechBlocks(d)).toEqual([]); } expect(mechFindings(portableDeck()).filter((f) => f.level === 'info').map((f) => f.title)).toContain('The size of Display panel is estimated'); });
   it.each<[string, (d: ProjectDoc) => void, string, string]>([
     ['a body outside the enclosure', (d) => { d.mechanical.bodies[0]!.at.x = 40; }, 'mech.inside', 'error'],
     ['two bodies in one place', (d) => { d.mechanical.bodies[1]!.at = { x: 10, y: 10, z: 6 }; }, 'mech.overlap', 'error'],

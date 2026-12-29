@@ -1,5 +1,14 @@
 # Checkpoints
 
+## Proposals that build on each other, from 1.9.0-dev.1
+
+On the branch `development/v1.9-proposals`, after an exercise in which an AI program designed a desk timer through the 84 tools and wrote down what got in its way. This step corrects what it found first. Every row is one commit that was pushed by itself.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | Another board gets the right pins: a bus wire goes to a pin that the maker lists for that very line, also when the old board could use any pin, and a line that nobody can name is dropped with the reason. A clock output no longer passes for an I2C clock. A replaced part takes the size of its body in the housing along. A smaller housing is worked out from everything that stands in it. A display or button without its opening is named. A pin file that uses other names for the same pins is no error, and a moved wire makes the old number stale. The design's own assumptions and open questions stand in the list of what is not verified | NEXT | 5,908 unit tests. Eight boards compared in both directions | The check for openings knows a display or a button by its name only. The three restricted supply rules are as they were |
+
+
 ## The final ascent, from 1.8.0-dev.1, same branch
 
 Four more hours after the owner had read the handover of the night: the open electrical findings at their cause, the workbenches for other programs, a real mechanical view on the table, and a conversation that can use a model without trusting it. Every row is one commit that was pushed by itself.

@@ -3,7 +3,7 @@ export const AREAS = {
   electrical: ['audit', 'budget', 'checks', 'connect', 'contradict', 'design', 'electrical', 'evidence', 'interfaces', 'large', 'overvoltage', 'pinask', 'pins', 'power', 'reach', 'support', 'supply', 'supply-seen', 'units', 'verdict', 'volts', 'battery-rail'],
   circuits: ['circuit', 'circuit-questions', 'circuit-tools', 'examples', 'lab', 'lift', 'spice'],
   sheets: ['admit', 'datasheet', 'reader', 'research', 'research-services'],
-  proposals: ['change', 'effects', 'impact', 'proposals', 'recovery', 'replace', 'store', 'together', 'workflow'],
+  proposals: ['change', 'crossbench', 'effects', 'impact', 'proposals', 'recovery', 'replace', 'store', 'together', 'workflow'],
   language: ['assist', 'conditions', 'conditions-talk', 'intent', 'interpret', 'limits', 'ten', 'move', 'plain', 'planner', 'request', 'suppose', 'account', 'talk', 'ways', 'wish'],
   rights: ['authority', 'bridge', 'contract', 'crew-providers', 'findings', 'gate', 'gateway', 'handoff', 'local', 'mcp-benches', 'mcp-contract', 'minds', 'permit', 'provider-check', 'providers', 'research-security', 'runtime', 'security', 'sessions', 'stands', 'subject'],
   data: ['api', 'backup'],
