@@ -210,15 +210,31 @@ export function fwFollow(before: ProjectDoc, after: ProjectDoc, path: string, te
 }
 /** Lines of somebody's program that hold one of these numbers by themselves. A number can mean something else, so they are shown and not changed. */
 export function fwNumbers(path: string, text: string, numbers: string[]): { line: number; text: string }[] { const re = new RegExp(`(?<![\\w.])(?:${numbers.map((x) => x.replace(/\W/g, '')).join('|') || '(?!)'})(?![\\w.])`); const raw = text.split('\n'); return code(path, text).split('\n').flatMap((l, i) => (re.test(l) ? [{ line: i + 1, text: raw[i]!.trim().slice(0, 100) }] : [])); }
-/** The files that one file takes in, directly and through others. A name is looked up from the folder of the file that asks for it, then in the usual folders for headers. "Sure" holds only what one single file can be meant by, and nothing that is switched off. */
-export function fwReach(files: { path: string; text: string }[], from: string): { sure: Set<string>; open: string[] } {
-  const by = new Map(files.map((f) => [f.path, f])); const sure = new Set<string>(); const open: string[] = []; const queue = [from]; const flat = (p: string) => { const out: string[] = []; for (const q of p.split('/')) if (q === '..') out.pop(); else if (q && q !== '.') out.push(q); return out.join('/'); };
-  for (const path of queue) {
-    const f = by.get(path); if (!f) continue; const dir = path.split('/').slice(0, -1).join('/'); const py = /\.py$/i.test(path); const text = py ? f.text.replace(/#.*$/gm, '') : f.text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '').replace(/^[ \t]*#[ \t]*if[ \t]+0\b[\s\S]*?^[ \t]*#[ \t]*(?:endif|else|elif)\b.*$/gm, '');
-    const names = py ? [...text.matchAll(/^[ \t]*import[ \t]+(.+)$/gm)].flatMap((m) => m[1]!.split(',').map((x) => x.trim().split(/\s/)[0]!)).concat([...text.matchAll(/^[ \t]*from[ \t]+([\w.]+)[ \t]+import[ \t]+(.+)$/gm)].flatMap((m) => [m[1]!, ...m[2]!.split(',').map((x) => `${m[1]}.${x.trim().split(/\s/)[0]}`)])).map((x) => `${x.replace(/^\.+/, '').replaceAll('.', '/')}.py`) : [...text.matchAll(/^[ \t]*#[ \t]*include[ \t]*(["<])([^">]+)[">]/gm)].map((m) => m[2]!);
-    for (const n of names) { const near = flat(`${dir}/${n}`); const l = by.has(near) ? [near] : files.map((x) => x.path).filter((p) => p === flat(n) || p.endsWith(`/${flat(n)}`)); if (l.length > 1) open.push(n); else if (l.length === 1 && l[0] !== from && !sure.has(l[0]!)) { sure.add(l[0]!); queue.push(l[0]!); } }
+interface SourceText { path: string; text: string }
+/** What one file asks for. "Sure" is false for what stands under a condition that nobody here works out. What is switched off is left out. One pass over the lines, so that no file can hold the program up. */
+const asked = new WeakMap<SourceText, { name: string; sure: boolean }[]>();
+function asksFor(f: SourceText): { name: string; sure: boolean }[] {
+  const had = asked.get(f); if (had) return had; const out: { name: string; sure: boolean }[] = []; asked.set(f, out);
+  if (/\.py$/i.test(f.path)) {
+    for (const l of f.text.split('\n')) { const s = l.replace(/#.*$/, ''); const sure = !/^\s/.test(s); const put = (x: string) => { const n = x.trim().split(/\s/)[0]!.replace(/^\.+/, ''); if (/^[\w.]+$/.test(n)) out.push({ name: `${n.replaceAll('.', '/')}.py`, sure }); }; const a = /^\s*import\s+(.+)$/.exec(s); if (a) a[1]!.split(',').forEach(put); const b = /^\s*from\s+([\w.]+)\s+import\s+(.+)$/.exec(s); if (b) { put(b[1]!); for (const x of b[2]!.replace(/[()]/g, '').split(',')) if (x.trim()) put(`${b[1]}.${x.trim()}`); } }
+    return out;
   }
-  return { sure, open };
+  /* A text between quotes can hold what looks like a remark, so both are read in one go. */ const lines = f.text.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '"' ? m : m.replace(/[^\n]+/g, ' '))).split('\n').filter((l) => /^\s*#/.test(l)).map((l) => /^\s*#\s*(\w+)\s*(.*?)\s*$/.exec(l)).filter((m) => m !== null);
+  type Way = 'on' | 'maybe' | 'off'; const stack: { now: Way; /** What the other branch is. */ rest: Way }[] = [];
+  lines.forEach((m, n) => {
+    const [word, what] = [m[1]!, m[2]!]; const top = stack.at(-1);
+    if (word === 'if') stack.push(what === '0' ? { now: 'off', rest: 'on' } : what === '1' ? { now: 'on', rest: 'off' } : { now: 'maybe', rest: 'maybe' }); else if (word === 'ifndef') { /* The guard of a header is no condition. */ const next = lines[n + 1]; const guard = next?.[1] === 'define' && next[2]!.split(/\s/)[0] === what; stack.push(guard ? { now: 'on', rest: 'maybe' } : { now: 'maybe', rest: 'maybe' }); } else if (word === 'ifdef') stack.push({ now: 'maybe', rest: 'maybe' });
+    else if (word === 'else') { if (top) top.now = top.rest; } else if (word === 'elif') { if (top) { top.now = top.rest === 'off' ? 'off' : 'maybe'; if (top.rest === 'on') top.rest = 'maybe'; } } else if (word === 'endif') stack.pop();
+    else if (word === 'include') { const q = /^["<]([^">]+)[">]/.exec(what)?.[1]; if (q && !stack.some((x) => x.now === 'off')) out.push({ name: q.replaceAll('\\', '/'), sure: !stack.some((x) => x.now === 'maybe') }); }
+  });
+  return out;
+}
+/** The files that one file takes in, directly and through others. A name is looked up from the folder of the file that asks for it, and then everywhere. "Sure" holds only what one single file can be meant by, and "maybe" what a condition or two files of the same name leave open. */
+export function fwReach(files: SourceText[], from: string): { sure: Set<string>; maybe: Set<string> } {
+  const by = new Map(files.map((f) => [f.path, f])); const named = new Map<string, string[]>(); for (const f of files) { const b = f.path.split('/').at(-1)!; const l = named.get(b); if (l) l.push(f.path); else named.set(b, [f.path]); } const flat = (p: string) => { const out: string[] = []; for (const q of p.split('/')) if (q === '..') out.pop(); else if (q && q !== '.') out.push(q); return out.join('/'); };
+  const sure = new Set<string>(); const maybe = new Set<string>(); const found = (path: string, name: string) => { const near = flat(`${path.split('/').slice(0, -1).join('/')}/${name}`); if (by.has(near)) return [near]; const n = flat(name); return (named.get(n.split('/').at(-1)!) ?? []).filter((p) => p === n || p.endsWith(`/${n}`)); };
+  const later: string[] = []; const walk = (queue: string[], certain: boolean) => { const seen = certain ? sure : maybe; for (const path of queue) { const f = by.get(path); if (f) for (const a of asksFor(f)) { const l = found(path, a.name); const yes = certain && a.sure && l.length === 1; for (const p of l) { if (p === from || sure.has(p)) continue; if (yes) { sure.add(p); queue.push(p); } else if (certain) later.push(p); else if (!seen.has(p)) { maybe.add(p); queue.push(p); } } } } };
+  walk([from], true); const open = [...new Set(later)].filter((p) => !sure.has(p)); for (const p of open) maybe.add(p); walk(open, false); return { sure, maybe };
 }
 /** The code of a file without remarks. */ export const fwCode = (path: string, text: string): string => code(path, text);
 /** Compares the source files with the design as it is now. It reads text and runs nothing. */

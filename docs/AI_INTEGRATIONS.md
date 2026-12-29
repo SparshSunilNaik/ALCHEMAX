@@ -6,11 +6,11 @@ ALCHEMAX works without any model. AI can read projects and make suggestions, and
 
 "It works with AI" can mean five different things, so they are listed one by one.
 
-| Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
+| Level | Claude Code | Codex 0.180.0, a model with 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
 | --- | --- | --- | --- | --- |
 | 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
-| 2. The client connects and finds the tools | Not tested | **Yes, all 59 that there were then** | **Yes** | Through a script |
-| 3. The client itself runs a tool that only reads | Not tested | **Yes, without a model** | **Yes** | Yes |
+| 2. The client connects and finds the tools | Not tested | **Yes, all 90** | **Yes** | Through a script |
+| 3. The client itself runs a tool that only reads | Not tested | **Yes, six of them, without a model** | **Yes** | Yes |
 | 4. A model chooses and calls a tool | Not tested | With the local model: it read the task. Its own models could be billed and were not asked | **Yes, with the `lab` agent** | Yes |
 | 5. A model finishes a small task | Not tested | With the local model: 0 of 2 | **2 of 3** in two minutes each, and [2 of 3 as a task](DEMONSTRATIONS.md) | Yes, 3 of 3 |
 

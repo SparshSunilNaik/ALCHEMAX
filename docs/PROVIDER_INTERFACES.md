@@ -2,7 +2,7 @@
 
 What the installed programs offer, what their makers allow, and what was really tried. Read on 27 December 2026. The pages can change, so each statement has its source.
 
-Versions on the test computer: Claude Code 2.1.358, Codex 0.167.1, OpenCode 2.5.1, Ollama 0.40.26.
+Versions on the test computer: Claude Code 2.1.358, Codex 0.180.0 (its tasks with a model were run with 0.167.1), OpenCode 2.5.1, Ollama 0.40.26.
 
 ## What this means for ALCHEMAX
 

@@ -7,7 +7,8 @@ On the branch `development/v1.9-native-tools`. Every row is one commit that was 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
 | 1 | The last three corrections of 1.9.0-dev.4, looked at by the same two AI reviewers. Four serious points, all with unusual files or with limits: two pin files, a version that stayed with another platform, a limit that was said to be written down and was not, and one that was passed over | `bb270bf` | 6,298 unit tests, among them the cases of the reviewers | These corrections were not looked at again yet |
-| 2 | Which copy a program is connected to. The server notes a connection with its version, tools and process. The Intelligence page and `npm run connection` show it, with the command for this folder | NEXT | 6,311 unit tests, 8 of them new with the real server process, and the page in three browsers | No program with a model has connected to this version yet |
+| 2 | Which copy a program is connected to. The server notes a connection with its version, tools and process. The Intelligence page and `npm run connection` show it, with the command for this folder | `7c3cb8f` | 6,311 unit tests, 8 of them new with the real server process, and the page in three browsers | No program with a model has connected to this version yet |
+| 3 | What the same two AI reviewers found in checkpoints 1 and 2. Three conditions were called kept and were not, which checkpoint 1 had caused, and the pin file of a test could be changed instead of the one of the program. Nothing serious in the note of a connection. An older fault as well: a server could stop when two started at once | NEXT | 6,346 unit tests, and 234 starts in pairs before and after | A last look at these corrections. The connection note can be wrong when a process number is used again, or in a copied data folder |
 
 ## A conversation that reads a whole message, from 1.9.0-dev.3
 

@@ -9,7 +9,8 @@ import { linkView, START, startIn } from '../src/server/links.ts';
 import { MCP_TOOLS } from '../src/mcp/tools.ts';
 import { PROVIDERS } from '../src/core/providers.ts';
 
-const data = resolve(process.env.ALCHEMAX_DATA ?? join(ROOT, 'data')); const file = join(data, 'alchemax.db'); const db = existsSync(file) ? new DatabaseSync(file, { readOnly: true }) : null;
+const data = resolve(process.env.ALCHEMAX_DATA ?? join(ROOT, 'data')); const file = join(data, 'alchemax.db'); let db: DatabaseSync | null = null;
+try { if (existsSync(file)) { db = new DatabaseSync(file, { readOnly: true }); db.exec('PRAGMA busy_timeout=5000'); db.prepare('SELECT COUNT(*) FROM settings').get(); } } catch (e) { console.error(`The data in ${data} could not be read, so nobody can say whether a program is connected: ${(e as Error).message}`); process.exit(1); }
 const book = { setting: (k: string, or: string) => (db?.prepare('SELECT value FROM settings WHERE key=?').get(k) as { value: string } | undefined)?.value ?? or, setSetting: () => undefined };
 console.log(`This copy: ALCHEMAX ${VERSION}, ${MCP_TOOLS.length} tools\nFolder:    ${ROOT}\nData:      ${data}${db ? '' : ' (nothing stored yet)'}\n`);
 for (const id of CLIENT_IDS) {
