@@ -1,5 +1,17 @@
 # Checkpoints
 
+## What nobody knows yet, from 1.9.0-dev.2
+
+On the branch `development/v1.9-open-parts`. The fourth group of what the desk timer found. Every row is one commit that was pushed by itself.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | A part without a known model, a budget and the setup of the firmware can be proposed. A replacement takes the wires of an open part along. The three models of the Raspberry Pi 3, from the documents of the maker. An idea no longer gets another board when the library knows several models of the one that was named | `65e29dc` | 5,964 unit tests, 600 drafted ideas compared with the version before (no difference), a made-up timer without any model through the real server | The separate review and the browser tests |
+| 2 | The separate review and its corrections. One serious finding: single rules about wires counted as passed while a part on these wires was unknown. Now none does. Five moderate ones: two spellings of one label became two pins, a supply pin could be guessed, Arduino labels were not read, and a firmware setup and a price stayed valid when the board or the currency changed. The smaller ones as well: starting files come only with their setup, a question ends with its part, and what the owner wrote there is kept | `e406696` | 5,970 unit tests, one for every finding. The nine proposals that wait in the development data are judged as before | A second look of the reviewer, and the browser tests |
+| 3 | The second look of the reviewer. Nothing serious. Four moderate gaps, two of them made by the corrections: with two boards the project file and the program could be written for different ones, and pins with almost the same name could be taken for one. All four are corrected, and a fifth from before, a RESET label that could land on an ordinary pin. One place now says which board a program is for, a pin that is called by its name is that pin or none, and another version of a proposal leaves out files for a board that changed | `5a7c4bc` | 5,973 unit tests, 539 browser tests in three browsers on the commit before | A last look, and the browser tests once more |
+| 4 | The last look of the reviewer: nothing serious, three moderate gaps and four small ones, all corrected. All three came from looking at single items. Now the design that comes out of a revision is compared with the one before, and when its board or framework differs, the files that were worked out for the old one leave it. A Raspberry Pi counts as the board of a program only when there is no microcontroller. A label that is a word, or whose pin is taken, is dropped with the reason | `3074b5f` | 5,975 unit tests. 60,000 random designs with known parts give the same wires as the version before | These last corrections were tested and not reviewed again |
+| 5 | Everything verified on the final code, in a fresh copy from GitHub: install, build, all browser tests and the demonstrations | `b565cf5` | 5,975 unit tests, 539 browser tests in three browsers, demonstrations without a failure. [Results](TESTING.md) | Not in `main` yet. Three misread kinds of sentences, the supply findings and a review by a person |
+
 ## Proposals that build on each other, from 1.9.0-dev.1
 
 On the branch `development/v1.9-proposals`, after an exercise in which an AI program designed a desk timer through the 84 tools and wrote down what got in its way. This step corrects what it found first. Every row is one commit that was pushed by itself.

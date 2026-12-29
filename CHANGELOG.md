@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.9.0-dev.3, 29 December 2026
+
+A development build. It goes on with the list from the desk timer: what nobody knows yet can be proposed as unknown. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
+
+New:
+
+- **A part without a known model.** "An ESP32" goes into the design as a name and a question, with no pins, no limits and no size. It can be wired by the labels that are printed on it, and no rule passes it. When you know which one it is, a replacement takes the wires along: 21 becomes IO21 on an ESP32 board and GP2 on a Raspberry Pi. Every such pin says that it has to be compared with the real part
+- **A budget by proposal.** Prices that are entered already are never read in another currency
+- **Firmware set up by proposal,** with its starting files and a program for the wiring. Without an exact board there are only the starting files, and the answer says so. No file of yours is replaced by a starting file
+- **The Raspberry Pi 3 is in the library:** Model B, Model B+ and Model A+, from the documents of the maker. What they do not say is unknown, such as the peak current and how much the 3.3 V pins can give. "Raspberry Pi 3" alone still stays a question
+
+Corrected:
+
+- An idea with a board of which the library knows several models could have got another board. With the new records, "my Raspberry Pi 3" would have become a Raspberry Pi 5. It stays open now
+- **A rule about wires gives no pass any more while a wired part has no documented pins.** Two boards without a known model, joined transmit to transmit, counted as "passed" in some rules. They say "not checked" now, with the part. This holds for designs from before as well
+- **With two boards in a design, the project file, the pin file and the program speak of one board:** the one that the firmware is set up for. The pin file always took the first one before
+- Another version of a proposal leaves out the files that were worked out for a board that changed or went
+- A price that waits in a proposal is out of date when the currency of the design changes, and the setup of the firmware when the board changes
+- A board that was left out of the design no longer counts as the one that the firmware is set up for
+- When the library gets a record that you made yourself before, yours stays the one that counts, and you can still correct it
+
+The 90 tools are the same. Three of them, `proposal_preview`, `proposal_submit` and `proposal_revise`, take the three new kinds of items, and a test now compares all 90 with a stored copy.
+
 ## 1.9.0-dev.2, 29 December 2026
 
 A development build. An AI program had designed a desk timer through the 84 tools of 1.9.0-dev.1 and wrote down what was wrong and what got in its way. This version corrects the first three groups of that list. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass, and their open findings are not corrected here.

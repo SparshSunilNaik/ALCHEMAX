@@ -73,6 +73,17 @@ That a program connects and lists the tools says that it is connected. It says n
 
 **The comparison flatters the second run:** the program knew the design, the parts and the mistakes of the first one, and the tools were corrected while it tried them out. It took 45 calls to try them and 40 for the run that is counted. Two more open questions are no step back: one is the more careful name of the supply, and one is new, that the body of the board is larger than the board in the library, which is right because of its antenna.
 
+## What a brief does not say
+
+A brief says "an ESP32 and a small OLED display", and no model. A program then has two honest ways and one bad one. It can ask, or it can propose the part as open. To choose a board that looks likely would bring pins and limits that nobody has confirmed.
+
+| Item | What it does |
+| --- | --- |
+| `{"op":"part.open","ref":"U1","name":"ESP32 board","tell":"Read the print on the metal can"}` | A name and a question for you. It can be wired by its printed labels, and every check says that the part is not known |
+| `replace` in `proposal_submit` | Puts the exact part there later and takes the wires along, by the kind of each wire, the name of its net and the label of its pin. What does not fit for certain is dropped with the reason |
+| `{"op":"budget.set","amount":2000,"currency":"INR"}` | A limit on the cost. Prices stay unknown until you enter them |
+| `{"op":"firmware.setup","framework":"portable-c"}` | The framework. With `"with":["firmware"]` the starting files come along, and a program when the board is known |
+
 ## One task to try
 
 1. In ALCHEMAX choose **Example: sensor box (fictional)**. Under **Intelligence**, prepare a task for Claude Code or Codex with "propose changes" and "run calculations" allowed, and copy the line it gives you.

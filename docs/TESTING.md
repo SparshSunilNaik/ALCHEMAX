@@ -25,6 +25,29 @@
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
+## Results for 1.9.0-dev.3
+
+On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1, all on `3074b5f`, the last change to the program.
+
+| Check | Result |
+| --- | --- |
+| Types, build | No errors |
+| Unit and integration | 5,975 passed, 0 failed, and 5 written down as not done yet |
+| Chromium, Firefox, WebKit | 539 passed, 0 failed, 2 not run in WebKit on purpose |
+| Demonstrations | The older one: 23 of 24. Circuits: 24. Integrity: 20. The six inventions with the workflows: 85 done, 8 left out with the reason, 0 failed. No local model was running |
+| Known parts | 60,000 random designs in which one part replaces another: the same wires as 1.9.0-dev.2 |
+| Ideas | 600 drafted ideas compared with 1.9.0-dev.2: the same parts, wires and questions |
+| Scan for private data | Nothing found |
+| A fresh copy from GitHub: install, types, build | Passed |
+| `npm audit` | 0 known vulnerabilities |
+| The proposals that wait in the development data | All nine are judged as before |
+
+**A timer without any model, through the real server.** On a copy of the data, a brief that says "an ESP32, a small OLED display and two buttons, under 2,000 rupees" became one proposal with four open parts, their wires, the budget and the starting files: 14 calls, none failed, 25,249 characters. No board was chosen. Naming the board afterwards puts the display on IO21 and IO22 of an ESP32-DevKitC V4, and on GP2 and GP3 of a Raspberry Pi 3 Model B+. It was called by a script that Claude Code wrote, and not by Claude Code through its own connection.
+
+**What went wrong on the way.** The first complete browser run had 59 failures. Most came from the copy it ran in, which only pointed to its modules. The others used the Raspberry Pi 3 as a part that the library does not have. These tests now get a library without it. A speed limit of 20 seconds was missed twice while ten test processes ran at once. With five, and alone, it holds, and the old version is as fast.
+
+Not repeated for this version: the long run of steady use, and the unseen sentences.
+
 ## Results for 1.9.0-dev.2
 
 On 29 December 2026, macOS, Apple M4 on battery, Node 26.15.1, all on `f9e240c`, the last change to the program, unless it says otherwise.

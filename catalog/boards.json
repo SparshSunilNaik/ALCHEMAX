@@ -5395,5 +5395,1577 @@
    "Seeed's shop page could not be opened, so availability is unknown."
   ],
   "lastVerified": "2026-12-26"
+ },
+ {
+  "id": "raspberry-pi-3-model-b",
+  "family": "raspberry-pi",
+  "name": "Raspberry Pi 3 Model B",
+  "manufacturer": "Raspberry Pi Ltd",
+  "mpn": "Raspberry Pi 3 Model B",
+  "variant": "BCM2837 1.2 GHz quad core, 1 GB RAM",
+  "revision": "unknown",
+  "summary": "Linux single-board computer with four USB 2.0 ports, 100 Mbit/s Ethernet, wireless LAN, Bluetooth Low Energy, HDMI and the 40-pin header.",
+  "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "datasheetUrl": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-mechanical-drawing.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Micro USB power input, on the product page only \"up to 2.5A\". The voltage is from the computer documentation, which words it as a 5.1 V supply. No min/max is given; low-voltage warnings start at 4.63 V +/-5%."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "40-pin header GPIO."
+   },
+   "ioMaxV": {
+    "max": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Documentation states inputs are 3.3 V tolerant and not 5 V tolerant."
+   },
+   "gpioMaxMa": {
+    "max": 16,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Listed for BCM2837 boards. All GPIO pins combined: 50 mA maximum."
+   },
+   "supplyMa": {
+    "typ": 400,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Typical bare-board active current with no peripherals. Peak load is higher; the documentation measured up to 0.75 A while starting."
+   },
+   "outputMaxMa": {
+    "basis": "unknown",
+    "note": "No current limit for the 3V3 pins is specified. The documentation says only that the 3.3 V supply was designed for about 3 mA per GPIO pin, and all GPIO pins together must stay under 50 mA."
+   },
+   "recommendedSupplyMa": {
+    "typ": 2500,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "What the supply should be able to deliver. The board itself draws less."
+   },
+   "tempC": {
+    "basis": "unknown",
+    "note": "Neither the product page nor the documentation gives a range for this model."
+   },
+   "usbTotalMa": {
+    "max": 1200,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Maximum total USB peripheral current draw."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart",
+   "usb",
+   "hdmi",
+   "dsi",
+   "csi",
+   "ethernet",
+   "wifi",
+   "bluetooth",
+   "pwm"
+  ],
+  "pins": [
+   {
+    "name": "3V3.1",
+    "pos": "1",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "5V.1",
+    "pos": "2",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP2",
+    "pos": "3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "5V.2",
+    "pos": "4",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP3",
+    "pos": "5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "GND.1",
+    "pos": "6",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP4",
+    "pos": "7",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP14",
+    "pos": "8",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-tx"
+    ]
+   },
+   {
+    "name": "GND.2",
+    "pos": "9",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP15",
+    "pos": "10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-rx"
+    ]
+   },
+   {
+    "name": "GP17",
+    "pos": "11",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP18",
+    "pos": "12",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP27",
+    "pos": "13",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GND.3",
+    "pos": "14",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP22",
+    "pos": "15",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP23",
+    "pos": "16",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "3V3.2",
+    "pos": "17",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "GP24",
+    "pos": "18",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP10",
+    "pos": "19",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.4",
+    "pos": "20",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP9",
+    "pos": "21",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso"
+    ]
+   },
+   {
+    "name": "GP25",
+    "pos": "22",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP11",
+    "pos": "23",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "GP8",
+    "pos": "24",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GND.5",
+    "pos": "25",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP7",
+    "pos": "26",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP0",
+    "pos": "27",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "ID_SD: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP1",
+    "pos": "28",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "ID_SC: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP5",
+    "pos": "29",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GND.6",
+    "pos": "30",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP6",
+    "pos": "31",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP12",
+    "pos": "32",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP13",
+    "pos": "33",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GND.7",
+    "pos": "34",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP19",
+    "pos": "35",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP16",
+    "pos": "36",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP26",
+    "pos": "37",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP20",
+    "pos": "38",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.8",
+    "pos": "39",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP21",
+    "pos": "40",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "dims": {
+   "l": 85,
+   "w": 56,
+   "basis": "verified",
+   "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-mechanical-drawing.pdf",
+   "note": "PCB outline. Mounting holes 58 x 49 mm, inset 3.5 mm. The sockets stand up to 16 mm above the board, and some stick out over its edge by an amount that the drawing does not give."
+  },
+  "package": "Single-board computer, 2 x 20 header, 2.54 mm pitch",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-29"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Raspberry Pi states production until at least January 2028.",
+   "Function tags show the typical header functions plus clock and PWM alternates from the BCM2835 peripherals datasheet, which Raspberry Pi names as the reference for earlier models.",
+   "GP12/GP18 share PWM channel 0 and GP13/GP19 share PWM channel 1.",
+   "No analog inputs. Pin names follow the documentation table (GP2 is GPIO 2).",
+   "This board runs Linux. ALCHEMAX writes no program for it."
+  ],
+  "i2cAddresses": [],
+  "lastVerified": "2026-12-29",
+  "traits": {
+   "processor": {
+    "text": "Quad Core 1.2GHz Broadcom BCM2837 64bit CPU",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "memory": {
+    "text": "1GB RAM",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "storage": {
+    "text": "Micro SD port for loading your operating system and storing data",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "usb": {
+    "text": "4 USB 2 ports",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "wireless": {
+    "text": "BCM43438 wireless LAN and Bluetooth Low Energy (BLE) on board",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "network": {
+    "text": "100 Base Ethernet",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "video": {
+    "text": "Full size HDMI",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "camera": {
+    "text": "CSI camera port for connecting a Raspberry Pi camera",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "header": {
+    "text": "40-pin extended GPIO",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   },
+   "powerInput": {
+    "text": "Upgraded switched Micro USB power source up to 2.5A",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b/"
+   }
+  }
+ },
+ {
+  "id": "raspberry-pi-3-model-b-plus",
+  "family": "raspberry-pi",
+  "name": "Raspberry Pi 3 Model B+",
+  "manufacturer": "Raspberry Pi Ltd",
+  "mpn": "Raspberry Pi 3 Model B+",
+  "variant": "BCM2837B0 1.4 GHz quad Cortex-A53, 1 GB LPDDR2",
+  "revision": "unknown",
+  "summary": "Linux single-board computer with four USB 2.0 ports, Gigabit Ethernet over USB 2.0, dual-band wireless LAN, Bluetooth 4.2, HDMI and the 40-pin header.",
+  "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "datasheetUrl": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-plus-product-brief.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-plus-product-brief.pdf",
+    "note": "Micro USB power input: 5V/2.5A DC. The computer documentation words it as a 5.1 V supply. No min/max is given; low-voltage warnings start at 4.63 V +/-5%."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "40-pin header GPIO."
+   },
+   "ioMaxV": {
+    "max": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Documentation states inputs are 3.3 V tolerant and not 5 V tolerant."
+   },
+   "gpioMaxMa": {
+    "max": 16,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Listed for BCM2837 boards. All GPIO pins combined: 50 mA maximum."
+   },
+   "supplyMa": {
+    "typ": 500,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Typical bare-board active current with no peripherals. Peak load is higher; no maximum is given."
+   },
+   "outputMaxMa": {
+    "basis": "unknown",
+    "note": "No current limit for the 3V3 pins is specified. The documentation says only that the 3.3 V supply was designed for about 3 mA per GPIO pin, and all GPIO pins together must stay under 50 mA."
+   },
+   "recommendedSupplyMa": {
+    "typ": 2500,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "What the supply should be able to deliver. The board itself draws less."
+   },
+   "tempC": {
+    "min": 0,
+    "max": 50,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-plus-product-brief.pdf",
+    "note": "Operating temperature."
+   },
+   "usbTotalMa": {
+    "max": 1200,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Maximum total USB peripheral current draw."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart",
+   "usb",
+   "hdmi",
+   "dsi",
+   "csi",
+   "ethernet",
+   "wifi",
+   "bluetooth",
+   "pwm"
+  ],
+  "pins": [
+   {
+    "name": "3V3.1",
+    "pos": "1",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "5V.1",
+    "pos": "2",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP2",
+    "pos": "3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "5V.2",
+    "pos": "4",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP3",
+    "pos": "5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "GND.1",
+    "pos": "6",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP4",
+    "pos": "7",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP14",
+    "pos": "8",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-tx"
+    ]
+   },
+   {
+    "name": "GND.2",
+    "pos": "9",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP15",
+    "pos": "10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-rx"
+    ]
+   },
+   {
+    "name": "GP17",
+    "pos": "11",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP18",
+    "pos": "12",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP27",
+    "pos": "13",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GND.3",
+    "pos": "14",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP22",
+    "pos": "15",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP23",
+    "pos": "16",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "3V3.2",
+    "pos": "17",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "GP24",
+    "pos": "18",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP10",
+    "pos": "19",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.4",
+    "pos": "20",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP9",
+    "pos": "21",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso"
+    ]
+   },
+   {
+    "name": "GP25",
+    "pos": "22",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP11",
+    "pos": "23",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "GP8",
+    "pos": "24",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GND.5",
+    "pos": "25",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP7",
+    "pos": "26",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP0",
+    "pos": "27",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "ID_SD: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP1",
+    "pos": "28",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "ID_SC: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP5",
+    "pos": "29",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GND.6",
+    "pos": "30",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP6",
+    "pos": "31",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP12",
+    "pos": "32",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP13",
+    "pos": "33",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GND.7",
+    "pos": "34",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP19",
+    "pos": "35",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP16",
+    "pos": "36",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP26",
+    "pos": "37",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP20",
+    "pos": "38",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.8",
+    "pos": "39",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP21",
+    "pos": "40",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "dims": {
+   "l": 85,
+   "w": 56,
+   "basis": "verified",
+   "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-b-plus-mechanical-drawing.pdf",
+   "note": "PCB outline. Mounting holes 58 x 49 mm, inset 3.5 mm. The sockets stand up to 16 mm above the board, and some stick out over its edge by an amount that the drawing does not give."
+  },
+  "package": "Single-board computer, 2 x 20 header, 2.54 mm pitch",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-29"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Raspberry Pi states production until at least January 2028.",
+   "Power over Ethernet needs a separate PoE HAT.",
+   "Function tags show the typical header functions plus clock and PWM alternates from the BCM2835 peripherals datasheet, which Raspberry Pi names as the reference for earlier models.",
+   "GP12/GP18 share PWM channel 0 and GP13/GP19 share PWM channel 1.",
+   "No analog inputs. Pin names follow the documentation table (GP2 is GPIO 2).",
+   "This board runs Linux. ALCHEMAX writes no program for it."
+  ],
+  "i2cAddresses": [],
+  "lastVerified": "2026-12-29",
+  "traits": {
+   "processor": {
+    "text": "Broadcom BCM2837B0, Cortex-A53 (ARMv8) 64-bit SoC @ 1.4GHz",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "memory": {
+    "text": "1GB LPDDR2 SDRAM",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "storage": {
+    "text": "Micro SD port for loading your operating system and storing data",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "usb": {
+    "text": "4 USB 2.0 ports",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "wireless": {
+    "text": "2.4GHz and 5GHz IEEE 802.11.b/g/n/ac wireless LAN, Bluetooth 4.2, BLE",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "network": {
+    "text": "Gigabit Ethernet over USB 2.0 (maximum throughput 300 Mbps)",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "video": {
+    "text": "Full-size HDMI",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "camera": {
+    "text": "CSI camera port for connecting a Raspberry Pi camera",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "header": {
+    "text": "Extended 40-pin GPIO header",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   },
+   "powerInput": {
+    "text": "5V/2.5A DC power input",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/"
+   }
+  }
+ },
+ {
+  "id": "raspberry-pi-3-model-a-plus",
+  "family": "raspberry-pi",
+  "name": "Raspberry Pi 3 Model A+",
+  "manufacturer": "Raspberry Pi Ltd",
+  "mpn": "Raspberry Pi 3 Model A+",
+  "variant": "BCM2837B0 1.4 GHz quad Cortex-A53, 512 MB LPDDR2",
+  "revision": "unknown",
+  "summary": "Compact Linux single-board computer with one USB 2.0 port, dual-band wireless LAN, Bluetooth 4.2, HDMI and the 40-pin header. It has no Ethernet socket.",
+  "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "datasheetUrl": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-a-plus-product-brief.pdf",
+  "ratings": {
+   "supplyV": {
+    "typ": 5,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-a-plus-product-brief.pdf",
+    "note": "Micro USB power input: 5V/2.5A DC. The computer documentation words it as a 5.1 V supply. No min/max is given; low-voltage warnings start at 4.63 V +/-5%."
+   },
+   "logicV": {
+    "typ": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "40-pin header GPIO."
+   },
+   "ioMaxV": {
+    "max": 3.3,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Documentation states inputs are 3.3 V tolerant and not 5 V tolerant."
+   },
+   "gpioMaxMa": {
+    "max": 16,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Listed for BCM2837 boards. All GPIO pins combined: 50 mA maximum."
+   },
+   "supplyMa": {
+    "typ": 350,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "Typical bare-board active current with no peripherals. Peak load is higher; no maximum is given."
+   },
+   "outputMaxMa": {
+    "basis": "unknown",
+    "note": "No current limit for the 3V3 pins is specified. The documentation says only that the 3.3 V supply was designed for about 3 mA per GPIO pin, and all GPIO pins together must stay under 50 mA."
+   },
+   "recommendedSupplyMa": {
+    "typ": 2500,
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "note": "What the supply should be able to deliver. The board itself draws less."
+   },
+   "tempC": {
+    "min": 0,
+    "max": 50,
+    "basis": "verified",
+    "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-a-plus-product-brief.pdf",
+    "note": "Operating temperature."
+   },
+   "usbTotalMa": {
+    "basis": "unknown",
+    "note": "The documentation says only: limited by PSU, board, and connector ratings."
+   }
+  },
+  "interfaces": [
+   "gpio",
+   "i2c",
+   "spi",
+   "uart",
+   "usb",
+   "hdmi",
+   "dsi",
+   "csi",
+   "wifi",
+   "bluetooth",
+   "pwm"
+  ],
+  "pins": [
+   {
+    "name": "3V3.1",
+    "pos": "1",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "5V.1",
+    "pos": "2",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP2",
+    "pos": "3",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "5V.2",
+    "pos": "4",
+    "role": "power-out",
+    "fns": [],
+    "caution": "5 V output to peripherals. Also documented as a 5 V input (e.g. from a PoE+ HAT); never feed it while another supply is connected.",
+    "volts": 5
+   },
+   {
+    "name": "GP3",
+    "pos": "5",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "Fixed 1.8k pull-up to 3.3 V on the board."
+   },
+   {
+    "name": "GND.1",
+    "pos": "6",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP4",
+    "pos": "7",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP14",
+    "pos": "8",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-tx"
+    ]
+   },
+   {
+    "name": "GND.2",
+    "pos": "9",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP15",
+    "pos": "10",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "uart-rx"
+    ]
+   },
+   {
+    "name": "GP17",
+    "pos": "11",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP18",
+    "pos": "12",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP27",
+    "pos": "13",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GND.3",
+    "pos": "14",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP22",
+    "pos": "15",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP23",
+    "pos": "16",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "3V3.2",
+    "pos": "17",
+    "role": "power-out",
+    "fns": [],
+    "caution": "Low-current output for peripherals. Current limit not specified.",
+    "volts": 3.3
+   },
+   {
+    "name": "GP24",
+    "pos": "18",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP10",
+    "pos": "19",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.4",
+    "pos": "20",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP9",
+    "pos": "21",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso"
+    ]
+   },
+   {
+    "name": "GP25",
+    "pos": "22",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP11",
+    "pos": "23",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   },
+   {
+    "name": "GP8",
+    "pos": "24",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GND.5",
+    "pos": "25",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP7",
+    "pos": "26",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP0",
+    "pos": "27",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-sda"
+    ],
+    "caution": "ID_SD: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP1",
+    "pos": "28",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "i2c-scl"
+    ],
+    "caution": "ID_SC: reserved for HAT identification EEPROM. Avoid for general use."
+   },
+   {
+    "name": "GP5",
+    "pos": "29",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GND.6",
+    "pos": "30",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP6",
+    "pos": "31",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "clock"
+    ]
+   },
+   {
+    "name": "GP12",
+    "pos": "32",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP13",
+    "pos": "33",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GND.7",
+    "pos": "34",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP19",
+    "pos": "35",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-miso",
+     "pwm"
+    ]
+   },
+   {
+    "name": "GP16",
+    "pos": "36",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-cs"
+    ]
+   },
+   {
+    "name": "GP26",
+    "pos": "37",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio"
+    ]
+   },
+   {
+    "name": "GP20",
+    "pos": "38",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-mosi"
+    ]
+   },
+   {
+    "name": "GND.8",
+    "pos": "39",
+    "role": "ground",
+    "fns": [],
+    "volts": 0
+   },
+   {
+    "name": "GP21",
+    "pos": "40",
+    "role": "signal",
+    "dir": "io",
+    "fns": [
+     "gpio",
+     "spi-sck"
+    ]
+   }
+  ],
+  "pinsBasis": "verified",
+  "pinsSrc": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+  "dims": {
+   "l": 65,
+   "w": 56,
+   "basis": "verified",
+   "src": "https://datasheets.raspberrypi.com/rpi3/raspberry-pi-3-a-plus-mechanical-drawing.pdf",
+   "note": "PCB outline. Mounting holes 58 x 49 mm, inset 3.5 mm. The pin header is the tallest part, 8.5 mm above the board, and some sockets stick out over the edge by an amount that the drawing does not give."
+  },
+  "package": "Single-board computer, 2 x 20 header, 2.54 mm pitch",
+  "availability": {
+   "status": "active",
+   "checked": "2026-12-29"
+  },
+  "confidence": "official-docs",
+  "notes": [
+   "Raspberry Pi states production until at least January 2030.",
+   "No Ethernet socket.",
+   "Function tags show the typical header functions plus clock and PWM alternates from the BCM2835 peripherals datasheet, which Raspberry Pi names as the reference for earlier models.",
+   "GP12/GP18 share PWM channel 0 and GP13/GP19 share PWM channel 1.",
+   "No analog inputs. Pin names follow the documentation table (GP2 is GPIO 2).",
+   "This board runs Linux. ALCHEMAX writes no program for it."
+  ],
+  "i2cAddresses": [],
+  "lastVerified": "2026-12-29",
+  "traits": {
+   "processor": {
+    "text": "Broadcom BCM2837B0, Cortex-A53 (ARMv8) 64-bit SoC @ 1.4GHz",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "memory": {
+    "text": "512MB LPDDR2 SDRAM",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "storage": {
+    "text": "Micro SD port for loading your operating system and storing data",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "usb": {
+    "text": "Single USB 2.0 ports",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "wireless": {
+    "text": "2.4GHz and 5GHz IEEE 802.11.b/g/n/ac wireless LAN, Bluetooth 4.2/BLE",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "video": {
+    "text": "Full-size HDMI",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "camera": {
+    "text": "CSI camera port for connecting a Raspberry Pi Camera",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "header": {
+    "text": "Extended 40-pin GPIO header",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   },
+   "powerInput": {
+    "text": "5V/2.5A DC power input",
+    "basis": "verified",
+    "src": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/"
+   }
+  }
  }
 ]

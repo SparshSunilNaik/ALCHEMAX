@@ -5,8 +5,11 @@ import type { Op, ProposalItem } from './proposal.ts';
 import { touchesMech } from './mech.ts';
 import { touchesLab } from './lab.ts';
 import { touchesFab } from './fab.ts';
+import { boardFor } from './firmware.ts';
 
 type Find = (id: string | undefined) => CatalogPart | undefined;
+/** Marks a record that is written down since 1.9.0-dev.3. A proposal from before has no such mark, and that alone does not make it out of date. */
+const LATER = '+';
 /** The records that an operation relies on, by name. A name without a record means "it was not there". Every operation is listed, so a new one cannot be forgotten: it would not compile. */
 export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, unknown> {
   const find = <T extends { id: string }>(l: T[] | undefined, id: string) => l?.find((x) => x.id === id) ?? null; const at = (r: string) => doc.parts.find((x) => x.ref === r);
@@ -25,6 +28,7 @@ export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, un
   const volts = (r: string): Record<string, unknown> => { const x = doc.rails.find((y) => y.id === at(r)?.railId); return { [`the supply voltage of ${r}`]: x?.volts ?? null }; };
   switch (o.op) {
     case 'part.add': case 'part.set': return { [`part ${o.ref}`]: part(o.ref), ...known(o.componentId ?? at(o.ref)?.componentId), ...(o.railId ? { [`rail ${o.railId}`]: rail(o.railId) } : {}) };
+    case 'part.open': return { [`part ${o.ref}`]: part(o.ref), ...(o.railId ? { [`rail ${o.railId}`]: rail(o.railId) } : {}) }; case 'budget.set': return { 'the budget': doc.budget }; case 'firmware.setup': return { 'the firmware settings': doc.firmware ? [doc.firmware.board, doc.firmware.framework] : null, 'the board for the firmware': boardFor(doc, lookup) };
     case 'part.reject': return { [`part ${o.ref}`]: part(o.ref), [`wires of ${o.ref}`]: wires(o.ref) };
     case 'part.replace': return { [`part ${o.ref}`]: part(o.ref), [`wires of ${o.ref}`]: wires(o.ref), ...railOf(o.ref), ...known(at(o.ref)?.componentId), ...known(o.componentId) };
     case 'connection.add': return Object.fromEntries([o.from, o.to].flatMap((e) => [[`part ${e.ref}`, part(e.ref)?.c ?? null], [`pin ${e.pin} of ${e.ref}`, ['i2c', 'power', 'ground'].includes(o.signal) ? [] : pin(e)], ...Object.entries({ ...known(at(e.ref)?.componentId), ...volts(e.ref) })]));
@@ -34,13 +38,13 @@ export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, un
     case 'enclosure.board': return { [`the mount ${o.id}`]: find(doc.enclosure?.boards, o.id), ...known(o.componentId) }; case 'enclosure.unmount': return { [`the mount ${o.id}`]: find(doc.enclosure?.boards, o.id) };
     case 'block.set': return { [`block ${o.id}`]: find(doc.blocks, o.id)?.label ?? null }; case 'link.remove': return { [`line ${o.id}`]: find(doc.links, o.id) }; case 'check.reopen': return { [`check ${o.id}`]: find(doc.checks, o.id)?.status ?? null }; case 'step.reopen': { /* Whether it was done meanwhile makes no difference: then it has to be opened all the more. */ const x = find(doc.steps, o.id); return { [`step ${o.id}`]: x ? [x.title, x.detail, x.parts] : null }; } case 'firmware.set': return { 'the firmware board': doc.firmware?.board ?? null };
     // A pin file is written from the whole wiring, so any other wire makes it wrong. A part without a wire does not appear in it.
-    case 'firmware.file': { const on = new Set(doc.connections.flatMap((c) => [c.from.ref, c.to.ref])); return { 'the wiring': [...doc.connections.map((c) => `${live(c)} ${c.net ?? ''}`).sort(), ...doc.parts.filter((p) => on.has(p.ref)).map((p) => `${p.ref} ${p.componentId ?? p.name}`)], 'the firmware settings': doc.firmware ? [doc.firmware.board, doc.firmware.framework] : null }; }
+    case 'firmware.file': { const on = new Set(doc.connections.flatMap((c) => [c.from.ref, c.to.ref])); return { 'the wiring': [...doc.connections.map((c) => `${live(c)} ${c.net ?? ''}`).sort(), ...doc.parts.filter((p) => on.has(p.ref)).map((p) => `${p.ref} ${p.componentId ?? p.name}`)], 'the firmware settings': doc.firmware ? [doc.firmware.board, doc.firmware.framework] : null, /* Such a file names the board itself, wired or not. */ ...(/(?:^|\/)(?:platformio\.ini|CMakeLists\.txt)$/i.test(o.path) ? { [`${LATER}the board for the firmware`]: boardFor(doc, lookup) } : {}) }; }
     // Steps and checks say which pins to join and which voltage to expect.
     case 'step.add': { const x = o.step; const which = (r: string) => { const p = at(r); return p ? [p.componentId ?? p.name, p.status === 'rejected'] : null; }; return { /* Readings on every rail are only complete while no rail is added. */ ...(x.measure?.length ? { 'the list of rails': doc.rails.map((r) => r.id).sort() } : {}), ...named([x.title, x.detail, x.verify, x.warning, x.purpose, x.note, ...(x.criteria ?? []), ...(x.measure ?? []).map((m) => m.what)].filter(Boolean).join(' ')), ...Object.fromEntries((x.parts ?? []).map((r) => [`which part ${r} is`, which(r)])), ...Object.fromEntries((x.connections ?? []).map((c) => { const w = find(doc.connections, c); return [`wire ${c}`, w ? live(w) : null]; })) }; }
     case 'check.add': return named(`${o.text} ${o.expected ?? ''}`); case 'assumption.add': return named(`${o.text} ${o.note ?? ''}`); case 'risk.add': return named(`${o.title} ${o.mitigation}`);
     // These are words to think about or a link. They stay true, or are decided on as they stand.
     case 'requirement.add': case 'stage.add': case 'question.add': case 'reference.add': case 'note.add': return {};
-    case 'mech.do': return touchesMech(o.do, doc); case 'lab.do': return touchesLab(o.do, doc); case 'fab.do': return touchesFab(o.do, doc);
+    case 'mech.do': return touchesMech(o.do, doc); case 'lab.do': return touchesLab(o.do, doc); case 'fab.do': return { ...touchesFab(o.do, doc), /* A price is a bare number in the currency of the design. */ ...((o.do.do === 'hardware.add' && o.do.item.unitCost !== undefined) || (o.do.do === 'hardware.set' && typeof o.do.unitCost === 'number') ? { [`${LATER}the currency`]: doc.budget.currency } : {}) };
   }
 }
 /** A short fingerprint. It only has to notice a change, not to keep a secret. */
@@ -48,8 +52,8 @@ export const mark = (v: unknown): string => { const s = JSON.stringify(v) ?? '';
 /** For every record, the states in which the proposal still holds. */
 export type ProposalBasis = Record<string, string[]>;
 /** The list of records an item rests on is part of it too. Otherwise a rail or a part with a new name would no longer be compared. */
-const rests = (i: ProposalItem, doc: ProjectDoc, lookup: Find): [string, unknown][] => { const t = Object.entries(touches(i.op, doc, lookup)); return [...t, [`@${i.id}`, t.map(([k]) => k).sort()]]; };
+const rests = (i: ProposalItem, doc: ProjectDoc, lookup: Find): [string, unknown][] => { const t = Object.entries(touches(i.op, doc, lookup)); return [...t, [`@${i.id}`, t.map(([k]) => k).filter((k) => !k.startsWith(LATER)).sort()]]; };
 export function basisOf(doc: ProjectDoc, items: ProposalItem[], lookup: Find, old: ProposalBasis = {}): ProposalBasis { const out: ProposalBasis = structuredClone(old); for (const i of items) for (const [k, v] of rests(i, doc, lookup)) { const m = mark(v); const l = (out[k] ??= []); if (!l.includes(m)) l.push(m); } return out; }
 /** Items that rest on something that has changed since, with what it was. Without any fingerprint, as in proposals from before version 1.2, there is nothing to compare. */
-export function outdated(doc: ProjectDoc, items: ProposalItem[], basis: ProposalBasis | null, lookup: Find): Map<string, string> { const out = new Map<string, string>(); if (!basis) return out; for (const i of items) for (const [k, v] of rests(i, doc, lookup)) if (!basis[k]?.includes(mark(v))) { out.set(i.id, k.startsWith('@') ? 'what it names' : k); break; } return out; }
+export function outdated(doc: ProjectDoc, items: ProposalItem[], basis: ProposalBasis | null, lookup: Find): Map<string, string> { const out = new Map<string, string>(); if (!basis) return out; for (const i of items) for (const [k, v] of rests(i, doc, lookup)) if (!basis[k]?.includes(mark(v)) && !(k.startsWith(LATER) && !basis[k])) { out.set(i.id, k.startsWith('@') ? 'what it names' : k.startsWith(LATER) ? k.slice(LATER.length) : k); break; } return out; }
 export const outdatedText = (what: string) => `${what.charAt(0).toUpperCase()}${what.slice(1)} changed after this was worked out. Work it out again.`;

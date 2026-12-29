@@ -101,7 +101,7 @@ export class Store {
   isUserPart(id: string) { return !!this.db.get('SELECT 1 FROM user_parts WHERE id=?', id); }
   saveUserPart(raw: unknown, reason = 'Edited', link = true): CatalogPart {
     const p = CatalogPart.parse(raw);
-    if (this.catalog.some((c) => c.id === p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
+    /* A record that was the owner's before the library got one of the same name stays the owner's, and can still be corrected. */ if (this.catalog.some((c) => c.id === p.id) && !this.isUserPart(p.id)) throw new UserError('A built-in part already has this id. Choose another one.', 409);
     try { return this.db.tx(() => {
       const old = this.db.get<{ doc: string }>('SELECT doc FROM user_parts WHERE id=?', p.id)?.doc; const doc = JSON.stringify(p); if (old === doc) return p;
       // An earlier version is kept, because projects may have been checked against it.
