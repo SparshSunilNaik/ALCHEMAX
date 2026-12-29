@@ -58,7 +58,20 @@ A design is empty until you accept something, and a program often has more to pr
 
 That a program connects and lists the tools says that it is connected. It says nothing about its model, and nothing about its work. ALCHEMAX never starts Claude Code or Codex for you and never asks their models anything. You start the program, and it uses your plan. [How to set each one up](AI_INTEGRATIONS.md)
 
-**What was tried with these 25 tools:** a test client found all of them through the real server process and called each one on a made-up design. No program with a model has used them yet. The task below is how you find out.
+**What was tried:** a test client found all tools through the real server process and called each one on a made-up design. After that one program with a model, Claude Code, designed a fictional desk timer with them, twice: once with 1.9.0-dev.1 and once with 1.9.0-dev.2. It reached the server through a small test client, because only you can approve the connection of Claude Code itself.
+
+| The desk timer | 1.9.0-dev.1 | 1.9.0-dev.2 |
+| --- | --- | --- |
+| Calls | 60 on the empty design and 40 on an accepted copy | 40, none on a copy |
+| Calls that failed | 15 | 0, and 2 in the trial before it |
+| Characters returned | 290,529 | 88,892 |
+| The same 21 lookups in the library | 72,365 | 63,718 |
+| Proposals left for the owner | 8, of which 3 were replaced by others and still waited | 1 |
+| Checked while it still waited | The electrical rules | Electrical rules, mechanics, firmware against wiring, contradictions |
+| ESP32 replaced by a Pi Zero 2 W | SDA and SCL on pins without I2C | GP2 and GP3 |
+| Findings in the accepted copy | 0 errors, 0 warnings, 7 open questions | 0 errors, 0 warnings, 9 open questions |
+
+**The comparison flatters the second run:** the program knew the design, the parts and the mistakes of the first one, and the tools were corrected while it tried them out. It took 45 calls to try them and 40 for the run that is counted. Two more open questions are no step back: one is the more careful name of the supply, and one is new, that the body of the board is larger than the board in the library, which is right because of its antenna.
 
 ## One task to try
 

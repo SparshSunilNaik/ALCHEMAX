@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.9.0-dev.2, 29 December 2026
+
+A development build. An AI program had designed a desk timer through the 84 tools of 1.9.0-dev.1 and wrote down what was wrong and what got in its way. This version corrects the first three groups of that list. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass, and their open findings are not corrected here.
+
+Corrected:
+
+- **Another board gets the right pins.** A bus wire goes to a pin that is listed for that very line. With an ESP32 replaced by a Raspberry Pi Zero 2 W, SDA and SCL went to GP4 and GP14, where there is no I2C. Now they go to GP2 and GP3. A line that nobody can name is dropped with the reason, and not guessed
+- **A clock output no longer passes for an I2C clock,** so both wrong pins would have been named
+- **"Make the enclosure smaller" looks at what stands in it.** It proposed a housing in which the display did not fit
+- **A replaced part takes the size of its body in the housing along.** Where the library says that something sticks out of the board, the note comes with it
+- **A display or a button without its opening is named,** by the words in its name
+- **A pin file with other names for the same pins is no error any more.** A wire that moved still makes the old number stale
+- The design's own assumptions and open questions stand in the list of what is not verified
+- How openings are placed is written where a program reads it: by their centre
+
+New:
+
+- **A proposal can rest on proposals that still wait.** A program can work out the wiring, then the housing for it, then the program, before you have decided about anything. You decide from the bottom up: one that rests on another cannot be accepted before it
+- **A program can hand in another version of its own proposal, or take it back.** Only its own, and only while you have not decided. The old version stays in the history with the reason
+- **One proposal across all workbenches,** which you accept as a whole or not at all when its program says that it only makes sense as a whole
+- **Every proposal goes through every check that applies:** electrical rules, mechanics, firmware against the wiring, and contradictions between workbenches. The page of the proposal shows what they found
+- **Six new tools for other programs,** 90 in all. The 84 older ones keep their names, inputs and rights. [What a program can do](docs/AGENT_ENGINEERING.md)
+- **Less to read for a program:** answers without blanks, only the fields it names, an outline when an answer is long, and a shorter list of tools on request
+
+Changed:
+
+- The database gets five new columns for proposals and one for whom they belong to. A copy of the old one is kept beside it before that happens
+- A program that sends a file with the checksum of an old version is told so. Nothing is moved onto the newer file
+
+Not done: parts that nobody can identify yet, a budget, setting up the firmware from a proposal, the records of the Raspberry Pi 3, and three of the eight sentences that the conversation misread. They wait for your word.
+
 ## 1.9.0-dev.1, 29 December 2026
 
 A development build, made on the branch `development/v2-olympus` and brought into `main` on the owner's word. Being on `main` says nothing about electrical safety, about security, or about readiness for a release. **Not a release candidate:** 63 of 96 unseen sentences were handled right by fixed rules and 65 with the small local model, against a goal of 85 of 100, and the review of the supply rule is not closed. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
