@@ -6,7 +6,7 @@ import { needs } from '../../core/owned.ts';
 import { identity, ripple, stages, unverifiedReport, type UFacts } from '../../core/unified.ts';
 import type { Engine } from '../engine.ts';
 import { applyItems, originOf, waitingItems } from '../../core/proposal.ts';
-import { groundOf, pendingOn } from '../supposed.ts';
+import { groundAt, pendingOn } from '../supposed.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { RIPPLE_BENCHES } from '../../core/unified.ts';
 import { fwFindings } from '../../core/fwplan.ts';
@@ -28,7 +28,7 @@ export function routes({ e, on, job }: AreaCtx): void {
   on('GET', '/api/projects/:id/unified/unverified', (c) => job(async () => { const p = s.project(c.p[0]!); return unverifiedReport(p.doc, s.lookup, await unifiedFacts(e, p.id)); }));
   // Two revisions of one project, or one revision against the design as it stands. What stood beside the design then is taken from what stands beside it now: results, files and readings are kept, and never deleted by a change.
   /* What the ticked items of a waiting proposal would touch on every workbench. They are applied to a copy that is thrown away: nothing is stored and nothing is decided. */
-  on('POST', '/api/projects/:id/unified/across', async (c) => { const b = z.object({ proposal: z.string().max(60), only: z.array(z.string().max(60)).max(200).optional() }).strict().parse(await c.body()); const p = s.project(c.p[0]!); const pr = s.proposal(p.id, b.proposal); const items = waitingItems(pr).filter((i) => !b.only || b.only.includes(i.id)); /* On top of what it was worked out on, as in the preview. */ const waits = pr.buildsOn.filter((x) => groundOf(s.proposal(p.id, x)).state === 'waits'); let from = p.doc; if (waits.length) try { from = pendingOn(s, p, waits).doc; } catch { /* the preview says why it no longer fits */ } return across(e, p.id, items, originOf(pr.source, pr.actor), from); });
+  on('POST', '/api/projects/:id/unified/across', async (c) => { const b = z.object({ proposal: z.string().max(60), only: z.array(z.string().max(60)).max(200).optional() }).strict().parse(await c.body()); const p = s.project(c.p[0]!); const pr = s.proposal(p.id, b.proposal); const items = waitingItems(pr).filter((i) => !b.only || b.only.includes(i.id)); /* On top of what it was worked out on, as in the preview. */ const waits = pr.buildsOn.filter((x) => groundAt(s, p.id, x).state === 'waits'); let from = p.doc; if (waits.length) try { from = pendingOn(s, p, waits).doc; } catch { /* the preview says why it no longer fits */ } return across(e, p.id, items, originOf(pr.source, pr.actor), from); });
   on('POST', '/api/projects/:id/unified/ripple', async (c) => { const b = z.object({ from: z.number().int().min(0), to: z.number().int().min(0).nullable().default(null) }).strict().parse(await c.body()); const p = s.project(c.p[0]!); const f = await job(() => unifiedFacts(e, p.id)); return ripple(s.revisionDoc(p.id, b.from), b.to === null ? p.doc : s.revisionDoc(p.id, b.to), s.lookup, f); });
 }
 /** The same question for any list of items: what would have to be looked at again, grouped by workbench. Items that cannot be applied are left out and counted. */
