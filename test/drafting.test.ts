@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { asWhole, needsOf, tie } from '../src/core/proposal.ts';
 import { emptyDoc, type ProjectDoc } from '../src/core/project.ts';
 import { sensorBox } from '../src/core/mechexamples.ts';
-import { outline, pick, PLAIN, WITH_PENDING } from '../src/mcp/drafting.ts';
+import { has, outline, pick, PLAIN, WITH_PENDING } from '../src/mcp/drafting.ts';
 import { buildMcp } from '../src/mcp/server.ts';
 import { MCP_TOOLS } from '../src/mcp/tools.ts';
 import type { Engine } from '../src/server/engine.ts';
@@ -26,6 +26,13 @@ const need = (id: string, text: string) => ({ id, op: { op: 'requirement.add', t
 const all = (e: Engine, id: string, pid: string) => e.store.proposal(id, pid).items.map((i) => i.id);
 
 describe('a proposal on top of another one', () => {
+  it('puts another board into a design that waits, with its pins worked out, and says why it cannot do that to a part of its own', async () => {
+    const t = await start(); const at = { project: t.id, version: 1 }; const wire = (id: string, pin: string, to: string, net: string) => ({ id, op: { op: 'connection.add', from: { ref: 'U1', pin }, to: { ref: 'DS1', pin: to }, signal: 'i2c', net }, why: 'Bus' });
+    const a = (await t.call('proposal_submit', { ...at, title: 'Board and display', items: [add('u1', 'U1', 'esp32-devkitc-v4'), add('ds1', 'DS1', 'adafruit-938'), wire('sda', 'IO21', 'Data', 'SDA'), wire('scl', 'IO22', 'Clk', 'SCL')] })).json.proposalId as string; const swap = { ref: 'U1', componentId: 'raspberry-pi-zero-2-w' }; const pins = (r: Any) => (r.answer.doc.connections as Any[]).map((c) => c.from.pin).sort(); const read = async (on: string[]) => pins((await t.call('design_read', { project: t.id, tool: 'project_inspect', on, only: ['doc.connections'], most: 20000 })).json);
+    const seen = (await t.call('proposal_preview', { project: t.id, on: [a], replace: swap })).json; expect(seen.failed).toEqual([]); expect(seen.workedOut.length).toBeGreaterThan(2); expect(seen.notes.join(' ')).toMatch(/makes room for Raspberry Pi Zero 2 W/);
+    const b = (await t.call('proposal_submit', { ...at, title: 'With a Pi Zero', on: [a], replace: swap })).json; expect(await read([b.proposalId])).toEqual(['GP2', 'GP3']); expect(await read([a])).toEqual(['IO21', 'IO22']);
+    expect((await t.call('proposal_revise', { ...at, id: a, why: 'Another board', replace: swap })).text).toMatch(/added by this very proposal/); expect((await t.call('proposal_preview', { project: t.id, replace: swap })).text).toMatch(/U1 is not in this design/); expect(t.v()).toBe(1);
+  });
   it('is worked out with it, waits for it, and fits once it is accepted', async () => {
     const t = await start(); const mcu = part(t.e, /esp32.*devkit/i); const a = (await t.call('proposal_submit', { project: t.id, version: 1, title: 'The board', items: [add('u1', 'U1', mcu)] })).json; expect(a.proposalId).toBeTruthy();
     const alone = await t.call('proposal_submit', { project: t.id, version: 1, title: 'A note', items: [{ id: 'n', op: { op: 'note.add', text: 'Board', ref: 'U1' } }] }); expect(alone.error).toBe(true); expect(alone.text).toMatch(/U1 is not in the project/);
@@ -91,6 +98,7 @@ describe('the design with what waits in it', () => {
     expect((await task('design_read', { project: t.id, tool: 'bom_inspect' })).text).toMatch(/not allowed/); expect((await task('design_read', { project: t.id, tool: 'project_inspect' })).error).toBe(false); expect((await task('design_read', { project: other.id, tool: 'project_inspect' })).text).toMatch(/one project/); expect((await task('design_read', { project: t.id, tool: 'project_inspect', input: { project: other.id } })).text).not.toMatch(/Lamp/); expect((await task('proposal_submit', { project: t.id, title: 'x', items: [need('a', 'x')] })).text).toMatch(/no tool|not allowed|not found|disabled/i);
   });
   it('a program that asks for the short list still reaches every reading tool', async () => { const e = engine(); const p = e.store.createProject(emptyDoc('Lamp'), { origin: 'test' }); const [a, b] = InMemoryTransport.createLinkedPair(); await buildMcp(e, { short: true }).connect(a); const c = new Client({ name: 'any-program', version: '1' }); await c.connect(b); const names = (await c.listTools()).tools.map((t) => t.name); const hidden = MCP_TOOLS.map((t) => t.name).filter((n) => !names.includes(n)); expect(hidden).toHaveLength(33); for (const n of hidden) expect([...WITH_PENDING, ...PLAIN] as string[], n).toContain(n); expect(names).toEqual(expect.arrayContaining(['project_inspect', 'design_read', 'proposal_create', 'proposal_submit'])); const r = await c.callTool({ name: 'design_read', arguments: { project: p.id, tool: 'invention_findings', only: ['counts'] } }) as { content: { text: string }[] }; expect(JSON.parse(r.content[0]!.text).answer.counts).toEqual({ error: 0, warning: 0, unknown: 0 }); });
+  it('says which named fields an answer does not have', async () => { expect([has({ a: [{ b: 1 }] }, 'a.b'), has({ a: [] }, 'a.b'), has({ a: null }, 'a.b'), has({ a: 1 }, 'a.b'), has({}, 'constructor')]).toEqual([true, true, true, false, false]); const t = await start(); const r = (await t.call('design_read', { project: t.id, tool: 'project_inspect', only: ['doc.parts', 'nothing'] })).json; expect(r.notInThisAnswer).toEqual(['nothing']); expect(r.itHas).toHaveProperty('doc'); expect(r.answer.doc.parts).toBeDefined(); });
   it('returns the named fields, or an outline when the answer is long', async () => { expect(pick({ a: [{ b: 1, c: 2 }, { b: 3 }], d: { e: 4, f: 5 } }, ['a.b', 'd.e'])).toEqual({ a: [{ b: 1 }, { b: 3 }], d: { e: 4 } }); expect(pick({ a: 1 }, ['constructor', '__proto__.x'])).toEqual({}); expect(outline({ a: [{ b: 1 }] })).toEqual({ a: { characters: 9, entries: 1, fields: ['b'] } }); const t = await start(); const id = part(t.e, /esp32.*devkit/i); const long = await t.call('design_read', { project: t.id, tool: 'component_inspect', input: { id } }); expect(long.text.length).toBeLessThan(2500); expect(long.json.outline.pins.entries).toBeGreaterThan(10); const s = await t.call('design_read', { project: t.id, tool: 'component_inspect', input: { id }, only: ['pins.name'] }); expect(s.json.answer.pins[0]).toEqual({ name: expect.any(String) }); });
 });
 
@@ -102,4 +110,46 @@ describe('every proposal goes through every check that applies', () => {
     const none = await start(); const r = (await none.call('proposal_submit', { project: none.id, version: 1, title: 'x', items: [need('a', 'x')] })).json; expect(typeof r.checked.mechanical).toBe('string'); expect(typeof r.checked.firmware).toBe('string');
   });
   it('worked-out steps are put behind the items of the program, for the design that these make', async () => { const t = await start(); const mcu = part(t.e, /esp32.*devkit/i); const r = await t.call('proposal_submit', { project: t.id, version: 1, title: 'Board and steps', with: ['assembly'], items: [add('u1', 'U1', mcu), { id: 'case', op: { op: 'mech.do', do: { do: 'case.start', l: 90, w: 60, h: 30 } }, why: 'Box' }] }); expect(r.error, r.text).toBe(false); const l = t.e.store.proposal(t.id, r.json.proposalId).items; expect(l.length).toBeGreaterThan(2); expect(l.some((i) => i.op.op === 'step.add')).toBe(true); expect(r.json.failed).toEqual([]); t.e.decide(t.id, r.json.proposalId, 1, all(t.e, t.id, r.json.proposalId), []); expect(t.e.store.project(t.id).doc.steps.every((s) => !s.done && s.basis === 'ai')).toBe(true); });
+});
+
+describe('what a separate review found', () => {
+  const file = (id: string, path: string, text: string, replaces?: string | null) => ({ id, op: { op: 'firmware.file', path, text, ...(replaces === undefined ? {} : { replaces }) }, why: 'Program' });
+  const withProgram = async () => { const t = await start((e) => example('temperature', e.store.parts())); await t.e.fwCreate(t.id, 'pio-arduino'); return t; };
+  it('no build of the present files passes for one of the files that wait', async () => {
+    const t = await withProgram(); const done = await t.e.build(t.id, 'host-cc'); expect(done.status).toBe('succeeded'); const { id: _i, created: _c, ...rest } = t.e.store.evidence(done.evidenceId!) as Any; delete rest.inputs.subject; t.e.store.addEvidence({ ...rest, kind: 'firmware-build', title: 'Build', tool: 'PlatformIO', toolVersion: '6' } as Any);
+    const read = async (on: string[]) => JSON.stringify((await t.call('design_read', { project: t.id, tool: 'firmware_plan', on, only: ['targets'], most: 60000 })).json.answer); const now = await read([]); expect(now).toMatch(/The sources and the design are the same as then/);
+    const a = (await t.call('proposal_submit', { project: t.id, version: t.v(), title: 'Break it', items: [file('f', 'src/logic.cpp', 'this does not compile at all {{{')] })).json; expect(a.failed).toEqual([]); const then = await read([a.proposalId]); expect(then).not.toMatch(/are the same as then/); expect(then).toMatch(/older than the sources/); expect(await read([])).toBe(now);
+  });
+  it('a worked-out replacement stays one thing when its program hands in another version', async () => {
+    const t = await start((e) => example('temperature', e.store.parts())); const r = (await t.call('replacement_propose', { project: t.id, ref: 'U1', componentId: 'arduino-uno-r3' })).json; const p = t.e.store.proposal(t.id, r.proposalId); expect(p.source).toBe('rules');
+    const n = (await t.call('proposal_revise', { project: t.id, version: t.v(), id: p.id, why: 'Same again, in other words' })).json; const q = t.e.store.proposal(t.id, n.proposalId); const lead = q.items.find((i) => i.op.op === 'part.replace')!.id; expect(q.items.length).toBeGreaterThan(1);
+    for (const i of q.items) if (i.id !== lead) { expect(needsOf(q, i.id)).toContain(lead); expect(() => t.e.decide(t.id, q.id, t.v(), [i.id], [])).toThrow(/only makes sense together/); }
+    const s = (await t.call('proposal_submit', { project: t.id, version: t.v(), title: 'Another board', replace: { ref: 'U1', componentId: 'raspberry-pi-pico' } })).json; const w = t.e.store.proposal(t.id, s.proposalId); const first = w.items.find((i) => i.op.op === 'part.replace')!.id; expect(w.items.every((i) => i.id === first || needsOf(w, i.id).includes(first))).toBe(true);
+  });
+  it('a file written for an old version is not moved onto a newer one', async () => {
+    const t = await withProgram(); const old = t.e.fwRead(t.id, 'src/main.cpp').sha256; const a = (await t.call('proposal_submit', { project: t.id, version: t.v(), title: 'Main', items: [need('n', 'x'), file('f', 'src/main.cpp', '// by a program\n', old)] })).json; expect(a.failed).toEqual([]);
+    t.e.fwWrite(t.id, 'src/main.cpp', '// the owner wrote this\n', old); const b = (await t.call('proposal_submit', { project: t.id, version: t.v(), title: 'Main again', items: [need('n', 'x'), file('f', 'src/main.cpp', '// by a program\n', old)] })).json; expect(b.failed).toMatchObject([{ item: 'f', error: expect.stringMatching(/changed since/) }]);
+    const c = (await t.call('proposal_revise', { project: t.id, version: t.v(), id: a.proposalId, why: 'Nothing new', title: 'Main, once more' })).json; expect(c.failed).toHaveLength(1); expect((await t.call('proposal_preview', { project: t.id, on: [c.proposalId] })).json.notPutIn).toHaveLength(1);
+    const d = (await t.call('proposal_preview', { project: t.id, items: [file('f', 'src/main.cpp', '// by a program\n')] })).json; expect(d.failed).toEqual([]); expect(d.notes.join(' ')).toMatch(/holds changes that no program made/);
+  });
+  it('a file that can never be written is named at once, and not taken as part of a whole', async () => {
+    const t = await start(); for (const path of ['../../evil.c', '.git/hooks/x.txt', 'src/a.exe', '.pio/x.c']) { const whole = await t.call('proposal_submit', { project: t.id, version: 1, title: 'x', together: true, items: [need('n', 'A'), file('f', path, 'x')] }); expect(whole.error, path).toBe(true); const alone = await t.call('proposal_submit', { project: t.id, version: 1, title: 'x', items: [file('f', path, 'x')] }); expect(alone.text, path).toMatch(/Nothing in this proposal can be accepted/); expect((await t.call('proposal_preview', { project: t.id, items: [need('n', 'A'), file('f', path, 'x')] })).json.failed, path).toHaveLength(1); }
+    expect(t.e.store.proposals(t.id)).toEqual([]);
+  });
+  it('no number of proposals that come and go hides what waits for the owner', async () => {
+    const t = await start(); const own = t.e.store.addProposal(t.id, { title: 'Mine', items: [need('m', 'Mine')] }, { source: 'owner', author: 'You', actor: 'owner' }); const by = { mark: 'm' };
+    for (let i = 0; i < 100; i++) { const p = t.e.store.addProposal(t.id, { title: `T${i}`, items: [need('r', `T${i}`)] }, { source: 'client', author: 'x', actor: 'mcp' }); t.e.store.claim(t.id, p.id, 'm'); t.e.store.withdrawProposal(t.id, p.id, by, 'Again'); }
+    const l = t.e.store.proposals(t.id); expect(l.map((p) => p.id)).toContain(own.id); expect(l.length).toBeLessThan(40); expect((await t.call('proposal_list', { project: t.id })).json.waiting.map((p: Any) => p.id)).toEqual([own.id]);
+  });
+  it('what was accepted, undone, replaced and done again counts as accepted', async () => {
+    const t = await start(); const a = (await t.call('proposal_submit', { project: t.id, version: 1, title: 'One', items: [need('a', 'One')] })).json.proposalId; t.e.decide(t.id, a, 1, ['a'], []); t.e.store.undo(t.id, t.v()); await t.call('proposal_revise', { project: t.id, version: t.v(), id: a, why: 'Better', items: [need('a', 'One, better')] }); t.e.store.undo(t.id, t.v(), true);
+    const pr = t.e.store.proposal(t.id, a); expect([!!pr.withdrawn, pr.decisions.a]).toEqual([true, 'accepted']); const r = (await t.call('design_read', { project: t.id, tool: 'project_inspect', on: [a], only: ['doc.requirements.text'], most: 20000 })).json; expect(r.acceptedAlready).toEqual([a]); expect(r).not.toHaveProperty('accepted'); expect(JSON.stringify(r.answer)).toContain('One');
+  });
+  it('one damaged proposal does not take the list down, and what rests on it can still be rejected', async () => {
+    const t = await start(); const a = (await t.call('proposal_submit', { project: t.id, version: 1, title: 'A', items: [need('a', 'A')] })).json.proposalId; const b = (await t.call('proposal_submit', { project: t.id, version: 1, title: 'B', on: [a], items: [need('b', 'B')] })).json.proposalId; t.e.store.db.run("UPDATE proposals SET decisions='{oops' WHERE id=?", a);
+    expect((await t.call('proposal_list', { project: t.id })).json.waiting).toMatchObject([{ id: b, restsOn: [{ id: a, state: 'gone' }] }]); expect(t.e.preview(t.id, b).broken).toMatch(/damaged or missing/); expect(() => t.e.decide(t.id, b, 1, ['b'], [])).toThrow(/damaged or missing/); t.e.decide(t.id, b, 1, [], ['b']);
+  });
+  it('whose proposal it is cannot be changed, and a task never gets a twin that was there before', async () => {
+    const t = await start(); const mk = (title: string) => t.e.store.addProposal(t.id, { title, items: [need('r', title)] }, { source: 'client', author: 'x', actor: 'mcp' }).id; const a = mk('A'); expect(t.e.store.claimFor(t.id, a, 'one')).toBe(true); expect(mk('A')).toBe(a); expect(t.e.store.claimFor(t.id, a, 'two')).toBe(false); const run = (sql: string) => () => t.e.store.db.run(sql, a); expect(run("UPDATE proposals SET session='two' WHERE id=?")).toThrow(/cannot be changed/); expect(run("UPDATE proposals SET replaced_by='pp_x' WHERE id=?")).toThrow(/taken back/);
+  });
 });

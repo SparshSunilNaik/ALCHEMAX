@@ -126,6 +126,8 @@ CREATE TRIGGER findings_fixed BEFORE UPDATE OF id,project_id,provider,name,url,t
 ALTER TABLE proposals ADD COLUMN builds_on TEXT; ALTER TABLE proposals ADD COLUMN replaces TEXT; ALTER TABLE proposals ADD COLUMN holder TEXT; ALTER TABLE proposals ADD COLUMN withdrawn TEXT; ALTER TABLE proposals ADD COLUMN withdrawn_why TEXT; ALTER TABLE proposals ADD COLUMN replaced_by TEXT;
 CREATE TRIGGER proposals_links_fixed BEFORE UPDATE OF builds_on,replaces ON proposals BEGIN SELECT RAISE(ABORT, 'a proposal cannot be changed'); END;
 CREATE TRIGGER proposals_holder_fixed BEFORE UPDATE OF holder ON proposals WHEN OLD.holder IS NOT NULL BEGIN SELECT RAISE(ABORT, 'whose proposal it is cannot be changed'); END;
+CREATE TRIGGER proposals_session_fixed BEFORE UPDATE OF session ON proposals WHEN OLD.session IS NOT NULL AND NEW.session IS NOT OLD.session BEGIN SELECT RAISE(ABORT, 'whose proposal it is cannot be changed'); END;
+CREATE TRIGGER proposals_replaced_taken_back BEFORE UPDATE OF replaced_by ON proposals WHEN NEW.replaced_by IS NOT NULL AND NEW.withdrawn IS NULL BEGIN SELECT RAISE(ABORT, 'only what was taken back can be replaced'); END;
 CREATE TRIGGER proposals_withdrawn_fixed BEFORE UPDATE OF withdrawn,withdrawn_why,replaced_by ON proposals WHEN OLD.withdrawn IS NOT NULL BEGIN SELECT RAISE(ABORT, 'what was taken back stays taken back'); END;
 `,
   },

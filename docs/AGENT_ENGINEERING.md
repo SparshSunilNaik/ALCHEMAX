@@ -28,7 +28,7 @@ A design is empty until you accept something, and a program often has more to pr
 | --- | --- |
 | `proposal_list` | One line for each waiting proposal: from whom, whether it is the program's own, what it rests on, what no longer fits |
 | `proposal_preview` | What waiting proposals would do together, or what new items would do on top of them. Nothing is stored |
-| `proposal_submit` | One proposal across all workbenches: parts, wires, mechanics, bench, fabrication, steps and files. With `on` it rests on proposals that still wait. With `together` you accept all of it or none. With `with` ALCHEMAX adds the assembly steps, the plan or a program for the result |
+| `proposal_submit` | One proposal across all workbenches: parts, wires, mechanics, bench, fabrication, steps and files. With `on` it rests on proposals that still wait. With `together` you accept all of it or none. With `with` ALCHEMAX adds the assembly steps, the plan or a program for the result. With `replace` it works out another board or part, also on a design that waits |
 | `proposal_revise` | Another version of the program's own proposal. The old one is taken back and stays in the history |
 | `proposal_withdraw` | Takes the program's own proposal back |
 | `design_read` | Runs a reading tool on a copy of the design with waiting proposals in it, or returns only the fields that were named |

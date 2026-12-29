@@ -18,7 +18,7 @@ import { asks, blind, compare, OLD, ofInspection, ofKind, ofReading, recordMark,
 import { contradictions, unsettle, type Stop } from '../core/verdict.ts';
 import { GateError, pass, standingChecks, type Judge, type Tick, type Way } from '../core/gate.ts';
 import { basisOf, outdated, outdatedText, type ProposalBasis } from '../core/basis.ts';
-import { groundOf, pendingOn } from './supposed.ts';
+import { groundAt, pendingOn } from './supposed.ts';
 import { again, spots, trace, undone } from '../core/trace.ts';
 import { applyItems, holds, leadFor, type Held, needsOf, OP_NAMES, originOf, ProposalInput, type ItemState, type ProposalItem, type ProposalSource } from '../core/proposal.ts';
 import { Dossier, type DossierRow } from '../core/research.ts';
@@ -182,7 +182,7 @@ export class Store {
   /** One project that cannot be read never hides the others. */
   projects(archived = false): ProjectRow[] { return this.db.all<RawProject>(`SELECT ${Store.COLS} FROM projects WHERE archived=? ORDER BY updated DESC`, archived ? 1 : 0).map((r) => { try { return this.row(r); } catch (e) { console.error(`${r.slug}: ${e instanceof Error ? e.message : String(e)}`); return { ...r, demo: !!r.demo, trusted: false, archived: !!r.archived, doc: emptyDoc(r.name, 'The record of this project is damaged and cannot be read. Restore it from a backup.'), damaged: true }; } }); }
   /** The folder name comes from the database, which may have been restored from anywhere, so it is checked every time. */
-  private folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
+  folder(slug: string) { if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw new UserError('This project has an unusable folder name'); return join(this.dir, 'projects', slug); }
   projectDir(p: { slug: string }) { const d = this.folder(p.slug); mkdirSync(d, { recursive: true }); return d; }
   createProject(doc: ProjectDoc, o: { origin: string; actor?: Actor; demo?: boolean; trusted?: boolean; stage?: Stage; importHash?: string; slug?: string }): ProjectRow {
     const { doc: clean, came } = this.gate(null, null, doc, o.origin === 'import' ? 'import' : 'create'); const id = newId('prj'); const t = now();
@@ -292,7 +292,8 @@ export class Store {
   // Proposals. The items never change; only the owner's decision about each of them is added.
   private prOr(r: Record<string, unknown>): Proposal | null { try { return this.pr(r); } catch { return null; } }
   private pr(r: Record<string, unknown>): Proposal { const v = ProposalRecord.parse({ items: JSON.parse(r.items as string), decisions: JSON.parse(r.decisions as string) }); return { id: r.id, projectId: r.project_id, title: r.title, reason: r.reason, source: r.source, author: r.author, actor: r.actor, items: v.items, baseVersion: r.base_version, decisions: { __proto__: null, ...v.decisions }, status: r.status, created: r.created, closed: r.closed, buildsOn: r.builds_on ? z.array(z.string()).parse(JSON.parse(r.builds_on as string)) : [], replaces: r.replaces ?? null, withdrawn: r.withdrawn ?? null, withdrawnWhy: r.withdrawn_why ?? null, replacedBy: r.replaced_by ?? null } as unknown as Proposal; }
-  proposals(projectId: string, open = false, limit = 100): Proposal[] { return sound(this.db, this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=? ${open ? "AND status='open'" : ''} ORDER BY created DESC, rowid DESC LIMIT ?`, projectId, limit), (r) => this.pr(r), (r) => ['proposals', String(r.id), `The proposal "${String(r.title).slice(0, 80)}"`]); }
+  /** All that wait, the newest that were decided, and the newest that a program took back. Each kind has places of its own, so no program can push out of sight what waits for the owner. */
+  proposals(projectId: string, open = false, limit = 100): Proposal[] { return sound(this.db, this.db.all<Record<string, unknown>>(`SELECT * FROM proposals WHERE project_id=?1 AND (status='open'${open ? '' : " OR rowid IN (SELECT rowid FROM proposals WHERE project_id=?1 AND status<>'open' AND (withdrawn IS NULL OR decisions<>'{}') ORDER BY created DESC, rowid DESC LIMIT ?2) OR rowid IN (SELECT rowid FROM proposals WHERE project_id=?1 AND status<>'open' AND withdrawn IS NOT NULL AND decisions='{}' ORDER BY created DESC, rowid DESC LIMIT 30)"}) ORDER BY created DESC, rowid DESC${open ? ' LIMIT ?2' : ''}`, projectId, limit), (r) => this.pr(r), (r) => ['proposals', String(r.id), `The proposal "${String(r.title).slice(0, 80)}"`]); }
   /** What of this project cannot be read: its proposals, and these parts of the owner. */
   unread(projectId: string, parts: string[]): string[] { return [...this.db.all<Record<string, unknown>>('SELECT * FROM proposals WHERE project_id=?', projectId).filter((r) => !this.prOr(r)).map((r) => `the proposal "${String(r.title).slice(0, 80)}" (damaged)`), ...parts.filter((x) => this.isUserPart(x)).map((x) => `your part ${x} (damaged)`)]; }
   proposal(projectId: string, pid: string): Proposal { const r = this.db.get<Record<string, unknown>>('SELECT * FROM proposals WHERE id=? AND project_id=?', pid, this.project(projectId).id); if (!r) throw new UserError('That proposal does not exist', 404); return readable(() => this.pr(r), 'This proposal'); }
@@ -319,6 +320,8 @@ export class Store {
   /** Proposals that this process has stored and that nobody has a claim to yet. */ private born = new Set<string>();
   /** Notes which connection has made a proposal, once and right after it was stored. One that was there before keeps whoever it belongs to. */
   claim(projectId: string, pid: string, mark: string): boolean { if (!this.born.delete(pid)) return false; return this.db.run("UPDATE proposals SET holder=? WHERE id=? AND project_id=? AND holder IS NULL AND session IS NULL AND (source='client' OR actor='mcp')", sha256(mark), pid, projectId).changes === 1; }
+  /** The same for a task. Only what was stored just now, by this very process, can become its own, and never a twin that was there before. */
+  claimFor(projectId: string, pid: string, session: string): boolean { if (!this.born.delete(pid)) return false; return this.db.run('UPDATE proposals SET session=? WHERE id=? AND project_id=? AND session IS NULL AND holder IS NULL', session, pid, projectId).changes === 1; }
   /** Whether this program made that proposal. A name is not asked for, because every program can give itself any name. What the owner or the rules prepared for the owner belongs to no program. */
   holds(projectId: string, pid: string, by: Holder): boolean { const r = this.db.get<{ session: string | null; holder: string | null; source: string; actor: string }>('SELECT session, holder, source, actor FROM proposals WHERE id=? AND project_id=?', pid, projectId); if (!r || !(r.source === 'client' || r.actor === 'mcp')) return false; return by.session ? r.session === by.session : !r.session && !!by.mark && r.holder === sha256(by.mark); }
   /** A program takes its own proposal back. What the owner has decided about it stays decided, and the proposal stays in the history. */
@@ -347,7 +350,7 @@ export class Store {
   decideProposal(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = [], files?: (items: ProposalItem[]) => void): { project: ProjectRow; proposal: Proposal; revision: number | null } {
     return this.db.tx(() => {
       const p = this.project(id); const pr = this.proposal(p.id, pid); if (pr.status !== 'open') throw new UserError(pr.withdrawn ? `The program that made this proposal has ${pr.replacedBy ? 'replaced it with another version' : 'taken it back'}. Nothing was changed.` : 'This proposal is already decided', 409);
-      /* What was worked out on top of other proposals is true only once they are in the design. */ if (accept.length) for (const x of pr.buildsOn) { const b = this.proposal(p.id, x); const g = groundOf(b); if (g.state !== 'taken') throw new UserError(g.state === 'waits' ? `This was worked out on top of "${b.title.slice(0, 120)}", which still waits. Decide about that one first. Nothing was changed.` : `This was worked out on top of "${b.title.slice(0, 120)}", which ${g.why}. Reject this one, or have it worked out again. Nothing was changed.`, 409); }
+      /* What was worked out on top of other proposals is true only once they are in the design. */ if (accept.length) for (const x of pr.buildsOn) { const g = groundAt(this, p.id, x); if (g.state !== 'taken') throw new UserError(g.state === 'waits' ? `This was worked out on top of "${g.title.slice(0, 120)}", which still waits. Decide about that one first. Nothing was changed.` : `This was worked out on top of "${g.title.slice(0, 120)}", which ${g.why}. Reject this one, or have it worked out again. Nothing was changed.`, 409); }
       if (version !== p.version) throw new UserError('The project changed since you opened this proposal. Look at the preview again.', 409);
       const all = [...accept, ...reject]; if (!all.length) throw new UserError('Choose at least one item'); if (new Set(all).size !== all.length) throw new UserError('An item cannot be accepted and rejected at once');
       for (const x of all) { if (!pr.items.some((i) => i.id === x)) throw new UserError(`This proposal has no item "${x.slice(0, 40)}"`); if (pr.decisions[x]) throw new UserError(`"${x}" is already decided`, 409); }
@@ -377,10 +380,11 @@ export class Store {
     });
   }
   // What a result stands on. There is one comparison, and everything that wants to know whether a result still speaks of a design asks it here.
+  /** The program files as they are now, each with its checksum. */ sources(p: { slug: string }): Record<string, string> { return fingerprints(join(this.folder(p.slug), 'firmware'), MADE); }
   /** Everything a result of this kind would stand on in this design. Without a project there are no files. */
   standsOn(p: Pick<ProjectRow, 'slug'> | null, doc: ProjectDoc): (of: Of) => Subject {
-    this.fresh(); const files = (d: string, skip: RegExp) => () => (p ? fingerprints(join(this.folder(p.slug), d), skip) : {}); const made = new Map<Of, Subject>();
-    return (of) => { let s = made.get(of); if (!s) made.set(of, s = subjectOf(doc, of, { record: (id) => (id ? this.byId.get(id) : undefined), sources: files('firmware', MADE), boards: files('pcb', KICAD_OWN) })); return s; };
+    this.fresh(); const made = new Map<Of, Subject>();
+    return (of) => { let s = made.get(of); if (!s) made.set(of, s = subjectOf(doc, of, { record: (id) => (id ? this.byId.get(id) : undefined), sources: () => (p ? this.sources(p) : {}), boards: () => (p ? fingerprints(join(this.folder(p.slug), 'pcb'), KICAD_OWN) : {}) })); return s; };
   }
   /** Null means that the result still speaks of this design. */
   against(p: Pick<ProjectRow, 'slug'>, doc: ProjectDoc): (e: { kind: string; created: string; inputs?: unknown }) => Lapse | null {

@@ -27,7 +27,8 @@ import { CannotChange, CHANGE_NAMES, impactBlocks, together, workOut, type Chang
 import { impact, isElectrical, torn } from '../core/impact.ts';
 import { applyItems, originOf, previewItems, waitingItems, type ProposalItem } from '../core/proposal.ts';
 import { benchDiff, benchFindings } from '../core/crosscheck.ts';
-import { groundOf, pendingOn, type Pending } from './supposed.ts';
+import { groundAt, pendingOn, type Pending } from './supposed.ts';
+import { fileProblem, FW_SKIP, TEXT_EXT } from './firmfile.ts';
 import { fwSources } from './areas/firmware.ts';
 import { needs } from '../core/owned.ts';
 import { readiness } from '../core/readiness.ts';
@@ -58,8 +59,7 @@ const READ = 'A local model read your message, so check that this is what you me
 export interface TaskCtx { id: string; signal: AbortSignal }
 export interface TaskOutcome { ok: boolean; summary: string; evidenceId?: string; result?: unknown }
 const MAX_RUNNING = 2; const MAX_WAITING = 12;
-const FW_DIR = 'firmware'; const FW_SKIP = /(^|\/)(build|\.pio|managed_components|__pycache__)(\/|$)/i;
-const TEXT_EXT = /\.(c|cc|cpp|cxx|h|hpp|ino|py|ini|txt|md|json|cmake|csv|yaml|yml|toml|ld|s)$/i;
+const FW_DIR = 'firmware';
 
 /** Files that a build tool may run or obey, as opposed to files that it only compiles. */
 export const steersBuild = (path: string, all: string[]) => !/\.(c|cc|cpp|cxx|h|hpp|ino|md|csv|s|txt)$/i.test(path) && !(/\.py$/i.test(path) && !all.some((f) => /(^|\/)(platformio\.ini|CMakeLists\.txt)$/i.test(f))) || /(^|\/)CMakeLists\.txt$/i.test(path);
@@ -243,10 +243,10 @@ export class Engine {
   acrossBenches(id: string, before: ProjectDoc, after: ProjectDoc, was: Iterable<[string, string]> = [], files: Iterable<[string, string]> = []) { const a = benchFindings(before, this.store.lookup, this.sourcesWith(id, before, was)); const b = benchFindings(after, this.store.lookup, this.sourcesWith(id, after, [...was, ...files])); return { ...benchDiff(a, b), ran: b.ran }; }
   private previewNow(id: string, pid: string, only?: string[]) {
     const real = this.store.project(id); const pr = this.store.proposal(real.id, pid); const items = waitingItems(pr).filter((i) => !only || only.includes(i.id));
-    /* A proposal that was worked out on top of others is looked at on top of them. Only then does it say what it would do. It cannot be accepted before they are. */ const below = pr.buildsOn.map((x) => { const b = this.store.proposal(real.id, x); return { id: b.id, title: b.title, ...groundOf(b) }; }); const gone = below.find((x) => x.state === 'gone'); const waits = below.filter((x) => x.state === 'waits').map(({ id: i, title }) => ({ id: i, title })); let base: Pending | null = null; let broken = gone && gone.state === 'gone' ? `It was worked out on top of "${gone.title.slice(0, 120)}", which ${gone.why}.` : null; if (!broken && waits.length) try { base = pendingOn(this.store, real, waits.map((x) => x.id)); } catch (e) { broken = e instanceof UserError ? e.message : 'What it was worked out on cannot be put together any more.'; } const p: ProjectRow = base ? { ...real, doc: base.doc } : real;
+    /* A proposal that was worked out on top of others is looked at on top of them. Only then does it say what it would do. It cannot be accepted before they are. */ const below = pr.buildsOn.map((x) => groundAt(this.store, real.id, x)); const gone = below.find((x) => x.state === 'gone'); const waits = below.filter((x) => x.state === 'waits').map(({ id: i, title }) => ({ id: i, title })); let base: Pending | null = null; let broken = gone && gone.state === 'gone' ? `It was worked out on top of "${gone.title.slice(0, 120)}", which ${gone.why}.` : null; if (!broken && waits.length) try { base = pendingOn(this.store, real, waits.map((x) => x.id)); } catch (e) { broken = e instanceof UserError ? e.message : 'What it was worked out on cannot be put together any more.'; } const p: ProjectRow = base ? { ...real, doc: base.doc } : real;
     const v = previewItems(p.doc, items, this.store.lookup, originOf(pr.source, pr.actor), new Date().toISOString());
     const old = this.store.outdated(p, pr); for (const r of v.results) { const w = old.get(r.id); if (w) { r.ok = false; r.error = outdatedText(w); } if (broken) { r.ok = false; r.error = broken; } }
-    const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const under = base?.files.get(i.op.path); const problem = under === undefined ? this.fileProblem(p, i.op) : sha256(under) === i.op.replaces ? null : 'The file changed since this was proposed'; if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = under ?? this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text, /** It holds something that no program wrote. A copy is kept. */ yours: before !== null && before !== i.op.text && this.store.isOwners(p.id, `${FW_DIR}/${i.op.path}`, Buffer.from(before)) }]; });
+    const files = items.flatMap((i) => { if (i.op.op !== 'firmware.file') return []; const under = base?.files.get(i.op.path); const problem = this.fileProblem(p, i.op, under); if (problem) { const r = v.results.find((x) => x.id === i.id)!; r.ok = false; r.error = problem; } let before: string | null = null; try { before = under ?? this.fwRead(p.id, i.op.path).text; } catch { /* new file */ } return [{ id: i.id, path: i.op.path, before, after: i.op.text, /** It holds something that no program wrote. A copy is kept. */ yours: before !== null && before !== i.op.text && this.store.isOwners(p.id, `${FW_DIR}/${i.op.path}`, Buffer.from(before)) }]; });
     const at = new Date().toISOString(); const next = applyItems(p.doc, items.filter((i) => v.results.find((r) => r.id === i.id)?.ok), this.store.lookup, originOf(pr.source, pr.actor), at).doc; const wired = items.some(isElectrical); const at2 = (l: ProjectDoc) => ({ parts: l.parts.filter((x) => x.status !== 'rejected'), connections: l.connections });
     /* Whatever is proposed goes through every check that applies to it, and what does not apply says so. */ const benches = this.acrossBenches(p.id, p.doc, next, base?.files ?? [], files.filter((f) => v.results.find((r) => r.id === f.id)?.ok).map((f): [string, string] => [f.path, f.after])); const effect = wired ? impact(p.doc, next, this.store.lookup) : null; const lapses = this.lapses(p, next, files.filter((f) => f.before !== f.after && v.results.find((r) => r.id === f.id)?.ok)); const sealed = this.store.db.get<{ n: number }>('SELECT MAX(number) n FROM revisions WHERE project_id=? AND created<=?', p.id, pr.created)?.n ?? null;
     /** Everything somebody has to know to decide, in one place: what it is for, what it touches, what is open, and who may say yes. */
@@ -261,9 +261,7 @@ export class Engine {
     });
     /* An inspection has no result of its own, so the check itself is named. */ return [...out, ...this.store.lapsingChecks(p, next, files.length > 0).map((c) => ({ id: `check ${c.id}`, title: `The check "${c.text.slice(0, 160)}"`, created: null, why: 'Somebody looked at the design as it is now. It would be open again.' }))];
   }
-  private fileProblem(p: ProjectRow, o: Extract<ProposalItem['op'], { op: 'firmware.file' }>): string | null {
-    try { const path = cleanRel(o.path); if (FW_SKIP.test(path) || !TEXT_EXT.test(path)) return 'Only source, configuration and text files can be proposed'; const f = inside(this.fwRoot(p), path); const way = path.split('/'); const file = way.slice(0, -1).map((_, i) => way.slice(0, i + 1).join('/')).find((x) => { const at = inside(this.fwRoot(p), x); return existsSync(at) && !statSync(at).isDirectory(); }); if (file) return `${file} is a file, so nothing can be put into it`; const cur = existsSync(f) ? sha256(readFileSync(f)) : null; return cur === o.replaces ? null : cur === null ? 'The file it replaces no longer exists' : o.replaces === null ? 'A file with this name already exists' : 'The file changed since this was proposed'; } catch (e) { return e instanceof UserError ? e.message : 'That path cannot be used'; }
-  }
+  private fileProblem(p: ProjectRow, o: Extract<ProposalItem['op'], { op: 'firmware.file' }>, under?: string): string | null { return fileProblem(this.fwRoot(p), o, under); }
   /** `seen` names the confirmed incompatibilities that the owner has read. Without that, a change that brings one in is not made. */
   decide(id: string, pid: string, version: number, accept: string[], reject: string[], seen: string[] = []) {
     const p = this.store.project(id); const kept: { path: string; as: string }[] = [];
@@ -314,6 +312,8 @@ export class Engine {
   fwFiles(id: string) { return listFiles(this.fwRoot(this.store.project(id)), FW_SKIP).slice(0, 3000); }
   /** What to look at before trusting a project: files that a build tool may run. */
   fwSteering(id: string) { const all = this.fwFiles(id).map((f) => f.path); return all.filter((f) => steersBuild(f, all)); }
+  /** The checksum of a source file as it is now. */
+  fwSum(id: string, rel: string): string { return sha256(readInside(this.fwRoot(this.store.project(id)), rel)); }
   fwRead(id: string, rel: string) { const b = readInside(this.fwRoot(this.store.project(id)), rel); if (b.length > 400_000) throw new UserError('That file is too large for the editor'); if (b.includes(0)) throw new UserError('That is not a text file'); return { path: rel, text: b.toString('utf8'), sha256: sha256(b) }; }
   fwWrite(id: string, rel: string, text: string, expected: string | null, actor: Actor = 'owner') {
     const p = this.store.project(id); const root = this.fwRoot(p); const path = cleanRel(rel);
@@ -427,7 +427,7 @@ export class Engine {
   async fwStages(id: string) {
     const p = this.store.project(id); const ev = this.store.evidenceList(p.id, { limit: 300 }); const files = this.fwFiles(p.id);
     const latest = (k: string) => ev.find((e) => e.kind === k); const against = this.store.against(p, p.doc);
-    const cur = (e: Evidence | undefined) => { if (!e) return null; const src = (e.inputs as { sources?: { path: string; sha256: string }[] }).sources ?? []; const root = this.fwRoot(p); const now = files.filter((f) => TEXT_EXT.test(f.path)); const same = src.length === Math.min(now.length, 200) && src.every((s) => { try { return sha256(readInside(root, s.path)) === s.sha256; } catch { return false; } }); return { evidenceId: e.id, outcome: e.outcome, stale: !same || !!against(e), at: e.created, tool: `${e.tool} ${e.toolVersion}` }; };
+    const cur = (e: Evidence | undefined) => { if (!e) return null; const src = (e.inputs as { sources?: { path: string; sha256: string }[] }).sources ?? []; const now = files.filter((f) => TEXT_EXT.test(f.path)); const same = src.length === Math.min(now.length, 200) && src.every((s) => { try { return this.fwSum(p.id, s.path) === s.sha256; } catch { return false; } }); return { evidenceId: e.id, outcome: e.outcome, stale: !same || !!against(e), at: e.created, tool: `${e.tool} ${e.toolVersion}` }; };
     const need = p.doc.firmware ? FRAMEWORK_INFO[p.doc.firmware.framework].tools : []; const tools = await Promise.all(need.map(async (t) => (await this.tools.status(t as ToolId)).s));
     return { tools, configured: !!p.doc.firmware, sourceFiles: files.length, hostTest: cur(latest('host-test')), objectCompile: cur(latest('object-compile')), syntax: cur(latest('syntax-check')), compiled: cur(latest('firmware-build')), simulated: null, flashed: null, hardwareTested: this.store.measurements(p.id).filter((m) => m.confirmed && !m.withdrawn).length };
   }

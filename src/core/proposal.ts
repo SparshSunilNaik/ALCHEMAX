@@ -148,6 +148,8 @@ function applyOne(d: ProjectDoc, o: Op, id: string, lookup: Lookup, basis: Origi
 export const bundle = (id: string): string => /^w\d-/.exec(id)?.[0] ?? '';
 /** In a worked-out replacement every other item describes the new part, so none of them makes sense without the replacement itself. This names it, in a proposal with one wish or with several. */
 export const leadFor = (p: { source: string; items: ProposalItem[] }, id: string): string | null => { if (p.source !== 'rules') return null; const l = p.items.find((i) => i.op.op === 'part.replace' && bundle(i.id) === bundle(id))?.id ?? null; return l === id ? null : l; };
+/** Writes into the items themselves what the source says about a worked-out replacement. It has to stay true when the items go into a proposal of somebody else. */
+export const led = (p: { source: string; items: ProposalItem[] }): ProposalItem[] => p.items.map((i) => { const l = leadFor(p, i.id); return l && !i.needs?.includes(l) ? { ...i, needs: [...(i.needs ?? []), l] } : i; });
 /** The items that still wait for a decision. One that a program took back waits for nothing, although nobody decided about it. */
 export const waitingItems = (p: { items: ProposalItem[]; decisions: Record<string, unknown>; closed?: string | null }): ProposalItem[] => (p.closed ? [] : p.items.filter((i) => !Object.hasOwn(p.decisions, i.id)));
 /** Ties the items into a ring, so that each needs all the others. Whoever accepts one accepts all of them, by the same rule that keeps a wire with its part. */
