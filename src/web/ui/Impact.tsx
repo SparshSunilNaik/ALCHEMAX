@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Impact as Data, Torn } from '../../core/impact.ts';
 import type { Connection, ProjectPart } from '../../core/project.ts';
 import { key, pinsOf, type Lookup } from '../../core/wiring.ts';
-import { catalog, useBox, type ProjectView } from '../api.ts';
+import { catalog, post, useBox, type ProjectView } from '../api.ts';
 import { when } from './kit.tsx';
 import { Wiring, type Bench } from './Wiring.tsx';
 
@@ -46,3 +46,13 @@ export function Impact({ v, impact: d, then, lapses }: { v: ProjectView; impact:
 }
 /** A choice that cannot be accepted, with the way out. */
 export function TornNote({ t, add }: { t: Torn; add: () => void }) { return <div className="note warn stack tight" role="alert"><p>{t.says}</p>{!t.lost && <div className="row"><button className="btn sm" onClick={add}>Tick what belongs to it</button></div>}</div>; }
+
+interface AcrossData { groups: { bench: string; title: string; entries: { state: 'stale' | 'look'; what: string; why: string }[] }[]; skipped: number; says: string }
+/** What the ticked items of a proposal would touch on the other workbenches: housing, firmware, bill of materials, steps, test plans, stored results. Worked out on a copy, before anything is accepted. */
+export function Across({ id, proposal, only }: { id: string; proposal: string; only: string[] }) {
+  const [d, setD] = useState<AcrossData | null>(null); const [bad, setBad] = useState(false); const pick = only.join('|');
+  useEffect(() => { let live = true; setD(null); setBad(false); if (!only.length) return; post<AcrossData>(`/projects/${id}/unified/across`, { proposal, only }).then((x) => { if (live) setD(x); }).catch(() => { if (live) setBad(true); }); return () => { live = false; }; }, [id, proposal, pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (bad) return <p className="small soft">What this touches on the other workbenches could not be worked out. The decision is not affected by that.</p>; if (!d) return null;
+  return <section className="stack tight" aria-label="Across the workbenches"><h4>Across the workbenches</h4><p className="small soft">{d.says}{d.skipped ? ` ${d.skipped} of the ticked items cannot be applied and are not counted.` : ''}</p>{d.groups.map((g) => <details key={g.bench} className="small"><summary>{g.title}, {g.entries.length}</summary><ul className="small stack tight">{g.entries.map((x, i) => <li key={i}><strong className={x.state === 'stale' ? 't-warning' : 'dim'}>{x.state === 'stale' ? 'Out of date then' : 'Look at it again'}:</strong> {x.what} <span className="dim">{x.why}</span></li>)}</ul></details>)}</section>;
+}
+

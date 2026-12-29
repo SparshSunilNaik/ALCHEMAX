@@ -10,7 +10,7 @@ describe('electrical rules', () => {
   it('is deterministic', () => { const d = design(good); expect(runChecks(d, lookup)).toEqual(runChecks(structuredClone(d), lookup)); });
   it('reports over-voltage with its numbers', () => { const [f] = found(check({ parts: ['U1=mcu3@r5'] }), 'supply.range'); expect(f!.severity).toBe('error'); expect(f!.calc).toBe('5 V > 3.6 V'); expect(f!.assumptions.length).toBeGreaterThan(0); expect(f!.inputs[1]!.basis).toBe('verified'); });
   it('reports under-voltage', () => expect(sev({ parts: ['U1=mcu5@r3'] }, 'supply.range')).toEqual(['error']));
-  it.each([[3.6, []], [3.601, ['error']], [3, []], [2.999, ['error']]])('treats limits as inclusive at %s V', (v, want) => expect(sev({ parts: ['U1=mcu3@a'], rails: [{ id: 'a', name: 'A', volts: v, maxMa: 1000 }] }, 'supply.range')).toEqual(want));
+  it.each([[3.6, []], [3.601, ['error']], [3, []], [2.999, ['error']]])('treats limits as inclusive at %s V', (v, want) => expect(sev({ parts: ['U1=mcu3@a'], rails: [{ id: 'a', name: 'A bench supply', volts: v, maxMa: 1000 }] }, 'supply.range')).toEqual(want));
   it('says unknown when a rating is not documented', () => expect(sev({ parts: ['U1=mystery@r3'] }, 'supply.range')).toEqual(['unknown']));
   it('says unknown for a part without an exact variant', () => { expect(sev({ parts: ['U1='] }, 'part.identity')).toEqual(['unknown']); expect(sev({ parts: ['U1=nope'] }, 'part.identity')).toEqual(['unknown']); });
   it('finds a supply shorted to ground', () => expect(sev({ parts: ['U1=mcu3', 'U2=i2cdev'], wires: ['U1.3V3-U2.GND:power'] }, 'net.short')).toEqual(['error']));

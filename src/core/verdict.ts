@@ -4,6 +4,7 @@ import type { Basis, Pin } from './catalog.ts';
 import { everyFinding, listedAs, runChecks, type CheckReport, type Finding, type Severity } from './checks.ts';
 import { settle } from './contradict.ts';
 import { loadsOf } from './load.ts';
+import { mechFindings, type MechFinding } from './mech.ts';
 import type { Connection, ProjectDoc } from './project.ts';
 import type { Op, ProposalItem } from './proposal.ts';
 import { doubtsOf, Flow, mayClear, opens, passes, stated } from './reach.ts';
@@ -62,13 +63,15 @@ function lacking(net: Net, doc: ProjectDoc, lookup: Lookup, flow: Flow): string[
   const own = [...new Set(sigs.map((p) => p.ref))]; for (const r of own) if (r !== own[0] && !flow.shareGround(r, own[0]!)) out.add(`A ground that ${own[0]} and ${r} share is not on record.`); return few(out);
 }
 
+/** Said about every supply wire on which no rule found anything. */
+export const SUPPLY_OPEN = 'How high the voltage on this supply wire can get was not settled by the rules: the supply check has known gaps. Compare the highest voltage of the source with what each part on it stands yourself.';
 /** One verdict for every wire. "clear" needs both: no rule speaks against it, and nothing was missing to compare it. */
 export function judge(doc: ProjectDoc, raw: Lookup, report: CheckReport = runChecks(doc, raw), only?: string): Map<string, Verdict> {
   const lookup: Lookup = (id) => { const p = raw(id); return p && settle(p); };
   const out = new Map<string, Verdict>(); const nets = buildNets(doc, lookup); const flow = new Flow(doc, lookup, nets);
   const own = new Map<Net, string[]>(); const gaps = new Map<Net, string[]>(); const at = new Map<string, Finding[]>(); const wide: Finding[] = []; const all = everyFinding(report); const place = new Map(all.map((f, i) => [f, i])); for (const f of all) if (!f.connections.length) wide.push(f); else for (const w of new Set(f.connections)) { const l = at.get(w); if (l) l.push(f); else at.set(w, [f]); }
   for (const net of nets) {
-    for (const c of net.connections) { if (only !== undefined && c.id !== only) continue; const open = missing(net, c, own, gaps, flow, doc, lookup); const mine = [...(at.get(c.id) ?? []), ...wide.filter((f) => /* A board on its USB plug is no open question for its wires. */ !(f.rule === 'power.connected' && f.severity === 'info') && f.refs.some((r) => r === c.from.ref || r === c.to.ref) && (WIDE[f.rule] === 'all' || WIDE[f.rule]?.includes(c.signal) || /* The pins say what a wire carries. What somebody wrote on it does not switch a problem off. */ (net.kind === 'power' && WIDE[f.rule]?.includes('power'))))].sort((x, y) => place.get(x)! - place.get(y)!); const worst = VERDICT_ORDER.find((k) => mine.some((f) => kindOf(f) === k) || (k === 'missing' && !mayClear(open))) ?? 'clear'; out.set(c.id, { kind: worst, findings: [...new Set(mine.map((f) => listedAs(report, f)))], open }); }
+    for (const c of net.connections) { if (only !== undefined && c.id !== only) continue; const open = missing(net, c, own, gaps, flow, doc, lookup); const mine = [...(at.get(c.id) ?? []), ...wide.filter((f) => /* A board on its USB plug is no open question for its wires. */ !(f.rule === 'power.connected' && f.severity === 'info') && f.refs.some((r) => r === c.from.ref || r === c.to.ref) && (WIDE[f.rule] === 'all' || WIDE[f.rule]?.includes(c.signal) || /* The pins say what a wire carries. What somebody wrote on it does not switch a problem off. */ (net.kind === 'power' && WIDE[f.rule]?.includes('power'))))].sort((x, y) => place.get(x)! - place.get(y)!); const worst = VERDICT_ORDER.find((k) => mine.some((f) => kindOf(f) === k) || (k === 'missing' && !mayClear(open))) ?? 'clear'; /* A wire that carries a supply is never clear. The rule that follows supplies has open findings from its reviews, so finding nothing on such a wire is an open question and no approval. */ const held = net.kind === 'power' && (worst === 'clear' || worst === 'note'); out.set(c.id, { kind: held ? 'missing' : worst, findings: [...new Set(mine.map((f) => listedAs(report, f)))], open: held ? [...open, SUPPLY_OPEN] : open }); }
   }
   return out;
 }
@@ -90,6 +93,7 @@ export interface Stop { key: string; rule: string; title: string; explain: strin
 export function stops(before: ProjectDoc, after: ProjectDoc, lookup: Lookup): Stop[] {
   const [a, b] = [runChecks(before, lookup), runChecks(after, lookup)].map((r) => everyFinding(r).filter((f) => kindOf(f) === 'incompatible')) as [Finding[], Finding[]]; const num = new Numbered(); const [sa, sb] = [new Map<string, number>(), new Map<string, number>()]; const had = new Set<string>(); for (const f of a) for (const x of pieces(f, before, sa, num)) had.add(x); const full = (x: string) => x.split('|').map((n) => (n ? num.text(Number(n)) : '')).join('|');
   const all = b.flatMap((f): Stop[] => { const now = pieces(f, after, sb, num).filter((x) => !had.has(x)); return now.length ? [{ key: short([f.rule, [...f.refs].sort().join('+'), ...now.map(full).sort()].join('\n')), rule: f.rule, title: f.title, explain: f.explain, action: f.action, refs: f.refs, connections: f.connections }] : []; });
+  /* A part that would stick out of its housing or sit inside another one is as certain as a wrong voltage. It is put before the owner in the same way, also when the item was worked out for a design that has moved on since. */ /* Two bodies can carry one name, so what was read is known by all that the finding says, and a second one of the same title is new. */ const mk = (f: MechFinding) => `${f.rule}\n${f.title}\n${f.on.join('\n')}\n${f.detail}`; const hadM = new Set(mechFindings(before).filter((f) => f.level === 'error').map(mk)); for (const f of mechFindings(after)) if (f.level === 'error' && !hadM.has(mk(f))) all.push({ key: short(`mech\n${mk(f)}`), rule: f.rule, title: f.title, explain: f.detail, action: 'Move or resize it first, or accept it knowing that the parts do not fit like this.', refs: [], connections: [] });
   /* So many cannot be read one by one. The last one stands for the rest, and its key changes with every one of them. */ if (all.length <= MOST_STOPS) return all; const rest = all.slice(MOST_STOPS); return [...all.slice(0, MOST_STOPS), { key: short(rest.map((x) => x.key).join()), rule: 'more', title: `${rest.length} more confirmed incompatibilities`, explain: 'There are too many to list one by one.', action: 'Do not accept this change. Make a smaller one.', refs: [...new Set(rest.flatMap((x) => x.refs))].slice(0, 200), connections: [...new Set(rest.flatMap((x) => x.connections))] }];
 }
 

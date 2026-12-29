@@ -27,6 +27,7 @@ import type { Actor } from '../core/events.ts';
 import type { Engine } from '../server/engine.ts';
 import { readInside, sha256, UserError } from '../server/files.ts';
 import { MeasurementInput, type TaskRow } from '../server/store.ts';
+import { BENCH_TOOLS } from './benches.ts';
 
 export type Grant = 'read' | 'write' | 'run';
 /** What a tool may use besides the engine. `open` marks the two tools that can cause a request to the outside. */
@@ -114,4 +115,6 @@ export const MCP_TOOLS: Tool[] = [
   def('interface_check', 'read', 'Compare the interface of two parts', 'Compares two parts of a design over one interface: pins, voltage, ground, addresses and pull-up resistors, each with a verdict. Lists the wires that are missing. They can be handed in with proposal_create.', { project, ...InterfaceIn }, (e, a) => checkInterface(e.store.project(a.project), e.store.lookup, a)),
   def('wiring_simulation_prepare', 'read', 'Prepare a simulation of the wiring', 'Takes the simple parts out of the wiring and shows the circuit for ngspice: what stands for what, what is left out and why, and which values are missing. Runs nothing.', { project, ...WiringIn }, (e, a) => prepareRun(e.store.project(a.project), e.store.lookup, a)),
   def('wiring_simulation_run', 'write', 'Simulate the wiring', 'Runs the circuit that wiring_simulation_prepare shows, in ngspice, and stores the result as evidence. Needs the version of the design that was prepared. An idealised calculation, never a measurement.', { project, version: z.number().int().min(0), ...WiringIn }, async (e, a, x) => { const p = e.store.project(a.project); if (p.version !== a.version) throw new UserError(`The design has changed since it was prepared (version ${a.version}, now ${p.version}). Prepare the simulation again.`, 409); const { circuit, lifted, wrong } = wiringRun(p, e.store.lookup, a); if (wrong.length) throw new UserError(`Nothing was simulated. ${wrong.slice(0, 3).join(' ')}`); const o = outcome(e, await e.circuit(p.id, circuit, who(x))); if (o.evidence) { const y = o.evidence.outputs as { series?: { points: unknown[] }[] }; o.evidence.outputs = { ...y, series: y.series?.map((s) => ({ ...s, points: `${s.points.length} points` })) }; } return { ...o, version: p.version, simplified: lifted.used.filter((u) => u.ideal).map((u) => `${u.ref}: ${u.as}`), leftOut: lifted.left.map((l) => l.ref) }; }),
+  // Mechanics, the bench, firmware from the wiring, fabrication and the invention as a whole. They stand in a file of their own.
+  ...BENCH_TOOLS,
 ];

@@ -6,8 +6,9 @@
 - Build one of the small example circuits, and compare a reading with the simulation
 - Have someone with electronics experience review the rules, the current calculation and the catalogue
 - Have a person review the security
+- Close the supply rule: a part on a supply input pin of a wired board, a regulator known by its family only, the supply of a board that was only assigned, regulator inputs and logic levels that do their own sums. Until then the rules for supply range, logic levels and regulator headroom give no pass, and a supply wire is never "No detected issue"
+- Reach 85, 80 and 80 of 100 unseen requests. Measured: 63 and 65 of 96
 - Decide about 1.2.0 and 1.3.0. Neither is approved. [What is open](RELEASE_READINESS.md)
-- Decide whether 1.3.0-dev.2 comes to `main`. It is on `development/v1.3-integrity`
 - Watch somebody who is new to hardware follow [Your first circuit with ALCHEMAX](FIRST_CIRCUIT.md), and write down where they stop
 - Complete a task through Claude Code. [Five minutes, step by step](AI_INTEGRATIONS.md#try-claude-code-yourself)
 - Say which Raspberry Pi 3 you have, and follow the replacement through on a copy of the Cyberdeck
@@ -36,11 +37,17 @@ None of these exist yet. The table says where each one would connect, so that it
 | Stronger providers for conversation and engineering | The gateway in [PROVIDER_INTERFACES.md](PROVIDER_INTERFACES.md). They get the same tools and the same limits as every other client |
 | Workflows across electronics, firmware and mechanics | The plan runner in [WORKFLOWS.md](WORKFLOWS.md) and the proposals, which already hold several kinds of changes at once |
 
+## First, before anything else is built
+
+1. **Close the supply model with a review of its own.** It is one function now ([how it works](SUPPLY_PATHS.md)), and it was reviewed three times in one night with findings each time. It needs somebody with time: a list of every kind of part and what it does to a voltage, checked against the catalogue, and regulator inputs and logic levels moved onto the same function. Then a review, and only then a merge
+2. **Measure Claude Code and Codex with the 84 tools** on a new set of unseen requests. The small local model does not reach the goal, and the fixed rules never will. [The task to hand them](AGENT_ENGINEERING.md)
+3. **Several wishes and follow-ups** through the structured request, for more than the short list of today
+
 ## Before 1.3 can become a candidate
 
 In this order. The first two cost the least and give the most.
 
-1. **Moving a wire in words:** "Move the button from IO19 to IO18." 25 of 150 unseen cases failed because of this one sentence. It touches how wishes are read, so it needs a review of its own
+1. Moving a wire in words is read since the work towards 2.0. It was added after the last security review, so it still needs a review of its own
 2. **A new set of unseen cases for conditions and old proposals.** The last one could not measure them, because of the sentence above
 3. A last security review that finds nothing high. The last round still found two, and their corrections were not reviewed again
 4. The two WebKit faults whose causes nobody knows
@@ -63,7 +70,7 @@ The [unread conversations](LANGUAGE_BENCHMARK.md) show where it is weakest. More
 - Wishes that contradict each other: 0 of 5 noticed
 - "Is there another way?" without naming a part: 0 of 6 right
 - Asking back when it matters, and not asking when it does not
-- Circuit words that are not read yet: "Turn the LED around", "Move the data line to another pin", "Change R1 to 1 kΩ"
+- Circuit words that are not read yet: "Turn the LED around", "Change R1 to 1 kΩ", and conditions that name pins beside a wire that moves
 
 ## Later
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { UnifiedIdentity, UnifiedStages, UnifiedUnverified } from '../ui/Unified.tsx';
 import { bomTotal } from '../../core/budget.ts';
 import type { Basis } from '../../core/catalog.ts';
 import { PROOF_FOR, STAGES, type CheckItem, type Claim, type ProjectDoc, type Requirement, type Stage } from '../../core/project.ts';
@@ -21,8 +22,8 @@ import { detail, setDetail } from '../visit.ts';
 import { useAnalysis } from '../ui/useAnalysis.ts';
 
 /** Guided leaves out sections that a first project rarely needs. Risks, checks and open proposals always show. */
-const GUIDED = ['', 'requirements', 'parts', 'risks', 'checks', 'assembly', 'history'];
-const TABS = [['', 'Overview'], ['requirements', 'Requirements'], ['architecture', 'Architecture'], ['parts', 'Parts and power'], ['sourcing', 'Sourcing'], ['size', 'Size'], ['risks', 'Risks'], ['checks', 'Checks'], ['assembly', 'Assembly'], ['proposals', 'Proposals'], ['notebook', 'Notebook'], ['history', 'History']] as [string, string][];
+const GUIDED = ['', 'whole', 'requirements', 'parts', 'risks', 'checks', 'assembly', 'history'];
+const TABS = [['', 'Overview'], ['whole', 'Readiness'], ['requirements', 'Requirements'], ['architecture', 'Architecture'], ['parts', 'Parts and power'], ['sourcing', 'Sourcing'], ['size', 'Size'], ['risks', 'Risks'], ['checks', 'Checks'], ['assembly', 'Assembly'], ['proposals', 'Proposals'], ['notebook', 'Notebook'], ['history', 'History']] as [string, string][];
 type P = { v: ProjectView; edit: (f: (d: ProjectDoc) => void) => void; onEvidence: (id: string) => void };
 const STAGE_HELP: Record<Stage, string> = { idea: 'Say what it is and who it is for.', requirements: 'Accept or reject each requirement and settle the unknowns.', architecture: 'Choose a concept and the main blocks.', design: 'Pick exact parts and wire them on paper.', validation: 'Run the checks, the budget and the simulations.', assembly: 'Build one subsystem at a time, power off while wiring.', testing: 'Measure, and write down what the meter says.', revision: 'Record what to change and go round again.' };
 
@@ -32,7 +33,7 @@ export default function Workspace({ id, tab }: { id: string; tab: string }) {
   if (!v) return <div className="page"><Empty action={error ? <A to="/projects" className="btn">All projects</A> : undefined}>{error ?? 'Opening the project...'}</Empty></div>;
   const p = v.project; const d = p.doc; const edit = (f: (x: ProjectDoc) => void) => void editProject(id, f); const props: P = { v, edit, onEvidence: setEv };
   const stage = (s: Stage) => run(() => post(`/projects/${p.id}/stage`, { stage: s }).then(loadState).catch(fail));
-  const page: Record<string, ReactNode> = { '': <Overview {...props} />, requirements: <Requirements {...props} />, architecture: <Architecture {...props} />, parts: <Parts {...props} />, sourcing: <Sourcing v={v} />, size: <Size {...props} />, risks: <Risks {...props} />, checks: <Checks {...props} />, assembly: <section className="panel"><Assembly v={v} /></section>, proposals: <section className="panel"><Proposals v={v} /></section>, notebook: <Notebook {...props} />, history: <History {...props} /> };
+  const page: Record<string, ReactNode> = { '': <Overview {...props} />, whole: <div className="stack"><UnifiedStages project={v.project} /><UnifiedUnverified project={v.project} /><UnifiedIdentity project={v.project} /></div>, requirements: <Requirements {...props} />, architecture: <Architecture {...props} />, parts: <Parts {...props} />, sourcing: <Sourcing v={v} />, size: <Size {...props} />, risks: <Risks {...props} />, checks: <Checks {...props} />, assembly: <section className="panel"><Assembly v={v} /></section>, proposals: <section className="panel"><Proposals v={v} /></section>, notebook: <Notebook {...props} />, history: <History {...props} /> };
   return <div className="page"><header className="head"><div className="grow"><h1><Field bare label="Project name" value={d.name} max={200} onSave={(t) => t.trim() && edit((x) => { x.name = t.trim(); })} /></h1></div><div className="row"><button className="btn go" onClick={() => { setCurrent(p.id); go('/'); }}>Open on the table</button><button className="btn" onClick={() => setSeal(true)}>Seal a revision</button><button className="btn" onClick={() => void exportProject(p.id, p.slug)}>Export</button></div></header>
     {!p.trusted && <Trust id={p.id} />}
     <div className="track" role="group" aria-label="Stage of the project">{STAGES.map((s) => <button key={s} disabled={busy} title={STAGE_HELP[s]} aria-current={p.stage === s ? 'step' : undefined} data-past={STAGES.indexOf(s) < STAGES.indexOf(p.stage) ? '1' : '0'} onClick={() => void stage(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}</div>

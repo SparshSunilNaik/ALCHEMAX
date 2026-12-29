@@ -130,6 +130,32 @@ Decided in 1.3.0-dev.2:
 - A battery counts with its full voltage in every rule about too much voltage
 - Tests were put together only where the same fault was still found afterwards
 
+Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
+
+- The four new workbenches are areas of the same design, and each changes only through a proposal or your own edit on its page
+- Other programs cannot propose in the new areas. The 59 tools for them are unchanged
+- A workbench takes a sentence only when it is one plain order. A hedge, a question or a condition prepares nothing
+- A project made from a draft starts with one waiting proposal that holds the plan for all workbenches
+- No real serial port is opened by the laboratory. A made-up device stands in, and its values can never become readings
+- Firmware is written from the wiring and compiled only where a compiler is installed, which is the Raspberry Pi Pico
+- No price, stock or availability is looked up
+- A supply whose highest voltage is not on record leaves the check open for parts with little room. Only a short list of whole names of regulated equipment passes
+- Three high findings about batteries behind a switch, labelled supply pins and board pins were left open instead of being patched a seventh time
+- The version is called a development build and not a candidate, because the measured understanding is under the goal
+- It was not merged into `main`. [Why, and how to do it](OLYMPUS_STATUS.md#why-it-is-not-on-main)
+- "Did you mean …?" uses the embedding model in your Ollama, on this computer only, and not when local models are switched off
+
+Decided in the final ascent (1.9.0-dev.1), without asking you:
+
+- How high a supply can get is one model. A switch, a resistor and a diode hand the full voltage on, and a printed voltage on a pin proves nothing
+- Your Cyberdeck therefore shows five open questions about its 5.1 V supply, until the supply names the part that makes it
+- Other programs get 25 tools for the workbenches. What they propose is an AI suggestion in every field, and they have to say which state of the design they read
+- What a local model reads is offered as buttons and never prepared
+- The model is asked only when the fixed readers did not take a message
+- With two displays in a design, "another display" is asked about and no longer taken as the first
+- After three looks at the supply model with findings each time, it was left with its open points written on screen, and not patched further
+- The version is called a development build, and it was not merged into `main`
+
 ## Your first steps with real hardware
 
 1. Open the Cyberdeck, then **Requirements**. Accept, change or reject each one.

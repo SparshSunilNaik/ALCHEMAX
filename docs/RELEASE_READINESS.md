@@ -1,16 +1,101 @@
-# Release readiness, 1.3.0-dev.2
+# Release readiness, 1.9.0-dev.1
 
-This is a **development build** and no release candidate. It is on the branch `development/v1.3-integrity`, and it is not on `main`. The owner decides whether it goes there. Nothing in it says that a circuit made with it has been built.
+This is a **development build** on the way to 2.0, and no release candidate. It was made on the branch `development/v2-olympus` and brought into `main` on 29 December 2026, because the owner tried it and asked for that. Bringing it into `main` is not a certificate of electrical safety, not an acceptance of its security and not readiness for a release.
+
+**What was held back for it.** The open findings of the supply rule were not corrected. Their results were restricted instead: the rules for the supply voltage range, the logic levels and the regulator headroom give no pass any more, and a wire that carries a supply is never called "No detected issue". Errors, warnings and open questions are reported as before. The restriction was tested (5,877 unit tests, 183 browser tests in Chromium, all demonstrations) and was not reviewed by anybody else. Firefox, WebKit, a fresh copy and the 30 minutes of steady use were not repeated after it. What it does not cover: a signal wire can still be "No detected issue" when the supply behind it is higher than entered, and a finding that the rule misses is still missed. It only never turns into a pass.
+
+Nothing in it says that anything made with it has been built.
 
 > [!WARNING]
+> **Why it is no candidate for 2.0.** First, the understanding: the goal is 85 of 100 ordinary requests, 80 of 100 follow-ups and 80 of 100 messages with several wishes. Measured with 96 sentences that nobody had seen: 63 right by fixed rules and 65 with the small local model, follow-ups 3 and 4 of 8, several wishes 1 of 8. Second, the supply rule: it was rebuilt as one model and reviewed three times in this step, and every look found a way for a part to pass on a supply that can be higher than it stands.
+>
+> What this means for you: compare the full voltage of every battery with the highest rating of everything it can reach, yourself. Where the conversation does not understand, it says so and prepares nothing.
+
+## What a candidate needs, and where this build stands
+
+| Requirement | State | Basis |
+| --- | --- | --- |
+| The owner's data is kept | Met | Compared by checksum, also by the demonstration |
+| The 59 older tools for AI clients are unchanged | Met | Frozen in a test, to the letter |
+| The new tools are scoped, bounded and cannot raise trust | Met | A review found one high fault. Its correction was reviewed again: nothing above low |
+| A model decides nothing | Met | Its reading is offered as buttons. Reviewed again after the restriction: one medium finding, corrected and not reviewed a third time |
+| Only the owner decides | Met | No sentence changed a design in 336 unseen cases over three sets |
+| The supply check gives no pass that rests on a label, a switch or a guess | **Not met as a reviewed fact** | **Not met.** The supply rule was rebuilt as one model and looked at four times in this step by separate AI reviewers. Every look found a way through, and the corrections after the last one were tested and not reviewed again. Known to be open: a tap on the supply input pin of a wired board, a regulator in family only, regulator inputs and logic levels |
+| The last corrections were reviewed again | **Not met for the supply rule** | The same |
+| All tests, three browsers, a fresh copy, steady use | 5,876 passed, 0 failed, and 5 written down as not done yet. 533 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose. Passed, on the same earlier commit. 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk | [Testing](TESTING.md) |
+| 85, 80 and 80 of 100 unseen requests | **Not met** | [Evaluation](EVALUATION.md) |
+| The stronger readers, Claude Code and Codex, measured | **Open** | They were not run. It needs the owner |
+| No hardware was operated, nothing was paid, no GitHub Actions run | Met | |
+
+## Not proven
+
+| Subject | State |
+| --- | --- |
+| Anything on real hardware | Never built, printed, powered, flashed or measured |
+| The electrical rules, the supply model, the mechanical checks | Compared and attacked by programs, reviewed by no engineer |
+| Programs for ESP32 and Arduino | Written, never compiled |
+| Security | AI reviewers only. No person |
+| The new tools with a real program | Only a test client used them |
+| Usability | Looked at by the AI that wrote it. You are the first person |
+
+## What was said about 1.8.0-dev.1
+
+This part is unchanged since that version.
+
+This is a **development build** on the way to 2.0, and no release candidate. It is on the branch `development/v2-olympus`. Nothing in it says that anything made with it has been built.
+
+> **Why it is no candidate for 2.0.** The goal is that 85 of 100 ordinary requests are handled right, 80 of 100 follow-ups and 80 of 100 messages with several wishes. Measured with sentences that nobody had seen: 48 of 120, and 76 of a second 120. Follow-ups: 2 and 3 of 8. Several wishes: 1 and 2 of 8. These goals are not lowered. They are not met.
+>
+> What this means for you: the pages work, and the conversation takes a short list of sentences for each of them. Where it does not understand, it says so and prepares nothing.
+
+### What a candidate needed then
+
+| Requirement | State | Basis |
+| --- | --- | --- |
+| The owner's data is kept | Met | Compared by checksum before and after. The work ran on a copy |
+| Existing projects open | Met | A copy of the real data opens, and the Cyberdeck in it is the same byte for byte |
+| The 59 tools for AI clients are unchanged | Met | Frozen in a test |
+| The new workbenches work | Met as first versions | Unit tests, browser tests in three engines, six inventions from a sentence to the export |
+| The workbenches are joined | Met as a first version | One identity for a part, staleness across them, thirteen stages, one plan, one export |
+| Real mechanical artifacts | Met | Solids by Manifold, compared with OpenSCAD for size and volume |
+| Real compilation where a compiler is installed | Met for the Raspberry Pi Pico | Pico SDK. Not for ESP32 and Arduino: no compiler is installed |
+| Real circuit simulation | Met | ngspice |
+| Only the owner decides | Met | Tests, three reviews. No sentence changed a design in 240 unseen cases |
+| Another project is never touched | Met | Tests, reviews, 16 unseen cases |
+| Where a value comes from is kept | Met, with what the reviews list as open | [Reviews](SECURITY_REVIEW_1_3_DEV2.md) |
+| Unknown stays unknown | Met in what was tested | |
+| No critical or high security finding is known to be open | **Not met.** Six looks by separate AI reviewers in one night. Three high findings about how high a supply can get are open, two of them older than this work, and the last corrections were not reviewed again | AI reviewers. **No person has audited anything** |
+| The last corrections were reviewed again | **Not met.** Six looks by separate AI reviewers in one night. Three high findings about how high a supply can get are open, two of them older than this work, and the last corrections were not reviewed again | The same |
+| All tests, three browsers, a fresh copy, steady use | 5,603 passed, 0 failed, and 5 written down as not done yet. 521 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose. 30 minutes without a pause, with a server killed halfway, passed. The run ends with a failure if anything unexpected happens, and it did not | [Testing](TESTING.md) |
+| Backup and restore | Met | A round trip with a housing, artifacts and a telemetry session |
+| 85, 80 and 80 of 100 unseen requests | **Not met** | [Evaluation](EVALUATION.md) |
+| No hardware was operated, nothing was paid, no GitHub Actions run | Met | |
+
+### Not proven then
+
+| Subject | State |
+| --- | --- |
+| Anything on real hardware | Never built, printed, powered, flashed or measured |
+| The electrical rules, the mechanical checks | Compared by programs, reviewed by no engineer |
+| Whether a housing fits or can be printed | Not checked. Bodies are boxes, and main boards have no height on record |
+| Programs for ESP32 and Arduino | Written, never compiled |
+| Security | Reviewed by AI agents in four looks this night. No person |
+| Claude Code, Codex, OpenCode, web research | Not touched in this work. [What was tried before](PROVIDER_MATRIX.md) |
+| Usability | Looked at by the AI that wrote it. You are the first person |
+
+## What was said about 1.3.0-dev.2
+
+This part is unchanged since that version.
+
+This is a **development build** and no release candidate. It was made on the branch `development/v1.3-integrity` and came to `main` through pull request 1, after the owner had reviewed it. Nothing in it says that a circuit made with it has been built.
+
 > **Why it is no candidate.** The security review went through eight rounds and a last look. No critical finding is known to be open, and everything that was rated high is corrected. But the last look still found two high problems, and their corrections were tested and **not reviewed again**. The reviewers were AI agents. No person has audited it.
 >
 > What this means for you: compare every value from a data sheet with the page that ALCHEMAX names before you approve it, and read every proposal before you accept it.
 
-> [!IMPORTANT]
 > **Version 1.2.0 is still open, and 1.3 does not change that.** Its goal was 85 % of whole unseen conversations right. The last measurement gave **47 % with the small local model and 31 % with fixed rules alone.** It was not repeated.
 
-## What this phase had to reach
+### What that phase had to reach
 
 | Requirement | State | Basis |
 | --- | --- | --- |
@@ -30,7 +115,7 @@ This is a **development build** and no release candidate. It is on the branch `d
 | The final security corrections were reviewed again | **Not met for the last two** | [Review](SECURITY_REVIEW_1_3_DEV2.md) |
 | No paid service, no GitHub Actions run, no hardware | Met | None was used |
 
-## Not proven
+### Not proven then
 
 | Subject | State |
 | --- | --- |

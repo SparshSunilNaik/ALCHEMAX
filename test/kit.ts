@@ -31,7 +31,7 @@ export const lookup = (id: string | undefined) => PARTS.find((p) => p.id === id)
 let n = 0;
 /** parts: "U1=mcu3@r3", wires: "U1.GND-U2.GND:ground" */
 export function design(o: { parts: string[]; wires?: string[]; rails?: In[] }, tweak: (d: ProjectDoc) => void = () => {}): ProjectDoc {
-  const d = { ...emptyDoc('Test'), rails: (o.rails ?? [{ id: 'r3', name: '3.3 V', volts: 3.3, maxMa: 1000 }, { id: 'r5', name: '5 V', volts: 5, maxMa: 1000 }]).map((r) => ({ basis: 'user', source: 'external', conversion: 'none', ...r })),
+  const d = { ...emptyDoc('Test'), rails: (o.rails ?? [{ id: 'r3', name: '3.3 V bench supply', volts: 3.3, maxMa: 1000 }, { id: 'r5', name: '5 V bench supply', volts: 5, maxMa: 1000 }]).map((r) => ({ basis: 'user', source: 'external', conversion: 'none', ...r })),
     parts: o.parts.map((s) => { const [, ref, id, rail] = /^(\w+)=([\w-]*)(?:@(\w+))?$/.exec(s)!; return { ref, name: ref, ...(id ? { componentId: id } : {}), ...(rail ? { railId: rail } : {}), basis: 'user' }; }),
     connections: (o.wires ?? []).map((s) => { const [, a, ap, b, bp, sig, net] = /^(\w+)\.([^-]+?)-(\w+)\.([^:]+):(\w+)(?:\/(\w+))?$/.exec(s)!; return { id: `c${++n}`, from: { ref: a, pin: ap }, to: { ref: b, pin: bp }, signal: sig, ...(net ? { net } : {}), basis: 'user' }; }) };
   const doc = ProjectDoc.parse(d); tweak(doc); return ProjectDoc.parse(doc);

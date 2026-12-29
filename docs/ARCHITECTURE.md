@@ -29,6 +29,25 @@ AI client ── MCP over stdio ── src/mcp/server.ts ─┘     │         
 
 `src/core` is shared by the server, the MCP server and the interface, so a rule has one implementation.
 
+## The workbenches of 1.4 to 1.8
+
+Mechanics, the laboratory, fabrication and firmware are not programs of their own. Each is one area of the same design, and follows the same four rules.
+
+| | Mechanics | Laboratory | Fabrication | Firmware |
+| --- | --- | --- | --- | --- |
+| Where it lives in a design | `mechanical`, beside the older `enclosure` | `lab` | `fab` | `firmware`, and files beside the design |
+| Its rules and operations | `core/mech.ts` | `core/lab.ts` | `core/fab.ts`, `core/bom.ts`, `core/fabassembly.ts` | `core/fwplan.ts` |
+| How a change arrives | A proposal item `mech.do` | A proposal item `lab.do` | A proposal item `fab.do` | Proposal items `firmware.file`, each with the checksum of what it replaces |
+| Its routes | `server/areas/mech.ts` | `server/areas/lab.ts` | `server/areas/fab.ts` | `server/areas/firmware.ts` |
+| Its sentences | `core/mechwords.ts` | `core/labwords.ts` | `core/fabwords.ts` | `core/fwwords.ts` |
+
+1. **A part is one thing everywhere.** Its reference (`U1`, `SW2`) is the same in the wiring, on a mechanical body, in a pin of the firmware, in a line of the bill of materials, in a step and in a reading.
+2. **An area changes only through a proposal** that the owner accepts item by item, or through the owner's own edit on its page. An operation says what it was worked out from (`touches…`), so that it is refused when that has changed, and what it left behind (`entries…`), so that undoing it can be seen. `core/proposal.ts`, `core/basis.ts` and `core/trace.ts` call these and know nothing else about an area.
+3. **Another program cannot propose in these areas.** The 59 tools for AI clients are unchanged, and the store refuses the three new kinds of items from a client or a model.
+4. **A sentence reaches a workbench in one place,** `bench()` in `server/talk.ts`, and only when the whole sentence is a plain order that one of the readers knows. Everything else is read as before.
+
+Across the areas, `core/unified.ts` answers where a part appears, what a change makes stale, how far an invention has come in thirteen stages, and what is not verified. `core/inventplan.ts` works out one plan for all areas from a drafted design. `core/package.ts` writes everything into one checked file. None of the three stores anything.
+
 ## Decisions
 
 - **Node runs the TypeScript directly.** The server has no build step. Only the interface is bundled, by Vite.

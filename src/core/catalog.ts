@@ -119,6 +119,8 @@ export const Pin = z
     reserved: z.boolean().optional(),
     /** Fixed rail voltage for power pins, when documented. */
     volts: z.number().finite().optional(),
+    /** A document says that this output pin is held at its voltage by a regulator of the part, whatever feeds the part. Without this, a labelled output pin may only hand on what the part gets. Added in 1.8. */
+    regulated: z.boolean().optional(),
     /** Limits of this one pin, where they differ from the rest of the part: supply range of a supply pin, or highest input of a signal pin. */
     minV: z.number().finite().optional(), maxV: z.number().finite().optional(),
     /** This output sets the current by itself and never lets more through than this, in mA. Only what a document says about a constant-current output belongs here, and not what a pin survives. */

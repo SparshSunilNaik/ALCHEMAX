@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Board, Draft } from '../../core/invention.ts';
+import { PlanView } from '../talk/Draft.tsx';
 import { free, type OwnedRow } from '../../core/owned.ts';
 import type { ProjectDoc } from '../../core/project.ts';
 import { appState, fail, go, loadState, post, setCurrent, toast, useBox, useRoute, type TaskRow } from '../api.ts';
@@ -68,6 +69,7 @@ function Check({ d, doc, setDoc, busy, board, first, onBoard, onBack, onCreate }
     <div className="cols main"><div className="stack">
       <section className="panel stack"><label className="f">Name<input value={doc.name} maxLength={120} onChange={(e) => edit((x) => { x.name = e.target.value; })} /></label><label className="f">Summary<textarea rows={2} value={doc.summary} onChange={(e) => edit((x) => { x.summary = e.target.value; })} /></label></section>
       {d.boards.length > 0 && <Boards key={board ?? ''} list={d.boards} busy={busy} onPick={onBoard} asked={first} />}
+      <section className="panel stack"><PlanView doc={doc} /></section>
       <section className="panel"><h2>Requirements, {reqs} kept</h2><ul className="list">{doc.requirements.map((r, i) => <li key={r.id} className="stack tight"><textarea className="bare" aria-label={`Requirement ${i + 1}`} rows={1 + Math.floor(r.text.length / 78)} value={r.text} style={r.status === 'rejected' ? { textDecoration: 'line-through', opacity: 0.6 } : undefined} onChange={(e) => edit((x) => { const q = x.requirements[i]!; q.text = e.target.value; q.basis = 'user'; delete q.source; })} /><div className="row"><BasisTag b={r.basis} />{r.note && <span className="small dim grow">{r.note}</span>}<div className="seg end" role="group" aria-label={`Decision on requirement ${i + 1}`}>{(['accepted', 'proposed', 'rejected'] as const).map((k) => <button key={k} aria-pressed={r.status === k} onClick={() => edit((x) => { x.requirements[i]!.status = k; })}>{k === 'accepted' ? 'Accept' : k === 'proposed' ? 'Decide later' : 'Reject'}</button>)}</div></div></li>)}</ul></section>
       <section className="panel"><h2>Parts it would start with</h2>{doc.parts.length ? <div className="scroll"><table><thead><tr><th>Ref</th><th>Part</th><th>Why</th><th>Basis</th></tr></thead><tbody>{doc.parts.map((p) => <tr key={p.ref}><td>{p.ref}</td><td>{p.name}{p.qty > 1 ? `, ${p.qty} pieces` : ''}{!p.componentId && <div className="small dim">Exact part not chosen</div>}</td><td className="small soft">{p.role || p.note}</td><td><BasisTag b={p.basis} /></td></tr>)}</tbody></table></div> : <p className="soft">No part was named. You can add them from the component library.</p>}</section>
     </div><aside className="stack">

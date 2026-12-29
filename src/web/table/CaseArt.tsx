@@ -9,6 +9,13 @@ export const caseSize = (e: Enclosure) => ({ l: e.inner.l + 2 * e.wall, w: e.inn
 /** A scene that only tells the camera how much room the drawing needs. */
 export function caseScene(e: Enclosure): Scene { const s = caseSize(e); return { parts: [], links: [], left: 0, plate: null, tray: { size: { ...s, h: s.h * 1.5 + e.lid + 6 }, wall: e.wall, outer: { ...s, h: s.h + e.lid } } }; }
 
+/** The four walls as planes to draw on: from the lower left inner corner of each, seen from outside, x to the right and y up. */
+export const wallPlanes = (e: Enclosure, c: Cam) => { const { l, w } = caseSize(e); const t = e.wall; const x = { x: 1, y: 0, z: 0 }; const y = { x: 0, y: 1, z: 0 }; const up = { x: 0, y: 0, z: 1 }; return { front: lay(c, { x: t, y: 0, z: e.floor }, x, up), right: lay(c, { x: l, y: t, z: e.floor }, y, up), back: lay(c, { x: l - t, y: w - t, z: e.floor }, { x: -1, y: 0, z: 0 }, up), left: lay(c, { x: t, y: w - t, z: e.floor }, { x: 0, y: -1, z: 0 }, up) } as const; };
+/** Cut-outs and slots of one side, in the plane of that side. */
+export function Openings({ e, side, vents }: { e: Enclosure; side: 'front' | 'right' | 'back' | 'left' | 'lid'; vents: { side: string; count: number; slotW: number; slotH: number; pitch: number }[] }): ReactNode {
+  const v = vents.find((x) => x.side === side); const span = side === 'left' || side === 'right' ? e.inner.w : e.inner.l; const tall = side === 'lid' ? e.inner.w : e.inner.h; const from = v ? (span - (v.count - 1) * v.pitch) / 2 : 0; const slot = v ? Math.min(v.slotH, tall - 2) : 0;
+  return <>{e.cutouts.filter((k) => k.side === side).map((k) => (k.shape === 'round' ? <ellipse key={k.id} cx={k.x} cy={k.y} rx={k.w / 2} ry={k.h / 2} fill="#0b0d14" stroke={AMBER} strokeWidth={0.7} /> : <rect key={k.id} x={k.x - k.w / 2} y={k.y - k.h / 2} width={k.w} height={k.h} fill="#0b0d14" stroke={AMBER} strokeWidth={0.7} />))}{v && Array.from({ length: Math.min(40, v.count) }, (_, i) => <rect key={i} x={from + i * v.pitch - v.slotW / 2} y={(tall - slot) / 2} width={v.slotW} height={slot} rx={v.slotW / 2} fill="#0b0d14" stroke="#5b6785" strokeWidth={0.4} />)}</>;
+}
 export const CaseArt = memo(function CaseArt({ e, cam: c, ink }: { e: Enclosure; cam: Cam; ink: number }) {
   const { l, w, h } = caseSize(e); const t = e.wall; const P = (x: number, y: number, z: number) => project(c, { x, y, z }); const poly = (...p: [number, number, number][]) => pathOf(p.map(([x, y, z]) => P(x, y, z))); const line = { stroke: EDGE, strokeWidth: 1.1 * ink, strokeLinejoin: 'round' as const };
   const ax = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, up: { x: 0, y: 0, z: 1 }, down: { x: 0, y: 0, z: -1 }, back: { x: 0, y: -1, z: 0 }, west: { x: -1, y: 0, z: 0 } } satisfies Record<string, V3>;

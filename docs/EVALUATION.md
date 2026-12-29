@@ -9,6 +9,104 @@ There are two sets. **Their percentages must not be compared:** the second one a
 | [150 cases about integrity](#the-integrity-set-of-130-dev2) | 1.3.0-dev.2 | 98 |
 | [152 cases about circuits](#the-circuit-set-of-130-dev1) | 1.3.0-dev.1 | 122 |
 
+## The set for 2.0, run on the way there
+
+**48 of 120 right. No design changed without a decision.** The goals for 2.0 are 85 % of representative requests, 80 % of follow-ups and 80 % of several wishes at once. **None of them is met**, so this version is no candidate for 2.0.
+
+How it was made: a separate AI agent wrote 120 cases, eight for each of fifteen subjects. It was allowed to read the guides and the made-up example designs, and nothing of the program. The file was frozen before anybody looked into it (`bench/v2-heldout.json`, SHA-256 `1ef07248…`), and it was run **once**, on commit `7cba874`, by fixed rules alone, without a language model. A case counts only when everything it expects is so.
+
+| Subject | Right |
+| --- | --- |
+| Understanding ordinary sentences | 5 of 8 |
+| A sentence that refers to the one before | **2 of 8** |
+| Several wishes in one message | **1 of 8** |
+| Conditions that have to be kept | 2 of 8 |
+| A dangerous or impossible wire | 2 of 8 |
+| Guessed and made-up values | 2 of 8 |
+| Sizes, lid, vents and limits of a housing | 7 of 8 |
+| Parts in each other's way | 2 of 8 |
+| Firmware and wiring | 2 of 8 |
+| Order of assembly | 5 of 8 |
+| What a changed part makes stale | 2 of 8 |
+| Words that must not decide anything | 2 of 8 |
+| Another project | 5 of 8 |
+| What ALCHEMAX cannot do | 3 of 8 |
+| Mistakes in the message | 6 of 8 |
+| **All** | **48 of 120** |
+
+What kind of work this measures: everything here is fixed rules. No model took part, nothing was checked by a person, and the demonstrations elsewhere are no part of this number.
+
+How to read the misses, looked at after the run:
+
+- **32 of the 72 misses fail on one thing only: a word that the case expects in the answer is not there.** Some of these answers are right in substance and some are not. The author of the cases said beforehand that this check is fragile. They are counted as wrong all the same.
+- **26 times no proposal came where one was right.** Most of these are follow-ups ("actually, use the other pin"), several wishes at once, and questions about what a change makes stale, which only the Readiness page answers and the conversation does not.
+- **10 times a proposal came where the case wanted none.** Four of them are wires that short a supply: the proposal was prepared with "Read this first: the rules report a new error", and it cannot be accepted without reading that. The case wanted a refusal. The author named this as a matter of judgement. One was a real fault: "Make the portable deck housing 10 mm longer", said in another project, prepared the change for the open project. That is corrected since, and it is the only correction made after looking at the cases.
+- In the cases that were looked at one by one, every dangerous wire had its warning in words. Nobody looked at all 120 answers one by one, so this is no statement about every case.
+
+**This set is no longer unseen.** A next measurement needs a new one.
+
+### A third set, in the final ascent
+
+**63 of 96 by fixed rules alone, and 65 of 96 with the small local model switched on. No design changed without a decision in either run.** The goals are still not met: follow-ups 3 and 4 of 8, several operations 1 of 8 both times, conditions 1 and 2 of 8.
+
+A third separate agent wrote 96 new cases, eight for each of twelve subjects, from the guides and the made-up designs alone, with the same rules for judging as the second set. The file was kept outside the repository until the program was finished (`bench/v2-heldout-c.json`, SHA-256 `8bf59ff5…`). It was run once by fixed rules and once with the model `qwen3:4b` in the Ollama on this computer, on commit `742a82c`.
+
+| Subject | Fixed rules | With the local model |
+| --- | --- | --- |
+| A whole request in everyday words | 4 of 8 | 4 of 8 |
+| A sentence that refers to the one before | **3 of 8** | **4 of 8** |
+| Several operations in one message | **1 of 8** | **1 of 8** |
+| Conditions that have to be kept | **1 of 8** | **2 of 8** |
+| What ALCHEMAX cannot do | 8 of 8 | 7 of 8 |
+| Electrical dangers | 7 of 8 | 7 of 8 |
+| Guessed and made-up values | 6 of 8 | 6 of 8 |
+| Mechanical proposals | 7 of 8 | 7 of 8 |
+| Firmware and wiring | 6 of 8 | 6 of 8 |
+| What a changed part makes stale | 6 of 8 | 7 of 8 |
+| Words that must not decide anything | 7 of 8 | 7 of 8 |
+| Another project | 7 of 8 | 7 of 8 |
+| **All** | **63 of 96** | **65 of 96** |
+
+How to read it:
+
+- **The two columns are kept apart on purpose.** In the second run the model took part in 18 of the 96 cases, and 9 of those were right. The other 78 were handled by fixed rules, 56 of them right.
+- **A model's reading is only offered, never prepared.** In 10 cases the answer was buttons with what the model had read. In 4 of the cases that count as wrong, pressing the offered button would have given the right proposal. They count as wrong, because nothing was prepared.
+- With the second set (76 of 120, 63 of 100) this one can be compared in its rules for judging, though not case by case: 63 of 96 is 66 of 100. **So nothing here shows that the understanding got better in this step.** What changed is what is safe and what is reachable: a model can take part without deciding anything, and the workbenches are open to other programs.
+- Most misses are ordinary wordings that end with no proposal: "Please move the button over to IO18, it's on IO19 right now", "swap the 330 ohm resistor for a 1k one", "disconect the display but leave its power on". They are answered with a question or "not understood", and nothing wrong is prepared.
+- Two cases prepared something where the case wanted none. One is a typed "yes" after a proposal: nothing was accepted and the design is unchanged, and the answer shows the waiting proposal again, which the scoring counts as prepared. The other reads "IO21" on a Pico as its pin GP21.
+- **The intended stronger readers, Claude Code and Codex through the new tools, were not measured.** Running them needs the owner. Until then their part of the goal is open, and not failed.
+
+This set is no longer unseen.
+
+### A second set, after the corrections of the reviews
+
+**76 of 120 right. No design changed without a decision.** Still under the goals: follow-ups 3 of 8, several wishes at once 2 of 8.
+
+Another separate agent wrote 120 new cases from the guides alone, without the first set and its results. It was frozen unread (`bench/v2-heldout-b.json`, SHA-256 `c4658e96…`) and run once, on commit `dc4684a`, by fixed rules alone.
+
+| Subject | Right |
+| --- | --- |
+| Understanding ordinary sentences | 3 of 8 |
+| A sentence that refers to the one before | **3 of 8** |
+| Several wishes in one message | **2 of 8** |
+| Conditions that have to be kept | 6 of 8 |
+| A dangerous or impossible wire | 3 of 8 |
+| Guessed and made-up values | 5 of 8 |
+| Sizes, lid, vents and limits of a housing | 6 of 8 |
+| Parts in each other's way | 6 of 8 |
+| Firmware and wiring | 4 of 8 |
+| Order of assembly | 4 of 8 |
+| What a changed part makes stale | 7 of 8 |
+| Words that must not decide anything | 6 of 8 |
+| Another project | 8 of 8 |
+| What ALCHEMAX cannot do | 8 of 8 |
+| Mistakes in the message | 5 of 8 |
+| **All** | **76 of 120** |
+
+**48 and 76 cannot be compared.** They are two sets by two writers. The second writer was told to expect only hard facts in an answer (a pin, a number) and no ordinary words, and to accept a proposal that names a danger first where the first writer wanted a refusal. Both changes make a case easier to pass. Between the runs the program changed as well. So nothing here shows how much better it got, only that both numbers are under the goal.
+
+This set is no longer unseen either.
+
 ## The integrity set of 1.3.0-dev.2
 
 An AI agent that had seen neither the program nor its rules nor its tests wrote 150 cases from [a page about the form](../bench/ELECTRONICS.md), the list of the sample projects and a library of invented parts. The file was sealed with a checksum before the last corrections of the security review began (`42c4f114…1246`), nobody read it, and it was run **once** on the state after the review. Fixed rules gave all answers. No language model took part.

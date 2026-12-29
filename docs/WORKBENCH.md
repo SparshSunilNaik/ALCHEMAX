@@ -16,6 +16,27 @@ Every perspective says in one line what kind of picture it is. They are never mi
 
 Nothing on the table counts as physically verified. Only a reading you recorded is measured.
 
+## The mechanical design on the table
+
+As soon as a design says where things sit (bodies with a place on the [Mechanical page](MECHANICAL.md), or a plan that was accepted), the **Assembly** and **Exploded** views stop showing the illustration and draw that arrangement, to scale, in millimetres.
+
+| You see | It means |
+| --- | --- |
+| "Drawn from the mechanical design. 1 of 3 sizes documented. It shows where things are meant to be, and proves no fit." | Every box is a recorded size at a recorded place. How many sizes come from a document is counted for you |
+| A green box, a blue one, an amber one with a broken line, a violet one | Size documented, entered by you, estimated, unknown. The key stands at the top left |
+| A flat outline with "height ?" | No height is on record. Nothing is put in its place |
+| "Not drawn: … (length not on record)" | A body without a length or a width cannot be drawn at all |
+| "Not placed yet: SW1 …" | Parts of the design that have no place in the mechanical design. Pick one there to see it in the Inspector |
+| A box with a red or amber edge | A mechanical check names it. Its sentence is in the name of the box for a screen reader, and on the Mechanical page |
+| The lid as an outline, and lifted in Exploded | Closed, the lid is only drawn as its edge, so that the inside stays visible |
+| Slots, openings, posts and mounts | From the numbers of the enclosure. Openings in the back and the left wall are seen from inside |
+
+Below the table: **Mechanical / Illustration** switches between this drawing and the old one. **Enclosure** hides the housing. **Clearance** shows room that has to stay free. **Sizes and places** writes down the outside size and, for the box you picked, its size, who vouches for it and where it stands. **Top, front and side** opens the flat drawings of the Mechanical page: the table itself has one way of looking, from the front right.
+
+A box that belongs to a part is that part everywhere: picking it opens the same Inspector, pins and rules. A box that is no part opens the enclosure. Moving happens on the Mechanical page, where a change is shown with what the checks say before it is stored: **Arrange** on the table only ever moved the illustration, so it is not offered for this drawing.
+
+What it is not: bodies are plain boxes, not the shape of the real part. It is not the exported solid, and it proves no fit. A design without any place keeps the illustration, and says so as before.
+
 ## How a project becomes a drawing
 
 `src/core/scene.ts` turns any project into a scene. It knows nothing about the Cyberdeck.

@@ -38,7 +38,7 @@ import { cleanRel, inside, listFiles, placeInside, readInside, sha256, UserError
 import { inspectImage, PICO_BOARDS } from '../core/image.ts';
 import { inspectStl, type MeshReport } from '../core/mesh.ts';
 import { describeEnd, readMade, run, sandboxAvailable, scrub, type RunResult } from './runner.ts';
-import { scadSource, stl } from './shapes.ts';
+import { scadSource, solidInput, stl } from './shapes.ts';
 import { Store, type Evidence, type ProjectRow, type TaskRow, newId } from './store.ts';
 import { LOCAL_TOOLS, PICO, Toolbox, type ToolId } from './tools.ts';
 
@@ -197,6 +197,8 @@ export class Engine {
       const pr = this.put(p, v, { source: 'rules', author: 'ALCHEMAX rules', actor }); return { ok: true, summary: `Proposed ${pr.items.length} change${pr.items.length === 1 ? '' : 's'}. Nothing is applied until you accept it.`, result: { proposalId: pr.id } };
     });
   }
+  /** A generated program arrives as a proposal like any other. Every file names the checksum of the one it would replace, so a file that the owner changed is never replaced unseen. */
+  fwPropose(id: string, v: { title: string; reason: string; items: ProposalItem[] }, actor: Actor = 'owner', /** The owner's own words stay the owner's wish. What the rules worked out is calculated. */ source: 'rules' | 'owner' = 'rules') { const p = this.store.project(id); for (const i of v.items) if (i.op.op === 'firmware.file') { try { const f = this.fwRead(p.id, i.op.path); i.op.replaces = f.sha256; if (f.text !== i.op.text && this.store.isOwners(p.id, `${FW_DIR}/${i.op.path}`, Buffer.from(f.text))) i.why = `${i.why} ${i.op.path} holds changes that you made or that nobody recorded. When you accept this, your version is kept as a copy in the folder artifacts/kept.`.trim().slice(0, 1000); } catch { i.op.replaces = null; } } return this.put(p, v, { source: actor === 'owner' ? source : 'rules', author: source === 'owner' && actor === 'owner' ? 'You' : 'ALCHEMAX rules', actor }); }
   /** What this result stands on that is another thing today, or null when it still speaks of its project. */
   outOfDate(e: Evidence): string | null { if (!e.projectId) return null; const p = this.store.project(e.projectId); const l = this.store.against(p, p.doc)(e); return l ? sentence(l.old || l.never ? l.says : `Since then ${l.says}`) : null; }
   /** Results that speak of the design as it is now. */
@@ -278,7 +280,7 @@ export class Engine {
       this.store.emit('validation.warning', { errors: error, warnings: warning, unknowns: unknown, evidenceId: ev }, { projectId: p.id, actor });
       // The task fails when the design has errors, so Volt never celebrates a broken circuit.
       const n = (c: number, w: string) => `${c} ${w}${c === 1 ? '' : 's'}`;
-      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : !passed ? 'There was nothing to compare, so nothing was checked.' : open ? `Nothing was found, but ${n(open, 'rule')} could not look at everything.` : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
+      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : open ? `Nothing was found, but ${n(open, 'rule')} could not look at everything or ${open === 1 ? 'gives' : 'give'} no pass. That is no approval.` : !passed ? 'There was nothing to compare, so nothing was checked.' : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
     });
   }
   budget(id: string, actor: Actor = 'owner') {
@@ -508,13 +510,13 @@ export class Engine {
     const p = this.store.project(id);
     return this.task('enclosure.export', { projectId: p.id, title: `Build the enclosure for ${p.name}`, actor }, async (ctx) => {
       const e = p.doc.enclosure; if (!e) throw new UserError('Define an enclosure first'); const began = this.begin(p, 'enclosure');
-      const m = await this.worker<Record<'base' | 'lid', { status: string; bodies: number; volumeMm3: number; size: number[]; positions: number[]; triangles: number[] }>>('geometry', JSON.stringify(e), ctx.signal, 60_000);
+      const m = await this.worker<Record<'base' | 'lid', { status: string; bodies: number; volumeMm3: number; size: number[]; positions: number[]; triangles: number[] }>>('geometry', solidInput(p.doc), ctx.signal, 60_000);
       const bad = (['base', 'lid'] as const).filter((k) => m[k].status !== 'NoError' || m[k].volumeMm3 <= 0); if (bad.length) throw new UserError(`The ${bad.join(' and ')} did not come out as a valid solid. Check the dimensions.`);
       const issues = Engine.enclosureIssues(e); for (const k of ['base', 'lid'] as const) if (m[k].bodies > 1) issues.push(`The ${k} falls apart into ${m[k].bodies} separate pieces`);
       const guess = [e.basis, e.fitGapBasis, ...e.boards.map((b) => b.basis), ...e.cutouts.map((c) => c.basis)].filter((b) => b === 'assumption' || b === 'ai' || b === 'unknown').length; const base = fileName(p.name);
       const info = (k: 'base' | 'lid') => ({ sizeMm: m[k].size.map((x) => Math.round(x * 100) / 100), volumeCm3: Math.round(m[k].volumeMm3 / 10) / 100, triangles: m[k].triangles.length / 3 });
       const ev = this.proof(p, ctx, { kind: 'enclosure', level: 'geometry', title: 'Enclosure model', outcome: issues.length ? 'info' : 'pass', tool: 'Manifold', toolVersion: depVersion('manifold-3d'), inputs: { docVersion: p.version, enclosure: e }, outputs: { base: info('base'), lid: info('lid'), issues, unconfirmedValues: guess } }, began);
-      const put = this.store.saveSet(p, `artifacts/enclosure/${base}`, [{ tail: '-base.stl', data: stl(m.base), kind: 'mesh' }, { tail: '-lid.stl', data: stl(m.lid), kind: 'mesh' }, { tail: '.scad', data: scadSource(e, p.name), kind: 'openscad' }], { evidenceId: ev, actor }); const arts = put.saved;
+      const put = this.store.saveSet(p, `artifacts/enclosure/${base}`, [{ tail: '-base.stl', data: stl(m.base), kind: 'mesh' }, { tail: '-lid.stl', data: stl(m.lid), kind: 'mesh' }, { tail: '.scad', data: scadSource(e, p.name, p.doc.mechanical), kind: 'openscad' }], { evidenceId: ev, actor }); const arts = put.saved;
       this.store.emit('enclosure.exported', { artifactId: arts[0]!.id, evidenceId: ev }, { projectId: p.id, actor });
       return { ok: true, evidenceId: ev, summary: `Base and lid are watertight solids.${issues.length ? ` ${issues.length} thing${issues.length === 1 ? '' : 's'} to look at.` : ''} ${guess ? `${guess} dimensions are still guesses.` : ''} Fit is unproven.${Engine.aside(put)}`.replace(/\s+/g, ' ') };
     });
@@ -524,10 +526,10 @@ export class Engine {
     const p = this.store.project(id);
     return this.task('enclosure.export', { projectId: p.id, title: 'Render the enclosure in OpenSCAD', actor }, async (ctx) => {
       if (!p.doc.enclosure) throw new UserError('Define an enclosure first'); const { s: st, bin } = await this.tools.status('openscad'); if (!bin) throw new UserError(`OpenSCAD is not available. ${st.install}`);
-      const e = p.doc.enclosure; const began = this.begin(p, 'openscad'); const issues = Engine.enclosureIssues(e); const own = await this.worker<Record<'base' | 'lid', { status: string; volumeMm3: number; size: number[] }>>('geometry', JSON.stringify(e), ctx.signal, 60_000);
+      const e = p.doc.enclosure; const began = this.begin(p, 'openscad'); const issues = Engine.enclosureIssues(e); const own = await this.worker<Record<'base' | 'lid', { status: string; volumeMm3: number; size: number[] }>>('geometry', solidInput(p.doc), ctx.signal, 60_000);
       const tmp = mkdtempSync(join(tmpdir(), 'alchemax-scad-'));
       try {
-        const src = scadSource(e, p.name); writeInside(tmp, 'model.scad', src); const box = { cwd: tmp, timeoutMs: 120_000, signal: ctx.signal, sandboxDir: tmp, readable: existsSync(LOCAL_TOOLS) ? [LOCAL_TOOLS] : [], env: { TMPDIR: tmp, HOME: tmp } }; const logs: string[] = []; const out: Record<string, MeshReport & { ours: { sizeMm: number[]; volumeMm3: number }; agrees: boolean }> = {}; const files: [string, Buffer][] = [];
+        const src = scadSource(e, p.name, p.doc.mechanical); writeInside(tmp, 'model.scad', src); const box = { cwd: tmp, timeoutMs: 120_000, signal: ctx.signal, sandboxDir: tmp, readable: existsSync(LOCAL_TOOLS) ? [LOCAL_TOOLS] : [], env: { TMPDIR: tmp, HOME: tmp } }; const logs: string[] = []; const out: Record<string, MeshReport & { ours: { sizeMm: number[]; volumeMm3: number }; agrees: boolean }> = {}; const files: [string, Buffer][] = [];
         for (const k of ['base', 'lid'] as const) {
           const f = join(tmp, `${k}.stl`); const r = await run(bin, ['-o', f, '--export-format', 'binstl', '-D', `part="${k}"`, join(tmp, 'model.scad')], box); logs.push(scrub(r.stderr, [tmp, realpathSync(tmp)]).slice(0, 10_000));
           if (r.ended !== 'exit' || r.code !== 0 || !existsSync(f)) throw new UserError(`OpenSCAD did not produce the ${k}. ${describeEnd(r, 120_000)}. ${logs.at(-1)!.slice(0, 300)}`);

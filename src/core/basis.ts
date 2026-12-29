@@ -2,6 +2,9 @@
 import type { CatalogPart } from './catalog.ts';
 import type { Connection, ProjectDoc } from './project.ts';
 import type { Op, ProposalItem } from './proposal.ts';
+import { touchesMech } from './mech.ts';
+import { touchesLab } from './lab.ts';
+import { touchesFab } from './fab.ts';
 
 type Find = (id: string | undefined) => CatalogPart | undefined;
 /** The records that an operation relies on, by name. A name without a record means "it was not there". Every operation is listed, so a new one cannot be forgotten: it would not compile. */
@@ -37,6 +40,7 @@ export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, un
     case 'check.add': return named(`${o.text} ${o.expected ?? ''}`); case 'assumption.add': return named(`${o.text} ${o.note ?? ''}`); case 'risk.add': return named(`${o.title} ${o.mitigation}`);
     // These are words to think about or a link. They stay true, or are decided on as they stand.
     case 'requirement.add': case 'stage.add': case 'question.add': case 'reference.add': case 'note.add': return {};
+    case 'mech.do': return touchesMech(o.do, doc); case 'lab.do': return touchesLab(o.do, doc); case 'fab.do': return touchesFab(o.do, doc);
   }
 }
 /** A short fingerprint. It only has to notice a change, not to keep a secret. */

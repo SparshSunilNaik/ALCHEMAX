@@ -30,3 +30,16 @@ export async function scanDevices(signal?: AbortSignal): Promise<DeviceScan> {
   else note = 'Listing devices is not supported on this system yet.';
   return { ports, usb: usb.filter((u) => !/hub|root/i.test(u.name)), note };
 }
+
+/** What is usually true of a kind of device, for the bench. It is a hint from the maker's number, and nothing was asked of the device. */
+export interface DeviceKind { what: string; speeds: number[]; /** Whether opening its port usually restarts it. */ restarts: 'usually' | 'sometimes' | 'unknown'; can: string }
+const KINDS: Record<string, DeviceKind> = {
+  '303a': { what: 'Espressif board with native USB', speeds: [115200], restarts: 'sometimes', can: 'Prints its log over USB. Listening is enough to read it.' },
+  '2e8a': { what: 'Raspberry Pi RP2040 or RP2350 board', speeds: [115200], restarts: 'unknown', can: 'Prints over USB when its firmware turns that on.' },
+  '2341': { what: 'Arduino board', speeds: [9600, 115200], restarts: 'usually', can: 'Prints what the sketch sends. Most of them restart when the port is opened.' }, '2a03': { what: 'Arduino board', speeds: [9600, 115200], restarts: 'usually', can: 'Prints what the sketch sends. Most of them restart when the port is opened.' },
+  '10c4': { what: 'Silicon Labs USB-serial bridge, common on ESP32 boards', speeds: [115200, 74880], restarts: 'usually', can: 'Carries the serial output of the board behind it.' }, '1a86': { what: 'WCH USB-serial bridge, common on low-cost boards', speeds: [115200, 9600], restarts: 'usually', can: 'Carries the serial output of the board behind it.' },
+  '0403': { what: 'FTDI USB-serial bridge', speeds: [115200, 9600], restarts: 'sometimes', can: 'Carries the serial output of whatever is wired to it.' }, '239a': { what: 'Adafruit board', speeds: [115200], restarts: 'sometimes', can: 'Prints over USB when its firmware turns that on.' },
+};
+/** A hint for one device, or null when its maker is not in the list. Unknown stays unknown. */
+export const kindOf = (u: Pick<UsbDevice, 'vendorId'>): DeviceKind | null => KINDS[u.vendorId.toLowerCase()] ?? null;
+

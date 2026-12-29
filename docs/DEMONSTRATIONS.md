@@ -1,5 +1,72 @@
 # Demonstrations
 
+## Six inventions from sentence to export
+
+`npm run demonstrate-invention` starts a real ALCHEMAX with an empty data folder of its own and takes six made-up inventions through every workbench, over real HTTP and the real conversation. It takes about two and a half minutes. Your own data is not opened, nothing leaves this computer, and **no language model takes part.**
+
+Run on 29 December 2026: **86 steps done, 7 not done with their reason, 0 failed.** 70 of them are the six inventions below, and 16 are the [fifteen workflows](#fifteen-workflows-across-the-workbenches) after them. The designs are in `starters/inventions.ts`, and every name ends in "(fictional)".
+
+| | Invention | Controller |
+| --- | --- | --- |
+| A | Desk clock with a small display and two buttons | ESP32-DevKitC V4 |
+| B | Pocket terminal with a running light and a shutdown button | Raspberry Pi Zero 2 W |
+| C | Desk weather station with two sensors and a display | Raspberry Pi Pico W |
+| D | Reaction game with two lights and two buttons | Raspberry Pi Pico |
+| E | Sensor hub with a bus switch and two sensors | Seeed XIAO ESP32C3 |
+| F | Status display with a colour display, a light and a button | ESP32-C3-DevKitM-1 |
+
+| Step | A | B | C | D | E | F | What did the work |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A sentence becomes a draft, a press makes the project, and its plan of 20 items is decided item by item | Done | | | | | | Fixed rules |
+| The design: requirements, exact parts, wires between documented pins | Done | Done | Done | Done | Done | Done | Made-up design, stored as the owner's own edit |
+| Electrical rules and the power of each supply | Done | Done | Done | Done | Done | Done | Fixed rules. No error. The power "cannot be judged yet" in all six, because limits are unknown |
+| "Create an enclosure with a removable lid": parts placed, a box around them | Done | Done | Done | Done | Done | Done | Fixed rules. **The screwed lid was rejected in all six**, because the checks said before the decision that a screw post would run through a part |
+| Base and lid as solids, a dimensioned drawing and a panel drawing | Done | Done | Done | Done | Done | Done | Real geometry, Manifold 4.0.0 |
+| The same solids built by a second program and compared | | | Done | | | | Real OpenSCAD 2026.12.26 |
+| A program from the wiring, as files in a proposal | Done | Not done | Done | Done | Done | Done | Fixed rules. B is a Linux computer, and there is no program template for one |
+| The program compiled and linked to an image | | | | Done | | | Real compiler, Pico SDK 2.3.1: a UF2 file of 36,864 bytes, built twice with the same result. A, E and F were **not compiled**: no ESP32 compiler is installed |
+| A light with its resistor, simulated | | | | Done | | | Real ngspice 45.2: 4.18 mA, against 3.9 mA by hand with an ideal diode |
+| "Print the enclosure in PETG": two pieces planned | Done | Done | Done | Done | Done | Done | Fixed rules |
+| Bill of materials | Done | Done | Done | Done | Done | Done | Fixed rules. Every price is unknown and shown as unknown |
+| Assembly order with dependencies | Done | Done | Done | Done | Done | Done | Fixed rules. No step is marked as done, and the step with power says that nothing shows it to be safe |
+| A test plan for the 3.3 V supply, and a telemetry session | Done | Done | Done | Done | Done | Done | Fixed rules and made-up data. The session is labelled "Synthetic demonstration", and it is refused as a reading |
+| A sensor is replaced by an accepted proposal, and what is stale is named | | | Done | | | | Fixed rules. Stale in five groups (power, placement, firmware, bill of materials, validation), among them the heat in the converter, the size of the body, the exported solid and the code that talks to the sensor |
+| Readiness in thirteen stages | Done | Done | Done | Done | Done | Done | Fixed rules. Six or seven stages have their records. "Physical validation recorded" is "not started" in all six |
+| Everything in one file, read back and every checksum compared | Done | Done | Done | Done | Done | Done | Fixed rules. 29 to 39 files each |
+| Physical validation | Not done | Not done | Not done | Not done | Not done | Not done | **Nothing was built.** No circuit was powered, no housing printed, no program run on a board, no reading taken |
+
+What the run showed that is not as one would wish:
+
+- **A program for the Seeed XIAO ESP32C3 is written, and the comparison then says that `platformio.ini` names no board.** ALCHEMAX does not know what PlatformIO calls this board, so the owner has to fill it in.
+- The main boards have no height on record. They are placed without one and counted in no check and not in the size of the box, and every answer says so. The boxes of B and D are therefore smaller than their boards.
+- Parts are placed in rows on the floor. That is a start, and no layout.
+- The displays have two possible I2C addresses and none is chosen, so the generated program does not talk to them and says so.
+
+### Fifteen workflows across the workbenches
+
+The same command goes on with fifteen workflows, on the same server and the same made-up designs. A to H point at steps of the table above. I to O run by themselves.
+
+| | Workflow | What came out | What did the work |
+| --- | --- | --- | --- |
+| A | An invention described in words | A draft, a project by one press, and a plan of 20 items decided one by one | Fixed rules |
+| B | A replaced part | Named for wiring and power (4 wires and two loads to look at), for the housing (the size of the body and the exported solid are stale) and for the program (the code that talks to the part is stale) | Fixed rules |
+| C | A real enclosure | Base and lid as closed solids, a dimensioned drawing and a panel | **Real geometry, Manifold 4.0.0**, and OpenSCAD 2026.12.26 for one |
+| D | A program for the Pico | A complete image of 36,864 bytes, the same in a second build | **Real compiler, Pico SDK 2.3.1** |
+| E | A circuit | 4.18 mA through a light, against 3.9 mA by hand | **Real ngspice 45.2** |
+| F | Bill of materials | 7 lines, 7 prices unknown and shown as unknown | Fixed rules |
+| G | Assembly and measuring | Steps with dependencies, a test plan, and a made-up session that is refused as a reading | Fixed rules, made-up data |
+| H | One file | 36 files, every checksum read back | Fixed rules |
+| I | A sentence that leans on the one before | "Keep the enclosure below 250 millimetres wide", then "actually make that 200": a second proposal with 200 mm, the first untouched. "Design a small desk gadget using those components" after the idea: a draft that names the parts of the message before | Fixed rules |
+| J | Several wishes and a condition | "Create ventilation openings on both sides without increasing the height, and prepare a bill of materials and assembly guide." Without a model: every part of the message is named in the answer, the bill of materials is answered, and **nothing is prepared**, because a workbench cannot weigh the condition about the height yet | Fixed rules |
+| J | The same with the local model | In about 6 s the answer begins with how the model read the message. **Nothing is prepared** here either: since the review of that night, what a model read is only offered as buttons. The design did not change | **Local model qwen3:4b**, and fixed rules for everything that is carried out |
+| K | Another program tries to change a design | `proposal_create` with a mechanical operation is refused. None of the 84 tools accepts, rejects or undoes. A body proposed as "verified" with a link waited, and after the owner accepted it, it is in the design as an AI suggestion | Stand-in program, **real MCP process** |
+| L | A proposal that is out of date | "Make the enclosure 10 mm longer" waited, the owner changed the housing by hand, and accepting the old one answered: "The inside of the enclosure changed after this was worked out" | Fixed rules |
+| M | How high a supply can get | Four NiMH cells without a full voltage on record and a sensor for 3 to 5 V. Behind a switch: open question. An ESP32 board with a pin labelled 5 V on a source of 5 to 20 V: open question. Through a board pin that only passes the battery on: open question. Behind a real fixed 3.3 V regulator: no finding | Fixed rules, on stored numbers. No simulation |
+| N | The new tools for other programs | 84 tools found, all 59 older ones among them. Of 15 calls across mechanics, bench, firmware, fabrication and the invention, 13 answered and 2 said why not ("Nothing was built yet", "There is nothing to propose"). 4 proposals wait, the design is unchanged | Stand-in program, **real MCP process**. No model, and neither Claude Code, Codex nor OpenCode was run |
+| O | The owner's own Cyberdeck | Opened read-only: 1 project and 6 revisions with the checksums from before any of this work. On another computer this step says "only on the owner's computer" | Comparison of checksums |
+
+**Nothing here was built or measured.**
+
 ## Twenty demonstrations of 1.3.0-dev.2
 
 `npm run demonstrate-integrity` starts a real ALCHEMAX with an empty data folder of its own and shows what this version is about: that nothing counts without proof. It takes about 30 seconds. Your own data is not opened, nothing leaves this computer, and **no language model takes part in any of them.**

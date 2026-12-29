@@ -44,3 +44,12 @@ On the Intelligence page every program has six lines. None follows from another 
 - The goals for conversations with a stronger model from version 1.2 are **still open**, and they were not lowered. [What was measured](LANGUAGE_BENCHMARK.md). For those, use `bench/heldout-rc3.json` and [the protocol](../bench/PROTOCOL.md).
 
 **State on 28 December 2026:** nobody has run these questions with any program. All results are open.
+
+## The 25 tools for the workbenches
+
+What was really shown on 29 December 2026, by `npm run demonstrate-invention` (workflows K and N):
+
+- **Found:** a stand-in program connected through the real MCP server process and was shown 84 tools, with all 59 older ones among them.
+- **Carried out:** it called 15 of the new tools once, across mechanics, bench, firmware, fabrication and the invention as a whole. 13 answered, and 2 said why not. The proposals it made waited, and the design stayed as it was.
+- **Not shown:** that a model can use them. No model took part, and neither Claude Code, Codex nor OpenCode was run with them. On the Intelligence page, "can find the tools" and "has carried out a tool" for those programs stay as they were before.
+

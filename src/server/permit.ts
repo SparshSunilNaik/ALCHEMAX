@@ -4,13 +4,16 @@ import type { Engine } from './engine.ts';
 import { UserError } from './files.ts';
 
 type Rule = { scope: keyof Scope | null; /** How it is tied to the project of the session. */ project: 'must' | 'force' | 'none'; costs?: Partial<Record<Counted, number>>; /** It rests on the design as the provider has read it. */ fresh?: boolean };
-const LOOK: Rule = { scope: null, project: 'must' }; const LIBRARY: Rule = { scope: null, project: 'none' };
+const LOOK: Rule = { scope: null, project: 'must' }; const LIBRARY: Rule = { scope: null, project: 'none' }; const PROPOSES: Rule = { scope: 'propose', project: 'must', costs: { proposals: 1 }, fresh: true };
 export const RULES: Record<string, Rule> = {
   project_inspect: LOOK, pin_conflicts_check: LOOK, wiring_graph_inspect: LOOK, validation_report: LOOK, validation_explain: LOOK, evidence_inspect: LIBRARY, firmware_files: LOOK, firmware_build_results: LOOK, artifact_inspect: LOOK, proposal_inspect: LOOK, revision_compare: LOOK, assembly_plan_inspect: LOOK, circuit_inspect: LOOK, power_rails_inspect: LOOK, interface_check: LOOK, wiring_simulation_prepare: LOOK, project_next_steps: LOOK, replacement_inspect: LOOK, project_list: LIBRARY,
   component_search: LIBRARY, component_inspect: LIBRARY, component_compare: LIBRARY, component_identify: LIBRARY, simulation_models: LIBRARY,
   power_budget_calculate: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } }, validation_run: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } }, simulation_run: { scope: 'calculate', project: 'force', costs: { artifacts: 1 } }, circuit_simulate: { scope: 'calculate', project: 'force', costs: { artifacts: 1 } }, wiring_simulation_run: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } },
   proposal_create: { scope: 'propose', project: 'must', costs: { proposals: 1 }, fresh: true }, replacement_propose: { scope: 'propose', project: 'must', costs: { proposals: 1 }, fresh: true },
   owned_inspect: { scope: 'owned', project: 'none' }, missing_parts_inspect: { scope: 'owned', project: 'must' },
+  // The workbenches. Looking is always allowed inside the project of the task. Proposing needs the owner's word for proposals and the design as it was read, and computing solids needs the word for calculations.
+  mechanical_inspect: LOOK, mechanical_check: LOOK, mechanical_drawing: LOOK, lab_inspect: LOOK, lab_sessions: LOOK, lab_compare: LOOK, firmware_plan: LOOK, firmware_diagnostics: LOOK, fabrication_inspect: LOOK, assembly_order: LOOK, bom_inspect: { scope: 'owned', project: 'must' }, export_inspect: LOOK, invention_readiness: LOOK, invention_identity: { scope: 'owned', project: 'must' }, invention_impact: LOOK, invention_unverified: LOOK, invention_findings: LOOK, engineering_manifest: LIBRARY,
+  mechanical_propose: PROPOSES, lab_plan_propose: PROPOSES, firmware_propose: PROPOSES, fabrication_propose: PROPOSES, assembly_propose: PROPOSES, invention_plan_propose: PROPOSES, mechanical_solids: { scope: 'calculate', project: 'must', costs: { artifacts: 1 } },
   research_search: { scope: 'research', project: 'none', costs: { research: 1 } }, research_document_add: { scope: 'research', project: 'none', costs: { research: 1 } }, research_inspect: { scope: 'research', project: 'none' }, evidence_submit: { scope: 'research', project: 'must', costs: { research: 1 } },
 };
 /** Said when a tool exists for other clients but not in a session. */

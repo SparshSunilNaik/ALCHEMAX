@@ -1,8 +1,67 @@
 # Changelog
 
+## 1.9.0-dev.1, 29 December 2026
+
+A development build, made on the branch `development/v2-olympus` and brought into `main` on the owner's word. Being on `main` says nothing about electrical safety, about security, or about readiness for a release. **Not a release candidate:** 63 of 96 unseen sentences were handled right by fixed rules and 65 with the small local model, against a goal of 85 of 100, and the review of the supply rule is not closed. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
+
+Held back before it went into `main`, because the reviews of the supply rule ended with open findings:
+
+- **Three rules give no pass any more:** the supply voltage range, the logic levels and the regulator headroom. They still report every error, warning and open question. When they find nothing, the result is "No pass" with the reason beside it, and a rule check of a design with a supply is never stored as passed
+- **A wire that carries a supply is never "No detected issue".** When no rule finds anything on it, it is "Missing evidence", with a sentence that says to compare the highest voltage of the source yourself
+- Still as before: a signal wire can be "No detected issue" although the level on it depends on a supply. That label never meant safe, and it says so
+
+New:
+
+- **How high a supply can get is worked out in one place.** From every supply pin back over the wires and through switches, resistors and diodes to every source. A printed voltage on a pin is what a part expects, never proof of what it gets. Where the records do not say, the check stays open and names the way. [Supply paths](docs/SUPPLY_PATHS.md)
+- **25 new tools for other programs,** 84 in all: mechanics, the bench, firmware, fabrication and the invention as a whole. A program can look, work things out and hand in proposals. Whatever it proposes arrives as an AI suggestion. [For programs](docs/AGENT_ENGINEERING.md)
+- **The Invention Table draws the real arrangement** of a design that has one, to scale, with the housing, its lid, openings and mounts
+- **A local model can read a request, and decides nothing.** It fills in a strict form. What it read is shown and offered as buttons. [The conversation](docs/CONVERSATION.md)
+- **"What changes if I use another display?"** names what rests on a part in every workbench, and a waiting proposal shows the same
+- Sentences that lean on the one before: "make that 470 ohm", "the display too", "those components", "actually, don't change the enclosure"
+- **The ten sentences of the acceptance path work in one conversation,** from "What can I build?" to the export
+- Fifteen workflows as one command, among them the new tools through a real MCP process: `npm run demonstrate-invention`
+
+Changed:
+
+- **Your Cyberdeck shows five new open questions about its 5.1 V supply.** They are the new rule at work: the supply names no part that makes it. Choosing the wall supply as its source answers them
+- A supply behind a switch, a resistor or a diode is followed. A part on such a supply can show a question where it showed nothing
+- An older test expected the first of two displays to be taken without asking. Now it is asked which one
+
+Not done: a conversation that takes any ordinary wording, follow-ups and several wishes beyond a short list, Claude Code and Codex with the new tools, research on the web, compilers for ESP32 and Arduino, and a review by a person. The 59 older tools for AI clients are unchanged.
+
+## 1.8.0-dev.1, 29 December 2026
+
+A development build on the branch `development/v2-olympus`, made in one night on the way to 2.0. It is **not a release candidate**: in two tests with sentences that nobody had seen, 48 and 76 of 120 were handled right, and the goal is 85 of 100. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
+
+New:
+
+- **Mechanical page.** Parts with a size and a place in one coordinate system, 13 checks, six dimensioned drawings, solids with a screwed lid, rounded edges and vents on several sides. [Mechanical design](docs/MECHANICAL.md)
+- **Firmware from the wiring.** What each wired pin is for, small programs as a proposal, rules that compare a program with the wiring, and a table that says for each kind of board how far it has been taken. [Firmware](docs/FIRMWARE.md)
+- **Fabrication.** A plan of made pieces, an assembly order with a reason for every dependency, and a bill of materials that says "at least X, with N prices unknown". [Fabrication](docs/FABRICATION.md)
+- **Laboratory.** Test plans with expected values, telemetry sessions with a plot, and a made-up device that is labelled as made up everywhere. A made-up value can never become a reading. [Measurements](docs/MEASUREMENTS.md)
+- **One model across the workbenches.** Where a part appears, what a changed part makes stale, thirteen stages of readiness without a percentage, and what is not verified. [The model](docs/UNIFIED_MODEL.md)
+- **A whole plan for a drafted invention,** as one proposal: where parts could sit, an enclosure around them, firmware needs, materials against the budget, assembly and tests. [Your first invention](docs/FIRST_INVENTION.md)
+- **The invention in one file,** with a checksum for every file in it and a list of what was left out. [The package](docs/INVENTION_PACKAGE.md)
+- **In the conversation:** moving a wire, keeping the supply of a part, the lid, limits, vents, the bill of materials, test plans, firmware, readiness, the export, several of these in one message, and "actually make that 20". A workbench only takes one plain order. [Sentences about circuits](docs/CIRCUIT_SENTENCES.md)
+- **"Did you mean …?"** from a small model on this computer, as buttons with known sentences
+- **Six made-up inventions** that run from a sentence to the export with one command: `npm run demonstrate-invention`. [What was real in them](docs/DEMONSTRATIONS.md)
+
+Fixed:
+
+- **A part on a supply whose highest voltage nobody had established passed its check.** Now the check stays open when the part has less than 20 % of room, whatever the supply is called. This was in 1.3.0-dev.2
+- Crossed SPI lines are found also when a data wire carries another label
+- An imported project no longer keeps "entered by you" or "documented" in the new areas
+
+Changed:
+
+- A supply that is only called "Supply" or "VBAT" now shows "highest voltage is not on record" for parts with little room. Call it a USB, wall or bench supply, or choose its source part
+- A project created from a draft starts with one waiting proposal, the plan across the workbenches
+
+Not done: a conversation that follows up and takes several wishes of any kind, anything new about Claude Code, Codex, OpenCode and research on the web, the table as a mechanical view, compilers for ESP32 and Arduino, and a review by a person. The 59 tools for AI clients are unchanged, and other programs cannot propose in the new areas.
+
 ## 1.3.0-dev.2, 28 December 2026
 
-A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It is on the branch `development/v1.3-integrity` and not on `main`. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
+A development build that adds no new workbench. It looks for the causes behind the many findings of the last review and closes them where they come from. It came to `main` on 28 December 2026 through pull request 1. It is **not a release candidate**. [What was weak, and what was done](docs/INTEGRITY.md)
 
 Changed:
 

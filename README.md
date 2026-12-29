@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.3.0-dev.2, a development build and no release. Its security review went through eight rounds, by AI agents and not by a person. All high findings are corrected, and the very last two corrections were not reviewed again. Compare every value from a data sheet with its page. The conversation is as good as in 1.2.0-rc.3, which is not approved as a final version either, because the conversation does not reach its goal. [What is open](docs/RELEASE_READINESS.md) The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.9.0-dev.1, a development build and no release. Three electrical rules give no pass while the review of the supply check is open. It has pages for mechanics, firmware, fabrication and a laboratory, one model that joins them, 84 tools for other programs, and a conversation that a local model can help to read. **It is not 2.0:** the conversation takes a short list of sentences, the review of the supply rule is not closed, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page, and the full voltage of every battery with what it feeds. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
@@ -181,7 +181,7 @@ The Pico SDK and OpenSCAD are optional: `npm run tools -- pico openscad` puts ch
 
 In this picture a test program plays the part of Codex. The real Codex has connected here and read a task, but its own models were never asked.
 
-- **MCP server** with 59 tools for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
+- **MCP server** with 84 tools, 25 of them for the workbenches of mechanics, bench, firmware, fabrication and the invention as a whole, for Claude Code, Codex, OpenCode and other clients. Configuration files are included.
 - **Ollama** for open questions and unclear sentences, with a model on your own computer. The conversation works without it.
 
 - **One task, one program.** Hand a single task to Claude Code, Codex, OpenCode or the local model. It sees one project, a few tools and a limit, and you watch each step.
@@ -227,6 +227,7 @@ Details and exact commands are in [TESTING.md](docs/TESTING.md). What is ready a
 
 ## Documentation
 
+- **A whole invention:** [Trying it yourself](docs/OWNER_ACCEPTANCE.md), [Building your first invention](docs/FIRST_INVENTION.md), [Mechanical design](docs/MECHANICAL.md), [Firmware](docs/FIRMWARE.md), [Fabrication](docs/FABRICATION.md), [Assembly](docs/ASSEMBLY.md), [Measurements and the laboratory](docs/MEASUREMENTS.md), [One model across the workbenches](docs/UNIFIED_MODEL.md), [The invention package](docs/INVENTION_PACKAGE.md), [Where the work towards 2.0 stands](docs/OLYMPUS_STATUS.md)
 - **Circuits:** [Your first circuit](docs/FIRST_CIRCUIT.md), [The Electronics page](docs/ELECTRONICS.md), [Drawing wires](docs/WIRING.md), [Pins](docs/PINS.md), [Data sheets](docs/DATASHEETS.md), [Rules](docs/ELECTRICAL_RULES.md), [Power](docs/POWER.md), [Simulation](docs/SIMULATION.md), [Sentences](docs/CIRCUIT_SENTENCES.md), [Safety](docs/SAFETY.md), [Evaluation](docs/EVALUATION.md)
 - **Use it:** [Getting started](docs/GETTING_STARTED.md), [Your own words](docs/OWN_WORDS.md), [Everything you can say](docs/NATURAL_LANGUAGE.md), [Handover](docs/HANDOVER.md), [Workbench](docs/WORKBENCH.md), [Cyberdeck](docs/CYBERDECK.md), [Assembly](docs/ASSEMBLY.md), [Measurements](docs/MEASUREMENTS.md), [Moving and backup](docs/PORTABILITY.md)
 - **Engineering:** [Engineering model](docs/ENGINEERING_MODEL.md), [Electrical audit](docs/ELECTRICAL_AUDIT.md), [Components](docs/COMPONENTS.md), [Component Intelligence](docs/COMPONENT_INTELLIGENCE.md), [Research sources](docs/RESEARCH_PROVIDERS.md), [Firmware](docs/FIRMWARE.md), [PCB](docs/PCB.md), [Mechanical](docs/MECHANICAL.md)

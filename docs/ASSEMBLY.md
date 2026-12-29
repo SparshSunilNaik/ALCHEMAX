@@ -27,3 +27,7 @@ Undo changes the plan, not the log. A step you finished stays finished.
 ## What it does not do
 
 It does not cover mains voltage, home-made battery packs or high-energy systems. It cannot see your bench. A plan made by rules knows only the wiring in the project, so a wrong drawing gives a wrong plan.
+
+## The order of assembly
+
+From 1.7 the **Fabrication** page has a tab **Assembly order**. It builds the steps for mounting, wiring, openings, first power and closing the lid from the design, with a reason for every dependency, and it refuses to move a step to a place where the order would contradict itself. The step for first power lists what nobody has verified and never calls the design safe. [How it works](FABRICATION.md#order-of-assembly)

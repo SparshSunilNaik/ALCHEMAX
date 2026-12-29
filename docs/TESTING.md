@@ -16,13 +16,57 @@
 | `npm run local-model` | Gives a model in Ollama three small tasks on a fictional project |
 | `npm run tools -- pico openscad` | Fetches optional tools, so that their tests run too |
 | `npm audit` | Looks for known vulnerabilities |
-| `npm run demonstrate-circuit`, `npm run demonstrate-integrity` | Go through 24 demonstrations with circuits, in about five seconds, and 20 about proof and permission, in about 30 |
+| `npm run demonstrate-circuit`, `npm run demonstrate-integrity`, `npm run demonstrate-invention` | Go through 24 demonstrations with circuits, in about five seconds, 20 about proof and permission, in about 30, and six made-up inventions from a sentence to the export, in about three minutes |
+| `node bench/v2.ts bench/v2-heldout-b.json` | Says 120 sentences to the conversation and compares what comes back. [Results](EVALUATION.md) |
 | `node bench/electronics.ts bench/electronics-dev.json` | Asks questions about circuits that have one right answer. [Results](EVALUATION.md) |
 | `node bench/run.ts bench/dev.json` | Holds the conversations of the language benchmark and scores them. `--model qwen3:4b` adds a local model. [Method and results](LANGUAGE_BENCHMARK.md) |
 | `node bench/workflows.ts` | Runs 24 whole workflows with a real local model on made-up projects |
 | `node bench/research.ts` | Asks real sources for 25 parts. This one uses the network |
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
+
+## Results for 1.9.0-dev.1
+
+On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1. **Two runs, and it is said which one saw what.**
+
+| Check | Result | On which state |
+| --- | --- | --- |
+| Types, build | No errors | `f75b16a`, the last change to the program |
+| Unit and integration | 5,876 passed, 0 failed, and 5 written down as not done yet | The same |
+| Chromium, Firefox, WebKit | 533 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose | The same |
+| Demonstrations | All of the older ones, and the six inventions with the fifteen workflows: 86 steps done, 7 left out with the reason, 0 failed | The same |
+| Catalogue, scan for private data | No problems, nothing found | The same |
+| A fresh copy: install, types, tests, start | Passed, on the same earlier commit | `c678419`, before the last two corrections of the supply walk |
+| Steady use | 30 minutes without a pause, with a server killed halfway, passed, on the commit before the last three corrections of the supply walk | The same |
+| `npm audit` | 0 known vulnerabilities | The same |
+| The owner's data | Unchanged, compared by checksum, read-only | At the end |
+| Unseen sentences | 63 of 96 by fixed rules, 65 of 96 with the local model. [What that means](EVALUATION.md) | `742a82c` |
+
+Speed limits in tests were missed several times while four or five jobs ran on the computer at once. Each of those tests passes alone with room to spare. A count of calls to a misbehaving local model went from 4 to 5 on purpose: one for the reading of the whole request.
+
+## Results for 1.8.0-dev.1
+
+On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1. **Two runs, and it is said which one saw what.**
+
+| Check | Result | On which state |
+| --- | --- | --- |
+| Types, build | No errors | The final one |
+| Unit and integration | 5,603 passed, 0 failed, and 5 written down as not done yet | The final one |
+| Chromium, Firefox, WebKit | 521 passed in Chromium, Firefox and WebKit, 0 failed, 2 not run in WebKit on purpose | The final one |
+| Demonstrations | 23 of the 24 from 1.2 (one needs a language model), 24 of circuits, 20 of integrity, and the six inventions with 70 steps done, 7 left out with the reason and 0 failed | The final one |
+| Catalogue, scan for private data | No problems, nothing found | The final one |
+| A fresh copy: install, types, tests, start | Passed | `1d2209d`, three commits before the end. After it only two rules, two readers and texts changed |
+| Steady use | 30 minutes without a pause, with a server killed halfway, passed. The run ends with a failure if anything unexpected happens, and it did not | The same |
+| `npm audit` | 0 known vulnerabilities | The same |
+| Backup and restore | A design with a housing, three artifacts and a telemetry session came back the same, and the session was still called made-up | Tried once by hand, on `d9c12c1` |
+| The owner's data | The Cyberdeck is the same byte for byte in the original, the backup and the copy | At the end |
+| Unseen sentences | 48 of 120 and 76 of 120. [What that means](EVALUATION.md) | `7cba874` and `dc4684a` |
+
+The first complete run in three browsers, earlier in the night, found six failing tests. Two were real faults in the new pages. [Checkpoint 17](CHECKPOINTS.md)
+
+A 503 from the test server appeared once in WebKit while another test was failing. It did not come back in three complete runs, and its cause is unknown. The two older WebKit faults did not come back either, and their causes are still unknown.
+
+Speed limits in tests were missed three times in the night, each time while other jobs ran on the same computer, and each test passes alone with room to spare.
 
 ## Results for 1.3.0-dev.2
 
