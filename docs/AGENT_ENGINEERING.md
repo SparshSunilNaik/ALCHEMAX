@@ -6,7 +6,7 @@ The same content is there for the program itself: the tool `engineering_manifest
 
 ## What the tools are
 
-84 tools. 59 are the older ones for projects, parts, circuits, research and tasks, unchanged. 25 came with the workbenches. [Every tool with what it promises](TOOLS.md)
+90 tools. 59 are the older ones for projects, parts, circuits, research and tasks. 25 came with the workbenches, and 6 with version 1.9.0-dev.2 for working on proposals that still wait. The 84 older ones keep their names and inputs. [Every tool with what it promises](TOOLS.md)
 
 | Workbench | Only looks | Works something out, keeps nothing | Hands in a proposal |
 | --- | --- | --- | --- |
@@ -20,6 +20,27 @@ One more, `mechanical_solids`, computes the real solids of the housing and store
 
 Every answer names the design version it speaks of. The older tools `firmware_build`, `enclosure_export`, `proposal_create` and the others work as before.
 
+## Working on what still waits
+
+A design is empty until you accept something, and a program often has more to propose than one step. Six tools are there for that. None of them decides.
+
+| Tool | What it does |
+| --- | --- |
+| `proposal_list` | One line for each waiting proposal: from whom, whether it is the program's own, what it rests on, what no longer fits |
+| `proposal_preview` | What waiting proposals would do together, or what new items would do on top of them. Nothing is stored |
+| `proposal_submit` | One proposal across all workbenches: parts, wires, mechanics, bench, fabrication, steps and files. With `on` it rests on proposals that still wait. With `together` you accept all of it or none. With `with` ALCHEMAX adds the assembly steps, the plan or a program for the result |
+| `proposal_revise` | Another version of the program's own proposal. The old one is taken back and stays in the history |
+| `proposal_withdraw` | Takes the program's own proposal back |
+| `design_read` | Runs a reading tool on a copy of the design with waiting proposals in it, or returns only the fields that were named |
+
+- **A proposal that rests on others cannot be accepted before them.** When one of those is rejected, taken back or undone, it cannot be accepted any more, and it says why. When you accept only a part of it, whatever rested on the rest no longer fits.
+- **What you look at never changes under your hands.** The items of a proposal are fixed. Another version is another proposal, and you decide about it from the start.
+- **A program can take back only what it made itself,** and only while you have not decided. In a task that is what the task made. Without a task it is what the connection made. A program that connects again shows the receipt it was given. ALCHEMAX keeps only a checksum of it. The name a program gives itself counts for nothing.
+- **The copy is no design.** Every answer about it says that nobody has accepted it. Nothing can be stored on it, and no stored result passes for one of it.
+- **Every proposal goes through every check that applies:** electrical rules, mechanics, firmware against the wiring, and contradictions between workbenches. The answer says which checks ran, and why another one did not. You see the same on the page of the proposal.
+
+**Less to read.** `design_read` returns only the fields in `only`, and an outline when an answer would be long. A client that is started with `ALCHEMAX_TOOLS=short` in its environment is shown 57 tools: the 33 reading tools that `design_read` can run are left out of the list, and they still work through it.
+
 ## The rules, which no tool can get around
 
 - **Only you decide.** No tool accepts, rejects, undoes or restores. A proposal waits until you accept or reject each item.
@@ -31,7 +52,7 @@ Every answer names the design version it speaks of. The older tools `firmware_bu
 - **Nothing of this computer.** Folders of this computer are taken out of every answer, and a recorded telemetry session is called "a serial port" and not by its device name.
 - **The solids are bounded.** `mechanical_solids` computes at most six times in ten minutes for one project.
 - **No paths, no commands, no devices.** No new tool takes a file path, runs a command, opens a port, sends to a board or flashes one. The export of the whole invention is listed for a program and saved by you.
-- Mechanics, the bench and fabrication take proposals from a program through their own tools only. `proposal_create` and a direct edit do not reach them.
+- Mechanics, the bench and fabrication take proposals from a program through their own tools only. `proposal_create` and a direct edit do not reach them. `proposal_submit` and `proposal_revise` do, with the same strict form for each operation and the same mark as an AI suggestion.
 
 ## What a connection is, and what it is not
 

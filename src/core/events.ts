@@ -98,6 +98,7 @@ export const EVENT_PAYLOADS = {
   'design.undone': z.object({ label: z.string().max(200), redo: z.boolean() }).strict(),
   'proposal.created': z.object({ proposalId: id, title: z.string(), items: n, source: z.string(), /** Since 1.7 the kinds of its items, so that the right engineer takes note. Older entries do not say. */ kinds: z.array(z.string().max(40)).max(40).optional() }).strict(),
   /** Something that a workbench of 1.4 to 1.7 really worked out, besides a task or a proposal. `synthetic` says that the numbers were made up by the program. */ 'bench.work': z.object({ what: z.enum(['solid', 'bom', 'program', 'telemetry']), synthetic: z.boolean().optional(), n: n.optional() }).strict(),
+  /** A program took back its own proposal, or handed in another version of it. The owner did not decide anything. */ 'proposal.withdrawn': z.object({ proposalId: id, title: z.string(), why: z.string(), replacedBy: z.string().nullable() }).strict(),
   'proposal.decided': z.object({ proposalId: id, title: z.string(), accepted: z.array(z.string()), rejected: z.array(z.string()), left: n, revision: n.nullable() }).strict(),
   'assembly.step': z.object({ stepId: z.string().nullable(), title: z.string(), action: z.enum(['started', 'done', 'reopened', 'failed', 'observation', 'paused', 'resumed']) }).strict(),
   'serial.opened': z.object({ port: z.string(), baud: n }).strict(),

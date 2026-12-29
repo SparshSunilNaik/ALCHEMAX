@@ -119,6 +119,16 @@ CREATE TRIGGER findings_fixed BEFORE UPDATE OF id,project_id,provider,name,url,t
     name: 'jobs know who asked',
     sql: 'ALTER TABLE tasks ADD COLUMN provider TEXT; ALTER TABLE tasks ADD COLUMN session TEXT; ALTER TABLE tasks ADD COLUMN tool TEXT;',
   },
+  {
+    // A program can take back what it has proposed, hand in another version of it, and build on what still waits. The items themselves never change, and what is taken back stays in the history.
+    name: 'proposals that build on others or are taken back',
+    sql: `
+ALTER TABLE proposals ADD COLUMN builds_on TEXT; ALTER TABLE proposals ADD COLUMN replaces TEXT; ALTER TABLE proposals ADD COLUMN holder TEXT; ALTER TABLE proposals ADD COLUMN withdrawn TEXT; ALTER TABLE proposals ADD COLUMN withdrawn_why TEXT; ALTER TABLE proposals ADD COLUMN replaced_by TEXT;
+CREATE TRIGGER proposals_links_fixed BEFORE UPDATE OF builds_on,replaces ON proposals BEGIN SELECT RAISE(ABORT, 'a proposal cannot be changed'); END;
+CREATE TRIGGER proposals_holder_fixed BEFORE UPDATE OF holder ON proposals WHEN OLD.holder IS NOT NULL BEGIN SELECT RAISE(ABORT, 'whose proposal it is cannot be changed'); END;
+CREATE TRIGGER proposals_withdrawn_fixed BEFORE UPDATE OF withdrawn,withdrawn_why,replaced_by ON proposals WHEN OLD.withdrawn IS NOT NULL BEGIN SELECT RAISE(ABORT, 'what was taken back stays taken back'); END;
+`,
+  },
 ];
 
 export class Db {
