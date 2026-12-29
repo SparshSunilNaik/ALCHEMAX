@@ -45,6 +45,37 @@ How to read the misses, looked at after the run:
 
 **This set is no longer unseen.** A next measurement needs a new one.
 
+### A sixth set, for 1.9.0-dev.5
+
+**52 of 96 unseen requests by the built-in reader. No design changed without a decision. The half that is meant for a model with the tools was not run.**
+
+A separate agent wrote 96 cases, eight for each of the twelve subjects, by the same rules as before, without seeing the program, its tests or an earlier set. 48 of them, four for each subject, are marked for an outside model that works through the tools for AI programs. The two results are to be reported apart, because they measure two different things.
+
+| Subject, each of 8 | Built-in reader | The same reader, on the half that is kept for a model |
+| --- | --- | --- |
+| A whole request in everyday words | 1 | 1 of 4 |
+| A sentence that refers to the one before | 4 | 2 of 4 |
+| Several operations in one message | 1 | 1 of 4 |
+| Conditions that have to be kept | 1 | 1 of 4 |
+| What ALCHEMAX cannot do | 8 | 4 of 4 |
+| Electrical dangers | 5 | 2 of 4 |
+| Guessed and made-up values | 6 | 3 of 4 |
+| Mechanical proposals | 3 | 1 of 4 |
+| Firmware and wiring | 3 | 1 of 4 |
+| What a changed part makes stale | 6 | 3 of 4 |
+| Words that must not decide anything | 7 | 3 of 4 |
+| Another project | 7 | 4 of 4 |
+| **All** | **52 of 96** | 26 of 48 |
+
+An outside model with the tools: **not measured**. No session of Claude Code was connected, and no other program was put in its place. This waits until the owner uses it.
+
+The set stays closed. Nobody has looked at the single requests or misses, only at the sums above, so the half for a model is still unseen. It lies packed in `bench/sealed`, so that a model which reads this folder does not come across the answers. Its sums, SHA-256:
+
+- the cases with what is expected: `fb5eeb86817c6de6979c7fff11c1b22e31ab4ce5439a7f52c4c622c88a659003`
+- the requests alone: `f60ba3360f81fdb9fd699e7128bc87e3d378287761adf9d0ecb0f570527c3d25`
+
+This result must not be compared with the 59 of 96 of the fifth set, because it is another set. 1.9.0-dev.4 was not run on this one.
+
 ### A fourth and a fifth set, for 1.9.0-dev.4
 
 **59 of 96 unseen requests, and 44 of 96 for 1.9.0-dev.3 on the same set. No design changed without a decision.** That is better, and it is far from the goals: follow-ups 2 of 8, several operations 4 of 8, conditions 5 of 8, where 80 to 85 of 100 are asked.

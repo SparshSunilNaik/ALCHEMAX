@@ -1,6 +1,6 @@
 {
   "name": "alchemax",
-  "version": "1.9.0-dev.4",
+  "version": "1.9.0-dev.5",
   "private": true,
   "description": "Local-first hardware engineering workspace: from a sentence to a documented, checked, buildable prototype.",
   "type": "module",
@@ -26,6 +26,7 @@
     "restore": "node scripts/restore.ts",
     "local-model": "node scripts/local-model.ts",
     "clients": "node scripts/clients.ts",
+    "connection": "node scripts/connection.ts",
     "demonstrate": "node scripts/demonstrate.ts",
     "demonstrate-circuit": "node scripts/demonstrate-circuit.ts",
     "demonstrate-integrity": "node scripts/demonstrate-integrity.ts",

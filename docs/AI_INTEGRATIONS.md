@@ -6,11 +6,11 @@ ALCHEMAX works without any model. AI can read projects and make suggestions, and
 
 "It works with AI" can mean five different things, so they are listed one by one.
 
-| Level | Claude Code | Codex 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
+| Level | Claude Code | Codex 0.180.0, a model with 0.167.1 | OpenCode 2.5.1 | Ollama 0.40.25, `qwen3:4b` |
 | --- | --- | --- | --- | --- |
 | 1. A configuration is in this repository | Yes | Yes | Yes | Built in |
-| 2. The client connects and finds the tools | Not tested | **Yes, all 59 that there were then** | **Yes** | Through a script |
-| 3. The client itself runs a tool that only reads | Not tested | **Yes, without a model** | **Yes** | Yes |
+| 2. The client connects and finds the tools | Not tested | **Yes, all 90** | **Yes** | Through a script |
+| 3. The client itself runs a tool that only reads | Not tested | **Yes, six of them, without a model** | **Yes** | Yes |
 | 4. A model chooses and calls a tool | Not tested | With the local model: it read the task. Its own models could be billed and were not asked | **Yes, with the `lab` agent** | Yes |
 | 5. A model finishes a small task | Not tested | With the local model: 0 of 2 | **2 of 3** in two minutes each, and [2 of 3 as a task](DEMONSTRATIONS.md) | Yes, 3 of 3 |
 
@@ -28,10 +28,10 @@ One answer took 30 to 35 seconds. The third task, finding a real-time clock, was
 
 Claude Code was not tested, because a session counts towards your plan. It takes about five minutes:
 
-1. Open a terminal in the ALCHEMAX folder and start `claude`.
+1. Open **Intelligence** in ALCHEMAX and copy the command beside Claude Code. It goes to the folder of this copy and starts `claude` there. In a session that is open already, type `/cd` and that folder instead, which is how the documentation of Claude Code describes it.
 2. Approve the server named `alchemax` when it asks. `/mcp` must show it as connected, with 90 tools.
 3. Ask: "Use the alchemax tool project_list and tell me the names of the projects." The names must match the ones you see in ALCHEMAX.
-4. Open **Intelligence** in ALCHEMAX. The call `project_list` must be listed with the name of the client.
+4. Look at **Intelligence** again. It must say "Connected now, 90 tools", and the call `project_list` must be listed with the name of the client.
 
 To be sure that it only reads, switch off "Add suggestions" and "Run build tools" under **Intelligence** first.
 
@@ -51,6 +51,8 @@ These are single runs on one computer. They show that small, narrow tasks are po
 ## Set up
 
 Run `npm install` first. Start each client inside the ALCHEMAX folder.
+
+**The folder decides which copy a program finds.** With two copies on one computer, a program that is started in the other folder gets the tools and the projects of the other copy. `npm run connection` says for this copy which folder and data it uses, which program is connected now or was last, and the command that starts each one here. It reads a note that the server leaves when a program connects, and it starts nothing. The Intelligence page shows the same. After an update of ALCHEMAX, a connection that was open before still runs the earlier version, and both say so.
 
 - **Claude Code** reads `.mcp.json`. It asks whether you want to allow the server.
 - **Codex** reads `.codex/config.toml` after you trust the folder. Global Codex settings stay as they are.

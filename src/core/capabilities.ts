@@ -31,7 +31,7 @@ export interface Proof { step: Step; ok: boolean; /** Tried before the release, 
 /** What was tried for this version, with failures. What happens on this computer is added at runtime. */
 export const PROOFS: Record<string, Proof[]> = {
   'claude-code': [{ step: 'connect', ok: false, by: 'release', version: '2.1.358', on: '2026-12-27', says: 'Not tried. The configuration was accepted, and the connection needs a session of yours.' }],
-  codex: [{ step: 'tool', ok: true, by: 'release', version: '0.167.1', on: '2026-12-27', says: 'It found every tool and ran one, without a model.' }, { step: 'model', ok: true, by: 'release', version: '0.167.1', on: '2026-12-27', says: 'With qwen3:4b on this kind of computer it solved 2 of 2 small tasks, in 100 and 43 seconds. As a task from ALCHEMAX the same small model read it and gave no result, twice. No model of OpenAI was asked.' }],
+  codex: [{ step: 'tool', ok: true, by: 'release', version: '0.180.0', on: '2026-12-29', says: 'It found all 90 tools and ran six of them, without a model.' }, { step: 'model', ok: true, by: 'release', version: '0.167.1', on: '2026-12-27', says: 'With qwen3:4b on this kind of computer it solved 2 of 2 small tasks, in 100 and 43 seconds. As a task from ALCHEMAX the same small model read it and gave no result, twice. No model of OpenAI was asked.' }],
   opencode: [{ step: 'model', ok: true, by: 'release', version: '2.5.1', on: '2026-12-27', says: 'With qwen3:4b it solved 2 of 3 small tasks. As a task from ALCHEMAX it finished 2 of 3, in two and a half to three and a half minutes, and the other one ran out of time.' }],
 };
 

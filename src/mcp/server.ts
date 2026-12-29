@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { clientOf } from '../server/clients.ts';
+import { clientOf, type ClientId } from '../server/clients.ts';
+import { linked, unlinked } from '../server/links.ts';
 import { Engine, ROOT, VERSION } from '../server/engine.ts';
 import { redact } from '../server/context.ts';
 import { UserError } from '../server/files.ts';
@@ -29,15 +30,15 @@ export function buildMcp(engine: Engine, o: { limits?: { all: Bucket; write: Buc
   const s = engine.store; const lim = o.limits ?? { all: new Bucket(60, 2), write: new Bucket(25, 0.5) }; let quiet = 0;
   // A connection belongs to a task or to none. It can be tied to one and never gets loose again.
   let session: string | null = null; /* Says later on whose proposals are whose. Only this connection knows it, and only its checksum is stored. */ const mark = `rcpt-${randomBytes(9).toString('hex')}`; const closed = o.task !== undefined && o.task !== null; const first = closed ? (() => { try { return engine.sessions.byCode(o.task!); } catch { return null; } })() : null;
-  const server = new McpServer({ name: 'alchemax', version: VERSION }, { instructions: closed ? TASK_INSTRUCTIONS : INSTRUCTIONS });
+  const server = new McpServer({ name: 'alchemax', version: VERSION }, { instructions: `${closed ? TASK_INSTRUCTIONS : INSTRUCTIONS} This copy of ALCHEMAX has version ${VERSION}.` });
   const name = () => (server.server.getClientVersion()?.name ?? 'unknown client').slice(0, 60); const bind = (code: string) => { session = engine.sessions.open(code, name()).id; return session; };
-  /* That a program connected is a fact of its own. It says nothing about its model or its work. The name is what the program says about itself. */ server.server.oninitialized = () => { const who = clientOf(name()); if (who) try { s.setSetting(`seen.${who}`, new Date().toISOString(), true); } catch { /* the data is busy */ } };
-  server.server.onclose = () => { if (session) try { engine.sessions.left(session); } catch { /* the data is closed already */ } };
+  /* That a program connected is a fact of its own. It says nothing about its model or its work. The name is what the program says about itself. */ server.server.oninitialized = () => { const who = clientOf(name()); if (who) try { /* One step, so that two programs that connect at the same moment do not lose each other's note. */ s.db.tx(() => { if (mine && mine !== who) unlinked(s, mine); s.setSetting(`seen.${who}`, new Date().toISOString(), true); linked(s, who, { version: VERSION, tools: shownTools }); }); mine = who; } catch { /* the data is busy */ } };
+  let mine: ClientId | null = null; let shownTools = 0; server.server.onclose = () => { if (mine) try { const who = mine; s.db.tx(() => unlinked(s, who)); } catch { /* the data is closed already */ } if (session) try { engine.sessions.left(session); } catch { /* the data is closed already */ } };
   /** With a task from the start, only its tools are shown. A small model could not read all of them. */
   const offered = closed ? new Set<string>([...TASK_TOOLS, ...(first ? allowedIn(first.scope) : [])].filter((n) => !o.small || SMALL.includes(n))) : null;
   const permitted = (g: Grant): string | null => (g === 'write' && s.setting('mcp.write', 'on') !== 'on' ? 'AI clients may only read right now. The owner can allow suggestions under Settings.' : g === 'run' && s.setting('mcp.run', 'off') !== 'on' ? 'Running build tools is switched off for AI clients. The owner can allow it under Settings, because a build can execute code from the project.' : null);
   for (const t of MCP_TOOLS) {
-    if (offered && !offered.has(t.name)) continue; if (o.short && BEHIND.has(t.name)) continue;
+    if (offered && !offered.has(t.name)) continue; if (o.short && BEHIND.has(t.name)) continue; shownTools++;
     server.registerTool(t.name, { title: t.title, description: t.description, inputSchema: t.input, annotations: { readOnlyHint: t.grant === 'read', destructiveHint: false, openWorldHint: t.open } }, async (args: unknown, more: { signal?: AbortSignal }) => {
       const client = name();
       const log = (ok: boolean, detail?: string) => { try { const x = session ? engine.sessions.get(session) : null; s.emit('mcp.call', { tool: t.name, ok, client, ...(detail ? { detail: redact(detail).slice(0, 300) } : {}), ...(x ? { session: x.id, provider: x.provider } : {}) }, { actor: 'mcp', ...(x ? { projectId: x.projectId } : {}) }); } catch { /* never let logging break a call */ } };

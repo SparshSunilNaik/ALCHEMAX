@@ -105,7 +105,7 @@ You start it, and it connects to ALCHEMAX. What it reads goes to its maker. Uses
 | Usage | partly. In your terminal. ALCHEMAX counts only the tool calls | [Its maker says so, not tried](https://developers.openai.com/codex/noninteractive) |
 | Limits | yes. Allowed tools and a sandbox | [Its maker says so, not tried](https://developers.openai.com/codex/mcp) |
 
-- **It runs a tool: worked** (version 0.167.1, 2026-12-27). It found every tool and ran one, without a model.
+- **It runs a tool: worked** (version 0.180.0, 2026-12-29). It found all 90 tools and ran six of them, without a model.
 - **Its model chooses a tool: worked** (version 0.167.1, 2026-12-27). With qwen3:4b on this kind of computer it solved 2 of 2 small tasks, in 100 and 43 seconds. As a task from ALCHEMAX the same small model read it and gave no result, twice. No model of OpenAI was asked.
 
 ## OpenCode
