@@ -1,5 +1,13 @@
 # Checkpoints
 
+## What nobody knows yet, from 1.9.0-dev.2
+
+On the branch `development/v1.9-open-parts`. The fourth group of what the desk timer found. Every row is one commit that was pushed by itself.
+
+| # | Checkpoint | Commit | Checked | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | A part without a known model, a budget and the setup of the firmware can be proposed. A replacement takes the wires of an open part along. The three models of the Raspberry Pi 3, from the documents of the maker. An idea no longer gets another board when the library knows several models of the one that was named | NEXT | 5,964 unit tests, 600 drafted ideas compared with the version before (no difference), a made-up timer without any model through the real server | The separate review and the browser tests |
+
 ## Proposals that build on each other, from 1.9.0-dev.1
 
 On the branch `development/v1.9-proposals`, after an exercise in which an AI program designed a desk timer through the 84 tools and wrote down what got in its way. This step corrects what it found first. Every row is one commit that was pushed by itself.

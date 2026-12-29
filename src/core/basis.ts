@@ -25,6 +25,7 @@ export function touches(o: Op, doc: ProjectDoc, lookup: Find): Record<string, un
   const volts = (r: string): Record<string, unknown> => { const x = doc.rails.find((y) => y.id === at(r)?.railId); return { [`the supply voltage of ${r}`]: x?.volts ?? null }; };
   switch (o.op) {
     case 'part.add': case 'part.set': return { [`part ${o.ref}`]: part(o.ref), ...known(o.componentId ?? at(o.ref)?.componentId), ...(o.railId ? { [`rail ${o.railId}`]: rail(o.railId) } : {}) };
+    case 'part.open': return { [`part ${o.ref}`]: part(o.ref), ...(o.railId ? { [`rail ${o.railId}`]: rail(o.railId) } : {}) }; case 'budget.set': return { 'the budget': doc.budget }; case 'firmware.setup': return { 'the firmware settings': doc.firmware ? [doc.firmware.board, doc.firmware.framework] : null };
     case 'part.reject': return { [`part ${o.ref}`]: part(o.ref), [`wires of ${o.ref}`]: wires(o.ref) };
     case 'part.replace': return { [`part ${o.ref}`]: part(o.ref), [`wires of ${o.ref}`]: wires(o.ref), ...railOf(o.ref), ...known(at(o.ref)?.componentId), ...known(o.componentId) };
     case 'connection.add': return Object.fromEntries([o.from, o.to].flatMap((e) => [[`part ${e.ref}`, part(e.ref)?.c ?? null], [`pin ${e.pin} of ${e.ref}`, ['i2c', 'power', 'ground'].includes(o.signal) ? [] : pin(e)], ...Object.entries({ ...known(at(e.ref)?.componentId), ...volts(e.ref) })]));

@@ -12,6 +12,9 @@ export const FRAMEWORK_INFO: Record<Framework, { name: string; about: string; to
   'portable-c': { name: 'Portable C++', about: 'Board-independent logic with a test program that runs on this computer.', tools: ['host-cc', 'clang-cortexm'] },
 };
 
+/** The microcontroller that the firmware is set up for: the first one that is still in the design, or nothing while no exact one is chosen. */
+export const boardFor = (doc: Pick<ProjectDoc, 'parts'>, lookup: Lookup): string => doc.parts.find((x) => x.status !== 'rejected' && ['esp32-board', 'arduino-board', 'rp2-board'].includes(lookup(x.componentId)?.family ?? ''))?.componentId ?? '';
+
 /** PlatformIO board ids, only for boards where the mapping is unambiguous. */
 const PIO: { re: RegExp; platform: string; board: string }[] = [
   { re: /esp32-?s3-?devkitc/i, platform: 'espressif32', board: 'esp32-s3-devkitc-1' },
@@ -164,7 +167,7 @@ export function scaffold(doc: ProjectDoc, lookup: Lookup, framework: Framework):
   const arduino = `#include <Arduino.h>\n#include "logic.h"\n#include "pins.h"\n\nstatic const uint8_t BUTTONS[] = {${btns.map((b) => b.name).join(', ') || '0xFF'}};\nstatic const size_t BUTTON_COUNT = ${btns.length};\nstatic Debouncer debouncers[${Math.max(1, btns.length)}];\n${qa && qb ? 'static Quadrature knob;\nstatic int32_t position = 0;\n' : ''}\nvoid setup() {\n  Serial.begin(115200);\n  for (size_t i = 0; i < BUTTON_COUNT; i++) {\n    pinMode(BUTTONS[i], INPUT_PULLUP);\n    debounce_init(&debouncers[i], 10, HIGH);\n  }\n${qa && qb ? `  pinMode(${qa.name}, INPUT_PULLUP);\n  pinMode(${qb.name}, INPUT_PULLUP);\n  quad_init(&knob, digitalRead(${qa.name}), digitalRead(${qb.name}));\n` : ''}}\n\nvoid loop() {\n  const uint32_t now = millis();\n  for (size_t i = 0; i < BUTTON_COUNT; i++) {\n    if (debounce_update(&debouncers[i], digitalRead(BUTTONS[i]), now) && debouncers[i].stable == LOW) {\n      Serial.print("button ");\n      Serial.println(i);\n    }\n  }\n${qa && qb ? `  const int8_t step = quad_update(&knob, digitalRead(${qa.name}), digitalRead(${qb.name}));\n  if (step) {\n    position += step;\n    Serial.print("knob ");\n    Serial.println(position);\n  }\n` : ''}}\n`;
   if (framework === 'pio-arduino') {
     files['src/main.cpp'] = arduino;
-    const spec = doc.parts.map((p) => lookup(p.componentId)).find((c): c is CatalogPart => !!c && ['esp32-board', 'arduino-board', 'rp2-board'].includes(c.family));
+    const spec: CatalogPart | undefined = lookup(boardFor(doc, lookup) || undefined);
     const b = spec && PIO.find((x) => x.re.test(`${spec.id} ${spec.mpn}`));
     files['platformio.ini'] = b ? `; PlatformIO downloads its toolchain on the first build.\n[env:main]\nplatform = ${b.platform}\nboard = ${b.board}\nframework = arduino\nmonitor_speed = 115200\n` : `; ALCHEMAX has no confirmed PlatformIO board id for ${spec?.name ?? 'this controller'}.\n; Look it up with "pio boards" and fill it in.\n[env:main]\nplatform =\nboard =\nframework = arduino\n`;
   } else if (framework === 'arduino') {

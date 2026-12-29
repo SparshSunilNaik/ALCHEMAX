@@ -21,7 +21,7 @@ npm start
 ```
 
 > [!NOTE]
-> This is version 1.9.0-dev.2, a development build and no release. Three electrical rules give no pass while the review of the supply check is open. It has pages for mechanics, firmware, fabrication and a laboratory, one model that joins them, 90 tools for other programs, and a conversation that a local model can help to read. **It is not 2.0:** the conversation takes a short list of sentences, the review of the supply rule is not closed, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page, and the full voltage of every battery with what it feeds. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
+> This is version 1.9.0-dev.3, a development build and no release. Three electrical rules give no pass while the review of the supply check is open. It has pages for mechanics, firmware, fabrication and a laboratory, one model that joins them, 90 tools for other programs, and a conversation that a local model can help to read. **It is not 2.0:** the conversation takes a short list of sentences, the review of the supply rule is not closed, and no person has reviewed anything. [Where it stands](docs/OLYMPUS_STATUS.md), [what to try](docs/OWNER_ACCEPTANCE.md). Compare every value from a data sheet with its page, and the full voltage of every battery with what it feeds. The last version with a release of its own is `v1.2.0-rc.3`, and `git checkout v1.2.0-rc.3` brings it back.
 
 Your browser opens at `http://127.0.0.1:4747`. For another browser, use the link that the terminal prints. It contains your session key, so keep it private.
 
@@ -84,7 +84,7 @@ Draw a wire, or write "Connect SDA of S1 to IO21 of U1". Before it becomes part 
 
 ## Any part, not only the ones listed
 
-The library holds 67 parts. Any other part can join it once you have checked its documents. ALCHEMAX finds the page, reads it with fixed rules and shows every number with the exact words it came from. You approve what is right, and the rest stays unknown.
+The library holds 70 parts. Any other part can join it once you have checked its documents. ALCHEMAX finds the page, reads it with fixed rules and shows every number with the exact words it came from. You approve what is right, and the rest stays unknown.
 
 ![Raspberry Pi 3 Model B found at its maker and at shops](docs/images/search.png)
 

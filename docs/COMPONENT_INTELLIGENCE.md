@@ -1,6 +1,6 @@
 # Component Intelligence
 
-The library holds 67 parts. Your project may need another one. This page explains how a part gets from a name in your head into a design, and how to replace one part with another.
+The library holds 70 parts. Your project may need another one. This page explains how a part gets from a name in your head into a design, and how to replace one part with another.
 
 The short version: **search, read, check, save, compare, decide.** ALCHEMAX does the reading and the calculating. You do the checking and the deciding.
 

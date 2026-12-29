@@ -60,7 +60,7 @@ describe('an idea in a conversation', () => {
   });
   it('asks which Raspberry Pi 3 it is, and leaves it open when nobody can tell', async () => {
     const l = lab(); const text = 'I own a Raspberry Pi 3 and an ESP32. Design a small desktop Cyberdeck using as many of my existing components as possible.'; const t = l.talk.create(null); const [q] = await say(l, t.id, text); expect(q!.blocks[0]).toMatchObject({ t: 'ask' }); const [a] = await say(l, t.id, 'Raspberry Pi 3 Model B+'); const d = l.talk.drafts.view(draftOf(a!.blocks)).doc;
-    expect(d.name).toBe('Small desktop Cyberdeck'); expect(d.parts[0]).toMatchObject({ name: 'Raspberry Pi 3 Model B+' }); expect(d.parts[0]!.componentId).toBeUndefined(); expect(d.parts[1]).toMatchObject({ componentId: 'esp32-devkitc-v4', role: 'Controls and small displays' }); expect(d.connections).toEqual([]); expect(l.talk.view(t.id).runs[0]!.steps.map((s) => s.tool)).toContain('research_search');
+    expect(d.name).toBe('Small desktop Cyberdeck'); expect(d.parts[0]).toMatchObject({ name: 'Raspberry Pi 3 Model B+', componentId: 'raspberry-pi-3-model-b-plus' }); expect(d.parts[1]).toMatchObject({ componentId: 'esp32-devkitc-v4', role: 'Controls and small displays' }); expect(d.connections).toEqual([]); expect(l.talk.view(t.id).runs[0]!.steps.map((s) => s.tool)).not.toContain('research_search');
     const u = l.talk.create(null); await say(l, u.id, text); const [b] = await say(l, u.id, 'I cannot tell yet'); expect(l.talk.drafts.view(draftOf(b!.blocks)).doc.unknowns.map((x) => x.text).join(' ')).toContain('Which Raspberry Pi 3 it is');
   }, 20_000);
   it('asks what an empty idea should do, once', async () => { const l = lab(); const t = l.talk.create(null); expect((await say(l, t.id, 'I want to build a gadget'))[0]!.blocks[0]).toMatchObject({ t: 'ask', text: expect.stringMatching(/What should it show/) }); const [a] = await say(l, t.id, 'it should show the temperature on a small display'); expect(l.talk.drafts.view(draftOf(a!.blocks)).doc.parts.map((p) => p.componentId)).toContain('adafruit-2652'); });
@@ -139,6 +139,6 @@ describe('the engineers and a conversation', () => {
 describe('a slow step', () => {
   it('does not hold back what is finished', async () => {
     const l = lab(); const reg = labRegistry(); const slow = reg.forPlan('research_search'); let go = () => {}; const wait = new Promise<void>((ok) => { go = ok; }); slow.run = async () => { await wait; return { results: [] }; }; const orch = new Orchestrator(l.e, reg); const talk = new Talk(l.e, new Minds(l.e, new Ollama(1)), orch, new Desk(l.e, l.dir)); const t = talk.create(null);
-    talk.send(t.id, 'I want to build a clock with my Raspberry Pi 3 Model B', null); await expect.poll(() => flat(talk.threads.messages(t.id).at(-1)!.blocks)).toContain('"t":"draft"'); expect(talk.view(t.id).busy).toBe(true); go(); await talk.rest(); expect(talk.view(t.id).runs[0]!.status).toBe('done');
+    talk.send(t.id, 'I want to build a clock with my Raspberry Pi 4 Model B', null); await expect.poll(() => flat(talk.threads.messages(t.id).at(-1)!.blocks)).toContain('"t":"draft"'); expect(talk.view(t.id).busy).toBe(true); go(); await talk.rest(); expect(talk.view(t.id).runs[0]!.status).toBe('done');
   });
 });

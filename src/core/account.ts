@@ -81,7 +81,7 @@ const known = set('tactile switch sensor module board breakout temperature humid
 export function crosses(items: ProposalItem[], l: Fence[], nameOf: (id: string) => string | undefined): string | null {
   for (const f of l) for (const { op } of items) {
     if (op.op === 'connection.add') { const hit = [op.from.pin, op.to.pin].map(numberOf).find((n) => n && f.pins.includes(n)); if (hit) return `You said "${f.text}", and this change would put a wire on pin ${hit}.`; }
-    const id = 'componentId' in op && (op.op === 'part.add' || op.op === 'part.replace' || op.op === 'part.set') ? op.componentId : undefined; if (!id) continue; const [no, yes] = f.words.split('|') as [string, string]; const codes = (nameOf(id) ?? '').split(/[\s,()/]+/).filter((x) => !isNoun(x.toLowerCase())).map(bareText).filter((x) => x.length > 3 && (/\d/.test(x) && /[a-z]/.test(x) || /^[a-z]{4,}$/.test(x) && !known.has(x))); const code = codes.find((c) => no.includes(c) && !yes.includes(c)); if (code) return `You said "${f.text}", and this change would bring in exactly that: ${nameOf(id)}.`;
+    const id = 'componentId' in op && (op.op === 'part.add' || op.op === 'part.replace' || op.op === 'part.set') ? op.componentId : undefined; const brings = op.op === 'part.open' ? op.name : id ? nameOf(id) ?? '' : null; if (brings === null) continue; const [no, yes] = f.words.split('|') as [string, string]; const codes = brings.split(/[\s,()/]+/).filter((x) => !isNoun(x.toLowerCase())).map(bareText).filter((x) => x.length > 3 && (/\d/.test(x) && /[a-z]/.test(x) || /^[a-z]{4,}$/.test(x) && !known.has(x))); const code = codes.find((c) => no.includes(c) && !yes.includes(c)); if (code) return `You said "${f.text}", and this change would bring in exactly that: ${brings}.`;
   }
   return null;
 }

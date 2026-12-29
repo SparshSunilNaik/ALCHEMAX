@@ -18,7 +18,7 @@ import { everyFinding, checkOnce, runChecks, type CheckReport } from '../core/ch
 import type { Proposal } from './store.ts';
 import { TASK_KINDS, type Actor, type EventPayload, type TaskKind } from '../core/events.ts';
 import { diffDocs, diffFindings, shortDiff } from '../core/diff.ts';
-import { explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
+import { boardFor, explainDiagnostic, FRAMEWORK_INFO, picoCmake, pinsHeader, scaffold } from '../core/firmware.ts';
 import { type Guide, draftInvention } from '../core/invention.ts';
 import { fileName, kicadNetlist, kicadSchematic, parseSexp } from '../core/kicad.ts';
 import { Framework, type Enclosure, type Level, type ProjectDoc } from '../core/project.ts';
@@ -334,8 +334,7 @@ export class Engine {
     return this.task('firmware.create', { projectId: p.id, title: `Set up ${FRAMEWORK_INFO[framework].name}`, actor }, async () => {
       const root = this.fwRoot(p); const files = scaffold(p.doc, this.store.lookup, framework); const kept: string[] = []; const made: string[] = [];
       for (const [rel, text] of Object.entries(files)) { if (existsSync(inside(root, rel))) { kept.push(rel); continue; } if (!placeInside(root, rel, text, null)) { kept.push(rel); continue; } this.store.wrote(p.id, `${FW_DIR}/${rel}`, text); made.push(rel); this.store.emit('firmware.files.changed', { path: rel }, { projectId: p.id, actor }); }
-      const mcu = p.doc.parts.find((x) => ['esp32-board', 'arduino-board', 'rp2-board'].includes(this.store.lookup(x.componentId)?.family ?? ''));
-      this.store.updateDoc(p.id, null, (d) => ({ ...d, firmware: actor !== 'owner' && d.firmware ? d.firmware : { framework, board: mcu?.componentId ?? '' } }), actor);
+      this.store.updateDoc(p.id, null, (d) => ({ ...d, firmware: actor !== 'owner' && d.firmware ? d.firmware : { framework, board: boardFor(d, this.store.lookup) } }), actor);
       return { ok: true, summary: `Wrote ${made.length} file${made.length === 1 ? '' : 's'}${kept.length ? ` and left ${kept.length} existing one${kept.length === 1 ? '' : 's'} alone` : ''}. Nothing has been compiled.`, result: { made, kept } };
     });
   }

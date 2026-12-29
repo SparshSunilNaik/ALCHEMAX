@@ -145,6 +145,12 @@ Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
 - It was not merged into `main`. [Why, and how to do it](OLYMPUS_STATUS.md#why-it-is-not-on-main)
 - "Did you mean …?" uses the embedding model in your Ollama, on this computer only, and not when local models are switched off
 
+Decided for 1.9.0-dev.3, without asking you:
+
+- A program that adds an open part whose name the library knows is told so, and not stopped
+- A budget in another currency is refused while prices are entered. No exchange rate is used
+- The Raspberry Pi 3 is suggested as a main board only to somebody who names it or owns one. For a new build the suggestions are what they were
+
 Decided for 1.9.0-dev.2, without asking you:
 
 - You decide about proposals from the bottom up. One that rests on another cannot be accepted before it, and it can be rejected at any time

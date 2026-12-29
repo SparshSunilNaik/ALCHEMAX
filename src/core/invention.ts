@@ -91,14 +91,15 @@ const runsLinux = (p: CatalogPart) => p.family === 'raspberry-pi' || p.family ==
 /** Main boards from the library against what the idea needs. Facts only: radio, operating system, analog inputs, pins, and whether it is on the shelf. */
 function boardsFor(idea: string, heavy: boolean, radio: boolean, catalog: CatalogPart[], chosen: string | undefined, linuxNamed: boolean, own: Set<string>, addons: CatalogPart[]): Board[] {
   const analog = /\b(?:analog|potentiometers?|soil|moisture|joystick)\b/i.test(idea);
-  const all = catalog.filter(isController).map((p) => {
+  /* The Raspberry Pi 3 is in the library for people who have one. Who names it sees all its models, and for a new build the later boards are shown. */ const three = VARIANT_FAMILIES.find((f) => f.id === 'raspberry-pi-3')!; const asked = three.match.test(idea); const older = (p: CatalogPart) => three.options.some((o) => o.name === p.name);
+  const all = catalog.filter((p) => isController(p) && (!older(p) || asked || p.id === chosen || own.has(p.id))).map((p) => {
     const has = (i: string) => p.interfaces.includes(i as never); const linux = runsLinux(p); const pro: string[] = []; const con: string[] = [];
     for (const x of addons) if (x.fits && linux && !x.fits.models.some((m) => names(p.name, m))) con.push(`${x.name} is not made for it`); if (linux) (heavy ? pro : con).push(heavy ? (linuxNamed ? 'Runs Linux, like the board you named' : 'Runs Linux, which a screen with a desktop, a browser or video needs') : 'Runs Linux, so it starts slowly and has to be shut down'); else if (heavy) con.push('Runs no desktop, browser or large screen'); else pro.push('Starts at once and does one job');
     if (radio) (has('wifi') || has('bluetooth') ? pro : con).push(has('wifi') || has('bluetooth') ? 'Radio on the board' : 'No radio on the board'); if (analog) (has('analog') ? pro : con).push(has('analog') ? 'Has analog inputs' : 'No analog inputs'); if (!p.pins.length) con.push('Its pins are not in the library');
-    return { b: { id: p.id, name: p.name, chosen: p.id === chosen, owned: own.has(p.id), pro, con }, rank: (p.id === chosen ? 100 : 0) + (own.has(p.id) ? 10 : 0) + pro.length - 3 * con.length, family: p.family };
+    return { b: { id: p.id, name: p.name, chosen: p.id === chosen, owned: own.has(p.id), pro, con }, rank: (p.id === chosen ? 100 : 0) + (own.has(p.id) ? 10 : 0) + (older(p) ? 5 : 0) + pro.length - 3 * con.length, family: p.family, older: older(p) };
   }).sort((a, b) => b.rank - a.rank || a.b.name.localeCompare(b.b.name));
   // Two of a kind at most, so that the choice shows different ways of doing it.
-  const n = new Map<string, number>(); return all.filter((x) => { const k = (n.get(x.family) ?? 0) + 1; n.set(x.family, k); return k <= 2 || x.b.chosen || x.b.owned; }).slice(0, 5).map((x) => x.b);
+  const n = new Map<string, number>(); return all.filter((x) => { const k = (n.get(x.family) ?? 0) + 1; n.set(x.family, k); return k <= 2 || x.older || x.b.chosen || x.b.owned; }).slice(0, 5).map((x) => x.b);
 }
 
 const SCREEN = /\b(?:(?:status|small|tiny|little|info|information|front) )?(?:displays?|screens?)\b/i;
@@ -204,9 +205,10 @@ export function draftInvention(text: string, catalog: CatalogPart[], opts: Guide
   const senses = /\b(?:measures?|measuring|senses?|sensing|detects?|detecting|monitors?|monitoring|tracks?|tracking|watch(?:es)?|notices?)\b/i.exec(idea);
   const grasped = !!asked || comms.length > 0 || jobs.length > 0 || SCREEN.test(idea) || WANTS.some((w) => w.re.test(idea) || w.alt?.test(idea)) || /\b(?:cyberdeck|computer|robot|rover|clock|lamp|console|controller|terminal|firmware|microcontroller)\b/i.test(idea);
   const heavy = wantsComputer(rest);
+  /* Several models of one Raspberry Pi in the library do not say which one the owner has. To pick one, or one of another generation, would be a guess. */ const several = (l: string[]) => { const have = catalog.filter((c) => isController(c) && l.some((o) => names(c.name, o))); return !have.length || (have.length > 1 && have.every((c) => c.family === 'raspberry-pi')); };
   let mcu: CatalogPart | undefined; let open: string | undefined; const unsettled = (opts.own ?? []).find((o) => !o.componentId && boardFamily(o.name, catalog)); const anyOwn = anyPi && !shelfPi && !unsettled && /\b(?:my|old|spare|existing|own|lying around)\b[^.;,]{0,24}\braspberry pi\b/i.test(idea) ? { name: 'Raspberry Pi', spec: undefined, options: ['Raspberry Pi 5', 'Raspberry Pi 4', 'Raspberry Pi 3', 'Raspberry Pi Zero'] } : null; const either = kin ?? (!named && !picked && !mine && unsettled ? boardFamily(unsettled.name, catalog) : null) ?? anyOwn;
   if (picked) { mcu = picked; decisions.push(`You chose ${mcu.name} as the main board.`); req(`Built around ${mcu.name}.`, 'electrical', 'user');
-  } else if (either && (either.spec || !either.options.length || either === anyOwn || !catalog.some((c) => isController(c) && either.options.some((o) => names(c.name, o))))) {
+  } else if (either && (either.spec || !either.options.length || either === anyOwn || several(either.options))) {
     // The exact board is known by name, or nobody can say which member of the family it is. Another board never takes its place.
     mcu = either.spec; heard.push({ phrase: either.name, meaning: either.options.length ? 'The main board, model not settled' : `Built around a ${either.name}` }); req(`Built around a ${either.name}.`, 'electrical', 'user');
     if (!mcu) { open = either.name; decisions.push(either.options.length ? `You named a ${either.name}. There are several, so none was chosen for you.` : `You named the ${either.name}. Your library has no documents of it yet, so its pins and power needs are left open.`); claim(doc.unknowns, either.options.length ? `Which ${either.name} it is: ${either.options.join(', ')}.` : `Pins, power needs and size of the ${either.name}. Its documents have not been read yet.`, 'unknown'); }

@@ -39,8 +39,7 @@ None of these exist yet. The table says where each one would connect, so that it
 
 ## From the desk timer, waiting for the owner's word
 
-1. Parts that nobody can identify yet: a design with "an ESP32, model unknown" instead of a stand-in. A budget with a limit. Setting up the firmware as a part of a proposal. The records of the Raspberry Pi 3
-2. Three of eight sentences that the conversation misread: moving a button to another pin together with the program, "what changes if I use the Raspberry Pi instead", and "what assumptions still need verification"
+1. Three of eight sentences that the conversation misread: moving a button to another pin together with the program, "what changes if I use the Raspberry Pi instead", and "what assumptions still need verification"
 
 ## First, before anything else is built
 
