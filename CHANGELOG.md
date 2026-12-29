@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0-dev.4, 29 December 2026
+
+A development build. No tag and no release.
+
+**Corrected**
+- A revised proposal of a program now sees three changes that it missed: a part without a model that gets its exact board, items that the owner rejected in the proposal below, and a change that the owner made in the design since. Files for the old board leave it, and a price in another currency is refused.
+
 ## 1.9.0-dev.3, 29 December 2026
 
 A development build. It goes on with the list from the desk timer: what nobody knows yet can be proposed as unknown. **It says nothing about electrical safety and nothing about readiness for a release.** The three restricted supply rules still give no pass.
