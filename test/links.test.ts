@@ -1,18 +1,21 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { describe, expect, it } from 'vitest';
 import { buildMcp } from '../src/mcp/server.ts';
 import { MCP_TOOLS } from '../src/mcp/tools.ts';
+import { Db } from '../src/server/db.ts';
 import { ROOT, VERSION } from '../src/server/engine.ts';
 import { linked, linkOf, linkView, startIn, unlinked } from '../src/server/links.ts';
 import { engine, tmp } from './kit.ts';
 
 const book = () => { const m = new Map<string, string>(); return { m, setting: (k: string, or: string) => m.get(k) ?? or, setSetting: (k: string, v: string) => void m.set(k, v) }; };
 const meet = async (e: ReturnType<typeof engine>, name: string, o = {}) => { const server = buildMcp(e, o); const [a, b] = InMemoryTransport.createLinkedPair(); const c = new Client({ name, version: '1' }); await Promise.all([server.connect(a), c.connect(b)]); return c; };
+it('a data file that somebody else holds ends the start with the reason, and soon', () => { const f = join(tmp(), 'x.db'); const other = new DatabaseSync(f); other.exec('CREATE TABLE a(x); BEGIN EXCLUSIVE'); const t0 = performance.now(); expect(() => new Db(f)).toThrow(/locked/); expect(performance.now() - t0).toBeLessThan(12_000); other.exec('ROLLBACK'); other.close(); }, 20_000);
 describe('the note of a connection', () => {
   it('says that a program is connected, with which version and how many tools, and that it left', async () => {
     const e = engine(); expect(linkView(e.store, 'claude-code', VERSION)).toBeNull(); const c = await meet(e, 'claude-code'); await expect.poll(() => linkView(e.store, 'claude-code', VERSION)).toMatchObject({ open: 1, old: false, version: VERSION, tools: MCP_TOOLS.length }); expect(linkView(e.store, 'codex', VERSION)).toBeNull();
