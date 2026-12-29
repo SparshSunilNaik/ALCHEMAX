@@ -188,6 +188,15 @@ function otherNames(there: Map<string, string>, defs: PinDefine[], uses: FwUse[]
   for (const [name, v] of there) { if (defs.some((d) => d.name === name) || [...there.values()].filter((x) => x === v).length > 1) continue; const at = defs.filter((d) => d.gpio === v); if (at.length !== 1 || there.has(at[0]!.name)) continue; const words = pieces(name.replace(/^PIN_/, '')); const own = fit(words, at[0]!); if (own > 0 && !defs.some((d) => d !== at[0] && fit(words, d) > own)) out.set(name, at[0]!); }
   return out;
 }
+/** Lets the numbers in a pin file follow the wires, and touches nothing else in it. A program that somebody wrote keeps its own names, and every other line stays as it is. A name whose pin cannot be told for certain is reported and left alone. */
+export function fwFollow(before: ProjectDoc, after: ProjectDoc, text: string, lookup: Lookup): { text: string; moved: { name: string; was: string; now: string; ref: string | null }[]; open: string[] } {
+  const [a, b] = [pinDefines(before, lookup), pinDefines(after, lookup)]; const [ua, ub] = [fwUses(before, lookup), fwUses(after, lookup)]; const LINE = /^([ \t]*(?:#define\s+|(?:static\s+)?(?:constexpr\s+|const\s+)?(?:u?int(?:\d+_t)?\s+|gpio_num_t\s+)?)?)(PIN_\w+)(\s*=?\s*)(A?\d+)\b/gm; const there = new Map([...text.matchAll(LINE)].map((m) => [m[2]!, m[4]!])); const alias = otherNames(there, a, ua, before); const moved: { name: string; was: string; now: string; ref: string | null }[] = []; const open: string[] = [];
+  const next = text.replace(LINE, (all: string, head: string, name: string, gap: string, n: string) => {
+    const d = a.find((x) => x.name === name) ?? alias.get(name); const u = d && ua.find((x) => x.name === d.name); if (!d || !u || d.gpio !== n) { open.push(name); return all; }
+    /* The same job of the same part. When several fit, the net keeps its name, or nobody can tell. */ const same = ub.filter((x) => x.role === u.role && x.ref === u.ref && x.device === u.device); const to = same.length === 1 ? b.find((x) => x.name === same[0]!.name) : b.find((x) => x.name === d.name); if (!to?.gpio) { open.push(name); return all; } if (to.gpio === n) return all; moved.push({ name, was: n, now: to.gpio, ref: u.ref }); return `${head}${name}${gap}${to.gpio}`;
+  });
+  return { text: next, moved, open };
+}
 /** Compares the source files with the design as it is now. It reads text and runs nothing. */
 export function fwFindings(doc: ProjectDoc, given: { path: string; text: string; /** Why this file could not be read for the comparison. */ skipped?: string }[], lookup: Lookup): FwFinding[] {
   const files = given.filter((f) => !f.skipped); const left = given.filter((f) => f.skipped);

@@ -41,9 +41,9 @@ describe('the ten sentences of the owner, word for word, without a model', () =>
 });
 
 describe('firmware that is not set up yet', () => {
-  it('a sentence offers one press, the press sets it up and brings the program as a proposal, and says whether a compiler is there', async () => {
+  it('a sentence brings the setup and the program as one proposal, and the press sets it up at once and says whether a compiler is there', async () => {
     const l = open(); const p = l.e.store.createProject(example('temperature', l.e.store.parts()), { origin: 'test' }); const t = l.talk.create(p.id).id;
-    const a = await turn(l, t, 'Generate firmware for it.', p.id); expect(a.turn.ops).toEqual([]); expect(a.turn.text).toMatch(/not set up yet\. For Espressif ESP32-DevKitC V4 it would be written with/); expect(a.turn.buttons[0]).toMatch(/^Set it up with .+ and write the program$/); expect(l.e.store.project(p.id).doc.firmware).toBeNull();
+    const a = await turn(l, t, 'Generate firmware for it.', p.id); expect([...new Set(a.turn.ops)].sort()).toEqual(['firmware.file', 'firmware.setup']); expect(a.turn.text).toMatch(/was not set up yet, so the proposal does that as well: .+ for Espressif ESP32-DevKitC V4/); expect(l.e.store.project(p.id).doc.firmware).toBeNull();
     const typed = await turn(l, t, 'Set up the firmware with pio-arduino and write the program', p.id); expect(typed.turn.text).toMatch(/needs a press and not a sentence/); expect(l.e.store.project(p.id).doc.firmware).toBeNull();
     const b = await turn(l, t, '', p.id, 'Set it up with'); expect(l.e.store.project(p.id).doc.firmware).not.toBeNull(); expect([...new Set(b.turn.ops)]).toEqual(['firmware.file']); expect(b.turn.text).toMatch(/It will not be compiled here|A compiler for this board is on this computer/); expect(b.turn.text).toMatch(/Nothing was put on a board/);
   }, 60_000);
