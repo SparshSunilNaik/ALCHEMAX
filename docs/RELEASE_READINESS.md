@@ -6,7 +6,7 @@
 | --- | --- |
 | Ordinary requests | 59 of 96 unseen ones, where 1.9.0-dev.3 had 44 on the same set. The goals are 85 of 100 requests, 80 of 100 follow-ups and 80 of 100 messages with several wishes. **Not met** |
 | Nothing is changed by words | Held in all 528 cases of the five sets, and in the sentences of the reviewers |
-| A condition that is said to be kept | Compared with the design before and after. Attacked by two separate AI reviewers in three rounds, and once more after the everyday wording. Every round found something serious. All of it was corrected, and **the corrections of the last round were tested and not reviewed again** |
+| A condition that is said to be kept | Compared with the design before and after. Attacked by two separate AI reviewers in five rounds. Every round found something serious, the last one three narrow points. All of it was corrected, and **the corrections of the last round were tested and not reviewed again** |
 | Programs that ALCHEMAX did not write | No line of them is lost, tested and attacked. Nothing was compiled for a real board |
 | Security | AI reviewers only. No person |
 

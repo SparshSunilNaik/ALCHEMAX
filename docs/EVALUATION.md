@@ -78,6 +78,8 @@ How to read it:
 - What still fails is wording that no frame knows ("the box is a bit low, make it 5 mm taller", "take the two signal wires off the display"), "the same for the display panel", and a whole enclosure for a design that has none.
 - Not measured: the small local model, and Claude Code or Codex with the tools. These need the owner.
 
+After the measurement three corrections from the last review went into the program (`3ea58b4`). With them the same set, no longer unseen, still gives 59, and no answer that was right became wrong.
+
 Both sets are no longer unseen.
 
 ### A third set, in the final ascent

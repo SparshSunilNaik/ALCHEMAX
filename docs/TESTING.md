@@ -27,15 +27,15 @@ Tests use temporary data folders. They never touch `data`, and they need no netw
 
 ## Results for 1.9.0-dev.4
 
-On 29 December 2026, macOS, Apple M4 on battery, Node 26.15.1, all on `2fd4979`, the last change to the program.
+On 29 December 2026, macOS, Apple M4 on battery, Node 26.15.1, all on `3ea58b4`, the last change to the program, unless it says otherwise.
 
 | Check | Result |
 | --- | --- |
 | Types, build | No errors |
-| Unit and integration | 6,258 passed, 0 failed, and 5 written down as not done yet |
+| Unit and integration | 6,272 passed, 0 failed, and 5 written down as not done yet |
 | Chromium, Firefox, WebKit | 539 passed, 0 failed, 2 not run in WebKit on purpose. In a fresh copy from GitHub |
 | Demonstrations | The older one: 23 of 24. Circuits: 24. Integrity: 20. The six inventions with the workflows: 85 done, 8 left out with the reason, 0 failed. No local model was running. One circuit demonstration failed at first, see below |
-| Unseen requests | 59 of 96, and 44 of 96 for 1.9.0-dev.3. [Both sets](EVALUATION.md) |
+| Unseen requests | 59 of 96 on `2fd4979`, and 44 of 96 for 1.9.0-dev.3. The three corrections after that changed none of these answers from right to wrong. [Both sets](EVALUATION.md) |
 | The tools for AI programs | All 90 take the same inputs as in 1.9.0-dev.3, compared with a stored copy |
 | Scan for private data | Nothing found |
 | A fresh copy from GitHub: install, types, build | Passed |
@@ -44,7 +44,7 @@ On 29 December 2026, macOS, Apple M4 on battery, Node 26.15.1, all on `2fd4979`,
 
 **The desk timer again.** The eight sentences that the owner's timer was tried with were said to a copy of the data. Each got a fitting answer. "Move a button to another suitable pin and update the firmware" became one proposal: one wire from IO32 to IO23, and one number in `src/pins.h`. The other files of the program were left alone and named. One weakness: "Actually, don't change the enclosure" looks at the newest waiting proposal only, and an older one that would make the enclosure smaller is not mentioned.
 
-**What went wrong on the way.** The demonstration "A voltage that does not fit" failed at first. It expected a proposal with a warning, and since this version such a wire is refused with the reason. The program was left as it is, and the demonstration now checks the refusal and the danger that it names. The demonstrations count for the state with this correction, which changed no file of the program.
+**What went wrong on the way.** The demonstration "A voltage that does not fit" failed at first. It expected a proposal with a warning, and since this version such a wire is refused with the reason. The program was left as it is, and the demonstration now checks the refusal and the danger that it names.
 
 Not repeated for this version: the long run of steady use, and the runs with a local model.
 
