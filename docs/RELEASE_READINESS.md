@@ -1,6 +1,10 @@
 # Release readiness, 1.9.0-dev.1
 
-This is a **development build** on the way to 2.0, and no release candidate. It is on the branch `development/v2-olympus`. Nothing in it says that anything made with it has been built.
+This is a **development build** on the way to 2.0, and no release candidate. It was made on the branch `development/v2-olympus` and brought into `main` on 29 December 2026, because the owner tried it and asked for that. Bringing it into `main` is not a certificate of electrical safety, not an acceptance of its security and not readiness for a release.
+
+**What was held back for it.** The open findings of the supply rule were not corrected. Their results were restricted instead: the rules for the supply voltage range, the logic levels and the regulator headroom give no pass any more, and a wire that carries a supply is never called "No detected issue". Errors, warnings and open questions are reported as before. The restriction was tested (5,877 unit tests, 183 browser tests in Chromium, all demonstrations) and was not reviewed by anybody else. Firefox, WebKit, a fresh copy and the 30 minutes of steady use were not repeated after it. What it does not cover: a signal wire can still be "No detected issue" when the supply behind it is higher than entered, and a finding that the rule misses is still missed. It only never turns into a pass.
+
+Nothing in it says that anything made with it has been built.
 
 > [!WARNING]
 > **Why it is no candidate for 2.0.** First, the understanding: the goal is 85 of 100 ordinary requests, 80 of 100 follow-ups and 80 of 100 messages with several wishes. Measured with 96 sentences that nobody had seen: 63 right by fixed rules and 65 with the small local model, follow-ups 3 and 4 of 8, several wishes 1 of 8. Second, the supply rule: it was rebuilt as one model and reviewed three times in this step, and every look found a way for a part to pass on a supply that can be higher than it stands.

@@ -161,3 +161,7 @@ describe('the closing look', () => {
     ['a power module on a supply called Main beside nothing else', [P('X1', null, { name: 'Power module', railId: 'm' }), P('U1', 'ldpin5')], [{ id: 'm', name: 'Main', volts: 5 }], 'unknown'],
   ])('%s: a part without a record that feeds a wire is named, also when it is assigned to a supply', (_n, parts, rails, sev) => { expect(said(design(parts, ['X1.OUT-U1.VCC'], rails))).toContain(sev); });
 });
+
+describe('the supply check gives no pass while its reviews are open', () => {
+  it('names every rule it holds back, and each of them exists', async () => { const { UNSETTLED, RULES } = await import('../src/core/checks.ts'); expect(Object.keys(UNSETTLED).sort()).toEqual(['logic.level', 'regulator.headroom', 'supply.range']); for (const k of Object.keys(UNSETTLED)) { expect(RULES[k], k).toBeDefined(); expect(UNSETTLED[k]).toContain('no pass'); } });
+});

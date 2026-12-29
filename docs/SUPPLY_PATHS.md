@@ -87,3 +87,6 @@ Still not seen: a part that is a regulator only by its family is believed. A sup
 
 Still not seen: a part that taps a supply input pin of a board (VSYS of a Pico while VBUS is fed), because no record says how the two are joined inside the board. A part that is a regulator only by its family is believed. A board that was only assigned to a supply does not bring that supply onto its pins. The voltage that a regulator takes in and the levels of signals are judged by other rules with their own sums. The answer no longer depends on the order of the wires.
 
+## No pass while this is open
+
+Because of what is still not seen, finding nothing is not counted as a pass. The rules for the supply voltage range, the logic levels and the regulator headroom say "No pass" with the reason, and a wire that carries a supply is "Missing evidence" and never "No detected issue". Errors, warnings and open questions are reported as before. This does not make the rule see more. It keeps what it misses from looking approved.

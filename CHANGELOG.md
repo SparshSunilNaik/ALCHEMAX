@@ -2,7 +2,13 @@
 
 ## 1.9.0-dev.1, 29 December 2026
 
-A development build on the branch `development/v2-olympus`. **Not a release candidate:** 63 of 96 unseen sentences were handled right by fixed rules and 65 with the small local model, against a goal of 85 of 100, and the review of the supply rule is not closed. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
+A development build, made on the branch `development/v2-olympus` and brought into `main` on the owner's word. Being on `main` says nothing about electrical safety, about security, or about readiness for a release. **Not a release candidate:** 63 of 96 unseen sentences were handled right by fixed rules and 65 with the small local model, against a goal of 85 of 100, and the review of the supply rule is not closed. [Where it stands](docs/OLYMPUS_STATUS.md) [What to try](docs/OWNER_ACCEPTANCE.md)
+
+Held back before it went into `main`, because the reviews of the supply rule ended with open findings:
+
+- **Three rules give no pass any more:** the supply voltage range, the logic levels and the regulator headroom. They still report every error, warning and open question. When they find nothing, the result is "No pass" with the reason beside it, and a rule check of a design with a supply is never stored as passed
+- **A wire that carries a supply is never "No detected issue".** When no rule finds anything on it, it is "Missing evidence", with a sentence that says to compare the highest voltage of the source yourself
+- Still as before: a signal wire can be "No detected issue" although the level on it depends on a supply. That label never meant safe, and it says so
 
 New:
 

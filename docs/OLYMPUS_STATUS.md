@@ -35,7 +35,7 @@ Start here: [Trying it yourself](OWNER_ACCEPTANCE.md).
 
 The instructions for this work say: no merge while a high finding is known to be open in something that is switched on, or while the last corrections are not reviewed again. Both are the case for the supply rule. Everything else would allow it: your data is untouched, every test passes, the old tools are unchanged, and this branch is stricter than `main` in every place that was looked at. `main` itself still has the older, weaker supply rule.
 
-To merge it when you want it there: `gh pr create --base main --head development/v2-olympus --fill`, then `gh pr merge --merge`.
+It was brought into `main` on 29 December 2026 on the owner's word, after the supply results were restricted. That is no statement about safety, security or readiness.
 
 ## Your data
 

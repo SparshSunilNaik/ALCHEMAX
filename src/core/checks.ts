@@ -22,7 +22,9 @@ export interface Finding {
 }
 /** What became of a rule. "passed" means that everything it applies to was compared and nothing was wrong. It never means that a circuit is safe. */
 export type RuleState = 'error' | 'warning' | 'unknown' | 'passed' | 'not checked' | 'not applicable';
-export interface Coverage { rule: string; state: RuleState; checked: number; /** Parts or nets the rule applies to but could not look at. */ skipped: string[]; /** Parts whose result rests on an assumed rating. */ assumed: string[] }
+export interface Coverage { rule: string; state: RuleState; checked: number; /** Parts or nets the rule applies to but could not look at. */ skipped: string[]; /** Parts whose result rests on an assumed rating. */ assumed: string[]; /** Why this rule gives no pass although it found nothing. */ limited?: string }
+/** Rules whose reviews by AI programs ended with open findings. They still report every error, warning and open question they find. When they find nothing, that is not counted as a pass: the state is "not checked", with the reason beside it. No person has reviewed them either. */
+export const UNSETTLED: Record<string, string> = { 'supply.range': 'It found nothing, and that is no pass. The reviews of this rule ended with open findings: it can miss a part on a supply input pin of a board, it believes a regulator that is one by its family only, and it does not see the supply of a board that was only assigned. Compare the highest voltage of every source with what each part stands yourself.', 'logic.level': 'It found nothing, and that is no pass. It takes the supply of each part from its own sum and not from the walk along the supply path, so a supply that is higher than entered can go unseen. Compare the levels yourself.', 'regulator.headroom': 'It found nothing, and that is no pass. It takes the voltage that a regulator gets from its own sum and not from the walk along the supply path. Compare the highest and lowest input voltage with the data sheet yourself.' };
 export interface CheckReport { engine: string; findings: Finding[]; counts: Record<Severity, number>; rulesRun: string[]; coverage: Coverage[]; notCovered: string[]; limits: string }
 
 /** "why" is for somebody who has never met the problem. */
@@ -946,8 +948,8 @@ function checkAll(doc: ProjectDoc, raw: Lookup): CheckReport {
   for (const f of out) counts[f.severity]++;
   const coverage = Object.keys(RULES).map((rule): Coverage => {
     const mine = new Set(out.filter((f) => f.rule === rule).map((f) => f.severity)); const n = checked.get(rule) ?? 0; const left = [...(skipped.get(rule) ?? [])].sort();
-    const state: RuleState = mine.has('error') ? 'error' : mine.has('warning') ? 'warning' : mine.has('unknown') ? 'unknown' : left.length || n && !mayClear([], assumed.get(rule)) ? 'not checked' : n ? 'passed' : 'not applicable';
-    return { rule, state, checked: n, skipped: left, assumed: [...(assumed.get(rule) ?? [])].sort() };
+    const state: RuleState = mine.has('error') ? 'error' : mine.has('warning') ? 'warning' : mine.has('unknown') ? 'unknown' : left.length || n && !mayClear([], assumed.get(rule)) ? 'not checked' : n ? 'passed' : 'not applicable'; const limited = state === 'passed' ? UNSETTLED[rule] : undefined;
+    return { rule, state: limited ? 'not checked' : state, checked: n, skipped: left, assumed: [...(assumed.get(rule) ?? [])].sort(), ...(limited ? { limited } : {}) };
   });
   const report: CheckReport = { engine: ENGINE_VERSION, findings: list, counts, rulesRun: Object.keys(RULES), coverage, notCovered: NOT_COVERED, limits: LIMITS }; FULL.set(report, { all: out, shown }); return report;
 }

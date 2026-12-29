@@ -280,7 +280,7 @@ export class Engine {
       this.store.emit('validation.warning', { errors: error, warnings: warning, unknowns: unknown, evidenceId: ev }, { projectId: p.id, actor });
       // The task fails when the design has errors, so Volt never celebrates a broken circuit.
       const n = (c: number, w: string) => `${c} ${w}${c === 1 ? '' : 's'}`;
-      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : !passed ? 'There was nothing to compare, so nothing was checked.' : open ? `Nothing was found, but ${n(open, 'rule')} could not look at everything.` : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
+      return { ok: error === 0, evidenceId: ev, summary: error || warning || unknown ? `Found ${n(error, 'error')}, ${n(warning, 'warning')} and ${n(unknown, 'unknown')}.` : open ? `Nothing was found, but ${n(open, 'rule')} could not look at everything or ${open === 1 ? 'gives' : 'give'} no pass. That is no approval.` : !passed ? 'There was nothing to compare, so nothing was checked.' : 'No rule was broken. This is not a substitute for ERC or measurement.', result: r.counts };
     });
   }
   budget(id: string, actor: Actor = 'owner') {
