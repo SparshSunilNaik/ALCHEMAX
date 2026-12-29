@@ -145,6 +145,16 @@ Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
 - It was not merged into `main`. [Why, and how to do it](OLYMPUS_STATUS.md#why-it-is-not-on-main)
 - "Did you mean …?" uses the embedding model in your Ollama, on this computer only, and not when local models are switched off
 
+Decided for 1.9.0-dev.4, without asking you:
+
+- When one word of a message with several wishes cannot be placed, and it could hold a condition, nothing is prepared. A wish left undone is better than a wrong one
+- A condition that breaks stops the whole proposal, also the wishes that have nothing to do with it
+- In a program that ALCHEMAX did not write, only the numbers in the pin file follow the wiring. Every other place is named and left to you
+- A reason beside a wish ("the light is too bright") is named as a reason. Words such as "important" or "fragile" count as a condition and stop the message
+- A wire between two named pins that breaks a rule is refused with the reason, and no longer prepared with a warning
+- "A suitable pin" gets the plainest free one, and the answer names the others
+- After a disappointing first measurement the wording was worked on once more and measured with a new set. [Both results](EVALUATION.md)
+
 Decided for 1.9.0-dev.3, without asking you:
 
 - A program that adds an open part whose name the library knows is told so, and not stopped

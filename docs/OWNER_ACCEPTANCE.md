@@ -40,7 +40,7 @@ Hand Claude Code or Codex the task in [For programs that work with ALCHEMAX](AGE
 
 ## What will disappoint you
 
-- **The conversation understands a short list of sentences for each workbench.** In the last test with 96 sentences that nobody had seen, 63 were handled as a careful engineer would expect, and 65 with the small local model. Follow-ups and several wishes in one message mostly fail. [The numbers](EVALUATION.md)
+- **The conversation understands a short list of sentences for each workbench.** In the last test with 96 sentences that nobody had seen, 59 were handled as a careful engineer would expect, and 44 by the version before. Follow-ups mostly fail, and about half of the messages with several wishes. [The numbers](EVALUATION.md)
 - A sentence for a workbench has to be one plain order. "Maybe make the enclosure wider" and "Make it wider if the board fits" prepare nothing, on purpose.
 - The six engineers show a note for the new workbenches only when something was really made. Most of the time they do what they did before.
 - Firmware is compiled for the Raspberry Pi Pico only, because no other compiler is on this computer.

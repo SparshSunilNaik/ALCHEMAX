@@ -7,7 +7,7 @@
 - Have someone with electronics experience review the rules, the current calculation and the catalogue
 - Have a person review the security
 - Close the supply rule: a part on a supply input pin of a wired board, a regulator known by its family only, the supply of a board that was only assigned, regulator inputs and logic levels that do their own sums. Until then the rules for supply range, logic levels and regulator headroom give no pass, and a supply wire is never "No detected issue"
-- Reach 85, 80 and 80 of 100 unseen requests. Measured: 63 and 65 of 96
+- Reach 85, 80 and 80 of 100 unseen requests. Measured last: 59 of 96, where 1.9.0-dev.3 had 44 on the same requests
 - Decide about 1.2.0 and 1.3.0. Neither is approved. [What is open](RELEASE_READINESS.md)
 - Watch somebody who is new to hardware follow [Your first circuit with ALCHEMAX](FIRST_CIRCUIT.md), and write down where they stop
 - Complete a task through Claude Code. [Five minutes, step by step](AI_INTEGRATIONS.md#try-claude-code-yourself)

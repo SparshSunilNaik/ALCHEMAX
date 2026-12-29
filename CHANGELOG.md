@@ -12,6 +12,12 @@ New:
 - **"What changes if I use the Raspberry Pi instead?"** compares every model of that name and guesses none
 - **"What assumptions still need verification?"** and its variants reach the report of what nobody has verified. Before, it answered with the list of owned parts
 - A wish about a part that is only in a waiting proposal is answered with that proposal
+- **Everyday wording** such as "could you shift the push button over to IO23" is put into the words of the known sentences, and a reason beside a wish is named as a reason
+- Measured with 96 requests that nobody had seen: 59 right, where 1.9.0-dev.3 had 44. The goal of 85 of 100 is not met. [Results](docs/EVALUATION.md)
+
+Changed:
+
+- **A wire between two named pins that breaks a rule is no longer prepared.** "Connect VOUT of U2 to GP15 of U1" puts 5 V on a pin for 3.6 V. Until now that became a proposal with a warning that had to be read. Now the answer names the danger and prepares nothing. By hand on the page it goes as before, with the warning
 
 Corrected:
 

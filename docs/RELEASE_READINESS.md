@@ -1,6 +1,18 @@
-# Release readiness, 1.9.0-dev.3
+# Release readiness, 1.9.0-dev.4
 
-**Not a release candidate.** 1.9.0-dev.3 lets a program propose what nobody knows yet: a part without a model, a budget, and the setup of the firmware. It brings the Raspberry Pi 3 into the library. The two reasons why this is no candidate for 2.0 stand as they were: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
+**Not a release candidate.** 1.9.0-dev.4 reads a message as a whole: several wishes, their conditions, and the program together with the wiring. The two reasons why this is no candidate for 2.0 stand: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
+
+| Subject | State |
+| --- | --- |
+| Ordinary requests | 59 of 96 unseen ones, where 1.9.0-dev.3 had 44 on the same set. The goals are 85 of 100 requests, 80 of 100 follow-ups and 80 of 100 messages with several wishes. **Not met** |
+| Nothing is changed by words | Held in all 528 cases of the five sets, and in the sentences of the reviewers |
+| A condition that is said to be kept | Compared with the design before and after. Attacked by two separate AI reviewers in three rounds, and once more after the everyday wording. Every round found something serious. All of it was corrected, and **the corrections of the last round were tested and not reviewed again** |
+| Programs that ALCHEMAX did not write | No line of them is lost, tested and attacked. Nothing was compiled for a real board |
+| Security | AI reviewers only. No person |
+
+## 1.9.0-dev.3
+
+1.9.0-dev.3 lets a program propose what nobody knows yet: a part without a model, a budget, and the setup of the firmware. It brings the Raspberry Pi 3 into the library. The two reasons why this is no candidate for 2.0 stand as they were: the understanding of ordinary sentences, and the supply rule with its open findings. The three supply rules still give no pass.
 
 | Subject | State |
 | --- | --- |
