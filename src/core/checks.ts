@@ -69,6 +69,8 @@ export const RULES: Record<string, { name: string; why: string; how: string; bli
   'supply.plug': { name: 'Plug of the supply', why: 'A strong supply is of no use if it does not plug in, and adapters add loss.', how: 'The plug of a ready-made supply is compared with the power socket of the part it feeds.', blind: 'It compares names of plugs. It cannot see an adapter you own.' },
 };
 
+/** Rules that read the record of one part and no wire. */
+const OWN_RECORD = new Set(['part.identity', 'part.record', 'part.host', 'supply.plug']);
 /** Whether the maker says that this chip can put the function on this pin. An input cannot drive a bus. */
 export const canRoute = (s: CatalogPart | undefined, p: Pin, job: string): boolean => p.role === 'signal' && p.fns.includes('gpio') && !p.reserved && p.dir !== 'in' && !!s?.routes?.some((r) => (r.jobs as string[]).includes(job));
 /** Lines that a device has and that belong to the interface, but that nobody wired. */
@@ -940,6 +942,9 @@ function checkAll(doc: ProjectDoc, raw: Lookup): CheckReport {
   // The one answer to "how high can the voltage at this pin get": src/core/supply.ts walks from every supply pin back to every source, through everything that conducts. Whatever the rules above said or left out for their own reasons, no part passes here on a label, behind a switch or a resistor, or past a source with a documented higher voltage. A part that a rule above already spoke of at the same severity is not spoken of twice.
   { const spoken = (ref: string, sev: Severity[]) => out.some((f) => (f.rule === 'supply.range' || f.rule === 'voltage.path') && sev.includes(f.severity) && (f.rule === 'voltage.path' ? f.refs.includes(ref) : /* Said about this very part, and not only with it somewhere on the way. */ f.refs[0] === ref));
     for (const v of new Supply(doc, lookup, nets).verdicts()) { look('supply.range'); if (spoken(v.ref, v.severity === 'error' ? ['error'] : ['error', 'warning', 'unknown'])) continue; push({ rule: 'supply.range', severity: v.severity, refs: v.refs, connections: v.connections, title: v.title, explain: v.explain, ...(v.calc ? { calc: v.calc } : {}), inputs: [{ label: 'Highest voltage it stands', value: `${Math.round(v.limit * 100) / 100} V`, basis: 'calculated' }, { label: v.feed.what.slice(0, 80), value: v.feed.top !== undefined ? `up to ${v.feed.top} V` : v.feed.nominal !== undefined ? `called ${v.feed.nominal} V, highest not on record` : 'not on record', basis: v.feed.standing === 'documented' ? 'calculated' : 'unknown' }], action: v.action, ...(v.pin ? { pins: [{ ref: v.ref, pin: v.pin }] } : {}) }); } }
+
+  /* A wired part whose pins nobody documented can do anything on its wires: share an address, drive the same line, or give no power at all. Whatever a rule found stands. What it did not find is no pass. */
+  for (const ref of undocumented) for (const rule of checked.keys()) if (!OWN_RECORD.has(rule)) skip(rule, ref);
 
   const order: Record<Severity, number> = { error: 0, warning: 1, unknown: 2, info: 3 };
   // A small file can make a rule say the same thing thousands of times. The list that is shown is shortened. Whatever decides about a wire or a change works with all of them.

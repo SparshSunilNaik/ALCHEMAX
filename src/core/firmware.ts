@@ -13,7 +13,7 @@ export const FRAMEWORK_INFO: Record<Framework, { name: string; about: string; to
 };
 
 /** The microcontroller that the firmware is set up for: the first one that is still in the design, or nothing while no exact one is chosen. */
-export const boardFor = (doc: Pick<ProjectDoc, 'parts'>, lookup: Lookup): string => doc.parts.find((x) => x.status !== 'rejected' && ['esp32-board', 'arduino-board', 'rp2-board'].includes(lookup(x.componentId)?.family ?? ''))?.componentId ?? '';
+export const boardFor = (doc: Pick<ProjectDoc, 'parts' | 'firmware'>, lookup: Lookup): string => { const all = doc.parts.filter((x) => x.status !== 'rejected' && ['esp32-board', 'arduino-board', 'rp2-board'].includes(lookup(x.componentId)?.family ?? '')); /* The board that the firmware is set up for stays, as long as it is in the design. */ return (all.find((x) => x.componentId === doc.firmware?.board) ?? all[0])?.componentId ?? ''; };
 
 /** PlatformIO board ids, only for boards where the mapping is unambiguous. */
 const PIO: { re: RegExp; platform: string; board: string }[] = [

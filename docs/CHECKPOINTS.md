@@ -6,7 +6,8 @@ On the branch `development/v1.9-open-parts`. The fourth group of what the desk t
 
 | # | Checkpoint | Commit | Checked | Still open |
 | --- | --- | --- | --- | --- |
-| 1 | A part without a known model, a budget and the setup of the firmware can be proposed. A replacement takes the wires of an open part along. The three models of the Raspberry Pi 3, from the documents of the maker. An idea no longer gets another board when the library knows several models of the one that was named | NEXT | 5,964 unit tests, 600 drafted ideas compared with the version before (no difference), a made-up timer without any model through the real server | The separate review and the browser tests |
+| 1 | A part without a known model, a budget and the setup of the firmware can be proposed. A replacement takes the wires of an open part along. The three models of the Raspberry Pi 3, from the documents of the maker. An idea no longer gets another board when the library knows several models of the one that was named | `65e29dc` | 5,964 unit tests, 600 drafted ideas compared with the version before (no difference), a made-up timer without any model through the real server | The separate review and the browser tests |
+| 2 | The separate review and its corrections. One serious finding: single rules about wires counted as passed while a part on these wires was unknown. Now none does. Five moderate ones: two spellings of one label became two pins, a supply pin could be guessed, Arduino labels were not read, and a firmware setup and a price stayed valid when the board or the currency changed. The smaller ones as well: starting files come only with their setup, a question ends with its part, and what the owner wrote there is kept | NEXT | 5,970 unit tests, one for every finding. The nine proposals that wait in the development data are judged as before | A second look of the reviewer, and the browser tests |
 
 ## Proposals that build on each other, from 1.9.0-dev.1
 

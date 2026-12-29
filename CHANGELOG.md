@@ -14,10 +14,12 @@ New:
 Corrected:
 
 - An idea with a board of which the library knows several models could have got another board. With the new records, "my Raspberry Pi 3" would have become a Raspberry Pi 5. It stays open now
+- **A rule about wires gives no pass any more while a wired part has no documented pins.** Two boards without a known model, joined transmit to transmit, counted as "passed" in some rules. They say "not checked" now, with the part. This holds for designs from before as well
+- A price that waits in a proposal is out of date when the currency of the design changes, and the setup of the firmware when the board changes
 - A board that was left out of the design no longer counts as the one that the firmware is set up for
 - When the library gets a record that you made yourself before, yours stays the one that counts, and you can still correct it
 
-The 90 tools are the same. Six of them take the three new kinds of items, and a test now compares all 90 with a stored copy.
+The 90 tools are the same. Three of them, `proposal_preview`, `proposal_submit` and `proposal_revise`, take the three new kinds of items, and a test now compares all 90 with a stored copy.
 
 ## 1.9.0-dev.2, 29 December 2026
 

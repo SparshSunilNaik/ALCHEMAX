@@ -1,4 +1,6 @@
 // The normal server with a made-up internet behind it. Browser tests use it, so that they never depend on a real site.
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { Engine } from '../src/server/engine.ts';
 import { seed, startApp } from '../src/server/http.ts';
@@ -18,7 +20,8 @@ const web: Record<string, () => { type?: string; body?: string; status?: number 
   'https://api2.marginalia-search.com/search?query=klimax%2042&count=20': () => ({ status: 429 }),
 };
 const sites: Site[] = [{ id: 'raspberrypi', name: 'Raspberry Pi', origin: 'maker', hosts: ['raspberrypi.com'], lists: ['https://www.raspberrypi.com/products/'], want: /\/products\/[^/]+\/$/ }, { id: 'acme', name: 'Acme', origin: 'maker', hosts: ['sunon.com'], maps: ['https://www.sunon.com/sitemap.xml'], want: /\/products\// }];
-const dataDir = process.env.ALCHEMAX_DATA!; const engine = new Engine(dataDir); seed(engine);
+/* These tests research a board that the library does not have. Since 1.9.0-dev.3 it has the Raspberry Pi 3, so here the three records are left out. */
+const dataDir = process.env.ALCHEMAX_DATA!; const catalogDir = join(dataDir, 'library-of-this-test'); cpSync(join(import.meta.dirname, '..', 'catalog'), catalogDir, { recursive: true }); const boards = join(catalogDir, 'boards.json'); writeFileSync(boards, JSON.stringify((JSON.parse(readFileSync(boards, 'utf8')) as { id: string }[]).filter((x) => !x.id.startsWith('raspberry-pi-3-')))); const engine = new Engine(dataDir, { catalogDir }); seed(engine);
 const desk = new Desk(engine, dataDir, { sites, gapMs: 0, resolve: async () => [{ address: '93.184.216.34', family: 4 }], transport: async (url) => { if (url.searchParams.get('volts')) volts = url.searchParams.get('volts')!; if (url.searchParams.get('down')) down = true; const r = down ? { status: 503 } : web[url.href]?.() ?? { status: 404 }; const b = Buffer.from(r.body ?? ''); return { status: r.status ?? 200, headers: { 'content-type': r.type ?? 'text/html' }, body: Readable.from(b.length ? [b] : []), close: () => undefined }; } });
 const app = await startApp({ port: Number(process.env.ALCHEMAX_PORT ?? 0), engine, dataDir, desk }); console.log(`${app.url()}/open?key=${app.token}`);
 const stop = async () => { await app.close(); engine.close(); process.exit(0); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);

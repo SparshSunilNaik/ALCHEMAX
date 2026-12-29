@@ -148,6 +148,7 @@ Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
 Decided for 1.9.0-dev.3, without asking you:
 
 - A program that adds an open part whose name the library knows is told so, and not stopped
+- While a wired part has no documented pins, no rule about wires says "passed". It says "not checked" and names the part, also in older designs
 - A budget in another currency is refused while prices are entered. No exchange rate is used
 - The Raspberry Pi 3 is suggested as a main board only to somebody who names it or owns one. For a new build the suggestions are what they were
 
