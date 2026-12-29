@@ -25,6 +25,25 @@
 
 Tests use temporary data folders. They never touch `data`, and they need no network, no hardware and no model.
 
+## Results for 1.9.0-dev.2
+
+On 29 December 2026, macOS, Apple M4 on battery, Node 26.15.1, all on `f9e240c`, the last change to the program, unless it says otherwise.
+
+| Check | Result |
+| --- | --- |
+| Types, build | No errors |
+| Unit and integration | 5,944 passed, 0 failed, and 5 written down as not done yet |
+| Chromium, Firefox, WebKit | 536 passed, 0 failed, 2 not run in WebKit on purpose |
+| Demonstrations, on `fb4fc6c` | The older one: 23 of 24. Circuits: 24. Integrity: 20. The six inventions with the workflows: 85 done, 8 left out with the reason, 0 failed. One more than last time was left out, because no local model was running |
+| Scan for private data | Nothing found |
+| A fresh copy from GitHub: install, types, build, start | Passed |
+| `npm audit` | 0 known vulnerabilities |
+| The owner's data | Projects, revisions and the eight waiting proposals compared by checksum before and after the database got its new columns: the same |
+
+**What went wrong on the way.** The first complete browser run had two failures in Firefox, while the demonstrations ran beside it. One of them came back alone, once in ten. It was a real fault: the button "Accept" was ready while the card above it still grew, so a press could miss. After the correction both tests passed 30 times in a row. A speed limit of 20 seconds was missed once, with 26.6 seconds, right after the browser tests. Alone and side by side with the old version, the same test takes 9 seconds in both.
+
+Not repeated for this version: the long run of steady use, and the unseen sentences. The conversation was not changed.
+
 ## Results for 1.9.0-dev.1
 
 On 29 December 2026, macOS, Apple M4 with the charger connected, Node 26.15.1. **Two runs, and it is said which one saw what.**

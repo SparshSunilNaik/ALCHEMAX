@@ -145,6 +145,14 @@ Decided in the night towards 2.0 (1.8.0-dev.1), without asking you:
 - It was not merged into `main`. [Why, and how to do it](OLYMPUS_STATUS.md#why-it-is-not-on-main)
 - "Did you mean …?" uses the embedding model in your Ollama, on this computer only, and not when local models are switched off
 
+Decided for 1.9.0-dev.2, without asking you:
+
+- You decide about proposals from the bottom up. One that rests on another cannot be accepted before it, and it can be rejected at any time
+- A program can take back only what it made itself. The older proposals from before this version belong to no program, so only you can decide about them
+- A program that sends a file without saying which version it replaces gets the present one, and it is told when that file holds changes of yours. The page says so as well, and a copy of yours is kept
+- A size that is larger than the board in the library is a question and no warning when the library says that something sticks out of the board
+- "Accept" and "Reject" wait until everything above them is worked out
+
 Decided in the final ascent (1.9.0-dev.1), without asking you:
 
 - How high a supply can get is one model. A switch, a resistor and a diode hand the full voltage on, and a printed voltage on a pin proves nothing
