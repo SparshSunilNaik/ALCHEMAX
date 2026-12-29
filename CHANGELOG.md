@@ -15,6 +15,8 @@ Corrected:
 
 - An idea with a board of which the library knows several models could have got another board. With the new records, "my Raspberry Pi 3" would have become a Raspberry Pi 5. It stays open now
 - **A rule about wires gives no pass any more while a wired part has no documented pins.** Two boards without a known model, joined transmit to transmit, counted as "passed" in some rules. They say "not checked" now, with the part. This holds for designs from before as well
+- **With two boards in a design, the project file, the pin file and the program speak of one board:** the one that the firmware is set up for. The pin file always took the first one before
+- Another version of a proposal leaves out the files that were worked out for a board that changed or went
 - A price that waits in a proposal is out of date when the currency of the design changes, and the setup of the firmware when the board changes
 - A board that was left out of the design no longer counts as the one that the firmware is set up for
 - When the library gets a record that you made yourself before, yours stays the one that counts, and you can still correct it

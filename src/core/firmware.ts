@@ -13,7 +13,9 @@ export const FRAMEWORK_INFO: Record<Framework, { name: string; about: string; to
 };
 
 /** The microcontroller that the firmware is set up for: the first one that is still in the design, or nothing while no exact one is chosen. */
-export const boardFor = (doc: Pick<ProjectDoc, 'parts' | 'firmware'>, lookup: Lookup): string => { const all = doc.parts.filter((x) => x.status !== 'rejected' && ['esp32-board', 'arduino-board', 'rp2-board'].includes(lookup(x.componentId)?.family ?? '')); /* The board that the firmware is set up for stays, as long as it is in the design. */ return (all.find((x) => x.componentId === doc.firmware?.board) ?? all[0])?.componentId ?? ''; };
+export const boardFor = (doc: Pick<ProjectDoc, 'parts'> & Partial<Pick<ProjectDoc, 'firmware'>>, lookup: Lookup): string => { const all = doc.parts.filter((x) => x.status !== 'rejected' && ['esp32-board', 'arduino-board', 'rp2-board'].includes(lookup(x.componentId)?.family ?? '')); /* The board that the firmware is set up for stays, as long as it is in the design. */ return (all.find((x) => x.componentId === doc.firmware?.board) ?? all[0])?.componentId ?? ''; };
+/** The part that the program runs on: the board that the firmware is set up for, as long as it is in the design. Otherwise the first controller, and a computer such as a Raspberry Pi last. Everything that writes or checks a program asks here, so that all of it speaks of one board. */
+export function seatOf(doc: ProjectDoc, lookup: Lookup): ProjectDoc['parts'][number] | undefined { const set = (p: ProjectDoc['parts'][number]) => Number(!!doc.firmware?.board && p.componentId === doc.firmware.board); const pi = (p: ProjectDoc['parts'][number]) => Number(lookup(p.componentId)!.family === 'raspberry-pi'); return doc.parts.filter((p) => p.status !== 'rejected' && isController(lookup(p.componentId))).sort((a, b) => set(b) - set(a) || pi(a) - pi(b))[0]; }
 
 /** PlatformIO board ids, only for boards where the mapping is unambiguous. */
 const PIO: { re: RegExp; platform: string; board: string }[] = [
@@ -29,7 +31,7 @@ const slug = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(
 const plain = (s: string) => s.replace(/[^\p{L}\p{N} _.,:;()+\-/#~*=<>&|!%@[\]']/gu, ' ').replace(/\s+/g, ' ').trim();
 export interface PinDefine { name: string; pin: string; gpio: string | null; net: string }
 export function pinDefines(doc: ProjectDoc, lookup: Lookup): PinDefine[] {
-  const mcu = doc.parts.filter((p) => isController(lookup(p.componentId))).sort((a, b) => Number(lookup(a.componentId)!.family === 'raspberry-pi') - Number(lookup(b.componentId)!.family === 'raspberry-pi'))[0];
+  const mcu = seatOf(doc, lookup);
   if (!mcu) return [];
   const out: PinDefine[] = []; const seen = new Set<string>();
   for (const net of buildNets(doc, lookup)) {

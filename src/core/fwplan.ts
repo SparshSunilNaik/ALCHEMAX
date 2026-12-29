@@ -1,7 +1,7 @@
 // Firmware that follows the wiring: what each controller pin is for, small programs written from that, and what in the source no longer fits the design.
 import { mark } from './basis.ts';
 import { isController, type CatalogPart, type PinFn } from './catalog.ts';
-import { pinDefines, pinsHeader, pinsPy, type PinDefine } from './firmware.ts';
+import { pinDefines, pinsHeader, pinsPy, seatOf, type PinDefine } from './firmware.ts';
 import type { Framework, ProjectDoc, ProjectPart } from './project.ts';
 import type { ProposalItem } from './proposal.ts';
 import { buildNets, type Lookup, type NetPin } from './wiring.ts';
@@ -28,7 +28,7 @@ export const GENERATED: Framework[] = ['pico-sdk', 'pio-arduino', 'arduino', 'mi
 export interface FwBoard { part: ProjectPart; spec: CatalogPart; target: FwTarget | null }
 /** The controller that the firmware runs on. The same choice as for the pin file: a microcontroller before a Raspberry Pi. */
 export function fwBoard(doc: ProjectDoc, lookup: Lookup): FwBoard | null {
-  const part = doc.parts.filter((p) => p.status !== 'rejected' && isController(lookup(p.componentId))).sort((a, b) => Number(lookup(a.componentId)!.family === 'raspberry-pi') - Number(lookup(b.componentId)!.family === 'raspberry-pi'))[0]; if (!part) return null;
+  const part = seatOf(doc, lookup); if (!part) return null;
   const spec = lookup(part.componentId)!; return { part, spec, target: (Object.keys(FW_TARGETS) as FwTarget[]).find((t) => FW_TARGETS[t].families.includes(spec.family)) ?? null };
 }
 const has = (p: NetPin, re: RegExp, ...fns: PinFn[]) => fns.some((f) => p.info?.fns.includes(f)) || re.test(p.pin);
