@@ -138,7 +138,7 @@ export class Db {
   private depth = 0;
   constructor(file: string) {
     this.raw = new DatabaseSync(file);
-    this.raw.exec(/* The waiting time comes first. Without it, the next command gives up at once when another program starts at the same moment. */ 'PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;');
+    this.raw.exec('PRAGMA busy_timeout=5000'); /* SQLite does not wait in every case while a new file is set up by several programs at once, so that is tried again for a moment. */ for (let n = 0; ; n++) try { this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;'); break; } catch (e) { if (n >= 20 || !/locked|busy/i.test((e as Error).message)) { this.raw.close(); throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); }
   }
   all<T>(sql: string, ...p: SQLInputValue[]): T[] { return this.raw.prepare(sql).all(...p) as T[]; }
   get<T>(sql: string, ...p: SQLInputValue[]): T | undefined { return this.raw.prepare(sql).get(...p) as T | undefined; }
